@@ -12,7 +12,7 @@
     "check": "ultracite check",
     "dev": "turbo dev",
     "fix": "ultracite fix",
-    "ingest:fetch": "bun --no-env-file scripts/ingest/src/fetch.ts",
+    "ingest:fetch": "bun --env-file=scripts/ingest/.env scripts/ingest/src/fetch.ts",
     "prepare": "effect-tsgo patch",
     "test": "vitest run",
     "typecheck": "tsc -p convex && turbo typecheck"

@@ -1,6 +1,6 @@
 use serde::{Serialize, de::DeserializeOwned};
 use serde_json::{Value, json};
-use wuwakit_schema::{EchoItem, MaterialBalance, ResonatorState, WeaponItem};
+use wuwakit_schema::{EchoItem, ForteLevels, MaterialBalance, ResonatorState, WeaponItem};
 
 const ID: &str = "a61bf8a1-9ea1-4f34-96a8-07e6a8b9466f";
 
@@ -37,17 +37,50 @@ fn empty_substats_means_none() {
     assert_eq!(echo.substats, Some(vec![]));
 }
 
+fn rejects_null<T: DeserializeOwned>(base: Value, keys: &[&str]) {
+    for key in keys {
+        let mut json = base.clone();
+        json[*key] = Value::Null;
+        let error = serde_json::from_value::<T>(json).err().expect(key);
+        assert!(!error.to_string().contains("unknown field"), "{error}");
+    }
+}
+
 #[test]
-fn null_level_is_rejected() {
-    assert!(
-        serde_json::from_value::<EchoItem>(json!({"instanceId": ID, "echoId": 1, "level": null}))
-            .is_err()
+fn null_is_rejected_except_for_the_owner() {
+    rejects_null::<EchoItem>(
+        json!({"instanceId": ID, "echoId": 1}),
+        &[
+            "sonataId",
+            "cost",
+            "rarity",
+            "level",
+            "mainStat",
+            "substats",
+            "fingerprint",
+            "equippedSlot",
+            "locked",
+            "discarded",
+        ],
     );
-    assert!(
-        serde_json::from_value::<ResonatorState>(
-            json!({"resonatorId": 3, "forte": {"skill": null}})
-        )
-        .is_err()
+    rejects_null::<WeaponItem>(
+        json!({"instanceId": ID, "weaponId": 2}),
+        &["level", "ascension", "rank"],
+    );
+    rejects_null::<ResonatorState>(
+        json!({"resonatorId": 3}),
+        &[
+            "level",
+            "ascension",
+            "resonanceChain",
+            "forte",
+            "inherentSkills",
+            "minorNodes",
+        ],
+    );
+    rejects_null::<ForteLevels>(
+        json!({}),
+        &["normal", "skill", "circuit", "liberation", "intro"],
     );
 }
 

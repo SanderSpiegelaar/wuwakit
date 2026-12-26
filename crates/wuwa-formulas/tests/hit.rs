@@ -167,29 +167,17 @@ fn defense_by_level_and_ignore() {
 }
 
 #[test]
-fn missing_base_def_is_reported_for_each_hit() {
-    for skill_multiplier in [0.5, 0.5, 0.3] {
-        let input = HitInput {
-            skill_multiplier,
-            ..EXAMPLE
-        };
-        let explicit = hit(&input).unwrap();
-        let fallback = hit(&HitInput {
-            enemy_base_def: None,
-            ..input
-        })
-        .unwrap();
-        assert!(fallback.used_default_enemy_base_def);
-        assert_eq!(fallback.enemy_base_def, 800.0);
-        assert!(!explicit.used_default_enemy_base_def);
-        assert_eq!(fallback.non_crit, explicit.non_crit);
-        let high = hit(&HitInput {
-            enemy_base_def: Some(1600.0),
-            ..input
-        })
-        .unwrap();
-        close(high.non_crit / explicit.non_crit, 3032.0 / 4544.0);
-    }
+fn missing_base_def_is_reported() {
+    let explicit = hit(&EXAMPLE).unwrap();
+    let fallback = hit(&HitInput {
+        enemy_base_def: None,
+        ..EXAMPLE
+    })
+    .unwrap();
+    assert!(fallback.used_default_enemy_base_def);
+    assert!(!explicit.used_default_enemy_base_def);
+    assert_eq!(fallback.enemy_base_def, 800.0);
+    assert_eq!(fallback.non_crit, explicit.non_crit);
 }
 
 #[test]

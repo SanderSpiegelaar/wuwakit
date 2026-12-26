@@ -19,6 +19,7 @@ export const tables = {
   "phantom/phantomexpitem": Schema.Struct({ ItemId: number, Exp: number }),
   "role/roleinfo": row({
     Name: string,
+    IsTrial: Schema.Boolean,
     QualityId: number,
     WeaponType: number,
     ElementId: number,

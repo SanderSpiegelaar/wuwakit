@@ -1,18 +1,25 @@
 use gpui_kit::{Context, Global, Task};
-use tokio::{runtime::Runtime, task::JoinError};
+use tokio::{
+    runtime::Runtime,
+    task::{JoinError, JoinSet},
+};
 
 pub struct AppRuntime(pub Runtime);
 impl Global for AppRuntime {}
 
 /// Poll network futures on Tokio and apply their results on GPUI while the view lives.
+/// Dropping the returned task aborts the Tokio work.
 pub fn spawn<T: 'static, R: Send + 'static>(
     cx: &Context<T>,
     work: impl Future<Output = R> + Send + 'static,
     apply: impl FnOnce(&mut T, Result<R, JoinError>, &mut Context<T>) + 'static,
 ) -> Task<()> {
-    let job = cx.global::<AppRuntime>().0.spawn(work);
+    let mut job = JoinSet::new();
+    job.spawn_on(work, cx.global::<AppRuntime>().0.handle());
     cx.spawn(async move |entity, cx| {
-        let result = job.await;
+        let Some(result) = job.join_next().await else {
+            return;
+        };
         let _ = entity.update(cx, |state, cx| {
             apply(state, result, cx);
             cx.notify();
@@ -48,5 +55,26 @@ mod tests {
             })
             .await;
         assert!(entity.read_with(cx, |done, _| *done));
+    }
+
+    #[gpui_kit::test]
+    async fn dropping_the_task_aborts_tokio_work(cx: &mut TestAppContext) {
+        cx.update(|cx| cx.set_global(AppRuntime(Runtime::new().unwrap())));
+        let entity = cx.new(|_| ());
+        let (held, aborted) = std::sync::mpsc::channel::<()>();
+        let task = entity.update(cx, |_, cx| {
+            let work = async move {
+                let _held = held;
+                std::future::pending::<()>().await;
+            };
+            spawn(cx, work, |_, _, _| {})
+        });
+        cx.run_until_parked();
+        drop(task);
+        cx.run_until_parked();
+        assert_eq!(
+            aborted.recv_timeout(std::time::Duration::from_secs(5)),
+            Err(std::sync::mpsc::RecvTimeoutError::Disconnected)
+        );
     }
 }

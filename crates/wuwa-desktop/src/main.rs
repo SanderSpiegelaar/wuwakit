@@ -1,5 +1,6 @@
 use anyhow::Context;
 use gpui_kit::{AppContext, TaskExt, WindowOptions};
+use tracing_subscriber::util::SubscriberInitExt;
 use wuwakit_desktop::{config, logging, paths::Paths, runtime::AppRuntime, window::MainWindow};
 
 fn main() -> anyhow::Result<()> {
@@ -7,7 +8,8 @@ fn main() -> anyhow::Result<()> {
     let paths = Paths::acquire(&local)?;
     let (config, filter) = config::load()?;
     let (subscriber, _guard) = logging::subscriber(&paths.data.join("logs"), filter)?;
-    tracing::subscriber::set_global_default(subscriber)?;
+    // Also forwards the `log` crate, which GPUI reports its errors through.
+    subscriber.try_init()?;
     let runtime = AppRuntime(tokio::runtime::Runtime::new()?);
     gpui_kit::application()
         .with_assets(gpui_kit::assets::Assets)

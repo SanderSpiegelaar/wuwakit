@@ -130,7 +130,7 @@ Checked on December 26, 2026 against the [Convex limits](https://docs.convex.dev
 
 - Add `convex/wos.ts` with handwritten validators for the three [records](../core/account.md#proposed-records), plus the range checks a validator cannot express, such as level by rarity and substat count. Reject unknown fields.
 - Keep [unknown values](../core/account.md#unknown-values) intact. Only the instance and catalog IDs are required. `equippedBy: null` and `substats: []` are known values and differ from an absent field.
-- Add a compile-time check that each validator type equals the generated type in `packages/shared-types`.
+- Add a compile-time check that each validator type equals the generated type in `packages/shared-types`. Convex has no tuple validator, so compare `inherentSkills` and `minorNodes` as boolean arrays and check their lengths, 2 and 8, in the function.
 - Add the `echoes`, `weapons`, and `resonators` tables and indexes from [Account tables](../backend/sync.md#account-tables). The server sets `updatedAt`.
 - Add paginated queries to `convex/account.ts` in the order of the write-key index. A subscription to the whole bag would read about 3,000 rows again after every synced roll. With pages, only the changed page runs again. WEB loads all pages for the solver.
 - Start `convex/tenant.test.ts` with a table of all public user functions. Each later ticket adds its functions there.

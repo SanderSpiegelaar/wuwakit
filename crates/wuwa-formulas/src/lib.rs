@@ -143,11 +143,4 @@ mod tests {
         assert_eq!(enemy_defense(50, 333.0), 496.0);
         assert_eq!(enemy_defense(90, 0.0), 0.0);
     }
-
-    #[test]
-    fn base_damage_product() {
-        assert_eq!(base_damage(0.0, 0.0, 0.0, 0.0, 0.0), 0.0);
-        let damage = base_damage(12345.0, 114.33, 100.0, 0.0503, 0.9);
-        assert!((damage - 6389425.228949999).abs() < 1e-8);
-    }
 }

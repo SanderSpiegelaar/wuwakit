@@ -70,7 +70,7 @@ test("an interrupted body leaves no file, and a successful retry is cached", asy
   await Effect.runPromise(
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
-      const root = yield* fs.makeTempDirectoryScoped({ directory: "." });
+      const root = yield* fs.makeTempDirectoryScoped();
       const read = cachedFile(
         root,
         "owner/repo",

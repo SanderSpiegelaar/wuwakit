@@ -35,7 +35,7 @@ fn read(debug: bool, path: &Path, sync: &str, cdn: &str) -> Result<(Config, EnvF
                     match name.as_str() {
                         "WUWAKIT_SYNC_BASE_URL" => sync = value,
                         "WUWAKIT_ASSET_CDN_URL" => cdn = value,
-                        "RUST_LOG" => {
+                        "RUST_LOG" if !value.is_empty() => {
                             filter = EnvFilter::try_new(value)
                                 .map_err(|_| anyhow::anyhow!("Invalid RUST_LOG"))?
                         }
@@ -98,4 +98,29 @@ fn release_config_ignores_env_file() {
     std::fs::write(&path, "invalid line").unwrap();
     assert!(load(false).is_ok());
     assert!(load(true).is_err());
+}
+
+#[test]
+fn unsafe_urls_are_rejected() {
+    let missing = Path::new("/nonexistent/.env");
+    let accepts = |debug, url| read(debug, missing, url, "https://cdn.example").is_ok();
+    assert!(accepts(true, "http://localhost:3211"));
+    assert!(!accepts(false, "http://localhost:3211"));
+    for url in [
+        "http://sync.example",
+        "https://user:pass@sync.example",
+        "https://sync.example/?token=x",
+        "https://sync.example/#x",
+    ] {
+        assert!(!accepts(true, url), "{url}");
+    }
+}
+
+#[test]
+fn env_file_error_hides_the_token() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join(".env");
+    std::fs::write(&path, "WUWAKIT_DEV_SYNC_TOKEN='private-token").unwrap();
+    let error = read(true, &path, "", "https://cdn.example").err().unwrap();
+    assert!(!format!("{error:?}").contains("private"));
 }
