@@ -7,6 +7,7 @@ default:
 
 # Fast Rust lint + test loop
 verify-rust:
+    cargo fmt --all --check
     cargo clippy --workspace --all-targets -- -D warnings
     cargo nextest run --workspace
 
@@ -17,21 +18,22 @@ verify-win-compile:
 # Regenerate TypeScript types from wuwakit-schema and fail if uncommitted drift exists
 verify-schema:
     cargo test -p wuwakit-schema export_bindings
+    git add --intent-to-add packages/shared-types
     git diff --exit-code packages/shared-types
 
 # Build WASM package for apps/web Web Worker
 verify-wasm:
-    wasm-pack build crates/wuwakit-wasm --target web --release
+    wasm-pack build crates/wuwa-wasm --target web --release
 
 # Run golden PNG/EXR OCR suite and dump annotated debug overlays on failure
 verify-vision:
     cargo nextest run -p wuwakit-vision --features debug-artifacts
 
 # Lint, typecheck, and test Next.js + Convex
-verify-web:
-    bunx biome check apps/web convex packages
-    bun run --cwd apps/web typecheck
-    bunx convex test
+verify-web: verify-wasm
+    bunx biome check
+    bun run typecheck
+    bun run test
 
-# Full pre-PR verification gate
+# Pre-PR verification gate. Run verify-win-compile and verify-vision separately; add verify-vision here with its first test.
 verify-all: verify-rust verify-schema verify-web

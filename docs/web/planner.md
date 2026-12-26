@@ -6,7 +6,7 @@ The player chooses a provider and requests an explanation. The Rust solver suppl
 
 ## Key boundary
 
-The proposed browser configuration lives under `wuwa_opt_byok_v1` in `localStorage`. It includes `provider`, `apiKey`, `model`, and optional `customBaseUrl`. The thread suggests `sessionStorage` for a session-only option. An optional desktop client uses the OS credential store.
+The proposed browser configuration lives under `wuwakit_byok_v1` in `localStorage`. It includes `provider`, `apiKey`, `model`, and optional `customBaseUrl`. The thread's `sessionStorage` option is left out, because the project rules allow `localStorage` only. If a desktop planner is added later, it uses the OS credential store. The first version has none.
 
 - Keep provider setup in `apps/web/src/ai/` on the client. Never pass keys to Next.js server routes, Convex, sync, URLs, telemetry, logs, or prompts. Pages 11 and 20 specify direct browser calls. This supersedes the optional relay discussed on page 6.
 - Local persistence still allows page scripts to read the key. Explain that exposure and what account data will leave the device. Let the player clear the stored configuration.
@@ -19,46 +19,59 @@ The proposed browser configuration lives under `wuwa_opt_byok_v1` in `localStora
 | Anthropic | `@ai-sdk/anthropic`. The PDF suggests the `anthropic-dangerous-direct-browser-access` opt-in. Verify current requirements before enabling it. |
 | Custom OpenAI-compatible endpoint | Player-selected base URL, including local Ollama or LM Studio. Check browser origin support. |
 
-The thread proposes the Vercel AI SDK, Zod, and streaming text or structured output. Confirm browser support for each adapter. Treat provider output and imported guide text as untrusted content.
+The thread proposes the Vercel AI SDK, Zod, and streaming text or structured output. On December 26, 2026, OpenRouter, OpenAI, Gemini, and Anthropic all accepted browser preflight requests from another origin. Confirm each adapter with a real call. Treat provider output and imported guide text as untrusted content.
 
 ## Diagnostic fields
 
-Build `AccountDiagnostic` in the browser after the [solver worker](dashboard.md#solver-worker) finishes. Select only fields needed for the action. The brief targets 2,500 to 4,500 tokens. Page 11 clips some JSON lines, so the table describes content rather than a complete wire schema.
+`wuwa-schema` defines `AccountDiagnostic`. The [solver worker](dashboard.md#solver-worker) fills every computed field, and the browser adds cycles, banners, and guides. Select only fields needed for the action. The brief targets 2,500 to 4,500 tokens. Page 11 clips some JSON lines. The tables below replace it as the contract.
 
 | Field | Source and meaning |
 | --- | --- |
 | `schemaVersion`, `patch` | Diagnostic format and the game version used for calculations |
 | `activeEndgame` | [Current cycles](../backend/game-data.md#convex-tables), end times, stage resistances, buffs |
-| `squadDiagnostics` | Team members, `currentDps`, `optimalConflictFreeDps`, `dpsGainPct`, bottlenecks with actual and target values, and recommended swaps with item reference, owners, and delta. Disclose [search limits](../core/optimizer.md#simultaneous-teams). |
+| `squadDiagnostics` | Team members, `currentDps`, `optimalConflictFreeDps`, `dpsGainPct`, bottlenecks with actual and target values, and recommended swaps with item reference and owners. Disclose [search limits](../core/optimizer.md#simultaneous-teams). |
 | `topUnrolledEchoCandidates` | Echo reference, Sonata, level, best fit, computed upgrade chance, and expected costs where available |
 | `waveplateRoiRanking` | Rank, action, `dpsGainPer60Wp`, units, and `deterministic` flag |
-| `conveneState` | Featured character and weapon pity, featured guarantee, and any [history gaps](../backend/sync.md#convene-history) |
+| `conveneState` | Per pool: pity, whether it is exact, and guarantee, from [Convene history](../backend/sync.md#convene-history) |
+| `budget` | Waveplates per day, days, and the computed schedule |
+| `confirmedBanners` | Rows from the [banner table](../backend/game-data.md#verification-references), possibly empty |
+| `coverage` | What is unknown, derived from absent record fields, `conveneCoverage`, and `materials`. No scan history is synced, so a complete bag is never claimed. |
+| `roster` | Owned Resonator IDs, plus targets the player selects for this request |
+| `builds` | Calculated stats of the Resonators this request is about, including an imported card |
 | `relevantMetaGuides` | Compact, attributed guidance for owned or targeted Resonators on the matching patch |
 
 Exclude raw logs, credentials, account identifiers, screenshots, and unrelated inventory. Flag missing inputs explicitly. Keep guide recommendations separate from measured or computed stats.
 
-### Example field paths from page 11
+### Field paths
 
-| Parent | Visible keys in the example |
+| Parent | Keys |
 | --- | --- |
-| `activeEndgame.towerOfAdversity` | `cycleEndsAt`, `hazardBuffs`, `stageResistances` keyed by stage |
-| `squadDiagnostics[]` | `team`, `currentDps`, `optimalConflictFreeDps`, `dpsGainPct`, `bottlenecks`, `recommendedSwaps` |
+| `activeEndgame.towerOfAdversity`, `.whimperingWastes`, `.doubledPawnsMatrix` | `cycleEndsAt`, `hazardBuffs`, `stageResistances` keyed by stage |
+| `squadDiagnostics[]` | `team`, `currentDps`, `optimalConflictFreeDps`, `dpsGainPct`, `bottlenecks`, `recommendedSwaps`, `searchLimits` with `exhaustive` and `shortlistSize` |
 | `squadDiagnostics[].bottlenecks[]` | `resonator` and `issue`. The `ER_SHORTFALL` example has `current` and `target`. The `SUBOPTIMAL_WEAPON_ASSIGNMENT` example has `deltaPct`. |
-| `squadDiagnostics[].recommendedSwaps[]` | `echoFingerprint`, `from`, `to`, `dpsDeltaPct`. Resolve [physical identity](../core/account.md#identity-and-updates) before using a fingerprint to select a copy. |
-| `topUnrolledEchoCandidates[]` | `fingerprint`, `sonata`, `level`, `bestFit`. The probability key is clipped in the PDF. |
-| `waveplateRoiRanking[]` | `rank`, `action`, `dpsGainPer60Wp`, `deterministic` |
-| `conveneState` | `featuredCharacterPity`, `guaranteedFeatured`, `featuredWeaponPity` |
+| `squadDiagnostics[].recommendedSwaps[]` | `itemKind` of `echo` or `weapon`, [`instanceId`](../core/account.md#identity-and-updates), `from`, `to`. The DPS change belongs to the whole move list and is the squad's `dpsGainPct`. |
+| `topUnrolledEchoCandidates[]` | `instanceId`, `sonata`, `level`, `bestFit`, `verdict`, `locked` or absent when unknown, and `nextTune` and `fullTuning`, each with `upgradeProbability`, `estimated`, `shortlistTruncated`, `expectedTuners`, and `expectedEchoExp` |
+| `waveplateRoiRanking[]` | `rank`, `action`, `dpsGainPer60Wp` in percent, `remainingWaveplates`, `deterministic` |
+| `conveneState[]` | `cardPoolType`, `pity`, `pityExact`, `guaranteed` as `true`, `false`, or `null`. When `pityExact` is false, `pity` is a lower bound. |
+| `budget` | `waveplatesPerDay`, `days`, `schedule[]` with `day`, `action`, `waveplates` from the [Rust schedule](../core/optimizer.md#waveplate-ranking) |
+| `confirmedBanners[]` | `cardPoolType`, `featuredIds`, `startsAt`, `startsBasis`, `endsAt`, `endsBasis` |
+| `roster` | `ownedIds`, `targetIds` |
+| `builds[]` | `resonatorId`, `level`, `resonanceChain`, `weaponId`, `weaponRank`, `sonatas` with piece counts, `mainEchoId`, `finalStats`, `scenarioId`, `dps`, `unknownFields[]` |
+| `coverage` | `unknownFields[]`, `poolsWithGaps[]`, `unknownMaterials[]` |
+| `relevantMetaGuides[]` | The [`metaGuides`](../backend/game-data.md#convex-tables) fields, with `source` |
 
 ## Guided actions
 
-| Action | Required behavior |
-| --- | --- |
-| Weekly farming plan | Order seven days of spending by the computed Waveplate ranking and the player's budget. Label uncertain drops. |
-| Echo bag cleanup | Explain roster-wide upgrade chances and identify candidates for review. Respect locks and incomplete coverage. Never discard an item. |
-| Endgame team and swap advisor | Explain stage matchups and the solver's conflict-free move list. Cite exact deltas and ER shortfalls. |
-| Pull and banner advisor | Compare roster gaps with confirmed banners, pity, and guarantee state. Flag incomplete history and unconfirmed reruns. |
+| Action | Needs | Required behavior |
+| --- | --- | --- |
+| Weekly farming plan | `waveplateRoiRanking`, `budget` | Explain the seven-day schedule that Rust computed from the ranking, remaining costs, and budget. Label uncertain drops. |
+| Echo bag cleanup | `topUnrolledEchoCandidates` | Explain roster-wide upgrade chances and identify candidates for review. Treat an unknown lock as locked. Respect incomplete coverage. Never discard an item. |
+| Endgame team and swap advisor | `activeEndgame`, and one `builds` entry or a squad | Explain stage matchups and the solver's conflict-free move list. Cite exact deltas and ER shortfalls. With one imported Resonator, explain the matchup and that build, without swaps. |
+| Pull and banner advisor | `roster`, `conveneState`, `confirmedBanners` | Compare roster gaps with confirmed banners, pity, and guarantee state. Flag incomplete history and unconfirmed reruns. |
 
-Require the model to cite supplied values and say when a number is unavailable. It must not invent damage percentages, roll odds, or future dates. If a guide and the player's calculation differ, identify the assumptions behind each.
+Require the model to cite supplied values and say when a number is unavailable. It must not invent damage percentages, roll odds, or future dates. If a guide and the player's calculation differ, identify the assumptions behind each. Disable an action when its required inputs are missing, and say which.
+
+**Confirmed.** The model returns structured sections. For a calculated value it returns a reference to a diagnostic field, not the number. The client fills in the value, unit, and the Resonator or squad it belongs to. Replace a section with a notice when a reference does not exist or its text contains a literal percentage, DPS, or probability. Test an invented percentage and a reference to the wrong squad, which must show that squad's own name.
 
 ## Acceptance checks
 

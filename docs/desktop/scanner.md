@@ -6,11 +6,11 @@ The player controls the game. `wuwa-vision` reads the selected window locally. `
 
 ## Capture targets
 
-Evaluate `pinray` as a common interface. Preserve the source format and a monotonic timestamp for each frame. Check each backend on actual hardware before claiming support.
+Evaluate `pinray` as a common interface for SDR. Version 0.2.9 [has no floating-point format](https://docs.rs/pinray/0.2.9/pinray/enum.PixelFormat.html), so Windows HDR needs `windows-capture`. Keep a monotonic timestamp for each frame. Check each backend on actual hardware before claiming support.
 
 | Platform | Proposed backend | Live checks |
 | --- | --- | --- |
-| Windows 10 and 11 | Windows Graphics Capture (WGC) or DXGI. Use `windows-capture` for direct floating-point surfaces if needed. | DX11 and DX12, borderless and fullscreen, SDR and HDR, focus and passthrough |
+| Windows 10 and 11 | Windows Graphics Capture (WGC) of the game window. Use `windows-capture` with `Rgba16F` for HDR. DXGI duplication captures a whole display, so it is not the default. | DX11 and DX12, borderless and fullscreen, SDR and HDR, focus and passthrough |
 | Linux and SteamOS | XDG Desktop Portal via `ashpd` and PipeWire via `pipewire-rs` | Permission flow, Wayland and XWayland, compositor support for transparent windows |
 | macOS | ScreenCaptureKit | Selected-window capture, permissions, and input passthrough |
 
@@ -18,11 +18,11 @@ On permission loss or an unsupported surface, suspend observations and hide stal
 
 ## Frame processing
 
-The thread targets under 20 ms of processing per frame. Measure capture, normalization, recognition, and total time separately. Time spent waiting for a stable panel adds to perceived latency.
+The target is under 20 ms per frame for steps 1, 2, 4, and 5 below, on CPU. Report the 95th percentile over the golden fixtures after warm-up and name the CPU. Measure capture and the wait for a stable panel separately. The first version reads English game text only.
 
 1. **Normalize.** Detect SDR, linear scRGB in RGBA16F, or PQ10. Apply the appropriate transfer conversion before tone mapping to SDR RGB8. Compare Reinhard or ACES on CPU SIMD or `wgpu` against paired fixtures.
 2. **Locate the screen.** Anchor crops to the right details panel, cost badge, Sonata emblem, stat divider, and lock icon. Use separate anchors for Bag, Upgrade, Tune, and result modals. Target 16:9, 16:10, 21:9, and 32:9. The original fixture list lacks 32:9 examples.
-3. **Wait for stability.** Ignore scrolling, fades, flashes, and obstructed values. Two matching panel crops about 100 ms apart are a starting experiment. Test against the rapid-click clip before choosing a threshold.
+3. **Wait for stability.** Ignore scrolling, fades, flashes, and obstructed values. Two matching panel crops about 100 ms apart are a starting experiment. A capture source may send no new frame while the screen is unchanged, so use a timer as well as frame arrival. Test against the rapid-click clip before choosing a threshold.
 4. **Identify icons.** Match DCT perceptual hashes against [patch templates](../backend/game-data.md#scanner-manifest). Map Phantom art to the base Echo ID. Read Sonata and owner badges independently.
 5. **Read text.** The suggested model is quantized PP-OCRv4 or v5 mobile through `ort`. Test CPU first, then DirectML on Windows and CoreML on macOS. Preserve decimals and percent signs.
 6. **Validate.** Snap a close, unambiguous reading to a legal tier for that stat and patch. Retry an uncertain reading on a later frame. Never turn arbitrary OCR noise into a legal-looking roll.
@@ -30,20 +30,31 @@ The thread targets under 20 ms of processing per frame. Measure capture, normali
 
 ## Recognized screens
 
+`ScreenState` values are `EchoBag`, `EchoUpgrade`, `EchoTune`, `TuneResult`, `ResonatorAttributes`, `ResonatorForte`, `ResonatorChain`, `ResonatorEchoes`, `WeaponInventory`, and `Unknown`. A recognized but obstructed screen commits nothing.
+
 | Screen | Extract or display |
 | --- | --- |
 | Echo Bag | Echo and Sonata IDs, rarity, cost, level, main stat, visible substats, owner, lock, discard |
 | Upgrade or Tune | Current piece, level, revealed rolls, and [tuning advice](../core/optimizer.md#echo-tuning) after animation settles |
 | Resonator Attributes, Forte, Resonance Chain | Character, level, ascension, stat summary, skill and node state, sequences |
-| Weapon inventory | Weapon type, level, ascension, rank, owner |
+| Resonator Echoes | The selected Echo's details and its slot from 1 to 5, where 1 is the main slot |
+| Weapon inventory | Catalog weapon ID from the name and checked against the icon, level, ascension, rank, owner |
 | Other or ambiguous | Return `ScreenState::Unknown` or defer an obstructed observation. Hide the HUD and leave the last valid record intact. |
+
+## Main window
+
+- Choose the capture source, start and stop Watch Mode, and set the Echo cost limit.
+- Enter or remove the device token, and show sync status and [rejected changes](../backend/sync.md#diff-payload).
+- Answer [unclear matches](../core/account.md#identity-and-updates) and add a second identical copy.
+- Remove an Echo or weapon that is no longer in the game.
+- Import [Convene history](../backend/sync.md#convene-history).
 
 ## Overlay
 
-Use upstream GPUI for the main window and a frameless, transparent, always-on-top HUD. Display a compact verdict, best-fit Resonators, chance of improvement, and expected cost only on recognized Echo Bag or tuning screens.
+Depend on `gpui-kit`, which pins and re-exports GPUI. Do not add a second `gpui` dependency. Use it for the main window and a frameless, transparent, always-on-top HUD. Display a compact verdict, best-fit Resonators, chance of improvement, and expected cost only on recognized Echo Bag or tuning screens.
 
 **Design recommendation.** Page 6 suggests optional desktop AI for overlays. Keep the live verdict local so it works offline and never waits on a provider. Reserve AI explanations for an explicit [planner request](../web/planner.md).
 
-The proposed Windows integration uses `raw-window-handle` and the `windows` crate to set `WS_EX_TRANSPARENT`, `WS_EX_LAYERED`, and `WS_EX_NOACTIVATE` on the HUD. Verify focus, actual click passthrough, and capture feedback in the [Windows check](../plan.md#before-game-math). Validate equivalent behavior independently on other platforms.
+The proposed Windows integration uses `raw-window-handle` and the `windows` crate to set `WS_EX_TRANSPARENT`, `WS_EX_LAYERED`, and `WS_EX_NOACTIVATE` on the HUD. GPUI's Windows backend can create windows with `WS_EX_NOREDIRECTIONBITMAP`. Confirm the HUD still draws after these styles are added. Verify focus, actual click passthrough, and capture feedback in the [Windows check](../plan.md#before-game-math). Validate equivalent behavior independently on other platforms.
 
-Use `tray-icon` and `global-hotkey` for background controls if needed. Hotkeys control wuwakit only. The thread mentions `adabraka-gpui` as a fallback if upstream integration fails. Check widget compatibility before adopting a fork.
+Use `tray-icon` and `global-hotkey` for background controls if needed. Hotkeys control wuwakit only. On Linux, `global-hotkey` [supports X11 only](https://docs.rs/global-hotkey/latest/global_hotkey/), so Wayland needs an in-app control. The thread mentions `adabraka-gpui` as a fallback if upstream integration fails. Check widget compatibility before adopting a fork.

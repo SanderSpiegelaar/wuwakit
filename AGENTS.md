@@ -10,10 +10,10 @@ WuWaKit (`wuwakit.com`) is a local-first Wuthering Waves Account Optimizer & AI 
 
 ## Hard Invariants (Never Violate)
 
-- **Zero Anti-Cheat Risk:** Read-only screen capture and local log parsing only. Never open game process memory handles, inject DLLs, request Windows Admin elevation, or emit synthetic mouse/keyboard inputs (`SendInput`, `uinput`, `CGEvent`).
+- **Read-Only Game Interaction:** We make no guarantee about anti-cheat enforcement. Read-only screen capture and local log parsing only. Never open game process memory handles, inject DLLs, request Windows Admin elevation, or emit synthetic mouse/keyboard inputs (`SendInput`, `uinput`, `CGEvent`).
 - **Single Math Source of Truth:** All damage, Tuning EV, and Waveplate ROI math lives in Rust (`wuwakit-formulas` / `wuwakit-solver`). Never compute damage formulas in TypeScript or let an LLM invent unverified damage numbers.
-- **Strict BYOK Isolation:** User LLM API keys live exclusively in browser `localStorage` (`apps/web`) or OS `keyring` (`wuwakit-desktop`). Never store, log, or proxy user LLM keys through Convex or Next.js server routes.
-- **License Hygiene:** `wavescan` and `Tacet-Lab` are GPL-3.0. Never copy source code from them—treat them strictly as black-box behavioral references.
+- **Strict BYOK Isolation:** User LLM API keys live exclusively in browser `localStorage` (`apps/web`) or OS `keyring` (`wuwakit-desktop`). The first version has no desktop planner. The keyring rule applies if one is added later. Never store, log, or proxy user LLM keys through Convex or Next.js server routes.
+- **License Hygiene:** WuWaKit is GPL-3.0. Code and test fixtures from `wuthering-waves-optimizer` (Wuthering Tools, GPL-3.0) may be reused if you follow `docs/backend/game-data.md` "Reusing GPL code". Never copy source code from `wavescan` or `Tacet-Lab`—treat them strictly as black-box behavioral references. Never copy code from a repository without a compatible licence.
 
 ## Execution Discipline (Opus 5.6 & GPT-6.3 Astra)
 
@@ -31,8 +31,8 @@ WuWaKit (`wuwakit.com`) is a local-first Wuthering Waves Account Optimizer & AI 
 
 ## Top-Level Verification Commands
 
-- `just verify-rust` — Workspace Clippy (`-D warnings`) + `cargo nextest run`
+- `just verify-rust` — rustfmt check + workspace Clippy (`-D warnings`) + `cargo nextest run`
 - `just verify-schema` — Regenerate `ts-rs` bindings and check `packages/shared-types` diff
 - `just verify-win-compile` — Cross-check Windows targets from macOS via `cargo xwin check`
 - `just verify-vision` — Golden PNG/EXR regression suite + annotated debug PNGs
-- `just verify-web` — Biome check + Next.js typecheck + `convex-test`
+- `just verify-web` — WASM build + Biome check + typecheck + Vitest (including `convex-test`)

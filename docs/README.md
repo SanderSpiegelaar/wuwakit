@@ -2,7 +2,7 @@
 
 wuwakit helps Wuthering Waves players decide which Echo to tune, how to equip several squads at once, and where to spend their next Waveplates. A native Rust companion observes play. A web dashboard works with synced data or imports. Both use the same solver.
 
-**Status** · Design brief. The repository has no app, build commands, or fixtures yet. Start with the [two feasibility checks](plan.md#before-game-math) if the workspace is still empty.
+**Status** · Design brief. The repository has no app or fixtures yet. The `justfile` recipes need the workspace first. Start with the [two feasibility checks](plan.md#before-game-math) if the workspace is still empty.
 
 ## Find your task
 
@@ -29,14 +29,23 @@ Read the matching page first. Follow its links only when the change crosses a co
 - Keep provider keys on the user's device. Only the chosen provider receives its key. Keep game log credentials out of sync, diagnostics, and fixtures.
 - Preserve uncertainty. An unread field, an unobserved item, and an empty slot mean different things.
 
-## Open decisions that affect more than one component
+## Decisions
 
-| Before implementing | Resolve first |
-| --- | --- |
-| Deduplication, gear swaps, or sync removals | [How to track identical Echoes and upgrades](core/account.md#identity-and-updates) |
-| Tuning verdicts or farming advice | [Roll probabilities and decision thresholds](core/optimizer.md#echo-tuning) and [material costs and drop rates](core/optimizer.md#waveplate-ranking) |
-| Bidirectional sync or imports into an existing account | [Write ordering and ownership](backend/sync.md#account-tables) |
-| Banner advice | [Pool rules and partial history](backend/sync.md#convene-history) and [a confirmed schedule](backend/game-data.md#verification-references) |
+The project owner confirmed these on December 26, 2026. The guides mark them **Confirmed**. Change a row here first if a ticket needs a different choice.
+
+| # | Decision | Choice | Status | Tickets that depend on it |
+| --- | --- | --- | --- | --- |
+| 1 | Project licence | GPL-3.0. Wuthering Tools code and fixtures may be reused with attribution. | Confirmed | Nothing |
+| 2 | Crate names | Folders are `wuwa-*` and Cargo packages are `wuwakit-*`, as in the workspace. These guides use the folder names. | Confirmed | Nothing |
+| 3 | [Identity of Echo and weapon copies](core/account.md#identity-and-updates) | Generated `instance_id`. Unclear matches wait on the client until the player answers. | Confirmed | WOS types, sync, team search |
+| 4 | [Formula scope](core/optimizer.md#combat-math) | Phase 1 team: Augusta, Mortefi, and Verina. Single hits recorded in the game. A second team in Phase 3. | Confirmed | Phase 1 exit check |
+| 5 | [Score and improvement](core/optimizer.md#single-character-search) | DPS in a named scenario, stat weights for healers and buffers, stage buffs shown but not calculated. Best build with the Echo against best build without it, estimated by sampling at three or more empty slots. | Confirmed | Search and tuning |
+| 6 | [Sync payload and ordering](backend/sync.md#diff-payload) | One inventory writer and one game account per login. Ordered batches of whole records. | Confirmed | Phase 2 sync |
+| 7 | [Farming inputs](core/optimizer.md#waveplate-ranking) | Upgrades with sourced yields first, balances entered by hand, Tacet Fields later | Confirmed | Phase 3 farming |
+| 8 | [Saving browser imports](web/dashboard.md#browser-imports) | Local without sign-in. Saved to the account only when no desktop is paired. | Confirmed | Phase 4 imports |
+| 9 | [Banner source](backend/game-data.md#verification-references) and [checked planner output](web/planner.md#guided-actions) | Table maintained by hand. The model points to values and the client shows them. | Confirmed | Phase 4 planner |
+
+Still **Open**, needing evidence rather than a choice: [tuning verdict limits](core/optimizer.md#echo-tuning), Tacet Field drop rates, and [external JSON samples](core/account.md#interchange).
 
 ## How to interpret the brief
 
@@ -44,4 +53,4 @@ The source is the Gemini export *Branch • Wuthering Waves 4.0 Overview*, dated
 
 On the original Mac, the attachment is at `~/.t3/userdata/attachments/617cb5d1-d30d-4197-af68-ec11b8f4b4b3-3d99b5a9-3b2e-45e5-9912-0ef2613220f6-pdf.pdf`. The PDF stays outside the repository. On other machines, use the guides below each task or locate the export by title.
 
-The user's final stack request on page 18 takes precedence over the earlier egui and generic SPA examples. Paths, packages, budgets, and schedules describe proposed work. Check external APIs, versions, data rights, and platform behavior before depending on them. **Open** marks a decision the thread leaves unresolved. Acceptance checks translate the brief into observable behavior.
+The user's final stack request on page 18 takes precedence over the earlier egui and generic SPA examples. Paths, packages, budgets, and schedules describe proposed work. Check external APIs, versions, data rights, and platform behavior before depending on them. **Proposed** marks a recommendation awaiting the owner. **Open** marks a question the thread leaves unresolved. Acceptance checks translate the brief into observable behavior.

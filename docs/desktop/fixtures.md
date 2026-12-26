@@ -18,7 +18,7 @@ Keep raw captures private. Check for UIDs, player names, chat, and notifications
 
 ### 1. Echo costs and levels
 
-Open **Backpack > Echoes**. Save one PNG per row with a name such as `echo_3c_lv10.png`. Pick tuned examples with the indicated visible substats.
+Open **Backpack > Echoes**. Save one PNG per listed level, six in total, with a name such as `echo_3c_lv10.png`. Pick tuned examples with the indicated visible substats.
 
 | Cost | Level | Visible substats |
 | --- | --- | --- |
@@ -50,7 +50,7 @@ Record one Echo in five-level steps. Pause two seconds after each reveal. Stop a
 
 ### 7. Resonator screens
 
-Choose an S0 Resonator and one at S1 or above. Capture **Attributes**, **Forte**, and **Resonance Chain** for both. Include mixed skill levels, locked and unlocked minor nodes, and a low or maxed tree. Label the character and tab, as in `char_mortefi_chain_s6.png`.
+Choose an S0 Resonator and one at S1 or above. Capture **Attributes**, **Forte**, **Resonance Chain**, and the equipped **Echoes** view for both. Label which Echo is in the main slot. Include mixed skill levels, locked and unlocked minor nodes, and a low or maxed tree. Label the character and tab, as in `char_mortefi_chain_s6.png`.
 
 ### 8. Weapons
 
@@ -86,17 +86,21 @@ Record unavailable sizes as coverage gaps. Add a 32:9 sample before claiming tha
 2. Enable HDR and revisit those exact items with the same window size and layout. Use WGC to save the raw RGBA16F scRGB surface as OpenEXR, such as `pair_01_hdr.exr`. An encoded OBS HDR video tests a different conversion.
 3. Capture two or three more EXRs on tuning and Resonator screens. After tone mapping, compare icon hashes, matched IDs, and OCR strings with SDR. Investigate mismatches before changing recognition thresholds.
 
+### 14. Damage values
+
+For the Phase 1 team, capture the Attributes, Forte, Echoes, and weapon screens that define each build. Then record single hits on one enemy with a known level: at least one non-crit and one crit per damage type used in the scenario. Note the skill, active buffs, enemy, and displayed whole number. These values test [combat math](../core/optimizer.md#combat-math), not OCR.
+
 ## Label and replay
 
 Keep small, approved PNGs under `fixtures/golden/<resolution>_<ratio>_sdr/` and negative frames under `fixtures/golden/negative/`. The thread suggests 30 to 50 stills under 40 MB. Keep clips in `fixtures/heavy/clips/` and pairs in `fixtures/heavy/hdr_exr/`. Exclude heavy media from Git before copying it into the workspace.
 
-For each golden PNG, read the screen by hand and save a sibling with the same stem and `.expected.json`. This example illustrates the PDF's label format. Replace every value with the observed value. Labels use visible names before lookup of numeric WOS IDs.
+For each golden PNG, read the screen by hand and save a sibling with the same stem and `.expected.json`. This example illustrates the PDF's label format. Replace every value with the observed value. Labels use visible names before lookup of numeric WOS IDs. They are a test format with snake case keys, separate from WOS JSON.
 
 ```json
 {
   "screen": "EchoBag",
   "echo_name": "Nightmare: Inferno Rider",
-  "sonata": "Thorns of Ambition",
+  "sonata": "Molten Rift",
   "cost": 4,
   "rarity": 5,
   "level": 25,
@@ -113,5 +117,17 @@ For each golden PNG, read the screen by hand and save a sibling with the same st
   ]
 }
 ```
+
+Other screens use the same rule: `screen` plus the fields that [Watch Mode](scanner.md#recognized-screens) extracts. Leave out a field that is covered or unreadable. `screen` uses the [`ScreenState` names](scanner.md#recognized-screens). Add `"commit": false` when nothing may be saved. Values below are placeholders.
+
+```json
+{ "screen": "ResonatorForte", "resonator": "Mortefi", "forte": { "normal": 1, "skill": 6, "circuit": 6, "liberation": 8, "intro": 1 }, "inherent_skills": [true, false], "minor_nodes": [true, true, false, false, false, false, false, false] }
+{ "screen": "WeaponInventory", "weapon_name": "<name>", "level": 70, "ascension": 5, "rank": 2, "equipped_by": null }
+{ "screen": "ResonatorEchoes", "resonator": "Mortefi", "slot": 1, "echo_name": "<name>" }
+{ "screen": "EchoBag", "commit": false }
+{ "screen": "Unknown", "commit": false }
+```
+
+Upgrade and tune screens use the Echo label. A clip gets a sibling with the ordered labels it should commit: `{ "commits": [ ... ], "unique_count": 17 }`.
 
 Once the crate exists, run `cargo test -p wuwa-vision` against the labeled stills. Replay the clips for event order, deduplication, and flicker. Report missing heavy fixtures separately from passing cases.
