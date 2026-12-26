@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "patch": "4.0",
+  "batchId": "test",
+  "changes": [
+    {
+      "kind": "echo",
+      "op": "upsert",
+      "id": "10000000-0000-4000-8000-000000000001"
+    }
+  ]
+}

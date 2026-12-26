@@ -5,7 +5,7 @@ use uuid::Uuid;
 use crate::StatRoll;
 
 // Serde supplies None for absent fields. Present null is valid only when T itself accepts it.
-fn observed<'de, T: Deserialize<'de>, D: Deserializer<'de>>(
+pub(crate) fn observed<'de, T: Deserialize<'de>, D: Deserializer<'de>>(
     deserializer: D,
 ) -> Result<Option<T>, D::Error> {
     T::deserialize(deserializer).map(Some)

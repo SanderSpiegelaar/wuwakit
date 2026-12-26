@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "pulls": [
+    {
+      "pullHash": "test-1",
+      "cardPoolType": 1,
+      "resourceId": 123,
+      "name": "Example",
+      "qualityLevel": 4,
+      "rawServerTime": "2025-01-01 08:00:00",
+      "timeOrdinal": 0,
+      "serverRegion": "Asia",
+      "pulledAt": 1735689600000
+    },
+    {
+      "pullHash": "test-2",
+      "cardPoolType": 1,
+      "resourceId": 123,
+      "name": "Example",
+      "qualityLevel": 4,
+      "rawServerTime": "2025-01-01 08:00:00",
+      "timeOrdinal": 1,
+      "serverRegion": "Asia",
+      "pulledAt": 1735689600000
+    }
+  ],
+  "coverage": [
+    {
+      "cardPoolType": 1,
+      "oldestPullAt": 1735689600000,
+      "lastImportAt": 1735689700000,
+      "lastImportOutcome": "unknown"
+    }
+  ]
+}
