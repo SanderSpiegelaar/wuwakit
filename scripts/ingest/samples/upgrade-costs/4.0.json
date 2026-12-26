@@ -106,6 +106,7 @@
       "SkillName": "Skill_1003904_SkillName",
       "SkillLevelGroupId": 1003904,
       "SkillDescribe": "Skill_1003904_SkillDescribe",
+      "SkillDetailNum": ["2.5%", "350", "5", "0.5"],
       "DamageList": []
     },
     {
@@ -115,6 +116,7 @@
       "SkillName": "Skill_1003905_SkillName",
       "SkillLevelGroupId": 1003905,
       "SkillDescribe": "Skill_1003905_SkillDescribe",
+      "SkillDetailNum": ["4", "4"],
       "DamageList": []
     }
   ]

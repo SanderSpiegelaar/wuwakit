@@ -1,0 +1,505 @@
+[
+  {
+    "id": "augusta-outro",
+    "label": "Battlesong of the Unyielding",
+    "source": {
+      "kind": "outro"
+    },
+    "target": "incoming",
+    "maxStacks": 1,
+    "activation": {
+      "kind": "conditional",
+      "condition": "After Outro for 14s or until switched out.",
+      "defaultStacks": 0
+    },
+    "effect": {
+      "kind": "deepen",
+      "scope": {
+        "kind": "all"
+      },
+      "amountPct": {
+        "kind": "fixed",
+        "value": {
+          "table": "skill/skill",
+          "row": 1003909,
+          "index": 1,
+          "expected": ["14", "15%", "1", "1", "15%", "1"]
+        }
+      }
+    }
+  },
+  {
+    "id": "augusta-crown",
+    "label": "Crown of Wills",
+    "source": {
+      "kind": "kit"
+    },
+    "target": "self",
+    "maxStacks": {
+      "table": "skill/skill",
+      "row": 1003909,
+      "index": 5,
+      "expected": ["14", "15%", "1", "1", "15%", "1"]
+    },
+    "maxStacksByNode": [
+      {
+        "node": 1,
+        "maxStacks": {
+          "table": "resonate_chain/resonantchain",
+          "row": 229,
+          "index": 1,
+          "expected": ["15%", "2", "1"]
+        }
+      },
+      {
+        "node": 6,
+        "maxStacks": {
+          "table": "resonate_chain/resonantchain",
+          "row": 234,
+          "index": 0,
+          "expected": ["4", "150%", "1%", "2%", "50%", "2", "1", "100%", "2"]
+        }
+      }
+    ],
+    "activation": {
+      "kind": "conditional",
+      "condition": "Crown of Wills stacks before Everbright Protector ends. Gain one on the incoming Resonator’s Outro, one on Intro at S1 and two on Spinslash or Uppercut at S6 (two per second).",
+      "defaultStacks": 0
+    },
+    "effect": {
+      "kind": "stat_bonus",
+      "stat": "electro_dmg",
+      "amount": {
+        "kind": "fixed",
+        "value": {
+          "table": "skill/skill",
+          "row": 1003909,
+          "index": 4,
+          "expected": ["14", "15%", "1", "1", "15%", "1"]
+        }
+      }
+    }
+  },
+  {
+    "id": "augusta-glory",
+    "label": "Glory’s Favor",
+    "source": {
+      "kind": "inherent_skill",
+      "node": 1
+    },
+    "target": "self",
+    "maxStacks": 1,
+    "activation": {
+      "kind": "conditional",
+      "condition": "On damage.",
+      "defaultStacks": 0
+    },
+    "effect": {
+      "kind": "unsupported",
+      "text": "Dealing damage grants a nonstacking shield of 350 + 2.5% Max HP for 5s, once per 0.5s.",
+      "reason": "CombatEffect cannot grant a shield."
+    },
+    "requires": [
+      {
+        "table": "skill/skill",
+        "row": 1003904,
+        "index": 0,
+        "expected": ["2.5%", "350", "5", "0.5"]
+      }
+    ]
+  },
+  {
+    "id": "augusta-valor",
+    "label": "Blazing Valor",
+    "source": {
+      "kind": "inherent_skill",
+      "node": 2
+    },
+    "target": "self",
+    "maxStacks": 1,
+    "activation": {
+      "kind": "conditional",
+      "condition": "Out of combat for over 4s.",
+      "defaultStacks": 0
+    },
+    "effect": {
+      "kind": "unsupported",
+      "text": "After 4s out of combat, restore one Majesty if empty and refill Crown of Wills, once per 4s.",
+      "reason": "The scenario selects the available attacks and stacks. CombatEffect cannot track resources or cooldowns."
+    },
+    "requires": [
+      {
+        "table": "skill/skill",
+        "row": 1003905,
+        "index": 0,
+        "expected": ["4", "4"]
+      }
+    ]
+  },
+  {
+    "id": "augusta-majesty",
+    "label": "Majesty and Sworn Allegiance",
+    "source": {
+      "kind": "kit"
+    },
+    "target": "self",
+    "maxStacks": 1,
+    "activation": {
+      "kind": "conditional",
+      "condition": "During the Majesty cycle.",
+      "defaultStacks": 0
+    },
+    "effect": {
+      "kind": "unsupported",
+      "text": "The incoming Resonator’s Outro and Undying Sunlight: Plunge each grant one Majesty. Spend two for 7s of Sworn Allegiance. Ascendancy unlocks Undying Sunlight and Prowess unlocks Thunderoar. Prowess and Ascendancy each cap at 100. Intro fills Prowess and restores 20% Ascendancy. Warrior’s Blade restores 10% and Sword of Eternal Oath restores 40%. Sworn Allegiance stops time and disables switching. Nine Sunborne casts unlock Everbright Protector, which can also be held early or cast automatically at expiry. It forces all teammates off the field.",
+      "reason": "The scenario selects the available attacks and stacks. CombatEffect cannot track resources or cooldowns."
+    },
+    "requires": [
+      {
+        "table": "skill/skill",
+        "row": 1003903,
+        "index": 0,
+        "expected": ["2", "7", "9", "30", "5%", "650", "10"]
+      },
+      {
+        "table": "skill/skill",
+        "row": 1003907,
+        "index": 0,
+        "expected": ["100", "20%", "10%", "40%"]
+      },
+      {
+        "table": "skill/skill",
+        "row": 1003901,
+        "index": 0,
+        "expected": ["100"]
+      }
+    ]
+  },
+  {
+    "id": "augusta-realm",
+    "label": "Ruler’s Realm",
+    "source": {
+      "kind": "kit"
+    },
+    "target": "active",
+    "maxStacks": 1,
+    "activation": {
+      "kind": "conditional",
+      "condition": "On Intro in Ruler’s Realm.",
+      "defaultStacks": 0
+    },
+    "effect": {
+      "kind": "unsupported",
+      "text": "Within the 30s Realm, an Intro grants a nontransferable shield of 650 + 5% of Augusta’s Max HP for 10s.",
+      "reason": "CombatEffect cannot grant shields. The Realm does not require an Outro."
+    },
+    "requires": [
+      {
+        "table": "skill/skill",
+        "row": 1003903,
+        "index": 0,
+        "expected": ["2", "7", "9", "30", "5%", "650", "10"]
+      }
+    ]
+  },
+  {
+    "id": "augusta-crown-crit-dmg",
+    "label": "Crown Crit DMG",
+    "source": {
+      "kind": "resonance_chain",
+      "node": 1
+    },
+    "target": "self",
+    "maxStacks": {
+      "table": "resonate_chain/resonantchain",
+      "row": 229,
+      "index": 1,
+      "expected": ["15%", "2", "1"]
+    },
+    "maxStacksByNode": [
+      {
+        "node": 6,
+        "maxStacks": {
+          "table": "resonate_chain/resonantchain",
+          "row": 234,
+          "index": 0,
+          "expected": ["4", "150%", "1%", "2%", "50%", "2", "1", "100%", "2"]
+        }
+      }
+    ],
+    "activation": {
+      "kind": "conditional",
+      "condition": "Crown of Wills stacks before Everbright Protector ends. Gain one on the incoming Resonator’s Outro, one on Intro at S1 and two on Spinslash or Uppercut at S6 (two per second).",
+      "defaultStacks": 0
+    },
+    "effect": {
+      "kind": "stat_bonus",
+      "stat": "crit_dmg",
+      "amount": {
+        "kind": "fixed",
+        "value": {
+          "table": "resonate_chain/resonantchain",
+          "row": 229,
+          "index": 0,
+          "expected": ["15%", "2", "1"]
+        }
+      }
+    }
+  },
+  {
+    "id": "augusta-poise",
+    "label": "Undying Sunlight immunity",
+    "source": {
+      "kind": "resonance_chain",
+      "node": 1
+    },
+    "target": "self",
+    "maxStacks": 1,
+    "activation": {
+      "kind": "conditional",
+      "condition": "During Undying Sunlight.",
+      "defaultStacks": 0
+    },
+    "effect": {
+      "kind": "unsupported",
+      "text": "Strike, Leap and Plunge are immune to interruption.",
+      "reason": "CombatEffect cannot change interruption resistance."
+    }
+  },
+  {
+    "id": "augusta-crown-crit-rate",
+    "label": "Crown Crit Rate",
+    "source": {
+      "kind": "resonance_chain",
+      "node": 2
+    },
+    "target": "self",
+    "maxStacks": {
+      "table": "resonate_chain/resonantchain",
+      "row": 229,
+      "index": 1,
+      "expected": ["15%", "2", "1"]
+    },
+    "maxStacksByNode": [
+      {
+        "node": 6,
+        "maxStacks": {
+          "table": "resonate_chain/resonantchain",
+          "row": 234,
+          "index": 0,
+          "expected": ["4", "150%", "1%", "2%", "50%", "2", "1", "100%", "2"]
+        }
+      }
+    ],
+    "activation": {
+      "kind": "conditional",
+      "condition": "Crown of Wills stacks before Everbright Protector ends. Gain one on the incoming Resonator’s Outro, one on Intro at S1 and two on Spinslash or Uppercut at S6 (two per second).",
+      "defaultStacks": 0
+    },
+    "effect": {
+      "kind": "stat_bonus",
+      "stat": "crit_rate",
+      "amount": {
+        "kind": "fixed",
+        "value": {
+          "table": "resonate_chain/resonantchain",
+          "row": 230,
+          "index": 0,
+          "expected": ["20%", "100%", "1%", "2%", "100%"]
+        }
+      }
+    }
+  },
+  {
+    "id": "augusta-overflow",
+    "label": "Crit Rate over 100%",
+    "source": {
+      "kind": "resonance_chain",
+      "node": 2
+    },
+    "target": "self",
+    "maxStacks": 1,
+    "activation": {
+      "kind": "always"
+    },
+    "effect": {
+      "kind": "crit_overflow",
+      "thresholdPct": {
+        "table": "resonate_chain/resonantchain",
+        "row": 230,
+        "index": 1,
+        "expected": ["20%", "100%", "1%", "2%", "100%"]
+      },
+      "stepPct": {
+        "table": "resonate_chain/resonantchain",
+        "row": 230,
+        "index": 2,
+        "expected": ["20%", "100%", "1%", "2%", "100%"]
+      },
+      "critDmgPerStepPct": {
+        "table": "resonate_chain/resonantchain",
+        "row": 230,
+        "index": 3,
+        "expected": ["20%", "100%", "1%", "2%", "100%"]
+      },
+      "capPct": {
+        "table": "resonate_chain/resonantchain",
+        "row": 230,
+        "index": 4,
+        "expected": ["20%", "100%", "1%", "2%", "100%"]
+      }
+    }
+  },
+  {
+    "id": "augusta-multiplier",
+    "label": "Thunderoar, Plunge, Sunborne and Everbright Protector",
+    "source": {
+      "kind": "resonance_chain",
+      "node": 3
+    },
+    "target": "self",
+    "maxStacks": 1,
+    "activation": {
+      "kind": "always"
+    },
+    "effect": {
+      "kind": "multiplier_increase",
+      "hitIds": [
+        1306210101, 1306720001, 1306211101, 1306211102, 1306311101, 1306311102,
+        1306420101, 1306420102, 1306420103, 1306610101, 1306620101, 1306630101,
+        1306690101, 1306690102, 1306690103
+      ],
+      "amountPct": {
+        "table": "resonate_chain/resonantchain",
+        "row": 231,
+        "index": 0,
+        "expected": ["25%"]
+      }
+    }
+  },
+  {
+    "id": "augusta-intro-atk",
+    "label": "Stride of Goldenflare",
+    "source": {
+      "kind": "resonance_chain",
+      "node": 4
+    },
+    "target": "team",
+    "maxStacks": 1,
+    "activation": {
+      "kind": "conditional",
+      "condition": "For 30s after Augusta casts Intro.",
+      "defaultStacks": 0
+    },
+    "effect": {
+      "kind": "stat_bonus",
+      "stat": "atk_pct",
+      "amount": {
+        "kind": "fixed",
+        "value": {
+          "table": "resonate_chain/resonantchain",
+          "row": 232,
+          "index": 0,
+          "expected": ["20%", "30"]
+        }
+      }
+    }
+  },
+  {
+    "id": "augusta-shield",
+    "label": "Stronger Glory’s Favor",
+    "source": {
+      "kind": "resonance_chain",
+      "node": 5
+    },
+    "target": "self",
+    "maxStacks": 1,
+    "activation": {
+      "kind": "conditional",
+      "condition": "When Glory’s Favor triggers.",
+      "defaultStacks": 0
+    },
+    "effect": {
+      "kind": "unsupported",
+      "text": "Glory’s Favor grants a 50% stronger shield.",
+      "reason": "CombatEffect cannot modify shields."
+    },
+    "requires": [
+      {
+        "table": "resonate_chain/resonantchain",
+        "row": 233,
+        "index": 0,
+        "expected": ["50%"]
+      }
+    ]
+  },
+  {
+    "id": "augusta-overflow-150",
+    "label": "Crit Rate over 150%",
+    "source": {
+      "kind": "resonance_chain",
+      "node": 6
+    },
+    "target": "self",
+    "maxStacks": 1,
+    "activation": {
+      "kind": "always"
+    },
+    "effect": {
+      "kind": "crit_overflow",
+      "thresholdPct": {
+        "table": "resonate_chain/resonantchain",
+        "row": 234,
+        "index": 1,
+        "expected": ["4", "150%", "1%", "2%", "50%", "2", "1", "100%", "2"]
+      },
+      "stepPct": {
+        "table": "resonate_chain/resonantchain",
+        "row": 234,
+        "index": 2,
+        "expected": ["4", "150%", "1%", "2%", "50%", "2", "1", "100%", "2"]
+      },
+      "critDmgPerStepPct": {
+        "table": "resonate_chain/resonantchain",
+        "row": 234,
+        "index": 3,
+        "expected": ["4", "150%", "1%", "2%", "50%", "2", "1", "100%", "2"]
+      },
+      "capPct": {
+        "table": "resonate_chain/resonantchain",
+        "row": 234,
+        "index": 4,
+        "expected": ["4", "150%", "1%", "2%", "50%", "2", "1", "100%", "2"]
+      }
+    }
+  },
+  {
+    "id": "augusta-thunder-rage",
+    "label": "Thunder Rage",
+    "source": {
+      "kind": "resonance_chain",
+      "node": 6
+    },
+    "target": "self",
+    "maxStacks": 1,
+    "activation": {
+      "kind": "conditional",
+      "condition": "Once per Thunderoar: Spinslash or Uppercut cast.",
+      "defaultStacks": 0
+    },
+    "effect": {
+      "kind": "extra_hits",
+      "hitId": 1306900003,
+      "count": 2,
+      "damageReductionPct": 0
+    },
+    "requires": [
+      {
+        "table": "resonate_chain/resonantchain",
+        "row": 234,
+        "index": 7,
+        "expected": ["4", "150%", "1%", "2%", "50%", "2", "1", "100%", "2"]
+      }
+    ]
+  }
+]

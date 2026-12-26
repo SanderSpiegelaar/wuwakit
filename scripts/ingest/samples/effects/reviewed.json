@@ -1,0 +1,679 @@
+{
+  "1204": [
+    {
+      "id": "mortefi-outro",
+      "source": {
+        "kind": "outro"
+      },
+      "target": "incoming",
+      "maxStacks": 1,
+      "effect": {
+        "kind": "deepen",
+        "scope": {
+          "kind": "category",
+          "category": "heavy"
+        },
+        "amountPct": {
+          "kind": "fixed",
+          "value": 38
+        }
+      }
+    },
+    {
+      "id": "mortefi-harmonic",
+      "source": {
+        "kind": "inherent_skill",
+        "node": 1
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "effect": {
+        "kind": "damage_bonus",
+        "scope": {
+          "kind": "hits",
+          "hitIds": [1204006020]
+        },
+        "amountPct": {
+          "kind": "fixed",
+          "value": 25
+        }
+      }
+    },
+    {
+      "id": "mortefi-annoyance",
+      "source": {
+        "kind": "kit"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "effect": {
+        "kind": "unsupported",
+        "text": "At 100 Annoyance, Fury Fugue replaces the skill and consumes all Annoyance. Normal hits gain extra Annoyance for 5s after Passionate Variation.",
+        "reason": "CombatEffect cannot track resources. This state is independent of Harmonic Control."
+      }
+    },
+    {
+      "id": "mortefi-vibrato",
+      "source": {
+        "kind": "inherent_skill",
+        "node": 2
+      },
+      "target": "self",
+      "maxStacks": 50,
+      "effect": {
+        "kind": "damage_bonus",
+        "scope": {
+          "kind": "hits",
+          "hitIds": [1204020010]
+        },
+        "amountPct": {
+          "kind": "fixed",
+          "value": 1.5
+        }
+      }
+    },
+    {
+      "id": "mortefi-rhapsody",
+      "source": {
+        "kind": "kit"
+      },
+      "target": "active",
+      "maxStacks": 2,
+      "effect": {
+        "kind": "extra_hits",
+        "hitId": 1204020010,
+        "count": 1,
+        "damageReductionPct": 0
+      }
+    },
+    {
+      "id": "mortefi-skill-marcato",
+      "source": {
+        "kind": "resonance_chain",
+        "node": 1
+      },
+      "target": "active",
+      "maxStacks": 1,
+      "effect": {
+        "kind": "extra_hits",
+        "hitId": 1204020010,
+        "count": 2,
+        "damageReductionPct": 0
+      }
+    },
+    {
+      "id": "mortefi-energy",
+      "source": {
+        "kind": "resonance_chain",
+        "node": 2
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "effect": {
+        "kind": "unsupported",
+        "text": "Echo Skill restores 10 Resonance Energy once every 20s.",
+        "reason": "Energy restoration is not Energy Regen."
+      }
+    },
+    {
+      "id": "mortefi-marcato-crit",
+      "source": {
+        "kind": "resonance_chain",
+        "node": 3
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "effect": {
+        "kind": "crit_dmg",
+        "hitIds": [1204020010],
+        "amountPct": 30
+      }
+    },
+    {
+      "id": "mortefi-extension",
+      "source": {
+        "kind": "resonance_chain",
+        "node": 4
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "effect": {
+        "kind": "unsupported",
+        "text": "Burning Rhapsody lasts 7s longer.",
+        "reason": "Scenarios must schedule triggers in the extra window separately."
+      }
+    },
+    {
+      "id": "mortefi-extension-marcato",
+      "source": {
+        "kind": "resonance_chain",
+        "node": 4
+      },
+      "target": "active",
+      "maxStacks": 2,
+      "effect": {
+        "kind": "extra_hits",
+        "hitId": 1204020010,
+        "count": 1,
+        "damageReductionPct": 0
+      }
+    },
+    {
+      "id": "mortefi-quartet",
+      "source": {
+        "kind": "resonance_chain",
+        "node": 5
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "effect": {
+        "kind": "extra_hits",
+        "hitId": 1204020010,
+        "count": 4,
+        "damageReductionPct": 50
+      }
+    },
+    {
+      "id": "mortefi-finale",
+      "source": {
+        "kind": "resonance_chain",
+        "node": 6
+      },
+      "target": "team",
+      "maxStacks": 1,
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "atk_pct",
+        "amount": {
+          "kind": "fixed",
+          "value": 20
+        }
+      }
+    }
+  ],
+  "1306": [
+    {
+      "id": "augusta-outro",
+      "source": {
+        "kind": "outro"
+      },
+      "target": "incoming",
+      "maxStacks": 1,
+      "effect": {
+        "kind": "deepen",
+        "scope": {
+          "kind": "all"
+        },
+        "amountPct": {
+          "kind": "fixed",
+          "value": 15
+        }
+      }
+    },
+    {
+      "id": "augusta-crown",
+      "source": {
+        "kind": "kit"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "maxStacksByNode": [
+        {
+          "node": 1,
+          "maxStacks": 2
+        },
+        {
+          "node": 6,
+          "maxStacks": 4
+        }
+      ],
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "electro_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": 15
+        }
+      }
+    },
+    {
+      "id": "augusta-glory",
+      "source": {
+        "kind": "inherent_skill",
+        "node": 1
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "effect": {
+        "kind": "unsupported",
+        "text": "Dealing damage grants a nonstacking shield of 350 + 2.5% Max HP for 5s, once per 0.5s.",
+        "reason": "CombatEffect cannot grant a shield."
+      }
+    },
+    {
+      "id": "augusta-valor",
+      "source": {
+        "kind": "inherent_skill",
+        "node": 2
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "effect": {
+        "kind": "unsupported",
+        "text": "After 4s out of combat, restore one Majesty if empty and refill Crown of Wills, once per 4s.",
+        "reason": "The scenario selects the available attacks and stacks. CombatEffect cannot track resources or cooldowns."
+      }
+    },
+    {
+      "id": "augusta-majesty",
+      "source": {
+        "kind": "kit"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "effect": {
+        "kind": "unsupported",
+        "text": "The incoming Resonator’s Outro and Undying Sunlight: Plunge each grant one Majesty. Spend two for 7s of Sworn Allegiance. Ascendancy unlocks Undying Sunlight and Prowess unlocks Thunderoar. Prowess and Ascendancy each cap at 100. Intro fills Prowess and restores 20% Ascendancy. Warrior’s Blade restores 10% and Sword of Eternal Oath restores 40%. Sworn Allegiance stops time and disables switching. Nine Sunborne casts unlock Everbright Protector, which can also be held early or cast automatically at expiry. It forces all teammates off the field.",
+        "reason": "The scenario selects the available attacks and stacks. CombatEffect cannot track resources or cooldowns."
+      }
+    },
+    {
+      "id": "augusta-realm",
+      "source": {
+        "kind": "kit"
+      },
+      "target": "active",
+      "maxStacks": 1,
+      "effect": {
+        "kind": "unsupported",
+        "text": "Within the 30s Realm, an Intro grants a nontransferable shield of 650 + 5% of Augusta’s Max HP for 10s.",
+        "reason": "CombatEffect cannot grant shields. The Realm does not require an Outro."
+      }
+    },
+    {
+      "id": "augusta-crown-crit-dmg",
+      "source": {
+        "kind": "resonance_chain",
+        "node": 1
+      },
+      "target": "self",
+      "maxStacks": 2,
+      "maxStacksByNode": [
+        {
+          "node": 6,
+          "maxStacks": 4
+        }
+      ],
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "crit_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": 15
+        }
+      }
+    },
+    {
+      "id": "augusta-poise",
+      "source": {
+        "kind": "resonance_chain",
+        "node": 1
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "effect": {
+        "kind": "unsupported",
+        "text": "Strike, Leap and Plunge are immune to interruption.",
+        "reason": "CombatEffect cannot change interruption resistance."
+      }
+    },
+    {
+      "id": "augusta-crown-crit-rate",
+      "source": {
+        "kind": "resonance_chain",
+        "node": 2
+      },
+      "target": "self",
+      "maxStacks": 2,
+      "maxStacksByNode": [
+        {
+          "node": 6,
+          "maxStacks": 4
+        }
+      ],
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "crit_rate",
+        "amount": {
+          "kind": "fixed",
+          "value": 20
+        }
+      }
+    },
+    {
+      "id": "augusta-overflow",
+      "source": {
+        "kind": "resonance_chain",
+        "node": 2
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "effect": {
+        "kind": "crit_overflow",
+        "thresholdPct": 100,
+        "stepPct": 1,
+        "critDmgPerStepPct": 2,
+        "capPct": 100
+      }
+    },
+    {
+      "id": "augusta-multiplier",
+      "source": {
+        "kind": "resonance_chain",
+        "node": 3
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "effect": {
+        "kind": "multiplier_increase",
+        "hitIds": [
+          1306210101, 1306720001, 1306211101, 1306211102, 1306311101,
+          1306311102, 1306420101, 1306420102, 1306420103, 1306610101,
+          1306620101, 1306630101, 1306690101, 1306690102, 1306690103
+        ],
+        "amountPct": 25
+      }
+    },
+    {
+      "id": "augusta-intro-atk",
+      "source": {
+        "kind": "resonance_chain",
+        "node": 4
+      },
+      "target": "team",
+      "maxStacks": 1,
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "atk_pct",
+        "amount": {
+          "kind": "fixed",
+          "value": 20
+        }
+      }
+    },
+    {
+      "id": "augusta-shield",
+      "source": {
+        "kind": "resonance_chain",
+        "node": 5
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "effect": {
+        "kind": "unsupported",
+        "text": "Glory’s Favor grants a 50% stronger shield.",
+        "reason": "CombatEffect cannot modify shields."
+      }
+    },
+    {
+      "id": "augusta-overflow-150",
+      "source": {
+        "kind": "resonance_chain",
+        "node": 6
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "effect": {
+        "kind": "crit_overflow",
+        "thresholdPct": 150,
+        "stepPct": 1,
+        "critDmgPerStepPct": 2,
+        "capPct": 50
+      }
+    },
+    {
+      "id": "augusta-thunder-rage",
+      "source": {
+        "kind": "resonance_chain",
+        "node": 6
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "effect": {
+        "kind": "extra_hits",
+        "hitId": 1306900003,
+        "count": 2,
+        "damageReductionPct": 0
+      }
+    }
+  ],
+  "1503": [
+    {
+      "id": "verina-outro",
+      "source": {
+        "kind": "outro"
+      },
+      "target": "team",
+      "maxStacks": 1,
+      "effect": {
+        "kind": "deepen",
+        "scope": {
+          "kind": "all"
+        },
+        "amountPct": {
+          "kind": "fixed",
+          "value": 15
+        }
+      }
+    },
+    {
+      "id": "verina-blossom-heal",
+      "source": {
+        "kind": "outro"
+      },
+      "target": "incoming",
+      "maxStacks": 1,
+      "effect": {
+        "kind": "unsupported",
+        "text": "Heal the incoming Resonator for 19% of Verina’s ATK per second for 6s.",
+        "reason": "CombatEffect cannot schedule healing ticks."
+      }
+    },
+    {
+      "id": "verina-gift",
+      "source": {
+        "kind": "inherent_skill",
+        "node": 1
+      },
+      "target": "team",
+      "maxStacks": 1,
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "atk_pct",
+        "amount": {
+          "kind": "fixed",
+          "value": 20
+        }
+      }
+    },
+    {
+      "id": "verina-grace",
+      "source": {
+        "kind": "inherent_skill",
+        "node": 2
+      },
+      "target": "team",
+      "maxStacks": 1,
+      "effect": {
+        "kind": "unsupported",
+        "text": "Prevent fatal damage and shield the endangered teammate for 120% of Verina’s ATK for 10s, once per 10 minutes.",
+        "reason": "CombatEffect cannot prevent death or grant a shield."
+      }
+    },
+    {
+      "id": "verina-continuous",
+      "source": {
+        "kind": "resonance_chain",
+        "node": 1
+      },
+      "target": "incoming",
+      "maxStacks": 1,
+      "effect": {
+        "kind": "unsupported",
+        "text": "Blossom heals the next character for 20% of Verina’s ATK every 5s for 30s.",
+        "reason": "CombatEffect cannot schedule healing ticks."
+      }
+    },
+    {
+      "id": "verina-energy",
+      "source": {
+        "kind": "resonance_chain",
+        "node": 2
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "effect": {
+        "kind": "unsupported",
+        "text": "Botany Experiment grants one extra Photosynthesis Energy and 10 Concerto Energy.",
+        "reason": "The scenario selects the available attacks and stacks. CombatEffect cannot track resources or cooldowns."
+      }
+    },
+    {
+      "id": "verina-mark-heal",
+      "source": {
+        "kind": "resonance_chain",
+        "node": 3
+      },
+      "target": "active",
+      "maxStacks": 1,
+      "effect": {
+        "kind": "unsupported",
+        "text": "Photosynthesis Mark healing increases by 12%.",
+        "reason": "Healing row 1503031006 already includes the increase over 1503031004. Do not apply it again."
+      }
+    },
+    {
+      "id": "verina-spectro",
+      "source": {
+        "kind": "resonance_chain",
+        "node": 4
+      },
+      "target": "team",
+      "maxStacks": 1,
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "spectro_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": 15
+        }
+      }
+    },
+    {
+      "id": "verina-low-hp",
+      "source": {
+        "kind": "resonance_chain",
+        "node": 5
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "healing_bonus",
+        "amount": {
+          "kind": "fixed",
+          "value": 20
+        }
+      }
+    },
+    {
+      "id": "verina-starflower",
+      "source": {
+        "kind": "resonance_chain",
+        "node": 6
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "effect": {
+        "kind": "damage_bonus",
+        "scope": {
+          "kind": "hits",
+          "hitIds": [1503608014, 1503608015, 1503011111, 1503012111, 1503013111]
+        },
+        "amountPct": {
+          "kind": "fixed",
+          "value": 20
+        }
+      }
+    },
+    {
+      "id": "verina-harvest",
+      "source": {
+        "kind": "resonance_chain",
+        "node": 6
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "effect": {
+        "kind": "extra_hits",
+        "hitId": 1503031013,
+        "count": 1,
+        "damageReductionPct": 0
+      }
+    },
+    {
+      "id": "verina-harvest-heal",
+      "source": {
+        "kind": "resonance_chain",
+        "node": 6
+      },
+      "target": "team",
+      "maxStacks": 1,
+      "effect": {
+        "kind": "unsupported",
+        "text": "Starflower Blooms heals all nearby characters for the same amount as Photosynthesis Mark.",
+        "reason": "Extra hits can only reference damage rows."
+      }
+    },
+    {
+      "id": "verina-photosynthesis",
+      "source": {
+        "kind": "kit"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "effect": {
+        "kind": "unsupported",
+        "text": "Basic Attack 5 on hit, Botany Experiment and Verdant Growth each grant one Photosynthesis Energy. Starflower Blooms consumes one of up to four stacks to heal the team and restore Concerto.",
+        "reason": "CombatEffect cannot track resources. Schedule Starflower Blooms independently of Blossom."
+      }
+    },
+    {
+      "id": "verina-mark",
+      "source": {
+        "kind": "kit"
+      },
+      "target": "team",
+      "maxStacks": 1,
+      "effect": {
+        "kind": "extra_hits",
+        "hitId": 1503031013,
+        "count": 1,
+        "damageReductionPct": 0
+      }
+    },
+    {
+      "id": "verina-mark-healing",
+      "source": {
+        "kind": "kit"
+      },
+      "target": "active",
+      "maxStacks": 1,
+      "effect": {
+        "kind": "unsupported",
+        "text": "The Mark heals the active attacker once per second.",
+        "reason": "Extra hits can only reference damage rows."
+      }
+    }
+  ]
+}

@@ -502,7 +502,7 @@ struct IndexedEffect<'a> {
 type EffectIndex<'a> = HashMap<&'a str, IndexedEffect<'a>>;
 
 fn validate_effects<'a>(e: &'a Entities) -> Result<EffectIndex<'a>, BundleError> {
-    use EffectSource::{InherentSkill, MainSlot, Outro, ResonanceChain, Sonata};
+    use EffectSource::{InherentSkill, Kit, MainSlot, Outro, ResonanceChain, Sonata};
     let mut index = HashMap::new();
     let mut register =
         |effect: &'a CombatEffect, owner: Option<u32>, hits: &[Hit], weapon: Option<&Weapon>| {
@@ -540,7 +540,7 @@ fn validate_effects<'a>(e: &'a Entities) -> Result<EffectIndex<'a>, BundleError>
         for effect in &r.entity.effects {
             if !matches!(
                 effect.source,
-                ResonanceChain { node: 1..=6 } | InherentSkill { node: 1..=2 } | Outro {}
+                ResonanceChain { node: 1..=6 } | InherentSkill { node: 1..=2 } | Kit {} | Outro {}
             ) {
                 return Err(Invalid("resonators.effects.source"));
             }

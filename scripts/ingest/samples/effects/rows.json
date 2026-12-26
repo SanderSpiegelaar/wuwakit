@@ -1,0 +1,236 @@
+{
+  "skill/skill": [
+    {
+      "Id": 1000303,
+      "SkillDescribe": "Skill_1000303_SkillDescribe",
+      "SkillDetailNum": [],
+      "DamageList": [1503031101, 1503031014, 1503031004, 1503031013, 1503031006]
+    },
+    {
+      "Id": 1000304,
+      "SkillDescribe": "Skill_1000304_SkillDescribe",
+      "SkillDetailNum": ["120%", "10", "10"],
+      "DamageList": []
+    },
+    {
+      "Id": 1000305,
+      "SkillDescribe": "Skill_1000305_SkillDescribe",
+      "SkillDetailNum": ["20%", "20"],
+      "DamageList": []
+    },
+    {
+      "Id": 1000307,
+      "SkillDescribe": "Skill_1000307_SkillDescribe",
+      "SkillDetailNum": ["1", "4", "1", "1", "1"],
+      "DamageList": [
+        1503608014, 1503608015, 1503608003, 1503011111, 1503012111, 1503013111
+      ]
+    },
+    {
+      "Id": 1001203,
+      "SkillDescribe": "Skill_1001203_SkillDescribe",
+      "SkillDetailNum": ["1", "2", "0.35"],
+      "DamageList": [1204030015, 1204020010]
+    },
+    {
+      "Id": 1001204,
+      "SkillDescribe": "Skill_1001204_SkillDescribe",
+      "SkillDetailNum": ["8", "25%"],
+      "DamageList": []
+    },
+    {
+      "Id": 1001205,
+      "SkillDescribe": "Skill_1001205_SkillDescribe",
+      "SkillDetailNum": ["1.5%", "0.35", "50"],
+      "DamageList": []
+    },
+    {
+      "Id": 1001207,
+      "SkillDescribe": "Skill_1001207_SkillDescribe",
+      "SkillDetailNum": ["100", "100", "5"],
+      "DamageList": [1204006020]
+    },
+    {
+      "Id": 1000309,
+      "SkillDescribe": "Skill_1000309_SkillDescribe",
+      "SkillDetailNum": ["19%", "6", "15%", "30"],
+      "DamageList": []
+    },
+    {
+      "Id": 1001209,
+      "SkillDescribe": "Skill_1001209_SkillDescribe",
+      "SkillDetailNum": ["38%", "14"],
+      "DamageList": []
+    },
+    {
+      "Id": 1003901,
+      "SkillDescribe": "Skill_1003901_SkillDescribe",
+      "SkillDetailNum": ["100"],
+      "DamageList": [
+        1306001001, 1306002001, 1306002002, 1306003001, 1306003002, 1306003003,
+        1306004001, 1306004002, 1306004003, 1306050001, 1306210101, 1306211101,
+        1306211102, 1306210201, 1306211201, 1306211202, 1306311101, 1306311102,
+        1306311201, 1306311202, 1306200001, 1306200002, 1306700001, 1306700002,
+        1306710001, 1306720001, 1306730001, 1306730002
+      ]
+    },
+    {
+      "Id": 1003903,
+      "SkillDescribe": "Skill_1003903_SkillDescribe",
+      "SkillDetailNum": ["2", "7", "9", "30", "5%", "650", "10"],
+      "DamageList": [
+        1306610101, 1306620101, 1306630101, 1306610201, 1306620201, 1306630201,
+        1306690101, 1306690102, 1306690103, 1306690201, 1306690202, 1306690203,
+        1306640001, 1306640002, 1306640004
+      ]
+    },
+    {
+      "Id": 1003904,
+      "SkillDescribe": "Skill_1003904_SkillDescribe",
+      "SkillDetailNum": ["2.5%", "350", "5", "0.5"],
+      "DamageList": []
+    },
+    {
+      "Id": 1003905,
+      "SkillDescribe": "Skill_1003905_SkillDescribe",
+      "SkillDetailNum": ["4", "4"],
+      "DamageList": []
+    },
+    {
+      "Id": 1003907,
+      "SkillDescribe": "Skill_1003907_SkillDescribe",
+      "SkillDetailNum": ["100", "20%", "10%", "40%"],
+      "DamageList": [
+        1306410001, 1306410002, 1306411001, 1306411002, 1306411003, 1306420101,
+        1306420102, 1306420103, 1306420201, 1306420202, 1306420203, 1306740001,
+        1306740002, 1306740003
+      ]
+    },
+    {
+      "Id": 1003909,
+      "SkillDescribe": "Skill_1003909_SkillDescribe",
+      "SkillDetailNum": ["14", "15%", "1", "1", "15%", "1"],
+      "DamageList": []
+    }
+  ],
+  "resonate_chain/resonantchain": [
+    {
+      "Id": 13,
+      "AttributesDescription": "ResonantChain_13_AttributesDescription",
+      "AttributesDescriptionParams": ["5", "20%", "30"]
+    },
+    {
+      "Id": 14,
+      "AttributesDescription": "ResonantChain_14_AttributesDescription",
+      "AttributesDescriptionParams": ["1", "10"]
+    },
+    {
+      "Id": 15,
+      "AttributesDescription": "ResonantChain_15_AttributesDescription",
+      "AttributesDescriptionParams": ["12%"]
+    },
+    {
+      "Id": 16,
+      "AttributesDescription": "ResonantChain_16_AttributesDescription",
+      "AttributesDescriptionParams": ["15%", "24"]
+    },
+    {
+      "Id": 17,
+      "AttributesDescription": "ResonantChain_17_AttributesDescription",
+      "AttributesDescriptionParams": ["50%", "20%"]
+    },
+    {
+      "Id": 18,
+      "AttributesDescription": "ResonantChain_18_AttributesDescription",
+      "AttributesDescriptionParams": ["20%", "1"]
+    },
+    {
+      "Id": 55,
+      "AttributesDescription": "ResonantChain_55_AttributesDescription",
+      "AttributesDescriptionParams": ["2"]
+    },
+    {
+      "Id": 56,
+      "AttributesDescription": "ResonantChain_56_AttributesDescription",
+      "AttributesDescriptionParams": ["10", "20"]
+    },
+    {
+      "Id": 57,
+      "AttributesDescription": "ResonantChain_57_AttributesDescription",
+      "AttributesDescriptionParams": ["30%"]
+    },
+    {
+      "Id": 58,
+      "AttributesDescription": "ResonantChain_58_AttributesDescription",
+      "AttributesDescriptionParams": ["7"]
+    },
+    {
+      "Id": 59,
+      "AttributesDescription": "ResonantChain_59_AttributesDescription",
+      "AttributesDescriptionParams": ["4", "50%"]
+    },
+    {
+      "Id": 60,
+      "AttributesDescription": "ResonantChain_60_AttributesDescription",
+      "AttributesDescriptionParams": ["20%", "20"]
+    },
+    {
+      "Id": 229,
+      "AttributesDescription": "ResonantChain_229_AttributesDescription",
+      "AttributesDescriptionParams": ["15%", "2", "1"]
+    },
+    {
+      "Id": 230,
+      "AttributesDescription": "ResonantChain_230_AttributesDescription",
+      "AttributesDescriptionParams": ["20%", "100%", "1%", "2%", "100%"]
+    },
+    {
+      "Id": 231,
+      "AttributesDescription": "ResonantChain_231_AttributesDescription",
+      "AttributesDescriptionParams": ["25%"]
+    },
+    {
+      "Id": 232,
+      "AttributesDescription": "ResonantChain_232_AttributesDescription",
+      "AttributesDescriptionParams": ["20%", "30"]
+    },
+    {
+      "Id": 233,
+      "AttributesDescription": "ResonantChain_233_AttributesDescription",
+      "AttributesDescriptionParams": ["50%"]
+    },
+    {
+      "Id": 234,
+      "AttributesDescription": "ResonantChain_234_AttributesDescription",
+      "AttributesDescriptionParams": [
+        "4",
+        "150%",
+        "1%",
+        "2%",
+        "50%",
+        "2",
+        "1",
+        "100%",
+        "2"
+      ]
+    }
+  ],
+  "damage/damage": [
+    {
+      "Id": 1306900003,
+      "Element": 3,
+      "RelatedProperty": 7,
+      "Type": 1,
+      "CalculateType": 0,
+      "RateLv": [10000],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [0],
+      "WeaknessRatio": [],
+      "FormulaType": 0,
+      "FormulaParam7": [0],
+      "FormulaParam8": [0],
+      "FormulaParam10": [0],
+      "SubType": []
+    }
+  ]
+}

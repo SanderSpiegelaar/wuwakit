@@ -1,0 +1,403 @@
+[
+  {
+    "id": "verina-outro",
+    "label": "Blossom amplification",
+    "source": {
+      "kind": "outro"
+    },
+    "target": "team",
+    "maxStacks": 1,
+    "activation": {
+      "kind": "conditional",
+      "condition": "For 30s after Blossom.",
+      "defaultStacks": 0
+    },
+    "effect": {
+      "kind": "deepen",
+      "scope": {
+        "kind": "all"
+      },
+      "amountPct": {
+        "kind": "fixed",
+        "value": {
+          "table": "skill/skill",
+          "row": 1000309,
+          "index": 2,
+          "expected": ["19%", "6", "15%", "30"]
+        }
+      }
+    }
+  },
+  {
+    "id": "verina-blossom-heal",
+    "label": "Blossom healing",
+    "source": {
+      "kind": "outro"
+    },
+    "target": "incoming",
+    "maxStacks": 1,
+    "activation": {
+      "kind": "conditional",
+      "condition": "After Blossom.",
+      "defaultStacks": 0
+    },
+    "effect": {
+      "kind": "unsupported",
+      "text": "Heal the incoming Resonator for 19% of Verina’s ATK per second for 6s.",
+      "reason": "CombatEffect cannot schedule healing ticks."
+    },
+    "requires": [
+      {
+        "table": "skill/skill",
+        "row": 1000309,
+        "index": 0,
+        "expected": ["19%", "6", "15%", "30"]
+      }
+    ]
+  },
+  {
+    "id": "verina-gift",
+    "label": "Gift of Nature",
+    "source": {
+      "kind": "inherent_skill",
+      "node": 1
+    },
+    "target": "team",
+    "maxStacks": 1,
+    "activation": {
+      "kind": "conditional",
+      "condition": "For 20s after casting Heavy or Mid-air Starflower Blooms, Arboreal Flourish or Blossom.",
+      "defaultStacks": 0
+    },
+    "effect": {
+      "kind": "stat_bonus",
+      "stat": "atk_pct",
+      "amount": {
+        "kind": "fixed",
+        "value": {
+          "table": "skill/skill",
+          "row": 1000305,
+          "index": 0,
+          "expected": ["20%", "20"]
+        }
+      }
+    }
+  },
+  {
+    "id": "verina-grace",
+    "label": "Grace of Life",
+    "source": {
+      "kind": "inherent_skill",
+      "node": 2
+    },
+    "target": "team",
+    "maxStacks": 1,
+    "activation": {
+      "kind": "conditional",
+      "condition": "On fatal damage.",
+      "defaultStacks": 0
+    },
+    "effect": {
+      "kind": "unsupported",
+      "text": "Prevent fatal damage and shield the endangered teammate for 120% of Verina’s ATK for 10s, once per 10 minutes.",
+      "reason": "CombatEffect cannot prevent death or grant a shield."
+    },
+    "requires": [
+      {
+        "table": "skill/skill",
+        "row": 1000304,
+        "index": 0,
+        "expected": ["120%", "10", "10"]
+      }
+    ]
+  },
+  {
+    "id": "verina-continuous",
+    "label": "Continuous Blossom",
+    "source": {
+      "kind": "resonance_chain",
+      "node": 1
+    },
+    "target": "incoming",
+    "maxStacks": 1,
+    "activation": {
+      "kind": "conditional",
+      "condition": "After Blossom.",
+      "defaultStacks": 0
+    },
+    "effect": {
+      "kind": "unsupported",
+      "text": "Blossom heals the next character for 20% of Verina’s ATK every 5s for 30s.",
+      "reason": "CombatEffect cannot schedule healing ticks."
+    },
+    "requires": [
+      {
+        "table": "resonate_chain/resonantchain",
+        "row": 13,
+        "index": 0,
+        "expected": ["5", "20%", "30"]
+      }
+    ]
+  },
+  {
+    "id": "verina-energy",
+    "label": "Botany Experiment energy",
+    "source": {
+      "kind": "resonance_chain",
+      "node": 2
+    },
+    "target": "self",
+    "maxStacks": 1,
+    "activation": {
+      "kind": "conditional",
+      "condition": "On Botany Experiment.",
+      "defaultStacks": 0
+    },
+    "effect": {
+      "kind": "unsupported",
+      "text": "Botany Experiment grants one extra Photosynthesis Energy and 10 Concerto Energy.",
+      "reason": "The scenario selects the available attacks and stacks. CombatEffect cannot track resources or cooldowns."
+    },
+    "requires": [
+      {
+        "table": "resonate_chain/resonantchain",
+        "row": 14,
+        "index": 0,
+        "expected": ["1", "10"]
+      }
+    ]
+  },
+  {
+    "id": "verina-mark-heal",
+    "label": "Photosynthesis Mark healing",
+    "source": {
+      "kind": "resonance_chain",
+      "node": 3
+    },
+    "target": "active",
+    "maxStacks": 1,
+    "activation": {
+      "kind": "conditional",
+      "condition": "When Photosynthesis Mark heals.",
+      "defaultStacks": 0
+    },
+    "effect": {
+      "kind": "unsupported",
+      "text": "Photosynthesis Mark healing increases by 12%.",
+      "reason": "Healing row 1503031006 already includes the increase over 1503031004. Do not apply it again."
+    },
+    "requires": [
+      {
+        "table": "resonate_chain/resonantchain",
+        "row": 15,
+        "index": 0,
+        "expected": ["12%"]
+      }
+    ]
+  },
+  {
+    "id": "verina-spectro",
+    "label": "Blossoming Embrace",
+    "source": {
+      "kind": "resonance_chain",
+      "node": 4
+    },
+    "target": "team",
+    "maxStacks": 1,
+    "activation": {
+      "kind": "conditional",
+      "condition": "For 24s after casting Heavy or Mid-air Starflower Blooms, Arboreal Flourish or Blossom.",
+      "defaultStacks": 0
+    },
+    "effect": {
+      "kind": "stat_bonus",
+      "stat": "spectro_dmg",
+      "amount": {
+        "kind": "fixed",
+        "value": {
+          "table": "resonate_chain/resonantchain",
+          "row": 16,
+          "index": 0,
+          "expected": ["15%", "24"]
+        }
+      }
+    }
+  },
+  {
+    "id": "verina-low-hp",
+    "label": "Miraculous Blooms",
+    "source": {
+      "kind": "resonance_chain",
+      "node": 5
+    },
+    "target": "self",
+    "maxStacks": 1,
+    "activation": {
+      "kind": "conditional",
+      "condition": "When healing a teammate below 50% HP.",
+      "defaultStacks": 0
+    },
+    "effect": {
+      "kind": "stat_bonus",
+      "stat": "healing_bonus",
+      "amount": {
+        "kind": "fixed",
+        "value": {
+          "table": "resonate_chain/resonantchain",
+          "row": 17,
+          "index": 1,
+          "expected": ["50%", "20%"]
+        }
+      }
+    }
+  },
+  {
+    "id": "verina-starflower",
+    "label": "Starflower Blooms damage",
+    "source": {
+      "kind": "resonance_chain",
+      "node": 6
+    },
+    "target": "self",
+    "maxStacks": 1,
+    "activation": {
+      "kind": "always"
+    },
+    "effect": {
+      "kind": "damage_bonus",
+      "scope": {
+        "kind": "hits",
+        "hitIds": [1503608014, 1503608015, 1503011111, 1503012111, 1503013111]
+      },
+      "amountPct": {
+        "kind": "fixed",
+        "value": {
+          "table": "resonate_chain/resonantchain",
+          "row": 18,
+          "index": 0,
+          "expected": ["20%", "1"]
+        }
+      }
+    }
+  },
+  {
+    "id": "verina-harvest",
+    "label": "Joyous Harvest",
+    "source": {
+      "kind": "resonance_chain",
+      "node": 6
+    },
+    "target": "self",
+    "maxStacks": 1,
+    "activation": {
+      "kind": "conditional",
+      "condition": "Once per Heavy or Mid-air Starflower Blooms cast.",
+      "defaultStacks": 0
+    },
+    "effect": {
+      "kind": "extra_hits",
+      "hitId": 1503031013,
+      "count": {
+        "table": "resonate_chain/resonantchain",
+        "row": 18,
+        "index": 1,
+        "expected": ["20%", "1"]
+      },
+      "damageReductionPct": 0
+    }
+  },
+  {
+    "id": "verina-harvest-heal",
+    "label": "Joyous Harvest healing",
+    "source": {
+      "kind": "resonance_chain",
+      "node": 6
+    },
+    "target": "team",
+    "maxStacks": 1,
+    "activation": {
+      "kind": "conditional",
+      "condition": "On Heavy or Mid-air Starflower Blooms.",
+      "defaultStacks": 0
+    },
+    "effect": {
+      "kind": "unsupported",
+      "text": "Starflower Blooms heals all nearby characters for the same amount as Photosynthesis Mark.",
+      "reason": "Extra hits can only reference damage rows."
+    },
+    "requires": [
+      {
+        "table": "resonate_chain/resonantchain",
+        "row": 18,
+        "index": 0,
+        "expected": ["20%", "1"]
+      }
+    ]
+  },
+  {
+    "id": "verina-photosynthesis",
+    "label": "Photosynthesis Energy",
+    "source": {
+      "kind": "kit"
+    },
+    "target": "self",
+    "maxStacks": 1,
+    "activation": {
+      "kind": "conditional",
+      "condition": "On Heavy or Mid-air Starflower Blooms.",
+      "defaultStacks": 0
+    },
+    "effect": {
+      "kind": "unsupported",
+      "text": "Basic Attack 5 on hit, Botany Experiment and Verdant Growth each grant one Photosynthesis Energy. Starflower Blooms consumes one of up to four stacks to heal the team and restore Concerto.",
+      "reason": "CombatEffect cannot track resources. Schedule Starflower Blooms independently of Blossom."
+    },
+    "requires": [
+      {
+        "table": "skill/skill",
+        "row": 1000307,
+        "index": 0,
+        "expected": ["1", "4", "1", "1", "1"]
+      }
+    ]
+  },
+  {
+    "id": "verina-mark",
+    "label": "Photosynthesis Mark",
+    "source": {
+      "kind": "kit"
+    },
+    "target": "team",
+    "maxStacks": 1,
+    "activation": {
+      "kind": "conditional",
+      "condition": "When a nearby teammate or Verina attacks a target marked by Arboreal Flourish, once per second.",
+      "defaultStacks": 0
+    },
+    "effect": {
+      "kind": "extra_hits",
+      "hitId": 1503031013,
+      "count": 1,
+      "damageReductionPct": 0
+    }
+  },
+  {
+    "id": "verina-mark-healing",
+    "label": "Photosynthesis Mark healing trigger",
+    "source": {
+      "kind": "kit"
+    },
+    "target": "active",
+    "maxStacks": 1,
+    "activation": {
+      "kind": "conditional",
+      "condition": "When a nearby teammate or Verina attacks a target marked by Arboreal Flourish, once per second.",
+      "defaultStacks": 0
+    },
+    "effect": {
+      "kind": "unsupported",
+      "text": "The Mark heals the active attacker once per second.",
+      "reason": "Extra hits can only reference damage rows."
+    }
+  }
+]
