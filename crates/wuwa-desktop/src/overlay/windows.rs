@@ -1,6 +1,9 @@
 use anyhow::{Result, bail, ensure};
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
-use windows::Win32::{Foundation::HWND, UI::WindowsAndMessaging::*};
+use windows::Win32::{
+    Foundation::{COLORREF, HWND},
+    UI::WindowsAndMessaging::*,
+};
 
 pub fn hwnd(window: &gpui_kit::Window) -> Result<HWND> {
     let RawWindowHandle::Win32(handle) = HasWindowHandle::window_handle(window)?.as_raw() else {
@@ -12,11 +15,14 @@ pub fn hwnd(window: &gpui_kit::Window) -> Result<HWND> {
 pub fn enable_passthrough(window: &gpui_kit::Window) -> Result<()> {
     let hud = hwnd(window)?;
     let required = WS_EX_TRANSPARENT | WS_EX_LAYERED | WS_EX_NOACTIVATE;
-    // SAFETY: GPUI owns this live window on the calling UI thread. Only its extended styles change.
+    // SAFETY: GPUI owns this live window on the calling UI thread. Only its extended styles and opacity change.
     unsafe {
         let styles = GetWindowLongPtrW(hud, GWL_EXSTYLE);
         ensure!(styles != 0, "Missing GPUI popup styles");
         SetWindowLongPtrW(hud, GWL_EXSTYLE, styles | required.0 as isize);
+        // A layered window stays invisible until its opacity is set.
+        // https://learn.microsoft.com/en-us/windows/win32/winmsg/window-features#layered-windows
+        SetLayeredWindowAttributes(hud, COLORREF(0), 255, LWA_ALPHA)?;
         SetWindowPos(
             hud,
             None,

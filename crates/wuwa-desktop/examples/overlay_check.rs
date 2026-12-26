@@ -163,10 +163,10 @@ mod check {
             SetWindowPos(
                 handle,
                 Some(HWND_TOPMOST),
-                point.x - 48,
-                point.y - 32,
-                96,
-                64,
+                point.x - 160,
+                point.y - 100,
+                320,
+                200,
                 SWP_NOACTIVATE | SWP_SHOWWINDOW,
             )?;
         }
@@ -178,6 +178,11 @@ mod check {
             unsafe {
                 GetWindowRect(handle, &mut rect)?;
                 let styles = GetWindowLongPtrW(handle, GWL_EXSTYLE) as u32;
+                println!(
+                    "HUD visible {}, GPUI size {:?}",
+                    IsWindowVisible(handle).as_bool(),
+                    window.viewport_size()
+                );
                 println!(
                     "HUD DPI scale {:.2}, extended styles {styles:#010x}",
                     GetDpiForWindow(handle) as f32 / 96.
