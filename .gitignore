@@ -37,3 +37,5 @@ fixtures/heavy/**
 !fixtures/heavy/**/*.expected.json
 /scripts/ingest/.cache/
 /.spannercg/
+
+/dist/
