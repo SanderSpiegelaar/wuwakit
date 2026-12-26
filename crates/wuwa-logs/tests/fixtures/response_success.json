@@ -1,0 +1,114 @@
+{
+  "code": 0,
+  "message": "success",
+  "data": [
+    {
+      "cardPoolType": "1",
+      "resourceId": 9995,
+      "qualityLevel": 5,
+      "resourceType": "Resonator",
+      "name": "Fake Resonator 5",
+      "count": 1,
+      "time": "2000-01-03 12:00:00"
+    },
+    {
+      "cardPoolType": "1",
+      "resourceId": 99999991,
+      "qualityLevel": 3,
+      "resourceType": "Weapon",
+      "name": "Fake Weapon 1",
+      "count": 1,
+      "time": "2000-01-02 12:00:00"
+    },
+    {
+      "cardPoolType": "1",
+      "resourceId": 99999992,
+      "qualityLevel": 3,
+      "resourceType": "Weapon",
+      "name": "Fake Weapon 2",
+      "count": 1,
+      "time": "2000-01-02 12:00:00"
+    },
+    {
+      "cardPoolType": "1",
+      "resourceId": 99999991,
+      "qualityLevel": 3,
+      "resourceType": "Weapon",
+      "name": "Fake Weapon 1",
+      "count": 1,
+      "time": "2000-01-02 12:00:00"
+    },
+    {
+      "cardPoolType": "1",
+      "resourceId": 9994,
+      "qualityLevel": 4,
+      "resourceType": "Resonator",
+      "name": "Fake Resonator 4",
+      "count": 1,
+      "time": "2000-01-02 12:00:00"
+    },
+    {
+      "cardPoolType": "1",
+      "resourceId": 99999993,
+      "qualityLevel": 3,
+      "resourceType": "Weapon",
+      "name": "Fake Weapon 3",
+      "count": 1,
+      "time": "2000-01-02 12:00:00"
+    },
+    {
+      "cardPoolType": "1",
+      "resourceId": 99999992,
+      "qualityLevel": 3,
+      "resourceType": "Weapon",
+      "name": "Fake Weapon 2",
+      "count": 1,
+      "time": "2000-01-02 12:00:00"
+    },
+    {
+      "cardPoolType": "1",
+      "resourceId": 99999991,
+      "qualityLevel": 3,
+      "resourceType": "Weapon",
+      "name": "Fake Weapon 1",
+      "count": 1,
+      "time": "2000-01-02 12:00:00"
+    },
+    {
+      "cardPoolType": "1",
+      "resourceId": 99999994,
+      "qualityLevel": 3,
+      "resourceType": "Weapon",
+      "name": "Fake Weapon 4",
+      "count": 1,
+      "time": "2000-01-02 12:00:00"
+    },
+    {
+      "cardPoolType": "1",
+      "resourceId": 99999993,
+      "qualityLevel": 3,
+      "resourceType": "Weapon",
+      "name": "Fake Weapon 3",
+      "count": 1,
+      "time": "2000-01-02 12:00:00"
+    },
+    {
+      "cardPoolType": "1",
+      "resourceId": 99999991,
+      "qualityLevel": 3,
+      "resourceType": "Weapon",
+      "name": "Fake Weapon 1",
+      "count": 1,
+      "time": "2000-01-02 12:00:00"
+    },
+    {
+      "cardPoolType": "1",
+      "resourceId": 99999994,
+      "qualityLevel": 4,
+      "resourceType": "Weapon",
+      "name": "Fake Weapon 4-star",
+      "count": 1,
+      "time": "2000-01-01 12:00:00"
+    }
+  ]
+}
