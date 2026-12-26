@@ -1,0 +1,536 @@
+{
+  "config": [
+    {
+      "ItemId": 21020074,
+      "IsShow": true,
+      "WeaponName": "WeaponConf_21020074_WeaponName",
+      "Icon": "/Game/Aki/UI/UIResources/Common/Image/IconWeapon/T_IconWeapon21020074_UI.T_IconWeapon21020074_UI",
+      "WeaponType": 2,
+      "QualityId": 4,
+      "FirstPropId": {
+        "Id": 7,
+        "Value": 31,
+        "IsRatio": false
+      },
+      "SecondPropId": {
+        "Id": 10007,
+        "Value": 0.08100000023841858,
+        "IsRatio": true
+      },
+      "FirstCurve": 1,
+      "SecondCurve": 2,
+      "ResonId": 21020074,
+      "LevelId": 4,
+      "BreachId": 21020074,
+      "Desc": "WeaponConf_21020074_Desc",
+      "DescParams": [
+        {
+          "ArrayString": ["20%", "31%", "42%", "53%", "64%"]
+        },
+        {
+          "ArrayString": ["1", "1", "1", "1", "1"]
+        },
+        {
+          "ArrayString": ["10", "10", "10", "10", "10"]
+        },
+        {
+          "ArrayString": ["1", "1", "1", "1", "1"]
+        },
+        {
+          "ArrayString": ["1", "1", "1", "1", "1"]
+        }
+      ]
+    },
+    {
+      "ItemId": 21010046,
+      "IsShow": true,
+      "WeaponName": "WeaponConf_21010046_WeaponName",
+      "Icon": "/Game/Aki/UI/UIResources/Common/Image/IconWeapon/T_IconWeapon21010046_UI.T_IconWeapon21010046_UI",
+      "WeaponType": 1,
+      "QualityId": 5,
+      "FirstPropId": {
+        "Id": 7,
+        "Value": 54,
+        "IsRatio": false
+      },
+      "SecondPropId": {
+        "Id": 8,
+        "Value": 270,
+        "IsRatio": false
+      },
+      "FirstCurve": 1,
+      "SecondCurve": 2,
+      "ResonId": 21010046,
+      "LevelId": 5,
+      "BreachId": 21010046,
+      "Desc": "WeaponConf_21010046_Desc",
+      "DescParams": [
+        {
+          "ArrayString": ["12%", "15%", "18%", "21%", "24%"]
+        },
+        {
+          "ArrayString": ["20%", "25%", "30%", "35%", "40%"]
+        },
+        {
+          "ArrayString": ["15", "15", "15", "15", "15"]
+        },
+        {
+          "ArrayString": ["7.2%", "8.4%", "9.6%", "10.8%", "12%"]
+        },
+        {
+          "ArrayString": ["5", "5", "5", "5", "5"]
+        },
+        {
+          "ArrayString": ["7", "7", "7", "7", "7"]
+        }
+      ]
+    }
+  ],
+  "reson": [
+    {
+      "Id": 312,
+      "ResonId": 21020074,
+      "Level": 1,
+      "Name": "WeaponReson_21020074_Name",
+      "Effect": [110005801]
+    },
+    {
+      "Id": 313,
+      "ResonId": 21020074,
+      "Level": 2,
+      "Name": "WeaponReson_21020074_Name",
+      "Effect": [110005802]
+    },
+    {
+      "Id": 314,
+      "ResonId": 21020074,
+      "Level": 3,
+      "Name": "WeaponReson_21020074_Name",
+      "Effect": [110005803]
+    },
+    {
+      "Id": 315,
+      "ResonId": 21020074,
+      "Level": 4,
+      "Name": "WeaponReson_21020074_Name",
+      "Effect": [110005804]
+    },
+    {
+      "Id": 316,
+      "ResonId": 21020074,
+      "Level": 5,
+      "Name": "WeaponReson_21020074_Name",
+      "Effect": [110005805]
+    },
+    {
+      "Id": 551,
+      "ResonId": 21010046,
+      "Level": 1,
+      "Name": "WeaponReson_21010046_Name",
+      "Effect": [
+        110027001, 110027002, 110027003, 110027004, 110027011, 110027021
+      ]
+    },
+    {
+      "Id": 552,
+      "ResonId": 21010046,
+      "Level": 2,
+      "Name": "WeaponReson_21010046_Name",
+      "Effect": [
+        110027001, 110027002, 110027003, 110027004, 110027012, 110027022
+      ]
+    },
+    {
+      "Id": 553,
+      "ResonId": 21010046,
+      "Level": 3,
+      "Name": "WeaponReson_21010046_Name",
+      "Effect": [
+        110027001, 110027002, 110027003, 110027004, 110027013, 110027023
+      ]
+    },
+    {
+      "Id": 554,
+      "ResonId": 21010046,
+      "Level": 4,
+      "Name": "WeaponReson_21010046_Name",
+      "Effect": [
+        110027001, 110027002, 110027003, 110027004, 110027014, 110027024
+      ]
+    },
+    {
+      "Id": 555,
+      "ResonId": 21010046,
+      "Level": 5,
+      "Name": "WeaponReson_21010046_Name",
+      "Effect": [
+        110027001, 110027002, 110027003, 110027004, 110027015, 110027025
+      ]
+    }
+  ],
+  "breach": [
+    {
+      "Id": 551,
+      "BreachId": 21020074,
+      "Level": 0,
+      "LevelLimit": 20,
+      "Consume": [
+        {
+          "Key": 41100021,
+          "Value": 5
+        }
+      ],
+      "GoldConsume": 8000
+    },
+    {
+      "Id": 552,
+      "BreachId": 21020074,
+      "Level": 1,
+      "LevelLimit": 40,
+      "Consume": [
+        {
+          "Key": 43020011,
+          "Value": 5
+        },
+        {
+          "Key": 41100022,
+          "Value": 5
+        }
+      ],
+      "GoldConsume": 16000
+    },
+    {
+      "Id": 553,
+      "BreachId": 21020074,
+      "Level": 2,
+      "LevelLimit": 50,
+      "Consume": [
+        {
+          "Key": 43020012,
+          "Value": 7
+        },
+        {
+          "Key": 41100023,
+          "Value": 4
+        }
+      ],
+      "GoldConsume": 32000
+    },
+    {
+      "Id": 554,
+      "BreachId": 21020074,
+      "Level": 3,
+      "LevelLimit": 60,
+      "Consume": [
+        {
+          "Key": 43020013,
+          "Value": 5
+        },
+        {
+          "Key": 41100023,
+          "Value": 5
+        }
+      ],
+      "GoldConsume": 48000
+    },
+    {
+      "Id": 555,
+      "BreachId": 21020074,
+      "Level": 4,
+      "LevelLimit": 70,
+      "Consume": [
+        {
+          "Key": 43020014,
+          "Value": 7
+        },
+        {
+          "Key": 41100024,
+          "Value": 4
+        }
+      ],
+      "GoldConsume": 64000
+    },
+    {
+      "Id": 556,
+      "BreachId": 21020074,
+      "Level": 5,
+      "LevelLimit": 80,
+      "Consume": [
+        {
+          "Key": 43020014,
+          "Value": 10
+        },
+        {
+          "Key": 41100024,
+          "Value": 7
+        }
+      ],
+      "GoldConsume": 96000
+    },
+    {
+      "Id": 557,
+      "BreachId": 21020074,
+      "Level": 6,
+      "LevelLimit": 90,
+      "Consume": [],
+      "GoldConsume": 0
+    },
+    {
+      "Id": 910,
+      "BreachId": 21010046,
+      "Level": 0,
+      "LevelLimit": 20,
+      "Consume": [
+        {
+          "Key": 41100011,
+          "Value": 6
+        }
+      ],
+      "GoldConsume": 10000
+    },
+    {
+      "Id": 911,
+      "BreachId": 21010046,
+      "Level": 1,
+      "LevelLimit": 40,
+      "Consume": [
+        {
+          "Key": 43020041,
+          "Value": 6
+        },
+        {
+          "Key": 41100012,
+          "Value": 6
+        }
+      ],
+      "GoldConsume": 20000
+    },
+    {
+      "Id": 912,
+      "BreachId": 21010046,
+      "Level": 2,
+      "LevelLimit": 50,
+      "Consume": [
+        {
+          "Key": 43020042,
+          "Value": 8
+        },
+        {
+          "Key": 41100013,
+          "Value": 4
+        }
+      ],
+      "GoldConsume": 40000
+    },
+    {
+      "Id": 913,
+      "BreachId": 21010046,
+      "Level": 3,
+      "LevelLimit": 60,
+      "Consume": [
+        {
+          "Key": 43020043,
+          "Value": 6
+        },
+        {
+          "Key": 41100013,
+          "Value": 6
+        }
+      ],
+      "GoldConsume": 60000
+    },
+    {
+      "Id": 914,
+      "BreachId": 21010046,
+      "Level": 4,
+      "LevelLimit": 70,
+      "Consume": [
+        {
+          "Key": 43020044,
+          "Value": 8
+        },
+        {
+          "Key": 41100014,
+          "Value": 4
+        }
+      ],
+      "GoldConsume": 80000
+    },
+    {
+      "Id": 915,
+      "BreachId": 21010046,
+      "Level": 5,
+      "LevelLimit": 80,
+      "Consume": [
+        {
+          "Key": 43020044,
+          "Value": 12
+        },
+        {
+          "Key": 41100014,
+          "Value": 8
+        }
+      ],
+      "GoldConsume": 120000
+    },
+    {
+      "Id": 916,
+      "BreachId": 21010046,
+      "Level": 6,
+      "LevelLimit": 90,
+      "Consume": [],
+      "GoldConsume": 0
+    }
+  ],
+  "items": [
+    {
+      "Id": 2,
+      "Icon": "/Game/Aki/UI/UIResources/Common/Image/IconA/T_IconA_hsb_UI.T_IconA_hsb_UI",
+      "Name": "ItemInfo_2_Name",
+      "ItemType": 0,
+      "QualityId": 3,
+      "AttributesDescription": "ItemInfo_2_AttributesDescription"
+    },
+    {
+      "Id": 43020001,
+      "Icon": "/Game/Aki/UI/UIResources/Common/Image/IconWup/T_IconWup_Exp_1_UI.T_IconWup_Exp_1_UI",
+      "Name": "ItemInfo_43020001_Name",
+      "ItemType": 4,
+      "QualityId": 2,
+      "AttributesDescription": "ItemInfo_43020001_AttributesDescription"
+    },
+    {
+      "Id": 43020053,
+      "Icon": "/Game/Aki/UI/UIResources/Common/Image/IconWup/T_IconWup_015_UI.T_IconWup_015_UI",
+      "Name": "ItemInfo_43020053_Name",
+      "ItemType": 1,
+      "QualityId": 4,
+      "AttributesDescription": "ItemInfo_43020053_AttributesDescription"
+    },
+    {
+      "Id": 43020054,
+      "Icon": "/Game/Aki/UI/UIResources/Common/Image/IconWup/T_IconWup_016_UI.T_IconWup_016_UI",
+      "Name": "ItemInfo_43020054_Name",
+      "ItemType": 1,
+      "QualityId": 5,
+      "AttributesDescription": "ItemInfo_43020054_AttributesDescription"
+    }
+  ],
+  "recipe": {
+    "Id": 23,
+    "ItemId": 43020054,
+    "FormulaItemId": 0,
+    "ConsumeItems": [
+      {
+        "ItemId": 43020053,
+        "Count": 3
+      }
+    ]
+  },
+  "curve": [
+    [1, 0, 10000, 10000],
+    [2, 0, 10842, 10000],
+    [3, 0, 11685, 10000],
+    [4, 0, 12528, 10000],
+    [5, 0, 13370, 11944],
+    [6, 0, 14213, 11944],
+    [7, 0, 15056, 11944],
+    [8, 0, 15898, 11944],
+    [9, 0, 16741, 11944],
+    [10, 0, 17584, 13888],
+    [11, 0, 18426, 13888],
+    [12, 0, 19269, 13888],
+    [13, 0, 20112, 13888],
+    [14, 0, 20955, 13888],
+    [15, 0, 21797, 15833],
+    [16, 0, 22640, 15833],
+    [17, 0, 23483, 15833],
+    [18, 0, 24325, 15833],
+    [19, 0, 25168, 15833],
+    [20, 0, 26011, 17777],
+    [20, 1, 32677, 17777],
+    [21, 1, 33520, 17777],
+    [22, 1, 34363, 17777],
+    [23, 1, 35205, 17777],
+    [24, 1, 36048, 17777],
+    [25, 1, 36891, 19722],
+    [26, 1, 37734, 19722],
+    [27, 1, 38576, 19722],
+    [28, 1, 39419, 19722],
+    [29, 1, 40262, 19722],
+    [30, 1, 41104, 21666],
+    [31, 1, 41947, 21666],
+    [32, 1, 42790, 21666],
+    [33, 1, 43632, 21666],
+    [34, 1, 44475, 21666],
+    [35, 1, 45318, 23611],
+    [36, 1, 46161, 23611],
+    [37, 1, 47003, 23611],
+    [38, 1, 47846, 23611],
+    [39, 1, 48689, 23611],
+    [40, 1, 49531, 25555],
+    [40, 2, 56198, 25555],
+    [41, 2, 57041, 25555],
+    [42, 2, 57883, 25555],
+    [43, 2, 58726, 25555],
+    [44, 2, 59569, 25555],
+    [45, 2, 60411, 27500],
+    [46, 2, 61254, 27500],
+    [47, 2, 62097, 27500],
+    [48, 2, 62940, 27500],
+    [49, 2, 63782, 27500],
+    [50, 2, 64625, 29444],
+    [50, 3, 71292, 29444],
+    [51, 3, 72134, 29444],
+    [52, 3, 72977, 29444],
+    [53, 3, 73820, 29444],
+    [54, 3, 74662, 29444],
+    [55, 3, 75505, 31388],
+    [56, 3, 76348, 31388],
+    [57, 3, 77191, 31388],
+    [58, 3, 78033, 31388],
+    [59, 3, 78876, 31388],
+    [60, 3, 79719, 33333],
+    [60, 4, 86385, 33333],
+    [61, 4, 87228, 33333],
+    [62, 4, 88071, 33333],
+    [63, 4, 88913, 33333],
+    [64, 4, 89756, 33333],
+    [65, 4, 90599, 35277],
+    [66, 4, 91441, 35277],
+    [67, 4, 92284, 35277],
+    [68, 4, 93127, 35277],
+    [69, 4, 93970, 35277],
+    [70, 4, 94812, 37222],
+    [70, 5, 101479, 37222],
+    [71, 5, 102322, 37222],
+    [72, 5, 103164, 37222],
+    [73, 5, 104007, 37222],
+    [74, 5, 104850, 37222],
+    [75, 5, 105692, 39166],
+    [76, 5, 106535, 39166],
+    [77, 5, 107378, 39166],
+    [78, 5, 108220, 39166],
+    [79, 5, 109063, 39166],
+    [80, 5, 109906, 41111],
+    [80, 6, 116573, 41111],
+    [81, 6, 117415, 41111],
+    [82, 6, 118258, 41111],
+    [83, 6, 119101, 41111],
+    [84, 6, 119943, 41111],
+    [85, 6, 120786, 43055],
+    [86, 6, 121629, 43055],
+    [87, 6, 122471, 43055],
+    [88, 6, 123314, 43055],
+    [89, 6, 124157, 43055],
+    [90, 6, 125000, 45000]
+  ],
+  "names": {
+    "WeaponConf_21020074_WeaponName": "Lumingloss",
+    "WeaponConf_21010046_WeaponName": "Thunderflare Dominion",
+    "ItemInfo_2_Name": "Shell Credit",
+    "ItemInfo_43020001_Name": "Basic Energy Core",
+    "ItemInfo_43020053_Name": "Cadence Leaf",
+    "ItemInfo_43020054_Name": "Cadence Blossom"
+  }
+}

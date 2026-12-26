@@ -101,6 +101,7 @@ export const tables = {
     ItemId: number,
     IsShow: Schema.Boolean,
     WeaponName: string,
+    Icon: Schema.optional(string),
     WeaponType: number,
     QualityId: number,
     FirstPropId: property,
@@ -126,6 +127,7 @@ export const tables = {
     Effect: numbers,
   }),
   "item/iteminfo": row({
+    Icon: Schema.optional(string),
     Name: string,
     ItemType: number,
     QualityId: number,
