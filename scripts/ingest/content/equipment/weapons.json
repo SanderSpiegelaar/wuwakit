@@ -4284,7 +4284,7 @@
       "maxStacks": 1,
       "activation": {
         "kind": "conditional",
-        "condition": "During Soothed Soul, a teammate gains Unison or triggers Unison Response (30s, does not stack). Activate it only on hits of the Resonator who triggered it.",
+        "condition": "During Soothed Soul (30s after the wielder heals with Heavy Attack), a teammate gains Unison or triggers Unison Response (30s, ends early when Soothed Soul ends, does not stack). Activate it only on hits of the Resonator who triggered it.",
         "defaultStacks": 0
       },
       "effect": {

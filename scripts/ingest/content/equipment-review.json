@@ -638,5 +638,93 @@
   "main_slot-6000116": {
     "hash": -136597845,
     "parameters": 1035379383
+  },
+  "main_slot-6000042": {
+    "hash": -781607693,
+    "parameters": 510487141
+  },
+  "main_slot-6000043": {
+    "hash": 879843681,
+    "parameters": 634205771
+  },
+  "main_slot-6000044": {
+    "hash": 332290081,
+    "parameters": -31101168
+  },
+  "main_slot-6000045": {
+    "hash": 1060369856,
+    "parameters": -6524674
+  },
+  "main_slot-6000059": {
+    "hash": 506840346,
+    "parameters": 604577381
+  },
+  "main_slot-6000082": {
+    "hash": -246817345,
+    "parameters": -950880426
+  },
+  "main_slot-6000083": {
+    "hash": -845906155,
+    "parameters": 180168386
+  },
+  "main_slot-6000086": {
+    "hash": 913092856,
+    "parameters": 308402721
+  },
+  "main_slot-6000087": {
+    "hash": 4333110,
+    "parameters": -17201882
+  },
+  "main_slot-6000090": {
+    "hash": -476880542,
+    "parameters": -312617629
+  },
+  "main_slot-6000092": {
+    "hash": 896102814,
+    "parameters": -778886011
+  },
+  "main_slot-6000104": {
+    "hash": 5351977,
+    "parameters": -726741587
+  },
+  "main_slot-6000112": {
+    "hash": -196883618,
+    "parameters": -998310559
+  },
+  "main_slot-6000115": {
+    "hash": 313044113,
+    "parameters": -938377726
+  },
+  "main_slot-6000160": {
+    "hash": 654185967,
+    "parameters": 959450496
+  },
+  "main_slot-6000167": {
+    "hash": -164816448,
+    "parameters": -255948140
+  },
+  "main_slot-6000192": {
+    "hash": -221637995,
+    "parameters": -750028746
+  },
+  "main_slot-6000199": {
+    "hash": 1044572925,
+    "parameters": -436121533
+  },
+  "main_slot-6000218": {
+    "hash": -517237589,
+    "parameters": -259471507
+  },
+  "main_slot-6000234": {
+    "hash": 777336004,
+    "parameters": -915066979
+  },
+  "main_slot-6000235": {
+    "hash": 476356612,
+    "parameters": -915066979
+  },
+  "main_slot-6000243": {
+    "hash": -378583986,
+    "parameters": 497287187
   }
 }

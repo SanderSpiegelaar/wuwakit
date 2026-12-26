@@ -28,6 +28,8 @@ export class UpgradeError extends Data.TaggedError("UpgradeError")<{
   message: string;
 }> {}
 const invalid = (message: string) => new UpgradeError({ message });
+// The solver reads these as u32.
+const isU32 = (n = -1) => Number.isInteger(n) && n >= 0 && n <= 4_294_967_295;
 
 function cost(
   target: UpgradeTarget,
@@ -305,10 +307,8 @@ export const normalizeUpgradeCosts = Effect.fnUntraced(function* (
     new Set(expItems.map((item) => item.itemId)).size !== expItems.length ||
     expItems.some(
       (item) =>
-        !(
-          Number.isSafeInteger(item.expPerItem) &&
-          Number.isSafeInteger(item.shellCreditsPerItem)
-        ) || item.expPerItem <= 0
+        !(isU32(item.expPerItem) && isU32(item.shellCreditsPerItem)) ||
+        item.expPerItem === 0
     )
   ) {
     return yield* invalid("Duplicate or invalid EXP item");

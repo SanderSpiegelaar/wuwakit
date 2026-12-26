@@ -1284,7 +1284,7 @@
       },
       "effect": {
         "kind": "unsupported",
-        "text": "When equipped by Hsin, the Echo Skill instead deals 5 instances of 4.56% and 1 instance of 129.20% Electro DMG.",
+        "text": "When equipped by Hsin, the Echo Skill instead deals 5 instances of 8.20% and 1 instance of 232.56% Electro DMG (5-star values).",
         "reason": "Echo hits cannot depend on the wearer."
       }
     }
@@ -1365,6 +1365,1313 @@
             "row": 280030,
             "index": 2,
             "expected": ["152.00%", "12.00%", "12.00%", "20"]
+          }
+        }
+      }
+    }
+  ],
+  "6000042": [
+    {
+      "id": "main_slot-6000042-havoc_dmg",
+      "label": "Havoc DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "After transforming (15s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "havoc_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 280005,
+            "index": 3,
+            "expected": [
+              "83.80%",
+              "62.85%",
+              "41.90%",
+              "12.00%",
+              "12.00%",
+              "15",
+              "20"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "main_slot-6000042-skill_dmg",
+      "label": "Resonance Skill DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "After transforming (15s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "skill_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 280005,
+            "index": 4,
+            "expected": [
+              "83.80%",
+              "62.85%",
+              "41.90%",
+              "12.00%",
+              "12.00%",
+              "15",
+              "20"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "6000043": [
+    {
+      "id": "main_slot-6000043-aero_dmg",
+      "label": "Aero DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "After follow-up strike hits (15s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "aero_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 280006,
+            "index": 2,
+            "expected": ["144.90%", "177.10%", "12.00%", "12.00%", "15", "20"]
+          }
+        }
+      }
+    },
+    {
+      "id": "main_slot-6000043-heavy_dmg",
+      "label": "Heavy Attack DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "After follow-up strike hits (15s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "heavy_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 280006,
+            "index": 3,
+            "expected": ["144.90%", "177.10%", "12.00%", "12.00%", "15", "20"]
+          }
+        }
+      }
+    }
+  ],
+  "6000044": [
+    {
+      "id": "main_slot-6000044-glacio_dmg",
+      "label": "Glacio DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 3,
+      "activation": {
+        "kind": "conditional",
+        "condition": "One stack per freezing shock (15s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "glacio_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 280007,
+            "index": 3,
+            "expected": [
+              "125.10%",
+              "125.10%",
+              "166.80%",
+              "4.00%",
+              "4.00%",
+              "15",
+              "20"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "main_slot-6000044-skill_dmg",
+      "label": "Resonance Skill DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 3,
+      "activation": {
+        "kind": "conditional",
+        "condition": "One stack per freezing shock (15s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "skill_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 280007,
+            "index": 4,
+            "expected": [
+              "125.10%",
+              "125.10%",
+              "166.80%",
+              "4.00%",
+              "4.00%",
+              "15",
+              "20"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "6000045": [
+    {
+      "id": "main_slot-6000045-spectro_dmg",
+      "label": "Spectro DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "After transforming (15s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "spectro_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 280008,
+            "index": 2,
+            "expected": ["98.40%", "147.60%", "12.00%", "12.00%", "15", "20"]
+          }
+        }
+      }
+    },
+    {
+      "id": "main_slot-6000045-liberation_dmg",
+      "label": "Resonance Liberation DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "After transforming (15s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "liberation_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 280008,
+            "index": 3,
+            "expected": ["98.40%", "147.60%", "12.00%", "12.00%", "15", "20"]
+          }
+        }
+      }
+    }
+  ],
+  "6000059": [
+    {
+      "id": "main_slot-6000059-skill_dmg",
+      "label": "Resonance Skill DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "After Echo Skill (15s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "skill_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 280012,
+            "index": 4,
+            "expected": [
+              "30.40%",
+              "12.16%",
+              "30.40%",
+              "15",
+              "16.00%",
+              "10.00%",
+              "15",
+              "20"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "main_slot-6000059-unsupported",
+      "label": "Unsupported effect",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "unsupported",
+        "text": "While Blessing of Time is active, Resonance Skill hits inflict Spectro DMG once per second, considered Resonance Skill DMG.",
+        "reason": "The scenario must supply these hits."
+      }
+    }
+  ],
+  "6000082": [
+    {
+      "id": "main_slot-6000082-havoc_dmg",
+      "label": "Havoc DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "havoc_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 280017,
+            "index": 1,
+            "expected": ["225.00%", "12.00%", "12.00%", "25"]
+          }
+        }
+      }
+    },
+    {
+      "id": "main_slot-6000082-basic_dmg",
+      "label": "Basic Attack DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "basic_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 280017,
+            "index": 2,
+            "expected": ["225.00%", "12.00%", "12.00%", "25"]
+          }
+        }
+      }
+    }
+  ],
+  "6000083": [
+    {
+      "id": "main_slot-6000083-glacio_dmg",
+      "label": "Glacio DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "glacio_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 280014,
+            "index": 2,
+            "expected": ["225.00%", "225.00%", "12.00%", "12.00%", "25"]
+          }
+        }
+      }
+    },
+    {
+      "id": "main_slot-6000083-skill_dmg",
+      "label": "Resonance Skill DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "skill_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 280014,
+            "index": 3,
+            "expected": ["225.00%", "225.00%", "12.00%", "12.00%", "25"]
+          }
+        }
+      }
+    }
+  ],
+  "6000086": [
+    {
+      "id": "main_slot-6000086-aero_dmg",
+      "label": "Aero DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "aero_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 280018,
+            "index": 2,
+            "expected": ["91.20%", "12.16%", "12.00%", "12.00%", "20"]
+          }
+        }
+      }
+    },
+    {
+      "id": "main_slot-6000086-heavy_dmg",
+      "label": "Heavy Attack DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "heavy_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 280018,
+            "index": 3,
+            "expected": ["91.20%", "12.16%", "12.00%", "12.00%", "20"]
+          }
+        }
+      }
+    }
+  ],
+  "6000087": [
+    {
+      "id": "main_slot-6000087-havoc_dmg",
+      "label": "Havoc DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "havoc_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 280019,
+            "index": 1,
+            "expected": ["22.50%", "12.00%", "12.00%", "25"]
+          }
+        }
+      }
+    },
+    {
+      "id": "main_slot-6000087-heavy_dmg",
+      "label": "Heavy Attack DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "heavy_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 280019,
+            "index": 2,
+            "expected": ["22.50%", "12.00%", "12.00%", "25"]
+          }
+        }
+      }
+    }
+  ],
+  "6000090": [
+    {
+      "id": "main_slot-6000090-havoc_dmg",
+      "label": "Havoc DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "havoc_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 280022,
+            "index": 1,
+            "expected": [
+              "147.00%",
+              "12.00%",
+              "12.00%",
+              "3",
+              "12",
+              "3",
+              "20.00%",
+              "2"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "main_slot-6000090-basic_dmg",
+      "label": "Basic Attack DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "basic_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 280022,
+            "index": 2,
+            "expected": [
+              "147.00%",
+              "12.00%",
+              "12.00%",
+              "3",
+              "12",
+              "3",
+              "20.00%",
+              "2"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "main_slot-6000090-unsupported",
+      "label": "Unsupported effect",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "unsupported",
+        "text": "When Nightmare: Crownless hits a target, DMG dealt by this skill is increased by 20% for 2s.",
+        "reason": "The bonus applies only to this Echo's own hits."
+      }
+    }
+  ],
+  "6000092": [
+    {
+      "id": "main_slot-6000092-spectro_dmg",
+      "label": "Spectro DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "spectro_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 280024,
+            "index": 2,
+            "expected": ["152.00%", "100.00%", "12.00%", "20"]
+          }
+        }
+      }
+    },
+    {
+      "id": "main_slot-6000092-unsupported",
+      "label": "Unsupported effect",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "unsupported",
+        "text": "DMG dealt to enemies inflicted by Spectro Frazzle is increased by 100%.",
+        "reason": "The bonus applies only to this Echo's own hits."
+      }
+    }
+  ],
+  "6000104": [
+    {
+      "id": "main_slot-6000104-spectro_dmg",
+      "label": "Spectro DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "spectro_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 200088,
+            "index": 2,
+            "expected": ["66.00%", "33.00%", "12.00%", "12.00%", "20"]
+          }
+        }
+      }
+    },
+    {
+      "id": "main_slot-6000104-heavy_dmg",
+      "label": "Heavy Attack DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "heavy_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 200088,
+            "index": 3,
+            "expected": ["66.00%", "33.00%", "12.00%", "12.00%", "20"]
+          }
+        }
+      }
+    }
+  ],
+  "6000112": [
+    {
+      "id": "main_slot-6000112-aero_dmg",
+      "label": "Aero DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "aero_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 200094,
+            "index": 2,
+            "expected": ["149.00%", "149.00%", "12.00%", "12.00%", "15"]
+          }
+        }
+      }
+    },
+    {
+      "id": "main_slot-6000112-liberation_dmg",
+      "label": "Resonance Liberation DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "liberation_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 200094,
+            "index": 3,
+            "expected": ["149.00%", "149.00%", "12.00%", "12.00%", "15"]
+          }
+        }
+      }
+    }
+  ],
+  "6000115": [
+    {
+      "id": "main_slot-6000115-havoc_dmg",
+      "label": "Havoc DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "havoc_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 280029,
+            "index": 1,
+            "expected": ["84.66%", "12.00%", "20.00%", "25"]
+          }
+        }
+      }
+    },
+    {
+      "id": "main_slot-6000115-damage_bonus-echo",
+      "label": "Echo Skill DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "damage_bonus",
+        "scope": {
+          "kind": "category",
+          "category": "echo"
+        },
+        "amountPct": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 280029,
+            "index": 2,
+            "expected": ["84.66%", "12.00%", "20.00%", "25"]
+          }
+        }
+      }
+    }
+  ],
+  "6000160": [
+    {
+      "id": "main_slot-6000160-aero_dmg",
+      "label": "Aero DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "aero_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 280032,
+            "index": 2,
+            "expected": ["7.60%", "91.20%", "12.00%", "12.00%", "20"]
+          }
+        }
+      }
+    },
+    {
+      "id": "main_slot-6000160-liberation_dmg",
+      "label": "Resonance Liberation DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "liberation_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 280032,
+            "index": 3,
+            "expected": ["7.60%", "91.20%", "12.00%", "12.00%", "20"]
+          }
+        }
+      }
+    }
+  ],
+  "6000167": [
+    {
+      "id": "main_slot-6000167-havoc_dmg",
+      "label": "Havoc DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "havoc_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 280033,
+            "index": 6,
+            "expected": [
+              "72.80%",
+              "15",
+              "24.57%",
+              "8",
+              "0.5",
+              "100%",
+              "12.00%",
+              "12.00%",
+              "25"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "main_slot-6000167-liberation_dmg",
+      "label": "Resonance Liberation DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "liberation_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 280033,
+            "index": 7,
+            "expected": [
+              "72.80%",
+              "15",
+              "24.57%",
+              "8",
+              "0.5",
+              "100%",
+              "12.00%",
+              "12.00%",
+              "25"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "main_slot-6000167-unsupported",
+      "label": "Unsupported effect",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "unsupported",
+        "text": "Core of Collapse deals Havoc DMG when the active Resonator deals damage, once every 0.5s, up to 8 times. Enemies with Havoc Bane take 100% more DMG from it.",
+        "reason": "The scenario must supply these hits."
+      }
+    }
+  ],
+  "6000192": [
+    {
+      "id": "main_slot-6000192-aero_dmg",
+      "label": "Aero DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "aero_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 280038,
+            "index": 1,
+            "expected": ["152.00%", "12.00%", "20.00%", "20"]
+          }
+        }
+      }
+    },
+    {
+      "id": "main_slot-6000192-damage_bonus-echo",
+      "label": "Echo Skill DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "damage_bonus",
+        "scope": {
+          "kind": "category",
+          "category": "echo"
+        },
+        "amountPct": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 280038,
+            "index": 2,
+            "expected": ["152.00%", "12.00%", "20.00%", "20"]
+          }
+        }
+      }
+    }
+  ],
+  "6000199": [
+    {
+      "id": "main_slot-6000199-glacio_dmg",
+      "label": "Glacio DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "glacio_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 280039,
+            "index": 2,
+            "expected": ["12.16%", "91.20%", "12.00%", "12.00%", "20"]
+          }
+        }
+      }
+    },
+    {
+      "id": "main_slot-6000199-liberation_dmg",
+      "label": "Resonance Liberation DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "liberation_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 280039,
+            "index": 3,
+            "expected": ["12.16%", "91.20%", "12.00%", "12.00%", "20"]
+          }
+        }
+      }
+    }
+  ],
+  "6000218": [
+    {
+      "id": "main_slot-6000218-havoc_dmg",
+      "label": "Havoc DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "havoc_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 280043,
+            "index": 2,
+            "expected": [
+              "22.80%",
+              "60.80%",
+              "12.00%",
+              "12.00%",
+              "20",
+              "15",
+              "1"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "main_slot-6000218-heavy_dmg",
+      "label": "Heavy Attack DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "heavy_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 280043,
+            "index": 3,
+            "expected": [
+              "22.80%",
+              "60.80%",
+              "12.00%",
+              "12.00%",
+              "20",
+              "15",
+              "1"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "main_slot-6000218-unsupported",
+      "label": "Unsupported effect",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "unsupported",
+        "text": "Inflicting Havoc Bane consumes a Blade of Thousand Memories to deal Havoc DMG, once every 1s, up to 4 Blades.",
+        "reason": "The scenario must supply these hits."
+      }
+    }
+  ],
+  "6000234": [
+    {
+      "id": "main_slot-6000234-aero_dmg",
+      "label": "Aero DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "aero_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 200163,
+            "index": 2,
+            "expected": ["121.60%", "30.40%", "12.00%", "12.00%", "20"]
+          }
+        }
+      }
+    },
+    {
+      "id": "main_slot-6000234-basic_dmg",
+      "label": "Basic Attack DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "basic_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 200163,
+            "index": 3,
+            "expected": ["121.60%", "30.40%", "12.00%", "12.00%", "20"]
+          }
+        }
+      }
+    },
+    {
+      "id": "main_slot-6000234-unsupported",
+      "label": "Unsupported effect",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "unsupported",
+        "text": "Intro Skill also summons the Echo to deal Aero DMG.",
+        "reason": "The scenario must supply these hits."
+      }
+    }
+  ],
+  "6000235": [
+    {
+      "id": "main_slot-6000235-aero_dmg",
+      "label": "Aero DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "aero_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 200164,
+            "index": 2,
+            "expected": ["121.60%", "30.40%", "12.00%", "12.00%", "20"]
+          }
+        }
+      }
+    },
+    {
+      "id": "main_slot-6000235-basic_dmg",
+      "label": "Basic Attack DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "basic_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 200164,
+            "index": 3,
+            "expected": ["121.60%", "30.40%", "12.00%", "12.00%", "20"]
+          }
+        }
+      }
+    },
+    {
+      "id": "main_slot-6000235-unsupported",
+      "label": "Unsupported effect",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "unsupported",
+        "text": "Intro Skill also summons the Echo to deal Aero DMG.",
+        "reason": "The scenario must supply these hits."
+      }
+    }
+  ],
+  "6000243": [
+    {
+      "id": "main_slot-6000243-spectro_dmg",
+      "label": "Spectro DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "spectro_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 280046,
+            "index": 1,
+            "expected": ["152.00%", "12.00%", "20"]
           }
         }
       }

@@ -216,3 +216,16 @@ test("free reasons are strict and every other item awaits a yield", () => {
   ]);
   expect(result.awaitingYield).toEqual([2]);
 });
+
+test("rejects EXP prices the solver cannot read", () => {
+  for (const Cost of [-1, 0.5, 4_294_967_296]) {
+    expect(() =>
+      Effect.runSync(
+        normalizeUpgradeCosts({
+          ...raw,
+          "weapon/weaponexpitem": [{ Id: 43_020_001, BasicExp: 1000, Cost }],
+        })
+      )
+    ).toThrow("invalid EXP item");
+  }
+});

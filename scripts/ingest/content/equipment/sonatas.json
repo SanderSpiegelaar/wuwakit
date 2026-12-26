@@ -560,7 +560,7 @@
       "maxStacks": 4,
       "activation": {
         "kind": "conditional",
-        "condition": "After Echo Skill (30s). Each Echo name counts once.",
+        "condition": "After Echo Skill (30s). Each Echo name counts once until the effect ends. At four stacks, any Echo Skill resets the duration.",
         "defaultStacks": 0
       },
       "effect": {
@@ -634,6 +634,64 @@
             "row": 385,
             "index": 2,
             "expected": ["10%", "30", "15%"]
+          }
+        }
+      }
+    }
+  ],
+  "355": [
+    {
+      "id": "sonata-355-crit_rate",
+      "label": "Crit. Rate",
+      "source": {
+        "kind": "sonata",
+        "pieces": 5
+      },
+      "target": "self",
+      "maxStacks": 4,
+      "activation": {
+        "kind": "conditional",
+        "condition": "One stack per Shield gained, at most once every 0.5s (5s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "crit_rate",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomfetter",
+            "row": 355,
+            "index": 0,
+            "expected": ["5%", "4", "5", "0.5", "15%"]
+          }
+        }
+      }
+    },
+    {
+      "id": "sonata-355-fusion_dmg",
+      "label": "Fusion DMG",
+      "source": {
+        "kind": "sonata",
+        "pieces": 5
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "At four Crit. Rate stacks from gaining Shields",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "fusion_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomfetter",
+            "row": 355,
+            "index": 4,
+            "expected": ["5%", "4", "5", "0.5", "15%"]
           }
         }
       }

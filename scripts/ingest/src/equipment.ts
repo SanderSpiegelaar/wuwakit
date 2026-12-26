@@ -318,8 +318,8 @@ const echoesFor = Effect.fnUntraced(function* (
       : unsupported(
           key,
           { kind: "main_slot" },
-          render(description, params),
-          "Echo skill outside Phase 1 bonus coverage. Hit damage is catalogued separately."
+          render(description, vectors.at(-1) ?? params),
+          "Echo skill outside Phase 1 bonus coverage (5-star values shown). Hit damage is catalogued separately."
         );
     echoEffects.set(id, effects);
   }
