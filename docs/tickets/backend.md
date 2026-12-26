@@ -60,13 +60,13 @@ Checked on December 26, 2026 against the [Convex limits](https://docs.convex.dev
 **Do.**
 
 - Install `@convex-dev/better-auth` and `better-auth`. Version 0.13.1 of the component requires `better-auth` `>=1.7.25 <1.8.0`. Follow the [Next.js guide](https://labs.convex.dev/better-auth/framework-guides/next) for `convex.config.ts`, `auth.config.ts`, `auth.ts`, and the routes in `http.ts`.
-- Offer Discord, Google, and GitHub only. Register a provider only when both of its variables are set. Leave email and password off.
+- Offer Discord and Google only. Register a provider only when both of its variables are set. Leave email and password off.
 - Add `requireUserId(ctx)`, built on `authComponent.getAuthUser`. That call checks the stored session. `ctx.auth.getUserIdentity()` alone does not, so a signed-out token would still work until it expires.
 - Every user function calls `requireUserId`. None accepts a `userId` argument.
 - Register the component in tests with `register` from `@convex-dev/better-auth/test`. It uses `import.meta.glob`, so Vitest may have to inline the package. Settle this first: every later tenant test needs it.
 - Add a session helper for browser tests, for example with Better Auth's `testUtils`. It must work only against a local deployment and be absent from the production config. WEB-02 needs it.
 - Add a test helper `asUser(t, name)` that creates a user and session row and returns `t.withIdentity(...)` with the matching `subject` and `sessionId`.
-- **Owner action:** OAuth apps for the three providers with the callback in `.env.convex.example`, and the server variables set in the deployment.
+- **Owner action:** OAuth apps for both providers with the callback in `.env.convex.example`, and the server variables set in the deployment.
 
 **Done when.**
 

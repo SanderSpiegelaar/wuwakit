@@ -5,6 +5,7 @@
   "scripts": {
     "build": "next build",
     "dev": "next dev",
+    "e2e": "WORKERS_PREVIEW=0 playwright test && opennextjs-cloudflare build && WORKERS_PREVIEW=1 playwright test",
     "start": "next start",
     "typecheck": "next typegen && tsc"
   },
@@ -16,10 +17,13 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@opennextjs/cloudflare": "^1.21.2",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^26",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "typescript": "^7.1.2"
+    "typescript": "^7.1.2",
+    "wrangler": "^4.177.0"
   }
 }

@@ -5,7 +5,7 @@ These tickets cover `apps/web` and `packages/ui`: sign-in, Devices, the dashboar
 | ID | Title | Phase | Size | Needs |
 | --- | --- | --- | --- | --- |
 | [WEB-01](#web-01--add-the-app-shell-and-browser-tests) | Add the app shell and browser tests | 2 | M | PLAT-03 |
-| [WEB-02](#web-02--sign-in-with-discord-google-or-github) | Sign in with Discord, Google, or GitHub | 2 | M | WEB-01, BACK-02 |
+| [WEB-02](#web-02--sign-in-with-discord-or-google) | Sign in with Discord or Google | 2 | M | WEB-01, BACK-02 |
 | [WEB-03](#web-03--manage-the-paired-desktop-on-the-devices-page) | Manage the paired desktop on the Devices page | 2 | M | WEB-02, BACK-06 |
 | [WEB-04](#web-04--show-a-live-read-only-echo-list) | Show a live read-only Echo list | 2 | M | WEB-02, BACK-07, DATA-15 |
 | [WEB-05](#web-05--research-choose-the-ocr-engine-and-field-coverage-for-abby-cards) | Research: choose the OCR engine and field coverage for Abby cards | 4 | M | DATA-15 |
@@ -57,7 +57,7 @@ WEB-05, WEB-22, and WEB-23 do not depend on the dashboard. Start them early, bec
 
 **Not included.** Running the suite in CI and the GPL source link, which belong to PLAT.
 
-## WEB-02 · Sign in with Discord, Google, or GitHub
+## WEB-02 · Sign in with Discord or Google
 **Phase** 2 · **Size** M · **Needs** WEB-01, BACK-02
 
 **Goal.** A player can sign in and out, and signed-in queries run with their session. Pages that need no account still work without one.
@@ -74,7 +74,7 @@ WEB-05, WEB-22, and WEB-23 do not depend on the dashboard. Start them early, bec
 - The same spec shows that a signed-out visitor to a personal page gets the sign-in prompt and no data.
 - One manual sign-in per provider works on the development deployment.
 
-**Owner action.** Create the Discord, Google, and GitHub OAuth apps and put their secrets in the Convex deployment.
+**Owner action.** Create the Discord and Google OAuth apps and put their secrets in the Convex deployment.
 
 ## WEB-03 · Manage the paired desktop on the Devices page
 **Phase** 2 · **Size** M · **Needs** WEB-02, BACK-06

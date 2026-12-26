@@ -1,0 +1,54 @@
+# Verification checks
+
+## Browser
+
+After `bun install`, run `bun run --cwd apps/web playwright install chromium --only-shell` once. Run `just verify-e2e` from the repository root. Playwright needs ports 13000 and 18787 free and stops each server after its test. No Cloudflare login or deployment is needed.
+
+On 2026-12-26, Chromium headless shell 161.0.8219.4 on macOS arm64 passed both checks in 12.1 seconds including the builds.
+
+| Next.js 16.5.3 mode | WASM response | Check solver | Console and page errors |
+| --- | --- | --- | --- |
+| Turbopack development | 200 | `2 + 3 = 5` | None |
+| Turbopack production via OpenNext 1.21.2 local Workers preview | 200 | `2 + 3 = 5` | None |
+
+Temporarily renaming the generated WASM asset in the preview build made the status assertion fail with HTTP 404.
+
+After the build, run `bun run --cwd apps/web wrangler check startup --outfile .open-next/startup.cpuprofile`. Wrangler 4.177.0 reported a 4,256.01 KiB uncompressed Worker and a 48.4 ms local startup profile window (17.7 ms active). These are below 64 MiB and one second locally. Cloudflare measures startup separately at deployment.
+
+## PLAT-02 · Windows overlay and capture
+
+| Graphics mode | OS build | GPU | DX | SDR/HDR | Build | Elevated | DPI | Styles | Frame and marker count | Draw / click / focus / PNG | Result |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Borderless | | | | | | | | | | | not run |
+| Fullscreen | | | | | | | | | | | not run |
+
+Use the local Windows 10 or 11 desktop. Install Git, Rustup and Visual Studio Build Tools with **Desktop development with C++** and a Windows SDK. Only installation may require administrator approval.
+
+```powershell
+winget install -e --id Git.Git
+winget install -e --id Microsoft.VisualStudio.2022.BuildTools --override "--wait --passive --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
+winget install -e --id Rustlang.Rustup
+```
+
+Reopen ordinary PowerShell. Use a checkout containing PLAT-02. The first build can take a while.
+
+```powershell
+git clone https://github.com/SanderSpiegelaar/wuwakit.git
+cd wuwakit
+rustup default stable-x86_64-pc-windows-msvc
+cargo build --locked -p wuwakit-desktop --example overlay_check
+$dx = 'DX12' # change to DX11 if used by the game
+```
+
+1. Turn HDR off. Set the game to borderless and open a menu with a harmless clickable tab well inside the window. Run the first command below.
+2. Within eight seconds switch back to the window titled `Wuthering Waves` and hover the tab. When the magenta rectangle appears, click its center once within six seconds. Confirm the tab changes and the game keeps focus. Keep the game foreground until the rectangle disappears. If invisible, wait 25 seconds before switching back.
+3. Switch to fullscreen and repeat with the second command. Run the commands separately.
+
+```powershell
+.\target\debug\examples\overlay_check.exe borderless $dx
+.\target\debug\examples\overlay_check.exe fullscreen $dx
+```
+
+Copy each console block from PLAT-02 onward and add whether the marker drew with a transparent surround, the click worked, focus stayed, and the named PNG shows the game without the HUD. Report any errors. Keep PNGs local unless reviewed for private details. Enter the observations above.
+
+The mode, DX version and SDR setting are operator supplied. The GPU list shows installed adapters. WGC targets only the foreground game window selected after the countdown. A zero count of exact magenta pixels is meaningful only with a visible HUD and a valid game image. Inspect for black frames, color conversion and naturally magenta pixels. If drawing or passthrough fails, check widget compatibility and try the [documented fallback](desktop/scanner.md#overlay) before DESK. If that also fails, stop for the owner's decision.

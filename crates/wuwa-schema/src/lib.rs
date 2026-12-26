@@ -8,3 +8,8 @@ pub use stats::{StatKey, StatRoll};
 
 pub mod bundle;
 pub use bundle::{GameDataBundle, validate_bundle};
+mod validation;
+pub use validation::*;
+
+mod results;
+pub use results::*;

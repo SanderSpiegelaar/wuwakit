@@ -13,7 +13,7 @@ verify-rust:
 
 # Cross-check Windows-only capture & overlay code from macOS
 verify-win-compile:
-    cargo xwin check -p wuwakit-desktop -p wuwakit-vision --target x86_64-pc-windows-msvc
+    cargo xwin check --all-targets -p wuwakit-desktop -p wuwakit-vision --target x86_64-pc-windows-msvc
 
 # Regenerate TypeScript types from wuwakit-schema and fail if uncommitted drift exists
 verify-schema:
@@ -25,9 +25,13 @@ verify-schema:
 verify-wasm:
     wasm-pack build crates/wuwa-wasm --target web --release
 
+# Exercise the solver in Turbopack development and local Cloudflare Workers
+verify-e2e: verify-wasm
+    bun run --cwd apps/web e2e
+
 # Run golden PNG/EXR OCR suite and dump annotated debug overlays on failure
 verify-vision:
-    cargo nextest run -p wuwakit-vision --features debug-artifacts
+    cargo nextest run --release -p wuwakit-vision --features debug-artifacts --success-output immediate
 
 # Lint, typecheck, and test Next.js + Convex
 verify-web: verify-wasm
