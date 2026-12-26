@@ -380,3 +380,24 @@ impl Object<'_> {
         }
     }
 }
+
+// Typed records can also come directly from Rust, bypassing the WOS JSON entry point.
+pub(crate) fn record_errors(
+    record: &impl Serialize,
+    kind: crate::SnapshotRecord,
+) -> Vec<ValidationError> {
+    let mut account = Account::default();
+    match serde_json::to_value(record) {
+        Ok(value) => account.object(String::new(), value, |item| match kind {
+            crate::SnapshotRecord::Echo(_) => item.echo(),
+            crate::SnapshotRecord::Weapon(_) => item.weapon(),
+            crate::SnapshotRecord::Resonator(_) => item.resonator(),
+        }),
+        Err(error) => account.errors.push(ValidationError {
+            code: InvalidField,
+            path: "$".into(),
+            message: error.to_string(),
+        }),
+    }
+    account.errors
+}
