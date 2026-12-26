@@ -669,3 +669,15 @@ fn effects_reject_unknown_fields() {
             .remove("unknown");
     }
 }
+
+#[test]
+fn kit_source_is_resonator_only() {
+    let mut raw: Value = serde_json::from_str(golden!("valid")).unwrap();
+    raw["entities"]["resonators"][0]["entity"]["effects"][0]["source"] = json!({"kind": "kit"});
+    parse_bundle(&raw.to_string()).unwrap();
+    raw["entities"]["weapons"][0]["entity"]["effects"][0]["source"] = json!({"kind": "kit"});
+    assert_eq!(
+        parse_bundle(&raw.to_string()),
+        Err(Invalid("weapons.effects.source"))
+    );
+}

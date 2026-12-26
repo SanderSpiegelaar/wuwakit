@@ -39,6 +39,8 @@ pub enum EffectSource {
     InherentSkill {
         node: u8,
     },
+    /// Ungated Forte, Liberation and other base-kit states.
+    Kit {},
     Outro {},
     Weapon {},
     Sonata {
