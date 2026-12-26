@@ -9,6 +9,8 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+uuid = "1"
+wuwakit-formulas = { path = "../wuwa-formulas" }
 wuwakit-schema = { path = "../wuwa-schema" }
 
 [dev-dependencies]
