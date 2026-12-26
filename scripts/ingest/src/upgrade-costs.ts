@@ -274,7 +274,8 @@ export const normalizeUpgradeCosts = Effect.fnUntraced(function* (
 ) {
   const synthesis = yield* synthesisCosts(raw);
   const expItems: UpgradeCosts["expItems"] = [];
-  // Only weaponexpitem supplies a per-item Shell Credit charge.
+  // The tables price weapon items only. Echo EXP costs 1 Shell Credit per 10,
+  // seen in game on 2026-12-26: 5,000 EXP for 500. The Resonator price is unknown.
   for (const row of raw["role/roleexpitem"]) {
     expItems.push({
       kind: "resonator",
@@ -291,7 +292,12 @@ export const normalizeUpgradeCosts = Effect.fnUntraced(function* (
     });
   }
   for (const row of raw["phantom/phantomexpitem"]) {
-    expItems.push({ kind: "echo", itemId: row.ItemId, expPerItem: row.Exp });
+    expItems.push({
+      kind: "echo",
+      itemId: row.ItemId,
+      expPerItem: row.Exp,
+      shellCreditsPerItem: row.Exp / 10,
+    });
   }
   if (
     new Set(expItems.map((item) => item.itemId)).size !== expItems.length ||

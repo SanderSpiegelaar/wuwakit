@@ -136,7 +136,12 @@ test("selects each curve and charges at the right side of the level boundary", (
       expPerItem: 1000,
       shellCreditsPerItem: 400,
     },
-    { kind: "echo", itemId: 36_000_001, expPerItem: 500 },
+    {
+      kind: "echo",
+      itemId: 36_000_001,
+      expPerItem: 500,
+      shellCreditsPerItem: 50,
+    },
   ]);
 });
 
