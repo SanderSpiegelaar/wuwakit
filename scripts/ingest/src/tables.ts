@@ -20,6 +20,7 @@ export const tables = {
   "role/roleinfo": row({
     Name: string,
     IsTrial: Schema.Boolean,
+    RoleType: number,
     QualityId: number,
     WeaponType: number,
     ElementId: number,
@@ -70,6 +71,9 @@ export const tables = {
   "skillTree/skilltree": row({
     NodeGroup: number,
     NodeType: number,
+    NodeIndex: number,
+    Coordinate: number,
+    ParentNodes: numbers,
     SkillId: number,
     Property: Schema.Array(property),
     Consume: pairs,
@@ -87,6 +91,7 @@ export const tables = {
     Element: number,
     RelatedProperty: number,
     Type: number,
+    CalculateType: number,
     RateLv: numbers,
     CureBaseValue: numbers,
     WeaknessLvl: numbers,

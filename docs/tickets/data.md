@@ -102,8 +102,10 @@ Checked on December 26, 2026. "Datamine" is `Arikatsu/WutheringWaves_Data`, bran
 - Emit one hit per damage record: ID, element, scaling stat, damage category, multiplier per Forte level, and flat healing part. The skill page's `110.00%*3` is three hits.
 - Keep only reachable Forte levels. The tables hold 20 multipliers, and these skills stop at 10.
 - Take the damage category from the record, not from the button. Augusta's Liberation hits have the heavy attack category. In the samples `Type` is 0 basic, 1 heavy, 2 liberation, 3 intro, 4 skill, and 5 Echo. Confirm the codes against Encore's labels, and fail on an unknown one.
+- Separate healing from damage by `CalculateType`: 0 is damage and 1 is healing. Verina's heals have `Type` 0, so without this check they would count as basic attack damage. 46 rows have 2, whose meaning is not known yet.
+- Order `minorNodes` as [the account guide](../core/account.md) says, with `Coordinate`, `NodeIndex`, and `ParentNodes`.
 - Minor nodes use two encodings: `120` means 1.2% for Crit Rate, and `0.018` means 1.8% for ATK. Convert both.
-- Exclude trial Resonators. Keep both Rover variants with distinct slugs.
+- Keep only rows with `RoleType` 1 that are not `IsTrial`. Two finishing-attack Rovers have `RoleType` 3 and are not trials. Keep both Rover variants with distinct slugs.
 - Commit row samples for `gameVersions` and `gameEntities` in `scripts/ingest/samples/`. BACK tests against them.
 
 **Done when.**
@@ -111,7 +113,7 @@ Checked on December 26, 2026. "Datamine" is `Arikatsu/WutheringWaves_Data`, bran
 - Augusta at level 90 gives 10,300 HP, 462.5 ATK, and 1,112.2 DEF.
 - Warrior's Blade gives three hits of 110% at Forte level 1 and 218.7% at level 10.
 - For the three Resonators, a test compares the sum of hits with the skill page for each action. Every difference has a written reason.
-- An unmapped damage category or scaling stat fails the build.
+- An unmapped damage category, `CalculateType`, or scaling stat fails the build.
 
 **Not included.** Conditional effects (DATA-08). Frame timing (DATA-10).
 
