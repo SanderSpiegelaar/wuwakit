@@ -32,7 +32,6 @@ export function authOptions(ctx: GenericCtx<DataModel>) {
     throw new Error("Invalid authentication configuration");
   }
   const discord = provider(env.DISCORD_CLIENT_ID, env.DISCORD_CLIENT_SECRET);
-  const github = provider(env.GITHUB_CLIENT_ID, env.GITHUB_CLIENT_SECRET);
   const google = provider(env.GOOGLE_CLIENT_ID, env.GOOGLE_CLIENT_SECRET);
   return {
     baseURL,
@@ -41,7 +40,6 @@ export function authOptions(ctx: GenericCtx<DataModel>) {
     database: authComponent.adapter(ctx),
     socialProviders: {
       ...(discord && { discord }),
-      ...(github && { github }),
       ...(google && { google }),
     },
     plugins: [convex({ authConfig })],

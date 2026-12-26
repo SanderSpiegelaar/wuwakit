@@ -34,8 +34,6 @@ type Env = {
   readonly BROWSER_TESTS: string | undefined;
   readonly DISCORD_CLIENT_ID: string | undefined;
   readonly DISCORD_CLIENT_SECRET: string | undefined;
-  readonly GITHUB_CLIENT_ID: string | undefined;
-  readonly GITHUB_CLIENT_SECRET: string | undefined;
   readonly GOOGLE_CLIENT_ID: string | undefined;
   readonly GOOGLE_CLIENT_SECRET: string | undefined;
   readonly SITE_URL: string | undefined;

@@ -53,12 +53,11 @@ function localEnv() {
 test("only complete providers are enabled and test utilities stay out of auth", async () => {
   localEnv();
   vi.stubEnv("DISCORD_CLIENT_ID", "id");
+  vi.stubEnv("GOOGLE_CLIENT_ID", "id");
   vi.stubEnv("GOOGLE_CLIENT_SECRET", "secret");
-  vi.stubEnv("GITHUB_CLIENT_ID", "id");
-  vi.stubEnv("GITHUB_CLIENT_SECRET", "secret");
   await setup().run(async (ctx) => {
     const auth = createAuth(ctx);
-    expect(Object.keys(auth.options.socialProviders)).toEqual(["github"]);
+    expect(Object.keys(auth.options.socialProviders)).toEqual(["google"]);
     expect(auth.options.trustedOrigins).toEqual(["http://localhost:3000"]);
     expect(await auth.$context).not.toHaveProperty("test");
   });

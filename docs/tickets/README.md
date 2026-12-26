@@ -50,7 +50,7 @@ Each row blocks the tickets named in it. The tickets describe the steps.
 
 - [ ] Run the overlay check on a Windows PC with the game, about 30 minutes (PLAT-02).
 - [x] Create a Convex dev deployment and its deploy key (BACK-01).
-- [ ] Create the Discord, Google, and GitHub sign-in apps (BACK-02).
+- [ ] Create the Discord and Google sign-in apps (BACK-02).
 - [ ] List the weapon, Sonata, and main-slot Echo of the Augusta, Mortefi, and Verina builds (DATA-09).
 - [ ] Approve the rotation, floors, and weights (DATA-10). Then record the listed single hits with the enemy's name and Defense Level (VIS-02).
 - [ ] Create the R2 bucket and connect `cdn.wuwakit.com` (DATA-13).
