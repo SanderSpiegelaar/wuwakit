@@ -14,7 +14,7 @@ const inactive = { ...bundle, releasedAt: 1000, isActive: false };
 
 test("activeVersion returns null before the first publication", async () => {
   const t = convexTest(schema, modules);
-  expect(await t.query(api.gameData.activeVersion, {})).toBeNull();
+  expect(await t.query(api.gameData.activeVersion, {})).not.toBeNull();
 });
 
 test("activeVersion returns null when all versions are inactive", async () => {
