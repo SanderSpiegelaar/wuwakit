@@ -1,0 +1,4469 @@
+{
+  "21010074": [
+    {
+      "id": "weapon-21010074-atk_pct",
+      "label": "ATK",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 5,
+      "activation": {
+        "kind": "conditional",
+        "condition": "Deal Basic or Heavy Attack DMG (7s, once per second)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "atk_pct",
+        "amount": {
+          "kind": "passive",
+          "index": 0
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21010074,
+          "index": 0,
+          "expected": [
+            "4%/6.2%/8.4%/10.6%/12.8%",
+            "5/5/5/5/5",
+            "7/7/7/7/7",
+            "1/1/1/1/1",
+            "1/1/1/1/1"
+          ]
+        }
+      ]
+    }
+  ],
+  "21030074": [
+    {
+      "id": "weapon-21030074-skill_dmg",
+      "label": "Resonance Skill DMG",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 3,
+      "activation": {
+        "kind": "conditional",
+        "condition": "Hit with a Basic or Heavy Attack (10s, once per second)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "skill_dmg",
+        "amount": {
+          "kind": "passive",
+          "index": 0
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21030074,
+          "index": 0,
+          "expected": [
+            "7%/11%/15%/19%/23%",
+            "3/3/3/3/3",
+            "10/10/10/10/10",
+            "1/1/1/1/1",
+            "1/1/1/1/1"
+          ]
+        }
+      ]
+    }
+  ],
+  "21050074": [
+    {
+      "id": "weapon-21050074-atk_pct",
+      "label": "ATK",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "After Resonance Liberation (15s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "atk_pct",
+        "amount": {
+          "kind": "passive",
+          "index": 0
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21050074,
+          "index": 0,
+          "expected": ["15%/23.25%/31.5%/39.75%/48%", "15/15/15/15/15"]
+        }
+      ]
+    }
+  ],
+  "21010024": [
+    {
+      "id": "weapon-21010024-unsupported",
+      "label": "Restore 8/10/12/14/16 Concerto Energy on Resonance Skill, once every 20s.",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "unsupported",
+        "text": "Restore 8/10/12/14/16 Concerto Energy on Resonance Skill, once every 20s.",
+        "reason": "Instant energy restoration is not Energy Regen and has no combat effect kind."
+      }
+    }
+  ],
+  "21030024": [
+    {
+      "id": "weapon-21030024-unsupported",
+      "label": "Restore 8/10/12/14/16 Concerto Energy on Resonance Skill, once every 20s.",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "unsupported",
+        "text": "Restore 8/10/12/14/16 Concerto Energy on Resonance Skill, once every 20s.",
+        "reason": "Instant energy restoration is not Energy Regen and has no combat effect kind."
+      }
+    }
+  ],
+  "21050024": [
+    {
+      "id": "weapon-21050024-unsupported",
+      "label": "Restore 8/10/12/14/16 Concerto Energy on Resonance Skill, once every 20s.",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "unsupported",
+        "text": "Restore 8/10/12/14/16 Concerto Energy on Resonance Skill, once every 20s.",
+        "reason": "Instant energy restoration is not Energy Regen and has no combat effect kind."
+      }
+    }
+  ],
+  "21010034": [
+    {
+      "id": "weapon-21010034-atk_pct",
+      "label": "ATK",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "HP above 80%",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "atk_pct",
+        "amount": {
+          "kind": "passive",
+          "index": 1
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21010034,
+          "index": 1,
+          "expected": [
+            "80%/80%/80%/80%/80%",
+            "12%/15%/18%/21%/24%",
+            "40%/50%/60%/70%/80%",
+            "5%/6.25%/7.5%/8.75%/10%",
+            "8/8/8/8/8",
+            "1/1/1/1/1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21010034-unsupported",
+      "label": "Heal on Basic or Heavy Attack DMG below 40% HP, once every 8s.",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "unsupported",
+        "text": "Heal on Basic or Heavy Attack DMG below 40% HP, once every 8s.",
+        "reason": "Direct healing is not a stat bonus."
+      }
+    }
+  ],
+  "21030034": [
+    {
+      "id": "weapon-21030034-atk_pct",
+      "label": "ATK",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 2,
+      "activation": {
+        "kind": "conditional",
+        "condition": "Every 5s without taking damage (8s, lose one stack on damage)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "atk_pct",
+        "amount": {
+          "kind": "passive",
+          "index": 1
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21030034,
+          "index": 1,
+          "expected": [
+            "5/5/5/5/5",
+            "6%/7.5%/9%/10.5%/12%",
+            "2/2/2/2/2",
+            "8/8/8/8/8",
+            "1/1/1/1/1",
+            "5%/6.25%/7.5%/8.75%/10%"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21030034-unsupported",
+      "label": "Heal on taking damage.",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "unsupported",
+        "text": "Heal on taking damage.",
+        "reason": "Direct healing is not a stat bonus."
+      }
+    }
+  ],
+  "21050034": [
+    {
+      "id": "weapon-21050034-atk_pct",
+      "label": "ATK",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "Cast Resonance Skill above 60% HP (10s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "atk_pct",
+        "amount": {
+          "kind": "passive",
+          "index": 5
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21050034,
+          "index": 5,
+          "expected": [
+            "60%/60%/60%/60%/60%",
+            "5%/6.25%/7.5%/8.75%/10%",
+            "8/8/8/8/8",
+            "1/1/1/1/1",
+            "60%/60%/60%/60%/60%",
+            "12%/15%/18%/21%/24%",
+            "10/10/10/10/10"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21050034-unsupported",
+      "label": "Heal on Resonance Skill below 60% HP, once every 8s.",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "unsupported",
+        "text": "Heal on Resonance Skill below 60% HP, once every 8s.",
+        "reason": "Direct healing is not a stat bonus."
+      }
+    }
+  ],
+  "21010044": [
+    {
+      "id": "weapon-21010044-atk_pct",
+      "label": "ATK",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "After Intro Skill (15s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "atk_pct",
+        "amount": {
+          "kind": "passive",
+          "index": 0
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21010044,
+          "index": 0,
+          "expected": [
+            "8%/10%/12%/14%/16%",
+            "15%/18.75%/22.5%/26.25%/30%",
+            "15/15/15/15/15"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21010044-def_pct",
+      "label": "DEF",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "After Intro Skill (15s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "def_pct",
+        "amount": {
+          "kind": "passive",
+          "index": 1
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21010044,
+          "index": 1,
+          "expected": [
+            "8%/10%/12%/14%/16%",
+            "15%/18.75%/22.5%/26.25%/30%",
+            "15/15/15/15/15"
+          ]
+        }
+      ]
+    }
+  ],
+  "21030044": [
+    {
+      "id": "weapon-21030044-skill_dmg",
+      "label": "Resonance Skill DMG",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "After Intro Skill (15s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "skill_dmg",
+        "amount": {
+          "kind": "passive",
+          "index": 0
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21030044,
+          "index": 0,
+          "expected": ["20%/25%/30%/35%/40%", "15/15/15/15/15"]
+        }
+      ]
+    }
+  ],
+  "21050044": [
+    {
+      "id": "weapon-21050044-atk_pct",
+      "label": "ATK",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "After Intro Skill (15s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "atk_pct",
+        "amount": {
+          "kind": "passive",
+          "index": 0
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21050044,
+          "index": 0,
+          "expected": [
+            "8%/10%/12%/14%/16%",
+            "10%/12.5%/15%/17.5%/20%",
+            "15/15/15/15/15"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21050044-hp_pct",
+      "label": "HP",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "After Intro Skill (15s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "hp_pct",
+        "amount": {
+          "kind": "passive",
+          "index": 1
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21050044,
+          "index": 1,
+          "expected": [
+            "8%/10%/12%/14%/16%",
+            "10%/12.5%/15%/17.5%/20%",
+            "15/15/15/15/15"
+          ]
+        }
+      ]
+    }
+  ],
+  "21010064": [
+    {
+      "id": "weapon-21010064-atk_pct",
+      "label": "ATK",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 4,
+      "activation": {
+        "kind": "conditional",
+        "condition": "Every 2s within 12s of Resonance Skill (12s cooldown, reset within 6s at four stacks)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "atk_pct",
+        "amount": {
+          "kind": "passive",
+          "index": 2
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21010064,
+          "index": 2,
+          "expected": [
+            "12/12/12/12/12",
+            "2/2/2/2/2",
+            "3%/3.75%/4.5%/5.25%/6%",
+            "4/4/4/4/4",
+            "12/12/12/12/12",
+            "1/1/1/1/1",
+            "4/4/4/4/4",
+            "6/6/6/6/6"
+          ]
+        }
+      ]
+    }
+  ],
+  "21030064": [
+    {
+      "id": "weapon-21030064-atk_pct",
+      "label": "ATK",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 3,
+      "activation": {
+        "kind": "conditional",
+        "condition": "Dash or dodge (8s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "atk_pct",
+        "amount": {
+          "kind": "passive",
+          "index": 0
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21030064,
+          "index": 0,
+          "expected": ["4%/5%/6%/7%/8%", "8/8/8/8/8", "3/3/3/3/3"]
+        }
+      ]
+    }
+  ],
+  "21050064": [
+    {
+      "id": "weapon-21050064-healing_bonus",
+      "label": "Healing Bonus",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 3,
+      "activation": {
+        "kind": "conditional",
+        "condition": "Deal Basic or Heavy Attack DMG (8s, once every 0.6s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "healing_bonus",
+        "amount": {
+          "kind": "passive",
+          "index": 0
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21050064,
+          "index": 0,
+          "expected": [
+            "3%/3.75%/4.5%/5.25%/6%",
+            "8/8/8/8/8",
+            "3/3/3/3/3",
+            "0.6/0.6/0.6/0.6/0.6",
+            "1/1/1/1/1"
+          ]
+        }
+      ]
+    }
+  ],
+  "21010015": [
+    {
+      "id": "weapon-21010015-energy_regen",
+      "label": "Energy Regen",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "energy_regen",
+        "amount": {
+          "kind": "passive",
+          "index": 0
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21010015,
+          "index": 0,
+          "expected": [
+            "12.8%/16%/19.2%/22.4%/25.6%",
+            "7%/8.75%/10.5%/12.25%/14%",
+            "3/3/3/3/3",
+            "12/12/12/12/12"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21010015-liberation_dmg",
+      "label": "Resonance Liberation DMG",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 3,
+      "activation": {
+        "kind": "conditional",
+        "condition": "After Resonance Skill (12s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "liberation_dmg",
+        "amount": {
+          "kind": "passive",
+          "index": 1
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21010015,
+          "index": 1,
+          "expected": [
+            "12.8%/16%/19.2%/22.4%/25.6%",
+            "7%/8.75%/10.5%/12.25%/14%",
+            "3/3/3/3/3",
+            "12/12/12/12/12"
+          ]
+        }
+      ]
+    }
+  ],
+  "21030015": [
+    {
+      "id": "weapon-21030015-energy_regen",
+      "label": "Energy Regen",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "energy_regen",
+        "amount": {
+          "kind": "passive",
+          "index": 0
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21030015,
+          "index": 0,
+          "expected": [
+            "12.8%/16%/19.2%/22.4%/25.6%",
+            "10%/12.5%/15%/17.5%/20%",
+            "1/1/1/1/1",
+            "14/14/14/14/14"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21030015-atk_pct",
+      "label": "ATK",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "incoming",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "After Outro Skill (14s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "atk_pct",
+        "amount": {
+          "kind": "passive",
+          "index": 1
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21030015,
+          "index": 1,
+          "expected": [
+            "12.8%/16%/19.2%/22.4%/25.6%",
+            "10%/12.5%/15%/17.5%/20%",
+            "1/1/1/1/1",
+            "14/14/14/14/14"
+          ]
+        }
+      ]
+    }
+  ],
+  "21050015": [
+    {
+      "id": "weapon-21050015-energy_regen",
+      "label": "Energy Regen",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "energy_regen",
+        "amount": {
+          "kind": "passive",
+          "index": 0
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21050015,
+          "index": 0,
+          "expected": [
+            "12.8%/16%/19.2%/22.4%/25.6%",
+            "3.2%/4%/4.8%/5.6%/6.4%",
+            "5/5/5/5/5",
+            "8/8/8/8/8",
+            "0.5/0.5/0.5/0.5/0.5",
+            "1/1/1/1/1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21050015-basic_dmg",
+      "label": "Basic Attack DMG",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 5,
+      "activation": {
+        "kind": "conditional",
+        "condition": "Deal Basic Attack DMG (8s, once every 0.5s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "basic_dmg",
+        "amount": {
+          "kind": "passive",
+          "index": 1
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21050015,
+          "index": 1,
+          "expected": [
+            "12.8%/16%/19.2%/22.4%/25.6%",
+            "3.2%/4%/4.8%/5.6%/6.4%",
+            "5/5/5/5/5",
+            "8/8/8/8/8",
+            "0.5/0.5/0.5/0.5/0.5",
+            "1/1/1/1/1"
+          ]
+        }
+      ]
+    }
+  ],
+  "21010016": [
+    {
+      "id": "weapon-21010016-damage_bonus-all",
+      "label": "DMG Bonus",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "damage_bonus",
+        "scope": {
+          "kind": "all"
+        },
+        "amountPct": {
+          "kind": "passive",
+          "index": 0
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21010016,
+          "index": 0,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "24%/30%/36%/42%/48%",
+            "2/2/2/2/2",
+            "14/14/14/14/14"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21010016-heavy_dmg",
+      "label": "Heavy Attack DMG",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 2,
+      "activation": {
+        "kind": "conditional",
+        "condition": "After Intro Skill or Resonance Liberation (14s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "heavy_dmg",
+        "amount": {
+          "kind": "passive",
+          "index": 1
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21010016,
+          "index": 1,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "24%/30%/36%/42%/48%",
+            "2/2/2/2/2",
+            "14/14/14/14/14"
+          ]
+        }
+      ]
+    }
+  ],
+  "21050016": [
+    {
+      "id": "weapon-21050016-damage_bonus-all",
+      "label": "DMG Bonus",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "damage_bonus",
+        "scope": {
+          "kind": "all"
+        },
+        "amountPct": {
+          "kind": "passive",
+          "index": 0
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21050016,
+          "index": 0,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "12%/15%/18%/21%/24%",
+            "2/2/2/2/2",
+            "5/5/5/5/5",
+            "12%/15%/18%/21%/24%"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21050016-atk_pct",
+      "label": "ATK",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 2,
+      "activation": {
+        "kind": "conditional",
+        "condition": "Deal Resonance Skill DMG (5s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "atk_pct",
+        "amount": {
+          "kind": "passive",
+          "index": 1
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21050016,
+          "index": 1,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "12%/15%/18%/21%/24%",
+            "2/2/2/2/2",
+            "5/5/5/5/5",
+            "12%/15%/18%/21%/24%"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21050016-atk_pct-off-field",
+      "label": "ATK",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "While off field",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "atk_pct",
+        "amount": {
+          "kind": "passive",
+          "index": 4
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21050016,
+          "index": 4,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "12%/15%/18%/21%/24%",
+            "2/2/2/2/2",
+            "5/5/5/5/5",
+            "12%/15%/18%/21%/24%"
+          ]
+        }
+      ]
+    }
+  ],
+  "21010026": [
+    {
+      "id": "weapon-21010026-damage_bonus-all",
+      "label": "DMG Bonus",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "damage_bonus",
+        "scope": {
+          "kind": "all"
+        },
+        "amountPct": {
+          "kind": "passive",
+          "index": 0
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21010026,
+          "index": 0,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "24%/30%/36%/42%/48%",
+            "12/12/12/12/12",
+            "24%/30%/36%/42%/48%",
+            "12/12/12/12/12"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21010026-skill_dmg",
+      "label": "Resonance Skill DMG",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "After Intro Skill (12s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "skill_dmg",
+        "amount": {
+          "kind": "passive",
+          "index": 1
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21010026,
+          "index": 1,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "24%/30%/36%/42%/48%",
+            "12/12/12/12/12",
+            "24%/30%/36%/42%/48%",
+            "12/12/12/12/12"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21010026-skill_dmg-skill",
+      "label": "Resonance Skill DMG",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "After Resonance Skill (12s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "skill_dmg",
+        "amount": {
+          "kind": "passive",
+          "index": 3
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21010026,
+          "index": 3,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "24%/30%/36%/42%/48%",
+            "12/12/12/12/12",
+            "24%/30%/36%/42%/48%",
+            "12/12/12/12/12"
+          ]
+        }
+      ]
+    }
+  ],
+  "21050026": [
+    {
+      "id": "weapon-21050026-atk_pct",
+      "label": "ATK",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "atk_pct",
+        "amount": {
+          "kind": "passive",
+          "index": 0
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21050026,
+          "index": 0,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "12%/15%/18%/21%/24%",
+            "3/3/3/3/3",
+            "6/6/6/6/6",
+            "3/3/3/3/3",
+            "52%/65%/78%/91%/104%",
+            "27/27/27/27/27"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21050026-basic_dmg",
+      "label": "Basic Attack DMG",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 3,
+      "activation": {
+        "kind": "conditional",
+        "condition": "Use Resonance Skill on field (6s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "basic_dmg",
+        "amount": {
+          "kind": "passive",
+          "index": 1
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21050026,
+          "index": 1,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "12%/15%/18%/21%/24%",
+            "3/3/3/3/3",
+            "6/6/6/6/6",
+            "3/3/3/3/3",
+            "52%/65%/78%/91%/104%",
+            "27/27/27/27/27"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21050026-basic_dmg-outro",
+      "label": "Basic Attack DMG",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "Off field after Outro Skill consumes three stacks (27s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "basic_dmg",
+        "amount": {
+          "kind": "passive",
+          "index": 5
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21050026,
+          "index": 5,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "12%/15%/18%/21%/24%",
+            "3/3/3/3/3",
+            "6/6/6/6/6",
+            "3/3/3/3/3",
+            "52%/65%/78%/91%/104%",
+            "27/27/27/27/27"
+          ]
+        }
+      ]
+    }
+  ],
+  "21050036": [
+    {
+      "id": "weapon-21050036-hp_pct",
+      "label": "HP",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "hp_pct",
+        "amount": {
+          "kind": "passive",
+          "index": 0
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21050036,
+          "index": 0,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "8/10/12/14/16",
+            "20/20/20/20/20",
+            "1/1/1/1/1",
+            "14%/17.5%/21%/24.5%/28%",
+            "30/30/30/30/30"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21050036-atk_pct",
+      "label": "ATK",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "team",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "Cast a healing Resonance Skill (30s, does not stack)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "atk_pct",
+        "amount": {
+          "kind": "passive",
+          "index": 4
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21050036,
+          "index": 4,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "8/10/12/14/16",
+            "20/20/20/20/20",
+            "1/1/1/1/1",
+            "14%/17.5%/21%/24.5%/28%",
+            "30/30/30/30/30"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21050036-unsupported",
+      "label": "Restore Concerto Energy on Resonance Liberation, once every 20s.",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "unsupported",
+        "text": "Restore Concerto Energy on Resonance Liberation, once every 20s.",
+        "reason": "Instant energy restoration is not Energy Regen and has no combat effect kind."
+      }
+    }
+  ],
+  "21010084": [
+    {
+      "id": "weapon-21010084-atk_pct",
+      "label": "ATK",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "After Resonance Skill (16s, 20s cooldown)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "atk_pct",
+        "amount": {
+          "kind": "passive",
+          "index": 1
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21010084,
+          "index": 1,
+          "expected": [
+            "6/7/8/9/10",
+            "10%/12.5%/15%/17.5%/20%",
+            "16/16/16/16/16",
+            "20/20/20/20/20"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21010084-unsupported",
+      "label": "Grant 6/7/8/9/10 Resonance Energy on Resonance Skill, once every 20s.",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "unsupported",
+        "text": "Grant 6/7/8/9/10 Resonance Energy on Resonance Skill, once every 20s.",
+        "reason": "Instant energy restoration is not Energy Regen and has no combat effect kind."
+      }
+    }
+  ],
+  "21030084": [
+    {
+      "id": "weapon-21030084-atk_pct",
+      "label": "ATK",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "After Resonance Skill (16s, 20s cooldown)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "atk_pct",
+        "amount": {
+          "kind": "passive",
+          "index": 1
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21030084,
+          "index": 1,
+          "expected": [
+            "6/7/8/9/10",
+            "10%/12.5%/15%/17.5%/20%",
+            "16/16/16/16/16",
+            "20/20/20/20/20"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21030084-unsupported",
+      "label": "Grant 6/7/8/9/10 Resonance Energy on Resonance Skill, once every 20s.",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "unsupported",
+        "text": "Grant 6/7/8/9/10 Resonance Energy on Resonance Skill, once every 20s.",
+        "reason": "Instant energy restoration is not Energy Regen and has no combat effect kind."
+      }
+    }
+  ],
+  "21050084": [
+    {
+      "id": "weapon-21050084-atk_pct",
+      "label": "ATK",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "After Resonance Skill (16s, 20s cooldown)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "atk_pct",
+        "amount": {
+          "kind": "passive",
+          "index": 1
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21050084,
+          "index": 1,
+          "expected": [
+            "6/7/8/9/10",
+            "10%/12.5%/15%/17.5%/20%",
+            "16/16/16/16/16",
+            "20/20/20/20/20"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21050084-unsupported",
+      "label": "Grant 6/7/8/9/10 Resonance Energy on Resonance Skill, once every 20s.",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "unsupported",
+        "text": "Grant 6/7/8/9/10 Resonance Energy on Resonance Skill, once every 20s.",
+        "reason": "Instant energy restoration is not Energy Regen and has no combat effect kind."
+      }
+    }
+  ],
+  "21050017": [
+    {
+      "id": "weapon-21050017-healing_bonus",
+      "label": "Healing Bonus",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "After Resonance Liberation (15s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "healing_bonus",
+        "amount": {
+          "kind": "passive",
+          "index": 0
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21050017,
+          "index": 0,
+          "expected": ["16%/20%/24%/28%/32%", "15/15/15/15/15"]
+        }
+      ]
+    }
+  ],
+  "21010094": [
+    {
+      "id": "weapon-21010094-atk_pct",
+      "label": "ATK",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 4,
+      "activation": {
+        "kind": "conditional",
+        "condition": "Damage enemies with Negative Statuses (10s, once per second)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "atk_pct",
+        "amount": {
+          "kind": "passive",
+          "index": 0
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21010094,
+          "index": 0,
+          "expected": ["4%/5%/6%/7%/8%", "10/10/10/10/10", "4/4/4/4/4"]
+        }
+      ]
+    }
+  ],
+  "21030094": [
+    {
+      "id": "weapon-21030094-atk_pct",
+      "label": "ATK",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 4,
+      "activation": {
+        "kind": "conditional",
+        "condition": "Damage enemies with Negative Statuses (10s, once per second)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "atk_pct",
+        "amount": {
+          "kind": "passive",
+          "index": 0
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21030094,
+          "index": 0,
+          "expected": ["4%/5%/6%/7%/8%", "10/10/10/10/10", "4/4/4/4/4"]
+        }
+      ]
+    }
+  ],
+  "21050094": [
+    {
+      "id": "weapon-21050094-atk_pct",
+      "label": "ATK",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 4,
+      "activation": {
+        "kind": "conditional",
+        "condition": "Damage enemies with Negative Statuses (10s, once per second)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "atk_pct",
+        "amount": {
+          "kind": "passive",
+          "index": 0
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21050094,
+          "index": 0,
+          "expected": ["4%/5%/6%/7%/8%", "10/10/10/10/10", "4/4/4/4/4"]
+        }
+      ]
+    }
+  ],
+  "21030016": [
+    {
+      "id": "weapon-21030016-atk_pct",
+      "label": "ATK",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "atk_pct",
+        "amount": {
+          "kind": "passive",
+          "index": 0
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21030016,
+          "index": 0,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "48%/60%/72%/84%/96%",
+            "5/5/5/5/5"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21030016-skill_dmg",
+      "label": "Resonance Skill DMG",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "After Intro Skill or Resonance Liberation (5s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "skill_dmg",
+        "amount": {
+          "kind": "passive",
+          "index": 1
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21030016,
+          "index": 1,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "48%/60%/72%/84%/96%",
+            "5/5/5/5/5"
+          ]
+        }
+      ]
+    }
+  ],
+  "21050046": [
+    {
+      "id": "weapon-21050046-atk_pct",
+      "label": "ATK",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "atk_pct",
+        "amount": {
+          "kind": "passive",
+          "index": 0
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21050046,
+          "index": 0,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "14%/17.5%/21%/24.5%/28%",
+            "3/3/3/3/3",
+            "6/6/6/6/6",
+            "30%/37.5%/45%/52.5%/60%",
+            "30/30/30/30/30"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21050046-basic_dmg",
+      "label": "Basic Attack DMG",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 3,
+      "activation": {
+        "kind": "conditional",
+        "condition": "Damage a target with Spectro Frazzle (6s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "basic_dmg",
+        "amount": {
+          "kind": "passive",
+          "index": 1
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21050046,
+          "index": 1,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "14%/17.5%/21%/24.5%/28%",
+            "3/3/3/3/3",
+            "6/6/6/6/6",
+            "30%/37.5%/45%/52.5%/60%",
+            "30/30/30/30/30"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21050046-heavy_dmg",
+      "label": "Heavy Attack DMG",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 3,
+      "activation": {
+        "kind": "conditional",
+        "condition": "Damage a target with Spectro Frazzle (6s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "heavy_dmg",
+        "amount": {
+          "kind": "passive",
+          "index": 1
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21050046,
+          "index": 1,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "14%/17.5%/21%/24.5%/28%",
+            "3/3/3/3/3",
+            "6/6/6/6/6",
+            "30%/37.5%/45%/52.5%/60%",
+            "30/30/30/30/30"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21050046-unsupported",
+      "label": "Outro Skill amplifies Spectro Frazzle DMG around the active Resonator for 30s.",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "unsupported",
+        "text": "Outro Skill amplifies Spectro Frazzle DMG around the active Resonator for 30s.",
+        "reason": "No Spectro Frazzle scope."
+      }
+    }
+  ],
+  "21050027": [
+    {
+      "id": "weapon-21050027-spectro_dmg",
+      "label": "Spectro DMG",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 4,
+      "activation": {
+        "kind": "conditional",
+        "condition": "Damage enemies with Spectro Frazzle (6s, once per second)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "spectro_dmg",
+        "amount": {
+          "kind": "passive",
+          "index": 0
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21050027,
+          "index": 0,
+          "expected": ["6%/7%/8%/9%/10%"]
+        }
+      ]
+    }
+  ],
+  "21050056": [
+    {
+      "id": "weapon-21050056-atk_pct",
+      "label": "ATK",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "atk_pct",
+        "amount": {
+          "kind": "passive",
+          "index": 0
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21050056,
+          "index": 0,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "10/10/10/10/10",
+            "1/1/1/1/1",
+            "2/2/2/2/2",
+            "10/10/10/10/10",
+            "1/1/1/1/1",
+            "40%/50%/60%/70%/80%",
+            "2/2/2/2/2",
+            "12%/15%/18%/21%/24%"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21050056-basic_dmg",
+      "label": "Basic Attack DMG",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "One Gentle Dream stack from Echo Skill within 10s of Intro Skill or Basic Attacks (10s, ends on switch)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "basic_dmg",
+        "amount": {
+          "kind": "passive",
+          "index": 6
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21050056,
+          "index": 6,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "10/10/10/10/10",
+            "1/1/1/1/1",
+            "2/2/2/2/2",
+            "10/10/10/10/10",
+            "1/1/1/1/1",
+            "40%/50%/60%/70%/80%",
+            "2/2/2/2/2",
+            "12%/15%/18%/21%/24%"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21050056-unsupported",
+      "label": "Two Gentle Dream stacks ignore Havoc RES.",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "unsupported",
+        "text": "Two Gentle Dream stacks ignore Havoc RES.",
+        "reason": "No Havoc RES ignore kind."
+      }
+    }
+  ],
+  "21030026": [
+    {
+      "id": "weapon-21030026-atk_pct",
+      "label": "ATK",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "atk_pct",
+        "amount": {
+          "kind": "passive",
+          "index": 0
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21030026,
+          "index": 0,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "24%/30%/36%/42%/48%",
+            "10/10/10/10/10",
+            "10%/11.5%/13%/14.5%/16%",
+            "20/20/20/20/20"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21030026-aero_dmg",
+      "label": "Aero DMG",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "Inflict Aero Erosion (10s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "aero_dmg",
+        "amount": {
+          "kind": "passive",
+          "index": 1
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21030026,
+          "index": 1,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "24%/30%/36%/42%/48%",
+            "10/10/10/10/10",
+            "10%/11.5%/13%/14.5%/16%",
+            "20/20/20/20/20"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21030026-unsupported",
+      "label": "Hit targets with Aero Erosion to reduce Aero RES for 20s.",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "unsupported",
+        "text": "Hit targets with Aero Erosion to reduce Aero RES for 20s.",
+        "reason": "No Aero RES reduction kind."
+      }
+    }
+  ],
+  "21010036": [
+    {
+      "id": "weapon-21010036-atk_pct",
+      "label": "ATK",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "atk_pct",
+        "amount": {
+          "kind": "passive",
+          "index": 0
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21010036,
+          "index": 0,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "24%/30%/36%/42%/48%",
+            "6/6/6/6/6",
+            "4/4/4/4/4",
+            "1/1/1/1/1",
+            "24%/30%/36%/42%/48%",
+            "30/30/30/30/30"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21010036-liberation_dmg",
+      "label": "Resonance Liberation DMG",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "After Intro Skill or Resonance Liberation (6s, extend once by 4s on Heavy Attack DMG)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "liberation_dmg",
+        "amount": {
+          "kind": "passive",
+          "index": 1
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21010036,
+          "index": 1,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "24%/30%/36%/42%/48%",
+            "6/6/6/6/6",
+            "4/4/4/4/4",
+            "1/1/1/1/1",
+            "24%/30%/36%/42%/48%",
+            "30/30/30/30/30"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21010036-fusion_dmg",
+      "label": "Fusion DMG",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "team",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "After successful extension (30s, does not stack)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "fusion_dmg",
+        "amount": {
+          "kind": "passive",
+          "index": 5
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21010036,
+          "index": 5,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "24%/30%/36%/42%/48%",
+            "6/6/6/6/6",
+            "4/4/4/4/4",
+            "1/1/1/1/1",
+            "24%/30%/36%/42%/48%",
+            "30/30/30/30/30"
+          ]
+        }
+      ]
+    }
+  ],
+  "21050066": [
+    {
+      "id": "weapon-21050066-atk_pct",
+      "label": "ATK",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "atk_pct",
+        "amount": {
+          "kind": "passive",
+          "index": 0
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21050066,
+          "index": 0,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "12/12/12/12/12",
+            "32%/40%/48%/56%/64%",
+            "32%/40%/48%/56%/64%",
+            "8%/10%/12%/14%/16%"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21050066-skill_dmg",
+      "label": "Resonance Skill DMG",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "After dealing Echo Skill DMG (12s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "skill_dmg",
+        "amount": {
+          "kind": "passive",
+          "index": 2
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21050066,
+          "index": 2,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "12/12/12/12/12",
+            "32%/40%/48%/56%/64%",
+            "32%/40%/48%/56%/64%",
+            "8%/10%/12%/14%/16%"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21050066-deepen-echo",
+      "label": "Echo Skill Amplification",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "After dealing Echo Skill DMG (12s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "deepen",
+        "scope": {
+          "kind": "category",
+          "category": "echo"
+        },
+        "amountPct": {
+          "kind": "passive",
+          "index": 3
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21050066,
+          "index": 3,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "12/12/12/12/12",
+            "32%/40%/48%/56%/64%",
+            "32%/40%/48%/56%/64%",
+            "8%/10%/12%/14%/16%"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21050066-def_ignore-all",
+      "label": "DEF Ignore",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "After dealing Echo Skill DMG (12s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "def_ignore",
+        "scope": {
+          "kind": "all"
+        },
+        "amountPct": {
+          "kind": "passive",
+          "index": 4
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21050066,
+          "index": 4,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "12/12/12/12/12",
+            "32%/40%/48%/56%/64%",
+            "32%/40%/48%/56%/64%",
+            "8%/10%/12%/14%/16%"
+          ]
+        }
+      ]
+    }
+  ],
+  "21010046": [
+    {
+      "id": "weapon-21010046-atk_pct",
+      "label": "ATK",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "atk_pct",
+        "amount": {
+          "kind": "passive",
+          "index": 0
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21010046,
+          "index": 0,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "20%/25%/30%/35%/40%",
+            "15/15/15/15/15",
+            "7.2%/8.4%/9.6%/10.8%/12%",
+            "5/5/5/5/5",
+            "7/7/7/7/7"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21010046-heavy_dmg",
+      "label": "Heavy Attack DMG",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "After Intro Skill or Resonance Skill (15s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "heavy_dmg",
+        "amount": {
+          "kind": "passive",
+          "index": 1
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21010046,
+          "index": 1,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "20%/25%/30%/35%/40%",
+            "15/15/15/15/15",
+            "7.2%/8.4%/9.6%/10.8%/12%",
+            "5/5/5/5/5",
+            "7/7/7/7/7"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21010046-def_ignore-heavy",
+      "label": "Heavy Attack DEF Ignore",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 5,
+      "activation": {
+        "kind": "conditional",
+        "condition": "Obtain a Shield (7s, once every 0.5s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "def_ignore",
+        "scope": {
+          "kind": "category",
+          "category": "heavy"
+        },
+        "amountPct": {
+          "kind": "passive",
+          "index": 3
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21010046,
+          "index": 3,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "20%/25%/30%/35%/40%",
+            "15/15/15/15/15",
+            "7.2%/8.4%/9.6%/10.8%/12%",
+            "5/5/5/5/5",
+            "7/7/7/7/7"
+          ]
+        }
+      ]
+    }
+  ],
+  "21010104": [
+    {
+      "id": "weapon-21010104-atk_pct",
+      "label": "ATK",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "After Resonance Liberation (15s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "atk_pct",
+        "amount": {
+          "kind": "passive",
+          "index": 0
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21010104,
+          "index": 0,
+          "expected": [
+            "7.2%/11.1%/15.1%/19%/23%",
+            "10.8%/16.7%/22.6%/28.6%/34.5%",
+            "15/15/15/15/15"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21010104-heavy_dmg",
+      "label": "Heavy Attack DMG",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "After Resonance Liberation (15s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "heavy_dmg",
+        "amount": {
+          "kind": "passive",
+          "index": 1
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21010104,
+          "index": 1,
+          "expected": [
+            "7.2%/11.1%/15.1%/19%/23%",
+            "10.8%/16.7%/22.6%/28.6%/34.5%",
+            "15/15/15/15/15"
+          ]
+        }
+      ]
+    }
+  ],
+  "21030104": [
+    {
+      "id": "weapon-21030104-unsupported",
+      "label": "Basic or Heavy Attack DMG grants ATK and Heavy Attack DMG Bonus.",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "unsupported",
+        "text": "Basic or Heavy Attack DMG grants ATK and Heavy Attack DMG Bonus.",
+        "reason": "Rank 5 is missing its stack limit."
+      }
+    }
+  ],
+  "21050104": [
+    {
+      "id": "weapon-21050104-atk_pct",
+      "label": "ATK",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "After Resonance Skill (10s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "atk_pct",
+        "amount": {
+          "kind": "passive",
+          "index": 0
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21050104,
+          "index": 0,
+          "expected": ["9%/13.9%/18.9%/23.8%/28.8%", "10/10/10/10/10"]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21050104-basic_dmg",
+      "label": "Basic Attack DMG",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "After Resonance Skill (10s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "basic_dmg",
+        "amount": {
+          "kind": "passive",
+          "index": 0
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21050104,
+          "index": 0,
+          "expected": ["9%/13.9%/18.9%/23.8%/28.8%", "10/10/10/10/10"]
+        }
+      ]
+    }
+  ],
+  "21030036": [
+    {
+      "id": "weapon-21030036-atk_pct",
+      "label": "ATK",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "atk_pct",
+        "amount": {
+          "kind": "passive",
+          "index": 0
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21030036,
+          "index": 0,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "24%/30%/36%/42%/48%",
+            "6/6/6/6/6",
+            "24%/30%/36%/42%/48%",
+            "6/6/6/6/6",
+            "24%/30%/36%/42%/48%",
+            "8%/10%/12%/14%/16%"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21030036-deepen-heavy",
+      "label": "Heavy Attack Amplification",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "After Echo Skill DMG (6s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "deepen",
+        "scope": {
+          "kind": "category",
+          "category": "heavy"
+        },
+        "amountPct": {
+          "kind": "passive",
+          "index": 1
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21030036,
+          "index": 1,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "24%/30%/36%/42%/48%",
+            "6/6/6/6/6",
+            "24%/30%/36%/42%/48%",
+            "6/6/6/6/6",
+            "24%/30%/36%/42%/48%",
+            "8%/10%/12%/14%/16%"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21030036-deepen-echo",
+      "label": "Echo Skill Amplification",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "After Heavy Attack DMG (6s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "deepen",
+        "scope": {
+          "kind": "category",
+          "category": "echo"
+        },
+        "amountPct": {
+          "kind": "passive",
+          "index": 3
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21030036,
+          "index": 3,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "24%/30%/36%/42%/48%",
+            "6/6/6/6/6",
+            "24%/30%/36%/42%/48%",
+            "6/6/6/6/6",
+            "24%/30%/36%/42%/48%",
+            "8%/10%/12%/14%/16%"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21030036-def_ignore-all",
+      "label": "DEF Ignore",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "While both amplifications are active",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "def_ignore",
+        "scope": {
+          "kind": "all"
+        },
+        "amountPct": {
+          "kind": "passive",
+          "index": 6
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21030036,
+          "index": 6,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "24%/30%/36%/42%/48%",
+            "6/6/6/6/6",
+            "24%/30%/36%/42%/48%",
+            "6/6/6/6/6",
+            "24%/30%/36%/42%/48%",
+            "8%/10%/12%/14%/16%"
+          ]
+        }
+      ]
+    }
+  ],
+  "21010056": [
+    {
+      "id": "weapon-21010056-atk_pct",
+      "label": "ATK",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "atk_pct",
+        "amount": {
+          "kind": "passive",
+          "index": 0
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21010056,
+          "index": 0,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "8%/10%/12%/14%/16%",
+            "3/3/3/3/3",
+            "15/15/15/15/15",
+            "24%/30%/36%/42%/48%",
+            "15/15/15/15/15"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21010056-liberation_dmg",
+      "label": "Resonance Liberation DMG",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 3,
+      "activation": {
+        "kind": "conditional",
+        "condition": "After Intro Skill or inflicting Negative Statuses (15s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "liberation_dmg",
+        "amount": {
+          "kind": "passive",
+          "index": 1
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21010056,
+          "index": 1,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "8%/10%/12%/14%/16%",
+            "3/3/3/3/3",
+            "15/15/15/15/15",
+            "24%/30%/36%/42%/48%",
+            "15/15/15/15/15"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21010056-unsupported",
+      "label": "At max stacks, inflicting Negative Statuses grants All-Attribute DMG Bonus for 15s.",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "unsupported",
+        "text": "At max stacks, inflicting Negative Statuses grants All-Attribute DMG Bonus for 15s.",
+        "reason": "Recipient depends on which ally inflicts Negative Statuses."
+      }
+    }
+  ],
+  "21030046": [
+    {
+      "id": "weapon-21030046-atk_pct",
+      "label": "ATK",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "atk_pct",
+        "amount": {
+          "kind": "passive",
+          "index": 0
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21030046,
+          "index": 0,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "36%/45%/54%/63%/72%",
+            "4/4/4/4/4",
+            "8%/10%/12%/14%/16%",
+            "3/3/3/3/3",
+            "30/30/30/30/30"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21030046-basic_dmg",
+      "label": "Basic Attack DMG",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "After Intro Skill or Basic Attack DMG (4s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "basic_dmg",
+        "amount": {
+          "kind": "passive",
+          "index": 1
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21030046,
+          "index": 1,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "36%/45%/54%/63%/72%",
+            "4/4/4/4/4",
+            "8%/10%/12%/14%/16%",
+            "3/3/3/3/3",
+            "30/30/30/30/30"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21030046-damage_bonus-all",
+      "label": "DMG Bonus",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "team",
+      "maxStacks": 3,
+      "activation": {
+        "kind": "conditional",
+        "condition": "Inflict Tune Rupture or Tune Strain Shifting during Basic Attacks (30s, same name does not stack)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "damage_bonus",
+        "scope": {
+          "kind": "all"
+        },
+        "amountPct": {
+          "kind": "passive",
+          "index": 3
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21030046,
+          "index": 3,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "36%/45%/54%/63%/72%",
+            "4/4/4/4/4",
+            "8%/10%/12%/14%/16%",
+            "3/3/3/3/3",
+            "30/30/30/30/30"
+          ]
+        }
+      ]
+    }
+  ],
+  "21010066": [
+    {
+      "id": "weapon-21010066-def_pct",
+      "label": "DEF",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "def_pct",
+        "amount": {
+          "kind": "passive",
+          "index": 0
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21010066,
+          "index": 0,
+          "expected": [
+            "16%/20%/24%/28%/32%",
+            "8/10/12/14/16",
+            "20/20/20/20/20",
+            "1/1/1/1/1",
+            "20%/25%/30%/35%/40%",
+            "4/4/4/4/4"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21010066-crit_dmg",
+      "label": "Crit. DMG",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "team",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "Heal Resonators (4s, does not stack)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "crit_dmg",
+        "amount": {
+          "kind": "passive",
+          "index": 4
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21010066,
+          "index": 4,
+          "expected": [
+            "16%/20%/24%/28%/32%",
+            "8/10/12/14/16",
+            "20/20/20/20/20",
+            "1/1/1/1/1",
+            "20%/25%/30%/35%/40%",
+            "4/4/4/4/4"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21010066-unsupported",
+      "label": "Restore Concerto Energy on Resonance Skill, once every 20s.",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "unsupported",
+        "text": "Restore Concerto Energy on Resonance Skill, once every 20s.",
+        "reason": "Instant energy restoration is not Energy Regen and has no combat effect kind."
+      }
+    }
+  ],
+  "21010045": [
+    {
+      "id": "weapon-21010045-atk_pct",
+      "label": "ATK",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "atk_pct",
+        "amount": {
+          "kind": "passive",
+          "index": 0
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21010045,
+          "index": 0,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "24%/27%/30%/33%/36%",
+            "3/3/3/3/3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21010045-liberation_dmg",
+      "label": "Resonance Liberation DMG",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "Damage a target under Tune Strain - Interfered (3s, refresh on retrigger)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "liberation_dmg",
+        "amount": {
+          "kind": "passive",
+          "index": 1
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21010045,
+          "index": 1,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "24%/27%/30%/33%/36%",
+            "3/3/3/3/3"
+          ]
+        }
+      ]
+    }
+  ],
+  "21030045": [
+    {
+      "id": "weapon-21030045-atk_pct",
+      "label": "ATK",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "atk_pct",
+        "amount": {
+          "kind": "passive",
+          "index": 0
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21030045,
+          "index": 0,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "20%/22.5%/25%/27.5%/30%",
+            "14/14/14/14/14"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21030045-damage_bonus-all",
+      "label": "DMG Bonus",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "A teammate or wearer casts Tune Break (14s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "damage_bonus",
+        "scope": {
+          "kind": "all"
+        },
+        "amountPct": {
+          "kind": "passive",
+          "index": 1
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21030045,
+          "index": 1,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "20%/22.5%/25%/27.5%/30%",
+            "14/14/14/14/14"
+          ]
+        }
+      ]
+    }
+  ],
+  "21050045": [
+    {
+      "id": "weapon-21050045-atk_pct",
+      "label": "ATK",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "atk_pct",
+        "amount": {
+          "kind": "passive",
+          "index": 0
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21050045,
+          "index": 0,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "12%/13.5%/15%/16.5%/18%",
+            "12%/13.5%/15%/16.5%/18%",
+            "14/14/14/14/14"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21050045-atk_pct-break",
+      "label": "ATK",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "A teammate or wearer casts Tune Break (14s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "atk_pct",
+        "amount": {
+          "kind": "passive",
+          "index": 1
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21050045,
+          "index": 1,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "12%/13.5%/15%/16.5%/18%",
+            "12%/13.5%/15%/16.5%/18%",
+            "14/14/14/14/14"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21050045-basic_dmg",
+      "label": "Basic Attack DMG",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "A teammate or wearer casts Tune Break (14s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "basic_dmg",
+        "amount": {
+          "kind": "passive",
+          "index": 2
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21050045,
+          "index": 2,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "12%/13.5%/15%/16.5%/18%",
+            "12%/13.5%/15%/16.5%/18%",
+            "14/14/14/14/14"
+          ]
+        }
+      ]
+    }
+  ],
+  "21050076": [
+    {
+      "id": "weapon-21050076-atk_pct",
+      "label": "ATK",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "atk_pct",
+        "amount": {
+          "kind": "passive",
+          "index": 0
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21050076,
+          "index": 0,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "36%/45%/54%/63%/72%",
+            "5/5/5/5/5",
+            "24%/30%/36%/42%/48%",
+            "15/15/15/15/15"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21050076-liberation_dmg",
+      "label": "Resonance Liberation DMG",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "Inflict Fusion Burst or Tune Strain - Shifting (5s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "liberation_dmg",
+        "amount": {
+          "kind": "passive",
+          "index": 1
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21050076,
+          "index": 1,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "36%/45%/54%/63%/72%",
+            "5/5/5/5/5",
+            "24%/30%/36%/42%/48%",
+            "15/15/15/15/15"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21050076-unsupported",
+      "label": "Inflicting Fusion Burst or Tune Strain - Shifting during the buff increases ATK for 15s.",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "unsupported",
+        "text": "Inflicting Fusion Burst or Tune Strain - Shifting during the buff increases ATK for 15s.",
+        "reason": "Recipient depends on which ally triggers the effect."
+      }
+    }
+  ],
+  "21030056": [
+    {
+      "id": "weapon-21030056-atk_pct",
+      "label": "ATK",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "atk_pct",
+        "amount": {
+          "kind": "passive",
+          "index": 0
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21030056,
+          "index": 0,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "20%/25%/30%/35%/40%",
+            "2/2/2/2/2",
+            "14/14/14/14/14",
+            "30%/37.5%/45%/52.5%/60%",
+            "10/12.5/15/17.5/20",
+            "14/14/14/14/14"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21030056-spectro_dmg",
+      "label": "Spectro DMG",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 2,
+      "activation": {
+        "kind": "conditional",
+        "condition": "After Resonance Skill (14s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "spectro_dmg",
+        "amount": {
+          "kind": "passive",
+          "index": 1
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21030056,
+          "index": 1,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "20%/25%/30%/35%/40%",
+            "2/2/2/2/2",
+            "14/14/14/14/14",
+            "30%/37.5%/45%/52.5%/60%",
+            "10/12.5/15/17.5/20",
+            "14/14/14/14/14"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21030056-deepen-heavy",
+      "label": "Heavy Attack Amplification",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "Inflict Hack - Shifting (14s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "deepen",
+        "scope": {
+          "kind": "category",
+          "category": "heavy"
+        },
+        "amountPct": {
+          "kind": "passive",
+          "index": 4
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21030056,
+          "index": 4,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "20%/25%/30%/35%/40%",
+            "2/2/2/2/2",
+            "14/14/14/14/14",
+            "30%/37.5%/45%/52.5%/60%",
+            "10/12.5/15/17.5/20",
+            "14/14/14/14/14"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21030056-def_ignore-heavy",
+      "label": "Heavy Attack DEF Ignore",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "Inflict Hack - Shifting (14s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "def_ignore",
+        "scope": {
+          "kind": "category",
+          "category": "heavy"
+        },
+        "amountPct": {
+          "kind": "passive",
+          "index": 5
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21030056,
+          "index": 5,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "20%/25%/30%/35%/40%",
+            "2/2/2/2/2",
+            "14/14/14/14/14",
+            "30%/37.5%/45%/52.5%/60%",
+            "10/12.5/15/17.5/20",
+            "14/14/14/14/14"
+          ]
+        }
+      ]
+    }
+  ],
+  "21030066": [
+    {
+      "id": "weapon-21030066-atk_pct",
+      "label": "ATK",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "atk_pct",
+        "amount": {
+          "kind": "passive",
+          "index": 0
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21030066,
+          "index": 0,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "24%/30%/36%/42%/48%",
+            "14/14/14/14/14",
+            "12%/15%/18%/21%/24%",
+            "14/14/14/14/14",
+            "24%/30%/36%/42%/48%",
+            "30/30/30/30/30"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21030066-basic_dmg",
+      "label": "Basic Attack DMG",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "After Intro Skill (14s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "basic_dmg",
+        "amount": {
+          "kind": "passive",
+          "index": 1
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21030066,
+          "index": 1,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "24%/30%/36%/42%/48%",
+            "14/14/14/14/14",
+            "12%/15%/18%/21%/24%",
+            "14/14/14/14/14",
+            "24%/30%/36%/42%/48%",
+            "30/30/30/30/30"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21030066-basic_dmg-hack",
+      "label": "Basic Attack DMG",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "Inflict Hack - Shifting (14s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "basic_dmg",
+        "amount": {
+          "kind": "passive",
+          "index": 3
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21030066,
+          "index": 3,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "24%/30%/36%/42%/48%",
+            "14/14/14/14/14",
+            "12%/15%/18%/21%/24%",
+            "14/14/14/14/14",
+            "24%/30%/36%/42%/48%",
+            "30/30/30/30/30"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21030066-atk_pct-team",
+      "label": "ATK",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "team",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "Inflict Hack - Shifting (30s, does not stack)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "atk_pct",
+        "amount": {
+          "kind": "passive",
+          "index": 5
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21030066,
+          "index": 5,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "24%/30%/36%/42%/48%",
+            "14/14/14/14/14",
+            "12%/15%/18%/21%/24%",
+            "14/14/14/14/14",
+            "24%/30%/36%/42%/48%",
+            "30/30/30/30/30"
+          ]
+        }
+      ]
+    }
+  ],
+  "21050086": [
+    {
+      "id": "weapon-21050086-atk_pct",
+      "label": "ATK",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "atk_pct",
+        "amount": {
+          "kind": "passive",
+          "index": 0
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21050086,
+          "index": 0,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "30%/37.5%/45%/52.5%/60%",
+            "12/12/12/12/12",
+            "24%/30%/36%/42%/48%",
+            "30/30/30/30/30"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21050086-glacio_dmg",
+      "label": "Glacio DMG",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "Inflict Glacio Chafe (12s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "glacio_dmg",
+        "amount": {
+          "kind": "passive",
+          "index": 1
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21050086,
+          "index": 1,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "30%/37.5%/45%/52.5%/60%",
+            "12/12/12/12/12",
+            "24%/30%/36%/42%/48%",
+            "30/30/30/30/30"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21050086-atk_pct-team",
+      "label": "ATK",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "team",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "Inflict Glacio Chafe (30s, does not stack)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "atk_pct",
+        "amount": {
+          "kind": "passive",
+          "index": 3
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21050086,
+          "index": 3,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "30%/37.5%/45%/52.5%/60%",
+            "12/12/12/12/12",
+            "24%/30%/36%/42%/48%",
+            "30/30/30/30/30"
+          ]
+        }
+      ]
+    }
+  ],
+  "21050096": [
+    {
+      "id": "weapon-21050096-hp_pct",
+      "label": "HP",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "hp_pct",
+        "amount": {
+          "kind": "passive",
+          "index": 0
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21050096,
+          "index": 0,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "8/10/12/14/16",
+            "20%/25%/30%/35%/40%"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21050096-atk_pct",
+      "label": "ATK",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "team",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "While Snow Taint and Ripples overlap (6s each from Glacio Chafe and healing, or both on next Outro after both on field)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "atk_pct",
+        "amount": {
+          "kind": "passive",
+          "index": 2
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21050096,
+          "index": 2,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "8/10/12/14/16",
+            "20%/25%/30%/35%/40%"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21050096-unsupported",
+      "label": "Restore Concerto Energy on Resonance Liberation, once every 20s.",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "unsupported",
+        "text": "Restore Concerto Energy on Resonance Liberation, once every 20s.",
+        "reason": "Instant energy restoration is not Energy Regen and has no combat effect kind."
+      }
+    }
+  ],
+  "21010076": [
+    {
+      "id": "weapon-21010076-damage_bonus-all",
+      "label": "DMG Bonus",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "damage_bonus",
+        "scope": {
+          "kind": "all"
+        },
+        "amountPct": {
+          "kind": "passive",
+          "index": 0
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21010076,
+          "index": 0,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "6/6/6/6/6",
+            "7/7/7/7/7",
+            "4%/5%/6%/7%/8%",
+            "24%/30%/36%/42%/48%",
+            "2/2/2/2/2",
+            "1/1/1/1/1",
+            "15%/17.5%/20%/22.5%/25%",
+            "30%/35%/40%/45%/50%",
+            "2/2/2/2/2",
+            "6/6/6/6/6",
+            "12%/15%/18%/21%/24%"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21010076-crit_dmg",
+      "label": "Crit. DMG",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 6,
+      "activation": {
+        "kind": "conditional",
+        "condition": "Intro or gain Shield while active (7s, Shield cooldown 0.5s, ends on switch)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "crit_dmg",
+        "amount": {
+          "kind": "passive",
+          "index": 3
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21010076,
+          "index": 3,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "6/6/6/6/6",
+            "7/7/7/7/7",
+            "4%/5%/6%/7%/8%",
+            "24%/30%/36%/42%/48%",
+            "2/2/2/2/2",
+            "1/1/1/1/1",
+            "15%/17.5%/20%/22.5%/25%",
+            "30%/35%/40%/45%/50%",
+            "2/2/2/2/2",
+            "6/6/6/6/6",
+            "12%/15%/18%/21%/24%"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21010076-def_ignore-heavy",
+      "label": "Heavy Attack DEF Ignore",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 2,
+      "activation": {
+        "kind": "conditional",
+        "condition": "Per Cradle of Life stack consumed on Heavy Attack (2s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "def_ignore",
+        "scope": {
+          "kind": "category",
+          "category": "heavy"
+        },
+        "amountPct": {
+          "kind": "passive",
+          "index": 7
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21010076,
+          "index": 7,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "6/6/6/6/6",
+            "7/7/7/7/7",
+            "4%/5%/6%/7%/8%",
+            "24%/30%/36%/42%/48%",
+            "2/2/2/2/2",
+            "1/1/1/1/1",
+            "15%/17.5%/20%/22.5%/25%",
+            "30%/35%/40%/45%/50%",
+            "2/2/2/2/2",
+            "6/6/6/6/6",
+            "12%/15%/18%/21%/24%"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21010076-unsupported",
+      "label": "At six stacks gain Heavy Attack Crit Rate.",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "unsupported",
+        "text": "At six stacks gain Heavy Attack Crit Rate.",
+        "reason": "No Heavy Attack Crit Rate scope."
+      }
+    }
+  ],
+  "21050116": [
+    {
+      "id": "weapon-21050116-damage_bonus-all",
+      "label": "DMG Bonus",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "damage_bonus",
+        "scope": {
+          "kind": "all"
+        },
+        "amountPct": {
+          "kind": "passive",
+          "index": 0
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21050116,
+          "index": 0,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "36%/45%/54%/63%/72%",
+            "10%/13.5%/17%/20.5%/24%",
+            "30%/37.5%/45%/52.5%/60%",
+            "30/30/30/30/30",
+            "0.1/0.1/0.1/0.1/0.1",
+            "1/1/1/1/1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21050116-deepen-skill",
+      "label": "Resonance Skill Amplification",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "Inflict Electro Flare or trigger Unison Response",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "deepen",
+        "scope": {
+          "kind": "category",
+          "category": "skill"
+        },
+        "amountPct": {
+          "kind": "passive",
+          "index": 1
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21050116,
+          "index": 1,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "36%/45%/54%/63%/72%",
+            "10%/13.5%/17%/20.5%/24%",
+            "30%/37.5%/45%/52.5%/60%",
+            "30/30/30/30/30",
+            "0.1/0.1/0.1/0.1/0.1",
+            "1/1/1/1/1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21050116-unsupported",
+      "label": "Ignore Electro RES and amplify nearby Electro Flare DMG while active.",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "unsupported",
+        "text": "Ignore Electro RES and amplify nearby Electro Flare DMG while active.",
+        "reason": "No Electro RES ignore or Electro Flare scope."
+      }
+    }
+  ],
+  "21030076": [
+    {
+      "id": "weapon-21030076-hp_pct",
+      "label": "HP",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "hp_pct",
+        "amount": {
+          "kind": "passive",
+          "index": 0
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21030076,
+          "index": 0,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "8/10/12/14/16",
+            "20/20/20/20/20",
+            "16%/20%/24%/28%/32%",
+            "30/30/30/30/30",
+            "24%/30%/36%/42%/48%",
+            "30/30/30/30/30",
+            "30/30/30/30/30"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21030076-damage_bonus-echo",
+      "label": "Echo Skill DMG",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "active",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "Heal with Heavy Attack (30s, does not stack)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "damage_bonus",
+        "scope": {
+          "kind": "category",
+          "category": "echo"
+        },
+        "amountPct": {
+          "kind": "passive",
+          "index": 5
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21030076,
+          "index": 5,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "8/10/12/14/16",
+            "20/20/20/20/20",
+            "16%/20%/24%/28%/32%",
+            "30/30/30/30/30",
+            "24%/30%/36%/42%/48%",
+            "30/30/30/30/30",
+            "30/30/30/30/30"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21030076-unsupported",
+      "label": "Restore Concerto Energy on Liberation and grant ATK to allies triggering Unison during Soothed Soul.",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "unsupported",
+        "text": "Restore Concerto Energy on Liberation and grant ATK to allies triggering Unison during Soothed Soul.",
+        "reason": "No instant Concerto Energy or individual ally trigger."
+      }
+    }
+  ],
+  "21010114": [
+    {
+      "id": "weapon-21010114-liberation_dmg",
+      "label": "Resonance Liberation DMG",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "liberation_dmg",
+        "amount": {
+          "kind": "passive",
+          "index": 0
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21010114,
+          "index": 0,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "12%/15%/18%/21%/24%",
+            "0.5/0.5/0.5/0.5/0.5",
+            "1/1/1/1/1",
+            "3/3/3/3/3",
+            "30/30/30/30/30",
+            "100%/100%/100%/100%/100%"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21010114-unsupported",
+      "label": "Calcharo gains Liberation Crit DMG and Crit Rate in the Lawless Zone.",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "unsupported",
+        "text": "Calcharo gains Liberation Crit DMG and Crit Rate in the Lawless Zone.",
+        "reason": "Calcharo is outside the Phase 1 team."
+      }
+    }
+  ],
+  "21030086": [
+    {
+      "id": "weapon-21030086-hp_pct",
+      "label": "HP",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "hp_pct",
+        "amount": {
+          "kind": "passive",
+          "index": 0
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21030086,
+          "index": 0,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "8/10/12/14/16",
+            "10%/10%/10%/10%/10%",
+            "20%/25%/30%/35%/40%"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21030086-atk_pct",
+      "label": "ATK",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "team",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "Consume three Final Blaze stacks from losing at least 10% HP through own skills or effects per stack within 10s (30s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "atk_pct",
+        "amount": {
+          "kind": "passive",
+          "index": 3
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21030086,
+          "index": 3,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "8/10/12/14/16",
+            "10%/10%/10%/10%/10%",
+            "20%/25%/30%/35%/40%"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21030086-unsupported",
+      "label": "Restore Concerto Energy on Resonance Liberation, once every 20s.",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "unsupported",
+        "text": "Restore Concerto Energy on Resonance Liberation, once every 20s.",
+        "reason": "Instant energy restoration is not Energy Regen and has no combat effect kind."
+      }
+    }
+  ],
+  "21050126": [
+    {
+      "id": "weapon-21050126-atk_pct",
+      "label": "ATK",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "atk_pct",
+        "amount": {
+          "kind": "passive",
+          "index": 0
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21050126,
+          "index": 0,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "12%/15%/18%/21%/24%",
+            "8/8/8/8/8",
+            "24%/30%/36%/42%/48%",
+            "24%/30%/36%/42%/48%",
+            "30/30/30/30/30"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21050126-basic_dmg",
+      "label": "Basic Attack DMG",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "After Resonance Skill (8s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "basic_dmg",
+        "amount": {
+          "kind": "passive",
+          "index": 1
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21050126,
+          "index": 1,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "12%/15%/18%/21%/24%",
+            "8/8/8/8/8",
+            "24%/30%/36%/42%/48%",
+            "24%/30%/36%/42%/48%",
+            "30/30/30/30/30"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21050126-fusion_dmg",
+      "label": "Fusion DMG",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "Inflict Tune Concord or Tune Rupture Shifting (30s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "fusion_dmg",
+        "amount": {
+          "kind": "passive",
+          "index": 3
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21050126,
+          "index": 3,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "12%/15%/18%/21%/24%",
+            "8/8/8/8/8",
+            "24%/30%/36%/42%/48%",
+            "24%/30%/36%/42%/48%",
+            "30/30/30/30/30"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21050126-unsupported",
+      "label": "Team deals more DMG for 30s after Tune Concord or Tune Rupture Shifting.",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "unsupported",
+        "text": "Team deals more DMG for 30s after Tune Concord or Tune Rupture Shifting.",
+        "reason": "Confirm whether more DMG is additive or amplification."
+      }
+    }
+  ]
+}
