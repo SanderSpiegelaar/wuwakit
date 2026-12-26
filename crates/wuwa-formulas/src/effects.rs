@@ -1,0 +1,540 @@
+// Wuthering Tools by Ryan Benson and contributors (GPL-3.0)
+// ryanbenson/wuthering-waves-optimizer@3f0ba84fa68385f545011fa40c25f399db400dae
+// src/calculator/stats.ts, computeCritOverflowBuffs
+// 2026-12-26: Ported whole-step rounding and the post-stack cap to Rust.
+
+//! Resolve a checked scenario entry against candidate builds. The scenario owns timing.
+use crate::stats::{BuildStats, build_stats};
+use wuwakit_schema::{
+    GameDataBundle, SolverEcho, SolverResonator, SolverWeapon, StatKey, StatRoll, ValidationCode,
+    ValidationError,
+    bundle::{
+        effects::{
+            Activation, CombatEffect, DamageScope, EffectKind, EffectSource, EffectTarget,
+            EffectValue,
+        },
+        entities::{Forte, Hit, HitKind, HitScaling, PassiveValue, Resonator, Weapon},
+        scenarios::{HitReference, ScenarioHit},
+    },
+};
+
+fn missing(path: &str) -> ValidationError {
+    ValidationError {
+        code: ValidationCode::MissingPatchData,
+        path: path.into(),
+        message: "Missing combat data".into(),
+    }
+}
+
+/// Selected gear and account state, shared across every hit in a scenario.
+pub struct Build<'a> {
+    state: &'a SolverResonator,
+    kit: &'a Resonator,
+    stats: BuildStats<'a>,
+    weapon: &'a Weapon,
+    rank: u8,
+    main_hits: &'a [Hit],
+    main_effects: &'a [CombatEffect],
+    sets: [&'a [CombatEffect]; 5],
+}
+
+impl<'a> Build<'a> {
+    /// Supply checked snapshot records in candidate slot order, main Echo first.
+    pub fn new(
+        bundle: &'a GameDataBundle,
+        state: &'a SolverResonator,
+        weapon: &SolverWeapon,
+        echoes: &[&SolverEcho],
+    ) -> Result<Self, ValidationError> {
+        let stats = build_stats(bundle, state, weapon, echoes)?;
+        let e = &bundle.entities;
+        let kit = e
+            .resonators
+            .iter()
+            .find(|r| r.id == state.resonator_id)
+            .ok_or_else(|| missing("resonator.resonatorId"))?;
+        let rank = weapon.rank;
+        let weapon = e
+            .weapons
+            .iter()
+            .find(|w| w.id == weapon.weapon_id)
+            .ok_or_else(|| missing("weapon.weaponId"))?;
+        let (main_hits, main_effects) = if let Some(main) = echoes.first() {
+            let echo = e
+                .echoes
+                .iter()
+                .find(|x| x.id == main.echo_id)
+                .ok_or_else(|| missing("echoes[0].echoId"))?;
+            (
+                echo.hits_by_rarity
+                    .get(&main.rarity)
+                    .map_or(&[][..], Vec::as_slice),
+                echo.entity.effects.as_slice(),
+            )
+        } else {
+            (&[][..], &[][..])
+        };
+        let mut sets = [&[][..]; 5];
+        for (slot, set) in sets.iter_mut().zip(stats.sonatas()) {
+            *slot = &e
+                .sonatas
+                .iter()
+                .find(|s| s.id == set.id)
+                .ok_or_else(|| missing("sonata.id"))?
+                .entity
+                .effects;
+        }
+        Ok(Self {
+            state,
+            kit,
+            stats,
+            weapon,
+            rank,
+            main_hits,
+            main_effects,
+            sets,
+        })
+    }
+
+    fn effects(&self) -> impl Iterator<Item = (&'a CombatEffect, bool)> + '_ {
+        let kit = self.kit.entity.effects.iter().map(|e| {
+            let unlocked = match e.source {
+                EffectSource::ResonanceChain { node } => node <= self.state.resonance_chain,
+                EffectSource::InherentSkill { node } => {
+                    self.state.inherent_skills[usize::from(node) - 1]
+                }
+                _ => true,
+            };
+            (e, unlocked)
+        });
+        let gear = self
+            .weapon
+            .entity
+            .effects
+            .iter()
+            .chain(self.main_effects)
+            .map(|e| (e, true));
+        let sets = self
+            .stats
+            .sonatas()
+            .zip(self.sets)
+            .flat_map(|(set, effects)| {
+                effects.iter().map(move |e| {
+                    (
+                        e,
+                        matches!(e.source,EffectSource::Sonata{pieces} if set.reached(pieces)),
+                    )
+                })
+            });
+        kit.chain(gear).chain(sets)
+    }
+
+    fn hit(
+        &self,
+        row: &'a Hit,
+        count: u32,
+        damage_reduction: f64,
+    ) -> Result<ResolvedHit<'a>, ValidationError> {
+        let f = &self.state.forte;
+        let level = match row.forte {
+            None => 1,
+            Some(Forte::Normal) => f.normal,
+            Some(Forte::Skill) => f.skill,
+            Some(Forte::Liberation) => f.liberation,
+            Some(Forte::Circuit) => f.circuit,
+            Some(Forte::Intro) => f.intro,
+        };
+        let scaling = row
+            .levels
+            .get(usize::from(
+                level
+                    .checked_sub(1)
+                    .ok_or_else(|| missing("resonator.forte"))?,
+            ))
+            .ok_or_else(|| missing("hit.levels"))?;
+        Ok(ResolvedHit {
+            resonator_id: self.kit.id,
+            character_level: self.state.level,
+            row,
+            scaling,
+            count,
+            stats: self.stats,
+            damage_reduction,
+            damage_bonus: 0.,
+            multiplier_increase: 0.,
+            deepen: 0.,
+            def_ignore: 0.,
+        })
+    }
+}
+
+/// Bonuses and reductions are fractions. Apply multiplier increase to the row's
+/// multiplier and damage reduction to the extra hit only.
+#[derive(Clone, Copy, Debug)]
+pub struct ResolvedHit<'a> {
+    pub resonator_id: u32,
+    pub character_level: u8,
+    pub row: &'a Hit,
+    pub scaling: &'a HitScaling,
+    pub count: u32,
+    pub stats: BuildStats<'a>,
+    pub damage_bonus: f64,
+    pub multiplier_increase: f64,
+    pub deepen: f64,
+    pub def_ignore: f64,
+    pub damage_reduction: f64,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Skip {
+    MissingSource,
+    Inactive,
+    WrongTarget,
+    WrongScope,
+    Unsupported,
+    MissingProviderBuild,
+}
+
+#[derive(Debug)]
+pub enum Event<'a, 'h> {
+    Extra(&'h ResolvedHit<'a>),
+    Skipped {
+        provider: u32,
+        effect: &'a CombatEffect,
+        reason: Skip,
+    },
+}
+
+#[derive(Clone, Copy)]
+struct Buff<'a> {
+    provider: u32,
+    effect: &'a CombatEffect,
+    stacks: u16,
+    weapon: Option<&'a Weapon>,
+    rank: Option<u8>,
+}
+
+enum PlannedRow<'a> {
+    Resonator(&'a Hit),
+    MainEcho(usize),
+}
+
+/// Resolve IDs once per scenario entry, before iterating candidate builds.
+pub struct EffectPlan<'a> {
+    dealer: u32,
+    hit: PlannedRow<'a>,
+    count: u32,
+    buffs: Vec<Buff<'a>>,
+}
+
+impl<'a> EffectPlan<'a> {
+    /// Members without a build contribute only the buffs explicitly listed by the scenario.
+    pub fn new(
+        bundle: &'a GameDataBundle,
+        team: &[u32],
+        entry: &ScenarioHit,
+    ) -> Result<Self, ValidationError> {
+        let e = &bundle.entities;
+        let mut buffs = Vec::with_capacity(entry.active_buffs.len());
+        for b in &entry.active_buffs {
+            let provider = b.provider_resonator_id;
+            if !team.contains(&provider) {
+                return Err(missing("activeBuffs.providerResonatorId"));
+            }
+            let mut sources = e
+                .resonators
+                .iter()
+                .filter(|r| r.id == provider)
+                .map(|r| (&r.entity, None))
+                .chain(e.weapons.iter().map(|w| (&w.entity, Some(w))))
+                .chain(e.sonatas.iter().map(|s| (&s.entity, None)))
+                .chain(e.echoes.iter().map(|x| (&x.entity, None)));
+            let (effect, weapon) = sources
+                .find_map(|(entity, w)| {
+                    entity
+                        .effects
+                        .iter()
+                        .find(|x| x.id == b.effect_id)
+                        .map(|x| (x, w))
+                })
+                .ok_or_else(|| missing("activeBuffs.effectId"))?;
+            buffs.push(Buff {
+                provider,
+                effect,
+                weapon,
+                rank: b.provider_weapon_rank,
+                stacks: b.stacks,
+            });
+        }
+        Ok(Self {
+            dealer: entry.resonator_id,
+            hit: match entry.hit {
+                HitReference::Resonator { hit_id } => PlannedRow::Resonator(
+                    e.resonators
+                        .iter()
+                        .find(|r| r.id == entry.resonator_id)
+                        .and_then(|r| r.hits.iter().find(|h| h.id == hit_id))
+                        .ok_or_else(|| missing("scenario.hit"))?,
+                ),
+                HitReference::MainEcho { index } => PlannedRow::MainEcho(index as usize),
+            },
+            count: entry.count,
+            buffs,
+        })
+    }
+
+    /// Emits one group per triggered extra hit and reports skipped effects.
+    /// Passing |_| {} keeps the search path allocation-free.
+    pub fn resolve(
+        &self,
+        builds: &[Build<'a>],
+        mut report: impl FnMut(Event<'a, '_>),
+    ) -> Result<ResolvedHit<'a>, ValidationError> {
+        let dealer = builds
+            .iter()
+            .find(|p| p.kit.id == self.dealer)
+            .ok_or_else(|| missing("scenario.resonatorId"))?;
+        let row = match self.hit {
+            PlannedRow::Resonator(row) => Some(row),
+            PlannedRow::MainEcho(index) => dealer.main_hits.get(index),
+        }
+        .ok_or_else(|| missing("scenario.hit"))?;
+        let mut main = dealer.hit(row, self.count, 0.)?;
+        self.apply(builds, &mut main, true, &mut report)?;
+        Ok(main)
+    }
+
+    fn effects<'b>(
+        &'b self,
+        builds: &'b [Build<'a>],
+    ) -> impl Iterator<Item = (Buff<'a>, Option<&'b Build<'a>>, bool)> + 'b {
+        let explicit = self.buffs.iter().map(|b| {
+            let provider = builds.iter().find(|p| p.kit.id == b.provider);
+            let present = provider.is_none_or(|p| {
+                p.effects()
+                    .any(|(e, enabled)| enabled && e.id == b.effect.id)
+            });
+            (*b, provider, present)
+        });
+        let defaults = builds.iter().flat_map(move |p| {
+            p.effects().filter_map(move |(effect, present)| {
+                let stacks = match effect.activation {
+                    Activation::Always {} => 1,
+                    Activation::Conditional { default_stacks, .. } => {
+                        if self
+                            .buffs
+                            .iter()
+                            .any(|b| b.provider == p.kit.id && b.effect.id == effect.id)
+                        {
+                            return None;
+                        }
+                        default_stacks
+                    }
+                };
+                let buff = Buff {
+                    provider: p.kit.id,
+                    effect,
+                    stacks,
+                    weapon: Some(p.weapon),
+                    rank: Some(p.rank),
+                };
+                Some((buff, Some(p), present))
+            })
+        });
+        explicit.chain(defaults)
+    }
+
+    fn apply(
+        &self,
+        builds: &[Build<'a>],
+        hit: &mut ResolvedHit<'a>,
+        primary: bool,
+        report: &mut impl FnMut(Event<'a, '_>),
+    ) -> Result<(), ValidationError> {
+        let mut overflow = false;
+        let recipient = hit.resonator_id;
+        let targets = |b: Buff<'_>| match b.effect.target {
+            EffectTarget::Wearer => b.provider == recipient,
+            EffectTarget::Incoming => b.provider != self.dealer && self.dealer == recipient,
+            EffectTarget::Team => true,
+            EffectTarget::Active => self.dealer == recipient,
+        };
+        for (buff, provider, present) in self.effects(builds) {
+            let Buff {
+                provider: id,
+                effect: e,
+                stacks: requested,
+                weapon,
+                rank,
+            } = buff;
+            let skip = |reason| Event::Skipped {
+                provider: id,
+                effect: e,
+                reason,
+            };
+            let target = targets(buff);
+            if !present || !target || requested == 0 {
+                if primary {
+                    report(skip(if !present {
+                        Skip::MissingSource
+                    } else if matches!(e.effect, EffectKind::Unsupported { .. }) {
+                        Skip::Unsupported
+                    } else if !target {
+                        Skip::WrongTarget
+                    } else {
+                        Skip::Inactive
+                    }));
+                }
+                continue;
+            }
+            if matches!(e.effect, EffectKind::CritOverflow { .. }) {
+                overflow = true;
+                continue;
+            }
+            let stacks = clamp(e, provider, requested);
+            if let EffectKind::ExtraHits {
+                hit_id,
+                count,
+                damage_reduction_pct,
+            } = e.effect
+            {
+                if !primary {
+                    continue;
+                }
+                let Some(p) = provider else {
+                    report(skip(Skip::MissingProviderBuild));
+                    continue;
+                };
+                let rows = if matches!(e.source, EffectSource::MainSlot {}) {
+                    p.main_hits
+                } else {
+                    &p.kit.hits
+                };
+                let row = rows
+                    .iter()
+                    .find(|h| h.id == hit_id)
+                    .ok_or_else(|| missing("extraHits.hitId"))?;
+                let count =
+                    count
+                        .checked_mul(u32::from(stacks))
+                        .ok_or_else(|| ValidationError {
+                            code: ValidationCode::InvalidField,
+                            path: "extraHits.count".into(),
+                            message: "Extra hit count overflow".into(),
+                        })?;
+                let mut extra = p.hit(row, count, damage_reduction_pct / 100.)?;
+                self.apply(builds, &mut extra, false, report)?;
+                report(Event::Extra(&extra));
+                continue;
+            }
+            let passive = weapon
+                .zip(provider.map(|p| p.rank).or(rank))
+                .and_then(|(w, r)| w.passive_values_by_rank.get(usize::from(r.checked_sub(1)?)));
+            if let Some(reason) = hit.modify(e, stacks, passive.map(Vec::as_slice))? {
+                report(skip(reason));
+            }
+        }
+        // Overflow sees the final rate, even when the last source is a teammate.
+        if !overflow {
+            return Ok(());
+        }
+        for (buff, provider, present) in self.effects(builds) {
+            let e = buff.effect;
+            if let EffectKind::CritOverflow {
+                threshold_pct,
+                step_pct,
+                crit_dmg_per_step_pct,
+                cap_pct,
+            } = e.effect
+                && present
+                && buff.stacks > 0
+                && targets(buff)
+            {
+                let steps = ((hit.stats.stats[StatKey::CritRate] * 100. - threshold_pct).max(0.)
+                    / step_pct)
+                    .floor();
+                hit.stats.stats[StatKey::CritDmg] +=
+                    (steps * crit_dmg_per_step_pct * f64::from(clamp(e, provider, buff.stacks)))
+                        .min(cap_pct)
+                        / 100.;
+            }
+        }
+        Ok(())
+    }
+}
+
+fn clamp(e: &CombatEffect, provider: Option<&Build<'_>>, requested: u16) -> u16 {
+    let limit = e
+        .max_stacks_by_node
+        .iter()
+        .flatten()
+        .filter(|l| provider.is_none_or(|p| l.node <= p.state.resonance_chain))
+        .map(|l| l.max_stacks)
+        .max()
+        .unwrap_or(e.max_stacks);
+    requested.min(limit)
+}
+
+impl ResolvedHit<'_> {
+    fn modify(
+        &mut self,
+        e: &CombatEffect,
+        stacks: u16,
+        passive: Option<&[PassiveValue]>,
+    ) -> Result<Option<Skip>, ValidationError> {
+        let stacks = f64::from(stacks);
+        let amount = |value: EffectValue| -> Result<f64, ValidationError> {
+            let value = match value {
+                EffectValue::Fixed { value } => value,
+                EffectValue::Passive { index } => {
+                    passive
+                        .and_then(|values| values.get(usize::from(index)))
+                        .ok_or_else(|| missing("weapon.passiveValuesByRank"))?
+                        .value
+                }
+            };
+            Ok(value * stacks)
+        };
+        let applies = |scope: &DamageScope| match scope {
+            DamageScope::All {} => matches!(self.row.kind, HitKind::Damage { .. }),
+            DamageScope::Category { category } => {
+                matches!(self.row.kind,HitKind::Damage{category:c,..} if c==*category)
+            }
+            DamageScope::Hits { hit_ids } => hit_ids.contains(&self.row.id),
+            DamageScope::Coordinated {} => self.row.coordinated == Some(true),
+        };
+        match &e.effect {
+            EffectKind::StatBonus { stat, amount: v } => {
+                self.stats.stats += StatRoll {
+                    key: *stat,
+                    value: amount(*v)?,
+                }
+            }
+            EffectKind::DamageBonus { scope, amount_pct } if applies(scope) => {
+                self.damage_bonus += amount(*amount_pct)? / 100.
+            }
+            EffectKind::Deepen { scope, amount_pct } if applies(scope) => {
+                self.deepen += amount(*amount_pct)? / 100.
+            }
+            EffectKind::DefIgnore { scope, amount_pct } if applies(scope) => {
+                self.def_ignore += amount(*amount_pct)? / 100.
+            }
+            EffectKind::MultiplierIncrease {
+                hit_ids,
+                amount_pct,
+            } if hit_ids.contains(&self.row.id) => {
+                self.multiplier_increase += amount_pct * stacks / 100.
+            }
+            EffectKind::CritDmg {
+                hit_ids,
+                amount_pct,
+            } if hit_ids.contains(&self.row.id) => {
+                self.stats.stats[StatKey::CritDmg] += amount_pct * stacks / 100.
+            }
+            EffectKind::Unsupported { .. } => return Ok(Some(Skip::Unsupported)),
+            EffectKind::CritOverflow { .. } | EffectKind::ExtraHits { .. } => {}
+            _ => return Ok(Some(Skip::WrongScope)),
+        }
+        Ok(None)
+    }
+}

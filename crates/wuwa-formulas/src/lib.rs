@@ -7,6 +7,7 @@
 
 mod mechanics;
 pub use mechanics::*;
+pub mod effects;
 pub mod stats;
 
 /// Final stats for a single hit. Use fractions for bonuses (0.3 for +30%)
