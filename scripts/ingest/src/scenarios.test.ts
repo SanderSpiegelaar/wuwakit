@@ -317,7 +317,7 @@ test("defaults keep values and drop the reasons", () => {
       resonatorId: 1204,
       scenarioId: scenario.id,
       energyRegenFloorPct: 120,
-      critRateFloorPct: 50,
+      critRateFloorPct: 45,
       score: { kind: "own_dps" },
     },
     {
