@@ -451,7 +451,9 @@ impl<'a> EffectPlan<'a> {
                 && targets(buff)
             {
                 let steps = ((hit.stats.stats[StatKey::CritRate] * 100. - threshold_pct).max(0.)
-                    / step_pct)
+                    / step_pct
+                    // An exact 120% can add up to 119.999…%.
+                    + 1e-9)
                     .floor();
                 hit.stats.stats[StatKey::CritDmg] +=
                     (steps * crit_dmg_per_step_pct * f64::from(clamp(e, provider, buff.stacks)))

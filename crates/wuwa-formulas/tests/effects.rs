@@ -262,6 +262,41 @@ fn crit_overflow_floors_after_all_rate_bonuses_and_caps() {
 }
 
 #[test]
+fn crit_overflow_counts_a_step_reached_exactly() {
+    let (mut b, s, h) = fixture();
+    b.entities.resonators[0].entity.effects.clear();
+    let base = single(&b, &s, &h).stats.stats;
+    let rate = |value| {
+        effect(
+            "rate",
+            EffectKind::StatBonus {
+                stat: CritRate,
+                amount: fixed(value),
+            },
+        )
+    };
+    // Every split adds up to exactly 120%.
+    let missing = 12000. - (base[CritRate] * 10000.).round();
+    for tenths in 0..300 {
+        let part = f64::from(tenths * 10);
+        b.entities.resonators[0].entity.effects = vec![
+            rate(part / 100.),
+            rate((missing - part) / 100.),
+            effect(
+                "overflow",
+                EffectKind::CritOverflow {
+                    threshold_pct: 100.,
+                    step_pct: 1.,
+                    crit_dmg_per_step_pct: 2.,
+                    cap_pct: 100.,
+                },
+            ),
+        ];
+        close(single(&b, &s, &h).stats.stats[CritDmg], base[CritDmg] + 0.4);
+    }
+}
+
+#[test]
 fn extra_hits_use_provider_forte_stats_and_self_buffs_once_per_entry() {
     let (mut b, s, mut h) = fixture();
     let (_, mut teammate, _) = fixture();
