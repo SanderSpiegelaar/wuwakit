@@ -3,7 +3,10 @@
 // at 3f0ba84fa68385f545011fa40c25f399db400dae
 // 2026-12-26: Ported single-hit factors and numeric tests to Rust with checked inputs.
 
-//! Pure combat calculations for one displayed hit.
+//! Pure combat calculations for one displayed hit or support effect.
+
+mod mechanics;
+pub use mechanics::*;
 
 /// Final stats for a single hit. Use fractions for bonuses (0.3 for +30%)
 /// and full multipliers for skill and crit damage (2.5 for 250%).
@@ -44,6 +47,10 @@ pub struct HitDamage {
 pub enum HitError {
     NonFiniteInput,
     NonFiniteDamage,
+    NegativeInput,
+    MissingLevel(u8),
+    MissingStacks(u8),
+    MissingClass,
 }
 
 fn enemy_defense(level: u16, base: f64) -> f64 {
