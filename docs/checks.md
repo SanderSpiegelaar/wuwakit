@@ -2,7 +2,7 @@
 
 ## CI
 
-Require the `required` check from [CI](../.github/workflows/ci.yml) in branch protection. Every pull request runs schema, web and browser checks on Ubuntu. Rust inputs also trigger Linux and Windows checks. Pushes to `main` and manual runs include all checks plus macOS. A new push cancels the previous run for that pull request.
+Require the `required` check from [CI](../.github/workflows/ci.yml) in branch protection. Every pull request runs schema, web and browser checks on Ubuntu. Rust inputs also trigger Linux and Windows checks. Pushes to `main` run all of these. Only a manual run adds macOS, because its minutes count ten times. A new push cancels the previous run for that pull request.
 
 CI uses the committed Convex bindings and test-provided configuration. It needs no deployment, login or local environment file. Vision tests validate labels and report LFS pointers as missing media. Full image decoding requires a local LFS checkout.
 
