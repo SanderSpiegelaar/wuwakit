@@ -20,7 +20,8 @@
   "dependencies": {
     "@convex-dev/better-auth": "0.13.1",
     "better-auth": ">=1.7.25 <1.8.0",
-    "convex": "^1.52.0"
+    "convex": "^1.52.0",
+    "convex-helpers": "^0.1.140"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",
