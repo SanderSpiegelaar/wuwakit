@@ -155,7 +155,7 @@ Checked on December 26, 2026. "Datamine" is `Arikatsu/WutheringWaves_Data`, bran
 
 **Done when.**
 
-- A level 25 5-star gives 22% Crit Rate at cost 4, 30% elemental damage at cost 3, and 2,280 flat HP at cost 1. DEF at cost 4 is 41.8%. The wiki says 41.5%, so check that one in the game.
+- A level 25 5-star gives 22% Crit Rate at cost 4, 30% elemental damage at cost 3, and 2,280 flat HP at cost 1. DEF at cost 4 is 41.8%, confirmed in the game on 2026-12-26. The wiki says 41.5%, which is wrong.
 - EXP totals to +25 are 142,600 for 5-star and to +20 are 63,280 for 4-star.
 - The False Sovereign and its Phantom share one `echo_id`.
 - A test compares the tables with the Echo stills that VIS labels, once those exist.
