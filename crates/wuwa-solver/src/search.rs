@@ -184,7 +184,8 @@ struct Candidate<'a> {
 impl<'a> Candidate<'a> {
     fn retain(self, best: &mut Vec<Self>, top: usize) {
         let index = best.partition_point(|b| {
-            b.score > self.score || (b.score == self.score && b.tie_break() < self.tie_break())
+            let (old, new) = (b.rank_score(), self.rank_score());
+            old > new || (old == new && b.tie_break() < self.tie_break())
         });
         if index < top {
             if best.len() == top {
@@ -192,6 +193,11 @@ impl<'a> Candidate<'a> {
             }
             best.insert(index, self);
         }
+    }
+
+    /// Equal builds can differ in the last bits, because their stats add up in another order.
+    fn rank_score(&self) -> f32 {
+        self.score as f32
     }
 
     fn tie_break(&self) -> (usize, Uuid, [Option<Uuid>; 5]) {
@@ -260,8 +266,9 @@ impl Constraints {
     }
 
     fn accepts(&self, stats: &BuildStats<'_>) -> bool {
-        stats.stats[EnergyRegen] >= self.er
-            && stats.stats[CritRate] >= self.crit
+        // A sum that reaches the floor exactly can end just below it.
+        stats.stats[EnergyRegen] + 1e-9 >= self.er
+            && stats.stats[CritRate] + 1e-9 >= self.crit
             && self
                 .required
                 .is_none_or(|(set, n)| stats.sonatas().any(|s| s.id == set && s.reached(n)))
@@ -401,7 +408,13 @@ pub fn exhaustive(
     }
     Ok(SearchResult {
         builds,
-        full_search: snapshot.unknown_fields.is_empty(),
+        // An unreadable Resonator or an excluded item is not a missing candidate.
+        full_search: snapshot.unknown_fields.iter().all(|f| match f.record {
+            SnapshotRecord::Resonator(_) => true,
+            SnapshotRecord::Echo(item) | SnapshotRecord::Weapon(item) => {
+                request.exclude.contains(&item)
+            }
+        }),
         unknown_fields: diagnostics(snapshot),
         missing_teammates,
     })
