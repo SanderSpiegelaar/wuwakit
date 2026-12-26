@@ -58,7 +58,7 @@ The bundle records the game patch and the WOS schema version it needs. `gameVers
 
 The bundle keeps exact values. The game cuts displayed percentages to one decimal instead of rounding them: Thunderflare Dominion's 12.15% Crit Rate shows as 12.1%, checked on 2026-12-26 and equal to all labelled Echo stills. Do the same when showing a value, and calculate with the exact one.
 
-**Open · Base ATK.** The game may cut base stats before it adds bonuses. Augusta at level 80, ascension 5, with Thunderflare Dominion at 80 and 925 ATK from Echoes shows 2171 ATK (2026-12-26). Exact bases (412.82 + 593.49) give 2,172.8. Cut bases (412 + 593) give 2,171.2. The solver uses exact bases until a second build settles this. The difference is below 0.1%.
+**Confirmed · Base stats.** Cut the base ATK of the Resonator and of the weapon to whole numbers, each on its own, before adding bonuses. Treat base HP and DEF the same way. Three level 80 builds from the game (2026-12-26) fit this rule, and exact bases fit none of them: Augusta shows 2171 ATK (exact 2,172.8), Mortefi 1324 (exact 1,325.3), and Verina 1290 (exact 1,291.1). The screens do not show whether the game also cuts each bonus. That would change ATK by about one point.
 
 The R2 bucket must allow `GET` from the web origin, for this file, the icons, and browser OCR models. Download to a staging location, check the hash and schema version, then switch in one step. Keep the previous bundle for rollback. Test an interrupted download and an invalid bundle.
 

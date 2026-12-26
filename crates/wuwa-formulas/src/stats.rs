@@ -185,9 +185,11 @@ pub fn build_stats<'a>(
     }
     Ok(BuildStats {
         stats,
-        base_atk: base.base_atk_points + weapon_level.base_atk_points,
-        base_hp: base.base_hp_points,
-        base_def: base.base_def_points,
+        // The game cuts each base to a whole number first, see
+        // docs/backend/game-data.md "Base stats".
+        base_atk: base.base_atk_points.floor() + weapon_level.base_atk_points.floor(),
+        base_hp: base.base_hp_points.floor(),
+        base_def: base.base_def_points.floor(),
         sets,
     })
 }

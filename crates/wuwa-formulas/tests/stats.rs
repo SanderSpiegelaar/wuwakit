@@ -15,10 +15,10 @@ fn augusta_with_thunderflare_and_five_echoes() {
     let build = build_stats(&b, &s.resonators[0], &s.weapons[0], &echoes).unwrap();
     close(
         build.atk(),
-        (462.5 + 675.) * (1. + 0.018 + 0.042 + 2. * 0.18) + 150. + 2. * 100. + 40.,
+        (462. + 675.) * (1. + 0.018 + 0.042 + 2. * 0.18) + 150. + 2. * 100. + 40.,
     );
     close(build.hp(), 10300. * 1.09 + 2. * 2280.);
-    close(build.def(), 1112.2202 * 1.10 + 50.);
+    close(build.def(), 1112. * 1.10 + 50.);
     close(build.stats[CritRate], (5. + 12.15 + 1.2 + 2.8 + 8.1) / 100.);
     close(build.stats[CritDmg], (150. + 44. + 15.) / 100.);
     close(build.stats[EnergyRegen], 1. + 0.10);
@@ -75,19 +75,19 @@ fn three_piece_threshold_and_incremental_stats() {
     delta[AtkPct] = 0.10;
     delta[AtkFlat] = 20.;
     build.stats += delta;
-    close(build.atk(), before + (462.5 + 675.) * 0.10 + 20.);
+    close(build.atk(), before + (462. + 675.) * 0.10 + 20.);
     build.stats -= delta;
     close(build.atk(), before);
 }
 
 #[test]
-fn empty_build_keeps_fractional_weapon_stats() {
+fn empty_build_cuts_bases_but_keeps_fractional_percentages() {
     let (mut b, s) = fixture();
     let row = &mut b.entities.weapons[0].levels[0];
     row.base_atk_points = 387.5;
     row.secondary_stat = roll(AtkPct, 36.45);
     let build = build_stats(&b, &s.resonators[0], &s.weapons[0], &[]).unwrap();
-    close(build.atk(), (462.5 + 387.5) * (1. + 0.3645 + 0.06));
+    close(build.atk(), (462. + 387.) * (1. + 0.3645 + 0.06));
     assert_eq!(build.sonatas().count(), 0);
 }
 
@@ -135,4 +135,46 @@ fn selects_both_main_stats_by_cost_rarity_and_level() {
             .code,
         ValidationCode::InvalidSlot
     );
+}
+
+/// The owner's Overview, Weapon and Echo screens of 2026-12-26. Echo ATK is
+/// itself cut, so its true value is up to one higher.
+#[test]
+fn owner_builds_show_the_same_attack_as_the_game() {
+    // Resonator base, weapon base, weapon secondary, extra ATK%, Echo ATK, shown.
+    // Augusta's extra 12% is Thunderflare Dominion's unconditional passive.
+    for (base, weapon, second, passive, echoes, shown) in [
+        (
+            412.8201,
+            593.4924,
+            roll(CritRate, 11.09997),
+            0.12,
+            925.,
+            2171.,
+        ),
+        (223.146, 350.8044, roll(AtkPct, 15.07491), 0., 596., 1324.),
+        (
+            301.2471,
+            255.9924,
+            roll(EnergyRegen, 42.879744),
+            0.,
+            667.,
+            1290.,
+        ),
+    ] {
+        let (mut b, mut s) = fixture();
+        b.entities.resonators[0].levels[0].base_atk_points = base;
+        let row = &mut b.entities.weapons[0].levels[0];
+        row.base_atk_points = weapon;
+        row.secondary_stat = second;
+        s.resonators[0].minor_nodes = [true; 8];
+        let mut build = build_stats(&b, &s.resonators[0], &s.weapons[0], &[]).unwrap();
+        build.stats[AtkPct] += passive;
+        build.stats[AtkFlat] += echoes;
+        let atk = build.atk();
+        assert!(atk < shown + 1. && atk + 1. > shown, "{atk} != {shown}");
+        // Uncut bases overshoot in every build, whatever the Echo remainder is.
+        let exact = (base + weapon) * (1. + build.stats[AtkPct]) + echoes;
+        assert!(exact >= shown + 1., "{exact}");
+    }
 }
