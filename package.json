@@ -12,6 +12,7 @@
     "check": "ultracite check",
     "dev": "turbo dev",
     "fix": "ultracite fix",
+    "ingest:fetch": "bun --no-env-file scripts/ingest/src/fetch.ts",
     "prepare": "effect-tsgo patch",
     "test": "vitest run",
     "typecheck": "turbo typecheck"

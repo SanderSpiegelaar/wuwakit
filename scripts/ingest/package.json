@@ -6,6 +6,7 @@
     "typecheck": "tsc"
   },
   "dependencies": {
+    "@effect/platform-node-shared": "4.2.2",
     "effect": "4.2.2"
   },
   "devDependencies": {

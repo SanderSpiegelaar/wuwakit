@@ -32,3 +32,4 @@ out/
 
 # Large local recordings
 fixtures/heavy/
+/scripts/ingest/.cache/

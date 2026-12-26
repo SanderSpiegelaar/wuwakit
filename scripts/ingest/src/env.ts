@@ -3,10 +3,12 @@ import { Config, Schema } from "effect";
 const secret = (name: string) =>
   Config.schema(Schema.RedactedFromValue(Schema.NonEmptyString), name);
 
-/** Everything ingest reads from the environment. Keys match `.env.example`. */
-export const ingestConfig = Config.all({
-  convexSiteUrl: Config.URL("CONVEX_SITE_URL"),
+export const fetchConfig = Config.all({
   githubToken: Config.option(Config.Redacted("GITHUB_TOKEN")),
+});
+
+export const publishConfig = Config.all({
+  convexSiteUrl: Config.URL("CONVEX_SITE_URL"),
   ingestApiSecret: secret("INGEST_API_SECRET"),
   r2AccessKeyId: secret("R2_ACCESS_KEY_ID"),
   r2AccountId: Config.NonEmptyString("R2_ACCOUNT_ID"),
