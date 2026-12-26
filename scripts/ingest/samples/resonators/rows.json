@@ -1,0 +1,2547 @@
+{
+  "role/roleinfo": [
+    {
+      "Id": 1503,
+      "Name": "RoleInfo_1503_Name",
+      "IsTrial": false,
+      "RoleType": 1,
+      "QualityId": 5,
+      "WeaponType": 5,
+      "ElementId": 5,
+      "PropertyId": 1503,
+      "LevelConsumeId": 10001,
+      "BreachId": 1503,
+      "SkillId": 1503,
+      "SkillTreeGroupId": 1503,
+      "ResonantChainGroupId": 1503
+    },
+    {
+      "Id": 1204,
+      "Name": "RoleInfo_1204_Name",
+      "IsTrial": false,
+      "RoleType": 1,
+      "QualityId": 4,
+      "WeaponType": 3,
+      "ElementId": 2,
+      "PropertyId": 1204,
+      "LevelConsumeId": 10002,
+      "BreachId": 1204,
+      "SkillId": 1204,
+      "SkillTreeGroupId": 1204,
+      "ResonantChainGroupId": 1204
+    },
+    {
+      "Id": 1306,
+      "Name": "RoleInfo_1306_Name",
+      "IsTrial": false,
+      "RoleType": 1,
+      "QualityId": 5,
+      "WeaponType": 1,
+      "ElementId": 3,
+      "PropertyId": 1306,
+      "LevelConsumeId": 10002,
+      "BreachId": 1306,
+      "SkillId": 1306,
+      "SkillTreeGroupId": 1306,
+      "ResonantChainGroupId": 1306
+    }
+  ],
+  "property/baseproperty": [
+    {
+      "Id": 1503,
+      "LifeMax": 1139,
+      "Atk": 27,
+      "Def": 90,
+      "Crit": 500,
+      "CritDamage": 15000,
+      "EnergyEfficiency": 10000,
+      "DamageResistanceElement1": 0,
+      "DamageResistanceElement2": 0,
+      "DamageResistanceElement3": 0,
+      "DamageResistanceElement4": 0,
+      "DamageResistanceElement5": 0,
+      "DamageResistanceElement6": 0,
+      "WeaknessBuildUpMax": 10000,
+      "BreakWeaknessRatio": 10000,
+      "WeaknessMastery": 0
+    },
+    {
+      "Id": 1204,
+      "LifeMax": 802,
+      "Atk": 20,
+      "Def": 93,
+      "Crit": 500,
+      "CritDamage": 15000,
+      "EnergyEfficiency": 10000,
+      "DamageResistanceElement1": 0,
+      "DamageResistanceElement2": 0,
+      "DamageResistanceElement3": 0,
+      "DamageResistanceElement4": 0,
+      "DamageResistanceElement5": 0,
+      "DamageResistanceElement6": 0,
+      "WeaknessBuildUpMax": 10000,
+      "BreakWeaknessRatio": 10000,
+      "WeaknessMastery": 0
+    },
+    {
+      "Id": 1306,
+      "LifeMax": 824,
+      "Atk": 37,
+      "Def": 91,
+      "Crit": 500,
+      "CritDamage": 15000,
+      "EnergyEfficiency": 10000,
+      "DamageResistanceElement1": 0,
+      "DamageResistanceElement2": 0,
+      "DamageResistanceElement3": 0,
+      "DamageResistanceElement4": 0,
+      "DamageResistanceElement5": 0,
+      "DamageResistanceElement6": 0,
+      "WeaknessBuildUpMax": 10000,
+      "BreakWeaknessRatio": 10000,
+      "WeaknessMastery": 0
+    }
+  ],
+  "property/rolepropertygrowth": [
+    {
+      "Id": 20,
+      "Level": 20,
+      "BreachLevel": 0,
+      "LifeMaxRatio": 26011,
+      "AtkRatio": 26011,
+      "DefRatio": 25655
+    },
+    {
+      "Id": 21,
+      "Level": 20,
+      "BreachLevel": 1,
+      "LifeMaxRatio": 32677,
+      "AtkRatio": 33511,
+      "DefRatio": 32136
+    },
+    {
+      "Id": 96,
+      "Level": 90,
+      "BreachLevel": 6,
+      "LifeMaxRatio": 125000,
+      "AtkRatio": 125000,
+      "DefRatio": 122222
+    }
+  ],
+  "skill/skill": [
+    {
+      "Id": 1000301,
+      "SkillGroupId": 1503,
+      "SkillType": 1,
+      "SkillName": "Skill_1000301_SkillName",
+      "SkillLevelGroupId": 1000301,
+      "SkillDescribe": "Skill_1000301_SkillDescribe",
+      "DamageList": [
+        1503001002, 1503002002, 1503003002, 1503004002, 1503005002, 1503007002,
+        1503011101, 1503012101, 1503013101, 1503103001, 1503608011
+      ]
+    },
+    {
+      "Id": 1000302,
+      "SkillGroupId": 1503,
+      "SkillType": 2,
+      "SkillName": "Skill_1000302_SkillName",
+      "SkillLevelGroupId": 1000302,
+      "SkillDescribe": "Skill_1000302_SkillDescribe",
+      "DamageList": [1503021002, 1503021003]
+    },
+    {
+      "Id": 1000303,
+      "SkillGroupId": 1503,
+      "SkillType": 3,
+      "SkillName": "Skill_1000303_SkillName",
+      "SkillLevelGroupId": 1000303,
+      "SkillDescribe": "Skill_1000303_SkillDescribe",
+      "DamageList": [1503031101, 1503031014, 1503031004, 1503031013, 1503031006]
+    },
+    {
+      "Id": 1000306,
+      "SkillGroupId": 1503,
+      "SkillType": 5,
+      "SkillName": "Skill_1000306_SkillName",
+      "SkillLevelGroupId": 1000306,
+      "SkillDescribe": "Skill_1000306_SkillDescribe",
+      "DamageList": [1503401011]
+    },
+    {
+      "Id": 1000307,
+      "SkillGroupId": 1503,
+      "SkillType": 6,
+      "SkillName": "Skill_1000307_SkillName",
+      "SkillLevelGroupId": 1000307,
+      "SkillDescribe": "Skill_1000307_SkillDescribe",
+      "DamageList": [
+        1503608014, 1503608015, 1503608003, 1503011111, 1503012111, 1503013111
+      ]
+    },
+    {
+      "Id": 1001201,
+      "SkillGroupId": 1204,
+      "SkillType": 1,
+      "SkillName": "Skill_1001201_SkillName",
+      "SkillLevelGroupId": 1001201,
+      "SkillDescribe": "Skill_1001201_SkillDescribe",
+      "DamageList": [
+        1204001001, 1204002001, 1204002002, 1204003001, 1204004001, 1204004002,
+        1204004003, 1204004004, 1204004005, 1204005001, 1204005002, 1204008023,
+        1204008024, 1204003002
+      ]
+    },
+    {
+      "Id": 1001202,
+      "SkillGroupId": 1204,
+      "SkillType": 2,
+      "SkillName": "Skill_1001202_SkillName",
+      "SkillLevelGroupId": 1001202,
+      "SkillDescribe": "Skill_1001202_SkillDescribe",
+      "DamageList": [1204006010]
+    },
+    {
+      "Id": 1001203,
+      "SkillGroupId": 1204,
+      "SkillType": 3,
+      "SkillName": "Skill_1001203_SkillName",
+      "SkillLevelGroupId": 1001203,
+      "SkillDescribe": "Skill_1001203_SkillDescribe",
+      "DamageList": [1204030015, 1204020010]
+    },
+    {
+      "Id": 1001206,
+      "SkillGroupId": 1204,
+      "SkillType": 5,
+      "SkillName": "Skill_1001206_SkillName",
+      "SkillLevelGroupId": 1001206,
+      "SkillDescribe": "Skill_1001206_SkillDescribe",
+      "DamageList": [1204010001]
+    },
+    {
+      "Id": 1001207,
+      "SkillGroupId": 1204,
+      "SkillType": 6,
+      "SkillName": "Skill_1001207_SkillName",
+      "SkillLevelGroupId": 1001207,
+      "SkillDescribe": "Skill_1001207_SkillDescribe",
+      "DamageList": [1204006020]
+    },
+    {
+      "Id": 1003901,
+      "SkillGroupId": 1306,
+      "SkillType": 1,
+      "SkillName": "Skill_1003901_SkillName",
+      "SkillLevelGroupId": 1003901,
+      "SkillDescribe": "Skill_1003901_SkillDescribe",
+      "DamageList": [
+        1306001001, 1306002001, 1306002002, 1306003001, 1306003002, 1306003003,
+        1306004001, 1306004002, 1306004003, 1306050001, 1306210101, 1306211101,
+        1306211102, 1306210201, 1306211201, 1306211202, 1306311101, 1306311102,
+        1306311201, 1306311202, 1306200001, 1306200002, 1306700001, 1306700002,
+        1306710001, 1306720001, 1306730001, 1306730002
+      ]
+    },
+    {
+      "Id": 1003902,
+      "SkillGroupId": 1306,
+      "SkillType": 2,
+      "SkillName": "Skill_1003902_SkillName",
+      "SkillLevelGroupId": 1003902,
+      "SkillDescribe": "Skill_1003902_SkillDescribe",
+      "DamageList": [1306301001, 1306301002, 1306301003]
+    },
+    {
+      "Id": 1003903,
+      "SkillGroupId": 1306,
+      "SkillType": 3,
+      "SkillName": "Skill_1003903_SkillName",
+      "SkillLevelGroupId": 1003903,
+      "SkillDescribe": "Skill_1003903_SkillDescribe",
+      "DamageList": [
+        1306610101, 1306620101, 1306630101, 1306610201, 1306620201, 1306630201,
+        1306690101, 1306690102, 1306690103, 1306690201, 1306690202, 1306690203,
+        1306640001, 1306640002, 1306640004
+      ]
+    },
+    {
+      "Id": 1003906,
+      "SkillGroupId": 1306,
+      "SkillType": 5,
+      "SkillName": "Skill_1003906_SkillName",
+      "SkillLevelGroupId": 1003906,
+      "SkillDescribe": "Skill_1003906_SkillDescribe",
+      "DamageList": [1306800001]
+    },
+    {
+      "Id": 1003907,
+      "SkillGroupId": 1306,
+      "SkillType": 6,
+      "SkillName": "Skill_1003907_SkillName",
+      "SkillLevelGroupId": 1003907,
+      "SkillDescribe": "Skill_1003907_SkillDescribe",
+      "DamageList": [
+        1306410001, 1306410002, 1306411001, 1306411002, 1306411003, 1306420101,
+        1306420102, 1306420103, 1306420201, 1306420202, 1306420203, 1306740001,
+        1306740002, 1306740003
+      ]
+    }
+  ],
+  "skill/skilllevel": [
+    { "Id": 111, "SkillLevelGroupId": 1000301, "SkillId": 1, "Consume": [] },
+    { "Id": 112, "SkillLevelGroupId": 1000301, "SkillId": 2, "Consume": [] },
+    { "Id": 113, "SkillLevelGroupId": 1000301, "SkillId": 3, "Consume": [] },
+    { "Id": 114, "SkillLevelGroupId": 1000301, "SkillId": 4, "Consume": [] },
+    { "Id": 115, "SkillLevelGroupId": 1000301, "SkillId": 5, "Consume": [] },
+    { "Id": 116, "SkillLevelGroupId": 1000301, "SkillId": 6, "Consume": [] },
+    { "Id": 117, "SkillLevelGroupId": 1000301, "SkillId": 7, "Consume": [] },
+    { "Id": 118, "SkillLevelGroupId": 1000301, "SkillId": 8, "Consume": [] },
+    { "Id": 119, "SkillLevelGroupId": 1000301, "SkillId": 9, "Consume": [] },
+    { "Id": 120, "SkillLevelGroupId": 1000301, "SkillId": 10, "Consume": [] },
+    { "Id": 121, "SkillLevelGroupId": 1000302, "SkillId": 1, "Consume": [] },
+    { "Id": 122, "SkillLevelGroupId": 1000302, "SkillId": 2, "Consume": [] },
+    { "Id": 123, "SkillLevelGroupId": 1000302, "SkillId": 3, "Consume": [] },
+    { "Id": 124, "SkillLevelGroupId": 1000302, "SkillId": 4, "Consume": [] },
+    { "Id": 125, "SkillLevelGroupId": 1000302, "SkillId": 5, "Consume": [] },
+    { "Id": 126, "SkillLevelGroupId": 1000302, "SkillId": 6, "Consume": [] },
+    { "Id": 127, "SkillLevelGroupId": 1000302, "SkillId": 7, "Consume": [] },
+    { "Id": 128, "SkillLevelGroupId": 1000302, "SkillId": 8, "Consume": [] },
+    { "Id": 129, "SkillLevelGroupId": 1000302, "SkillId": 9, "Consume": [] },
+    { "Id": 130, "SkillLevelGroupId": 1000302, "SkillId": 10, "Consume": [] },
+    { "Id": 131, "SkillLevelGroupId": 1000303, "SkillId": 1, "Consume": [] },
+    { "Id": 132, "SkillLevelGroupId": 1000303, "SkillId": 2, "Consume": [] },
+    { "Id": 133, "SkillLevelGroupId": 1000303, "SkillId": 3, "Consume": [] },
+    { "Id": 134, "SkillLevelGroupId": 1000303, "SkillId": 4, "Consume": [] },
+    { "Id": 135, "SkillLevelGroupId": 1000303, "SkillId": 5, "Consume": [] },
+    { "Id": 136, "SkillLevelGroupId": 1000303, "SkillId": 6, "Consume": [] },
+    { "Id": 137, "SkillLevelGroupId": 1000303, "SkillId": 7, "Consume": [] },
+    { "Id": 138, "SkillLevelGroupId": 1000303, "SkillId": 8, "Consume": [] },
+    { "Id": 139, "SkillLevelGroupId": 1000303, "SkillId": 9, "Consume": [] },
+    { "Id": 140, "SkillLevelGroupId": 1000303, "SkillId": 10, "Consume": [] },
+    { "Id": 143, "SkillLevelGroupId": 1000306, "SkillId": 1, "Consume": [] },
+    { "Id": 144, "SkillLevelGroupId": 1000306, "SkillId": 2, "Consume": [] },
+    { "Id": 145, "SkillLevelGroupId": 1000306, "SkillId": 3, "Consume": [] },
+    { "Id": 146, "SkillLevelGroupId": 1000306, "SkillId": 4, "Consume": [] },
+    { "Id": 147, "SkillLevelGroupId": 1000306, "SkillId": 5, "Consume": [] },
+    { "Id": 148, "SkillLevelGroupId": 1000306, "SkillId": 6, "Consume": [] },
+    { "Id": 149, "SkillLevelGroupId": 1000306, "SkillId": 7, "Consume": [] },
+    { "Id": 150, "SkillLevelGroupId": 1000306, "SkillId": 8, "Consume": [] },
+    { "Id": 151, "SkillLevelGroupId": 1000306, "SkillId": 9, "Consume": [] },
+    { "Id": 152, "SkillLevelGroupId": 1000306, "SkillId": 10, "Consume": [] },
+    { "Id": 153, "SkillLevelGroupId": 1000307, "SkillId": 1, "Consume": [] },
+    { "Id": 154, "SkillLevelGroupId": 1000307, "SkillId": 2, "Consume": [] },
+    { "Id": 155, "SkillLevelGroupId": 1000307, "SkillId": 3, "Consume": [] },
+    { "Id": 156, "SkillLevelGroupId": 1000307, "SkillId": 4, "Consume": [] },
+    { "Id": 157, "SkillLevelGroupId": 1000307, "SkillId": 5, "Consume": [] },
+    { "Id": 158, "SkillLevelGroupId": 1000307, "SkillId": 6, "Consume": [] },
+    { "Id": 159, "SkillLevelGroupId": 1000307, "SkillId": 7, "Consume": [] },
+    { "Id": 160, "SkillLevelGroupId": 1000307, "SkillId": 8, "Consume": [] },
+    { "Id": 161, "SkillLevelGroupId": 1000307, "SkillId": 9, "Consume": [] },
+    { "Id": 162, "SkillLevelGroupId": 1000307, "SkillId": 10, "Consume": [] },
+    { "Id": 606, "SkillLevelGroupId": 1001201, "SkillId": 1, "Consume": [] },
+    { "Id": 607, "SkillLevelGroupId": 1001201, "SkillId": 2, "Consume": [] },
+    { "Id": 608, "SkillLevelGroupId": 1001201, "SkillId": 3, "Consume": [] },
+    { "Id": 609, "SkillLevelGroupId": 1001201, "SkillId": 4, "Consume": [] },
+    { "Id": 610, "SkillLevelGroupId": 1001201, "SkillId": 5, "Consume": [] },
+    { "Id": 611, "SkillLevelGroupId": 1001201, "SkillId": 6, "Consume": [] },
+    { "Id": 612, "SkillLevelGroupId": 1001201, "SkillId": 7, "Consume": [] },
+    { "Id": 613, "SkillLevelGroupId": 1001201, "SkillId": 8, "Consume": [] },
+    { "Id": 614, "SkillLevelGroupId": 1001201, "SkillId": 9, "Consume": [] },
+    { "Id": 615, "SkillLevelGroupId": 1001201, "SkillId": 10, "Consume": [] },
+    { "Id": 616, "SkillLevelGroupId": 1001202, "SkillId": 1, "Consume": [] },
+    { "Id": 617, "SkillLevelGroupId": 1001202, "SkillId": 2, "Consume": [] },
+    { "Id": 618, "SkillLevelGroupId": 1001202, "SkillId": 3, "Consume": [] },
+    { "Id": 619, "SkillLevelGroupId": 1001202, "SkillId": 4, "Consume": [] },
+    { "Id": 620, "SkillLevelGroupId": 1001202, "SkillId": 5, "Consume": [] },
+    { "Id": 621, "SkillLevelGroupId": 1001202, "SkillId": 6, "Consume": [] },
+    { "Id": 622, "SkillLevelGroupId": 1001202, "SkillId": 7, "Consume": [] },
+    { "Id": 623, "SkillLevelGroupId": 1001202, "SkillId": 8, "Consume": [] },
+    { "Id": 624, "SkillLevelGroupId": 1001202, "SkillId": 9, "Consume": [] },
+    { "Id": 625, "SkillLevelGroupId": 1001202, "SkillId": 10, "Consume": [] },
+    { "Id": 626, "SkillLevelGroupId": 1001203, "SkillId": 1, "Consume": [] },
+    { "Id": 627, "SkillLevelGroupId": 1001203, "SkillId": 2, "Consume": [] },
+    { "Id": 628, "SkillLevelGroupId": 1001203, "SkillId": 3, "Consume": [] },
+    { "Id": 629, "SkillLevelGroupId": 1001203, "SkillId": 4, "Consume": [] },
+    { "Id": 630, "SkillLevelGroupId": 1001203, "SkillId": 5, "Consume": [] },
+    { "Id": 631, "SkillLevelGroupId": 1001203, "SkillId": 6, "Consume": [] },
+    { "Id": 632, "SkillLevelGroupId": 1001203, "SkillId": 7, "Consume": [] },
+    { "Id": 633, "SkillLevelGroupId": 1001203, "SkillId": 8, "Consume": [] },
+    { "Id": 634, "SkillLevelGroupId": 1001203, "SkillId": 9, "Consume": [] },
+    { "Id": 635, "SkillLevelGroupId": 1001203, "SkillId": 10, "Consume": [] },
+    { "Id": 638, "SkillLevelGroupId": 1001206, "SkillId": 1, "Consume": [] },
+    { "Id": 639, "SkillLevelGroupId": 1001206, "SkillId": 2, "Consume": [] },
+    { "Id": 640, "SkillLevelGroupId": 1001206, "SkillId": 3, "Consume": [] },
+    { "Id": 641, "SkillLevelGroupId": 1001206, "SkillId": 4, "Consume": [] },
+    { "Id": 642, "SkillLevelGroupId": 1001206, "SkillId": 5, "Consume": [] },
+    { "Id": 643, "SkillLevelGroupId": 1001206, "SkillId": 6, "Consume": [] },
+    { "Id": 644, "SkillLevelGroupId": 1001206, "SkillId": 7, "Consume": [] },
+    { "Id": 645, "SkillLevelGroupId": 1001206, "SkillId": 8, "Consume": [] },
+    { "Id": 646, "SkillLevelGroupId": 1001206, "SkillId": 9, "Consume": [] },
+    { "Id": 647, "SkillLevelGroupId": 1001206, "SkillId": 10, "Consume": [] },
+    { "Id": 648, "SkillLevelGroupId": 1001207, "SkillId": 1, "Consume": [] },
+    { "Id": 649, "SkillLevelGroupId": 1001207, "SkillId": 2, "Consume": [] },
+    { "Id": 650, "SkillLevelGroupId": 1001207, "SkillId": 3, "Consume": [] },
+    { "Id": 651, "SkillLevelGroupId": 1001207, "SkillId": 4, "Consume": [] },
+    { "Id": 652, "SkillLevelGroupId": 1001207, "SkillId": 5, "Consume": [] },
+    { "Id": 653, "SkillLevelGroupId": 1001207, "SkillId": 6, "Consume": [] },
+    { "Id": 654, "SkillLevelGroupId": 1001207, "SkillId": 7, "Consume": [] },
+    { "Id": 655, "SkillLevelGroupId": 1001207, "SkillId": 8, "Consume": [] },
+    { "Id": 656, "SkillLevelGroupId": 1001207, "SkillId": 9, "Consume": [] },
+    { "Id": 657, "SkillLevelGroupId": 1001207, "SkillId": 10, "Consume": [] },
+    { "Id": 2097, "SkillLevelGroupId": 1003901, "SkillId": 1, "Consume": [] },
+    { "Id": 2098, "SkillLevelGroupId": 1003901, "SkillId": 2, "Consume": [] },
+    { "Id": 2099, "SkillLevelGroupId": 1003901, "SkillId": 3, "Consume": [] },
+    { "Id": 2100, "SkillLevelGroupId": 1003901, "SkillId": 4, "Consume": [] },
+    { "Id": 2101, "SkillLevelGroupId": 1003901, "SkillId": 5, "Consume": [] },
+    { "Id": 2102, "SkillLevelGroupId": 1003901, "SkillId": 6, "Consume": [] },
+    { "Id": 2103, "SkillLevelGroupId": 1003901, "SkillId": 7, "Consume": [] },
+    { "Id": 2104, "SkillLevelGroupId": 1003901, "SkillId": 8, "Consume": [] },
+    { "Id": 2105, "SkillLevelGroupId": 1003901, "SkillId": 9, "Consume": [] },
+    { "Id": 2106, "SkillLevelGroupId": 1003901, "SkillId": 10, "Consume": [] },
+    { "Id": 2107, "SkillLevelGroupId": 1003902, "SkillId": 1, "Consume": [] },
+    { "Id": 2108, "SkillLevelGroupId": 1003902, "SkillId": 2, "Consume": [] },
+    { "Id": 2109, "SkillLevelGroupId": 1003902, "SkillId": 3, "Consume": [] },
+    { "Id": 2110, "SkillLevelGroupId": 1003902, "SkillId": 4, "Consume": [] },
+    { "Id": 2111, "SkillLevelGroupId": 1003902, "SkillId": 5, "Consume": [] },
+    { "Id": 2112, "SkillLevelGroupId": 1003902, "SkillId": 6, "Consume": [] },
+    { "Id": 2113, "SkillLevelGroupId": 1003902, "SkillId": 7, "Consume": [] },
+    { "Id": 2114, "SkillLevelGroupId": 1003902, "SkillId": 8, "Consume": [] },
+    { "Id": 2115, "SkillLevelGroupId": 1003902, "SkillId": 9, "Consume": [] },
+    { "Id": 2116, "SkillLevelGroupId": 1003902, "SkillId": 10, "Consume": [] },
+    { "Id": 2117, "SkillLevelGroupId": 1003903, "SkillId": 1, "Consume": [] },
+    { "Id": 2118, "SkillLevelGroupId": 1003903, "SkillId": 2, "Consume": [] },
+    { "Id": 2119, "SkillLevelGroupId": 1003903, "SkillId": 3, "Consume": [] },
+    { "Id": 2120, "SkillLevelGroupId": 1003903, "SkillId": 4, "Consume": [] },
+    { "Id": 2121, "SkillLevelGroupId": 1003903, "SkillId": 5, "Consume": [] },
+    { "Id": 2122, "SkillLevelGroupId": 1003903, "SkillId": 6, "Consume": [] },
+    { "Id": 2123, "SkillLevelGroupId": 1003903, "SkillId": 7, "Consume": [] },
+    { "Id": 2124, "SkillLevelGroupId": 1003903, "SkillId": 8, "Consume": [] },
+    { "Id": 2125, "SkillLevelGroupId": 1003903, "SkillId": 9, "Consume": [] },
+    { "Id": 2126, "SkillLevelGroupId": 1003903, "SkillId": 10, "Consume": [] },
+    { "Id": 2129, "SkillLevelGroupId": 1003906, "SkillId": 1, "Consume": [] },
+    { "Id": 2130, "SkillLevelGroupId": 1003906, "SkillId": 2, "Consume": [] },
+    { "Id": 2131, "SkillLevelGroupId": 1003906, "SkillId": 3, "Consume": [] },
+    { "Id": 2132, "SkillLevelGroupId": 1003906, "SkillId": 4, "Consume": [] },
+    { "Id": 2133, "SkillLevelGroupId": 1003906, "SkillId": 5, "Consume": [] },
+    { "Id": 2134, "SkillLevelGroupId": 1003906, "SkillId": 6, "Consume": [] },
+    { "Id": 2135, "SkillLevelGroupId": 1003906, "SkillId": 7, "Consume": [] },
+    { "Id": 2136, "SkillLevelGroupId": 1003906, "SkillId": 8, "Consume": [] },
+    { "Id": 2137, "SkillLevelGroupId": 1003906, "SkillId": 9, "Consume": [] },
+    { "Id": 2138, "SkillLevelGroupId": 1003906, "SkillId": 10, "Consume": [] },
+    { "Id": 2139, "SkillLevelGroupId": 1003907, "SkillId": 1, "Consume": [] },
+    { "Id": 2140, "SkillLevelGroupId": 1003907, "SkillId": 2, "Consume": [] },
+    { "Id": 2141, "SkillLevelGroupId": 1003907, "SkillId": 3, "Consume": [] },
+    { "Id": 2142, "SkillLevelGroupId": 1003907, "SkillId": 4, "Consume": [] },
+    { "Id": 2143, "SkillLevelGroupId": 1003907, "SkillId": 5, "Consume": [] },
+    { "Id": 2144, "SkillLevelGroupId": 1003907, "SkillId": 6, "Consume": [] },
+    { "Id": 2145, "SkillLevelGroupId": 1003907, "SkillId": 7, "Consume": [] },
+    { "Id": 2146, "SkillLevelGroupId": 1003907, "SkillId": 8, "Consume": [] },
+    { "Id": 2147, "SkillLevelGroupId": 1003907, "SkillId": 9, "Consume": [] },
+    { "Id": 2148, "SkillLevelGroupId": 1003907, "SkillId": 10, "Consume": [] }
+  ],
+  "skillTree/skilltree": [
+    {
+      "Id": 81,
+      "NodeGroup": 1204,
+      "NodeType": 2,
+      "NodeIndex": 1,
+      "Coordinate": 1,
+      "ParentNodes": [],
+      "SkillId": 1001201,
+      "Property": [],
+      "Consume": [],
+      "PropertyNodeDescribe": ""
+    },
+    {
+      "Id": 83,
+      "NodeGroup": 1204,
+      "NodeType": 2,
+      "NodeIndex": 3,
+      "Coordinate": 3,
+      "ParentNodes": [],
+      "SkillId": 1001203,
+      "Property": [],
+      "Consume": [],
+      "PropertyNodeDescribe": ""
+    },
+    {
+      "Id": 89,
+      "NodeGroup": 1204,
+      "NodeType": 4,
+      "NodeIndex": 9,
+      "Coordinate": 1,
+      "ParentNodes": [1],
+      "SkillId": 0,
+      "Property": [{ "Id": 23, "Value": 180, "IsRatio": false }],
+      "Consume": [],
+      "PropertyNodeDescribe": "SkillTree_89_PropertyNodeDescribe"
+    },
+    {
+      "Id": 90,
+      "NodeGroup": 1204,
+      "NodeType": 4,
+      "NodeIndex": 10,
+      "Coordinate": 1,
+      "ParentNodes": [2],
+      "SkillId": 0,
+      "Property": [
+        { "Id": 10007, "Value": 0.017999999225139618, "IsRatio": true }
+      ],
+      "Consume": [],
+      "PropertyNodeDescribe": "SkillTree_90_PropertyNodeDescribe"
+    },
+    {
+      "Id": 91,
+      "NodeGroup": 1204,
+      "NodeType": 4,
+      "NodeIndex": 11,
+      "Coordinate": 1,
+      "ParentNodes": [3],
+      "SkillId": 0,
+      "Property": [
+        { "Id": 10007, "Value": 0.017999999225139618, "IsRatio": true }
+      ],
+      "Consume": [],
+      "PropertyNodeDescribe": "SkillTree_91_PropertyNodeDescribe"
+    },
+    {
+      "Id": 92,
+      "NodeGroup": 1204,
+      "NodeType": 4,
+      "NodeIndex": 12,
+      "Coordinate": 1,
+      "ParentNodes": [6],
+      "SkillId": 0,
+      "Property": [{ "Id": 23, "Value": 180, "IsRatio": false }],
+      "Consume": [],
+      "PropertyNodeDescribe": "SkillTree_92_PropertyNodeDescribe"
+    },
+    {
+      "Id": 93,
+      "NodeGroup": 1204,
+      "NodeType": 4,
+      "NodeIndex": 13,
+      "Coordinate": 2,
+      "ParentNodes": [9],
+      "SkillId": 0,
+      "Property": [{ "Id": 23, "Value": 420, "IsRatio": false }],
+      "Consume": [],
+      "PropertyNodeDescribe": "SkillTree_93_PropertyNodeDescribe"
+    },
+    {
+      "Id": 94,
+      "NodeGroup": 1204,
+      "NodeType": 4,
+      "NodeIndex": 14,
+      "Coordinate": 2,
+      "ParentNodes": [10],
+      "SkillId": 0,
+      "Property": [
+        { "Id": 10007, "Value": 0.041999999433755875, "IsRatio": true }
+      ],
+      "Consume": [],
+      "PropertyNodeDescribe": "SkillTree_94_PropertyNodeDescribe"
+    },
+    {
+      "Id": 95,
+      "NodeGroup": 1204,
+      "NodeType": 4,
+      "NodeIndex": 15,
+      "Coordinate": 2,
+      "ParentNodes": [11],
+      "SkillId": 0,
+      "Property": [
+        { "Id": 10007, "Value": 0.041999999433755875, "IsRatio": true }
+      ],
+      "Consume": [],
+      "PropertyNodeDescribe": "SkillTree_95_PropertyNodeDescribe"
+    },
+    {
+      "Id": 96,
+      "NodeGroup": 1204,
+      "NodeType": 4,
+      "NodeIndex": 16,
+      "Coordinate": 2,
+      "ParentNodes": [12],
+      "SkillId": 0,
+      "Property": [{ "Id": 23, "Value": 420, "IsRatio": false }],
+      "Consume": [],
+      "PropertyNodeDescribe": "SkillTree_96_PropertyNodeDescribe"
+    },
+    {
+      "Id": 209,
+      "NodeGroup": 1503,
+      "NodeType": 2,
+      "NodeIndex": 1,
+      "Coordinate": 1,
+      "ParentNodes": [],
+      "SkillId": 1000301,
+      "Property": [],
+      "Consume": [],
+      "PropertyNodeDescribe": ""
+    },
+    {
+      "Id": 210,
+      "NodeGroup": 1503,
+      "NodeType": 2,
+      "NodeIndex": 2,
+      "Coordinate": 2,
+      "ParentNodes": [],
+      "SkillId": 1000302,
+      "Property": [],
+      "Consume": [],
+      "PropertyNodeDescribe": ""
+    },
+    {
+      "Id": 211,
+      "NodeGroup": 1503,
+      "NodeType": 2,
+      "NodeIndex": 3,
+      "Coordinate": 3,
+      "ParentNodes": [],
+      "SkillId": 1000303,
+      "Property": [],
+      "Consume": [],
+      "PropertyNodeDescribe": ""
+    },
+    {
+      "Id": 214,
+      "NodeGroup": 1503,
+      "NodeType": 2,
+      "NodeIndex": 6,
+      "Coordinate": 4,
+      "ParentNodes": [],
+      "SkillId": 1000306,
+      "Property": [],
+      "Consume": [],
+      "PropertyNodeDescribe": ""
+    },
+    {
+      "Id": 221,
+      "NodeGroup": 1503,
+      "NodeType": 4,
+      "NodeIndex": 13,
+      "Coordinate": 2,
+      "ParentNodes": [9],
+      "SkillId": 0,
+      "Property": [{ "Id": 35, "Value": 420, "IsRatio": false }],
+      "Consume": [],
+      "PropertyNodeDescribe": "SkillTree_221_PropertyNodeDescribe"
+    },
+    {
+      "Id": 222,
+      "NodeGroup": 1503,
+      "NodeType": 4,
+      "NodeIndex": 14,
+      "Coordinate": 2,
+      "ParentNodes": [10],
+      "SkillId": 0,
+      "Property": [
+        { "Id": 10007, "Value": 0.041999999433755875, "IsRatio": true }
+      ],
+      "Consume": [],
+      "PropertyNodeDescribe": "SkillTree_222_PropertyNodeDescribe"
+    },
+    {
+      "Id": 223,
+      "NodeGroup": 1503,
+      "NodeType": 4,
+      "NodeIndex": 15,
+      "Coordinate": 2,
+      "ParentNodes": [11],
+      "SkillId": 0,
+      "Property": [
+        { "Id": 10007, "Value": 0.041999999433755875, "IsRatio": true }
+      ],
+      "Consume": [],
+      "PropertyNodeDescribe": "SkillTree_223_PropertyNodeDescribe"
+    },
+    {
+      "Id": 224,
+      "NodeGroup": 1503,
+      "NodeType": 4,
+      "NodeIndex": 16,
+      "Coordinate": 2,
+      "ParentNodes": [12],
+      "SkillId": 0,
+      "Property": [{ "Id": 35, "Value": 420, "IsRatio": false }],
+      "Consume": [],
+      "PropertyNodeDescribe": "SkillTree_224_PropertyNodeDescribe"
+    },
+    {
+      "Id": 82,
+      "NodeGroup": 1204,
+      "NodeType": 2,
+      "NodeIndex": 2,
+      "Coordinate": 2,
+      "ParentNodes": [],
+      "SkillId": 1001202,
+      "Property": [],
+      "Consume": [],
+      "PropertyNodeDescribe": ""
+    },
+    {
+      "Id": 86,
+      "NodeGroup": 1204,
+      "NodeType": 2,
+      "NodeIndex": 6,
+      "Coordinate": 4,
+      "ParentNodes": [],
+      "SkillId": 1001206,
+      "Property": [],
+      "Consume": [],
+      "PropertyNodeDescribe": ""
+    },
+    {
+      "Id": 217,
+      "NodeGroup": 1503,
+      "NodeType": 4,
+      "NodeIndex": 9,
+      "Coordinate": 1,
+      "ParentNodes": [1],
+      "SkillId": 0,
+      "Property": [{ "Id": 35, "Value": 180, "IsRatio": false }],
+      "Consume": [],
+      "PropertyNodeDescribe": "SkillTree_217_PropertyNodeDescribe"
+    },
+    {
+      "Id": 218,
+      "NodeGroup": 1503,
+      "NodeType": 4,
+      "NodeIndex": 10,
+      "Coordinate": 1,
+      "ParentNodes": [2],
+      "SkillId": 0,
+      "Property": [
+        { "Id": 10007, "Value": 0.017999999225139618, "IsRatio": true }
+      ],
+      "Consume": [],
+      "PropertyNodeDescribe": "SkillTree_218_PropertyNodeDescribe"
+    },
+    {
+      "Id": 219,
+      "NodeGroup": 1503,
+      "NodeType": 4,
+      "NodeIndex": 11,
+      "Coordinate": 1,
+      "ParentNodes": [3],
+      "SkillId": 0,
+      "Property": [
+        { "Id": 10007, "Value": 0.017999999225139618, "IsRatio": true }
+      ],
+      "Consume": [],
+      "PropertyNodeDescribe": "SkillTree_219_PropertyNodeDescribe"
+    },
+    {
+      "Id": 220,
+      "NodeGroup": 1503,
+      "NodeType": 4,
+      "NodeIndex": 12,
+      "Coordinate": 1,
+      "ParentNodes": [6],
+      "SkillId": 0,
+      "Property": [{ "Id": 35, "Value": 180, "IsRatio": false }],
+      "Consume": [],
+      "PropertyNodeDescribe": "SkillTree_220_PropertyNodeDescribe"
+    },
+    {
+      "Id": 609,
+      "NodeGroup": 1306,
+      "NodeType": 2,
+      "NodeIndex": 1,
+      "Coordinate": 1,
+      "ParentNodes": [],
+      "SkillId": 1003901,
+      "Property": [],
+      "Consume": [],
+      "PropertyNodeDescribe": ""
+    },
+    {
+      "Id": 610,
+      "NodeGroup": 1306,
+      "NodeType": 2,
+      "NodeIndex": 2,
+      "Coordinate": 2,
+      "ParentNodes": [],
+      "SkillId": 1003902,
+      "Property": [],
+      "Consume": [],
+      "PropertyNodeDescribe": ""
+    },
+    {
+      "Id": 611,
+      "NodeGroup": 1306,
+      "NodeType": 2,
+      "NodeIndex": 3,
+      "Coordinate": 3,
+      "ParentNodes": [],
+      "SkillId": 1003903,
+      "Property": [],
+      "Consume": [],
+      "PropertyNodeDescribe": ""
+    },
+    {
+      "Id": 614,
+      "NodeGroup": 1306,
+      "NodeType": 2,
+      "NodeIndex": 6,
+      "Coordinate": 4,
+      "ParentNodes": [],
+      "SkillId": 1003906,
+      "Property": [],
+      "Consume": [],
+      "PropertyNodeDescribe": ""
+    },
+    {
+      "Id": 617,
+      "NodeGroup": 1306,
+      "NodeType": 4,
+      "NodeIndex": 9,
+      "Coordinate": 1,
+      "ParentNodes": [1],
+      "SkillId": 0,
+      "Property": [{ "Id": 8, "Value": 120, "IsRatio": false }],
+      "Consume": [],
+      "PropertyNodeDescribe": "SkillTree_297_PropertyNodeDescribe"
+    },
+    {
+      "Id": 618,
+      "NodeGroup": 1306,
+      "NodeType": 4,
+      "NodeIndex": 10,
+      "Coordinate": 1,
+      "ParentNodes": [2],
+      "SkillId": 0,
+      "Property": [
+        { "Id": 10007, "Value": 0.017999999225139618, "IsRatio": true }
+      ],
+      "Consume": [],
+      "PropertyNodeDescribe": "SkillTree_298_PropertyNodeDescribe"
+    },
+    {
+      "Id": 619,
+      "NodeGroup": 1306,
+      "NodeType": 4,
+      "NodeIndex": 11,
+      "Coordinate": 1,
+      "ParentNodes": [3],
+      "SkillId": 0,
+      "Property": [
+        { "Id": 10007, "Value": 0.017999999225139618, "IsRatio": true }
+      ],
+      "Consume": [],
+      "PropertyNodeDescribe": "SkillTree_299_PropertyNodeDescribe"
+    },
+    {
+      "Id": 620,
+      "NodeGroup": 1306,
+      "NodeType": 4,
+      "NodeIndex": 12,
+      "Coordinate": 1,
+      "ParentNodes": [6],
+      "SkillId": 0,
+      "Property": [{ "Id": 8, "Value": 120, "IsRatio": false }],
+      "Consume": [],
+      "PropertyNodeDescribe": "SkillTree_300_PropertyNodeDescribe"
+    },
+    {
+      "Id": 621,
+      "NodeGroup": 1306,
+      "NodeType": 4,
+      "NodeIndex": 13,
+      "Coordinate": 2,
+      "ParentNodes": [9],
+      "SkillId": 0,
+      "Property": [{ "Id": 8, "Value": 280, "IsRatio": false }],
+      "Consume": [],
+      "PropertyNodeDescribe": "SkillTree_301_PropertyNodeDescribe"
+    },
+    {
+      "Id": 622,
+      "NodeGroup": 1306,
+      "NodeType": 4,
+      "NodeIndex": 14,
+      "Coordinate": 2,
+      "ParentNodes": [10],
+      "SkillId": 0,
+      "Property": [
+        { "Id": 10007, "Value": 0.041999999433755875, "IsRatio": true }
+      ],
+      "Consume": [],
+      "PropertyNodeDescribe": "SkillTree_302_PropertyNodeDescribe"
+    },
+    {
+      "Id": 623,
+      "NodeGroup": 1306,
+      "NodeType": 4,
+      "NodeIndex": 15,
+      "Coordinate": 2,
+      "ParentNodes": [11],
+      "SkillId": 0,
+      "Property": [
+        { "Id": 10007, "Value": 0.041999999433755875, "IsRatio": true }
+      ],
+      "Consume": [],
+      "PropertyNodeDescribe": "SkillTree_303_PropertyNodeDescribe"
+    },
+    {
+      "Id": 624,
+      "NodeGroup": 1306,
+      "NodeType": 4,
+      "NodeIndex": 16,
+      "Coordinate": 2,
+      "ParentNodes": [12],
+      "SkillId": 0,
+      "Property": [{ "Id": 8, "Value": 280, "IsRatio": false }],
+      "Consume": [],
+      "PropertyNodeDescribe": "SkillTree_304_PropertyNodeDescribe"
+    }
+  ],
+  "resonate_chain/resonantchain": [
+    {
+      "Id": 13,
+      "GroupId": 1503,
+      "GroupIndex": 1,
+      "NodeName": "ResonantChain_13_NodeName",
+      "AttributesDescription": "ResonantChain_13_AttributesDescription",
+      "AttributesDescriptionParams": [],
+      "AddProp": []
+    },
+    {
+      "Id": 14,
+      "GroupId": 1503,
+      "GroupIndex": 2,
+      "NodeName": "ResonantChain_14_NodeName",
+      "AttributesDescription": "ResonantChain_14_AttributesDescription",
+      "AttributesDescriptionParams": [],
+      "AddProp": []
+    },
+    {
+      "Id": 15,
+      "GroupId": 1503,
+      "GroupIndex": 3,
+      "NodeName": "ResonantChain_15_NodeName",
+      "AttributesDescription": "ResonantChain_15_AttributesDescription",
+      "AttributesDescriptionParams": [],
+      "AddProp": []
+    },
+    {
+      "Id": 16,
+      "GroupId": 1503,
+      "GroupIndex": 4,
+      "NodeName": "ResonantChain_16_NodeName",
+      "AttributesDescription": "ResonantChain_16_AttributesDescription",
+      "AttributesDescriptionParams": [],
+      "AddProp": []
+    },
+    {
+      "Id": 17,
+      "GroupId": 1503,
+      "GroupIndex": 5,
+      "NodeName": "ResonantChain_17_NodeName",
+      "AttributesDescription": "ResonantChain_17_AttributesDescription",
+      "AttributesDescriptionParams": [],
+      "AddProp": []
+    },
+    {
+      "Id": 18,
+      "GroupId": 1503,
+      "GroupIndex": 6,
+      "NodeName": "ResonantChain_18_NodeName",
+      "AttributesDescription": "ResonantChain_18_AttributesDescription",
+      "AttributesDescriptionParams": [],
+      "AddProp": []
+    },
+    {
+      "Id": 55,
+      "GroupId": 1204,
+      "GroupIndex": 1,
+      "NodeName": "ResonantChain_55_NodeName",
+      "AttributesDescription": "ResonantChain_55_AttributesDescription",
+      "AttributesDescriptionParams": [],
+      "AddProp": []
+    },
+    {
+      "Id": 56,
+      "GroupId": 1204,
+      "GroupIndex": 2,
+      "NodeName": "ResonantChain_56_NodeName",
+      "AttributesDescription": "ResonantChain_56_AttributesDescription",
+      "AttributesDescriptionParams": [],
+      "AddProp": []
+    },
+    {
+      "Id": 57,
+      "GroupId": 1204,
+      "GroupIndex": 3,
+      "NodeName": "ResonantChain_57_NodeName",
+      "AttributesDescription": "ResonantChain_57_AttributesDescription",
+      "AttributesDescriptionParams": [],
+      "AddProp": []
+    },
+    {
+      "Id": 58,
+      "GroupId": 1204,
+      "GroupIndex": 4,
+      "NodeName": "ResonantChain_58_NodeName",
+      "AttributesDescription": "ResonantChain_58_AttributesDescription",
+      "AttributesDescriptionParams": [],
+      "AddProp": []
+    },
+    {
+      "Id": 59,
+      "GroupId": 1204,
+      "GroupIndex": 5,
+      "NodeName": "ResonantChain_59_NodeName",
+      "AttributesDescription": "ResonantChain_59_AttributesDescription",
+      "AttributesDescriptionParams": [],
+      "AddProp": []
+    },
+    {
+      "Id": 60,
+      "GroupId": 1204,
+      "GroupIndex": 6,
+      "NodeName": "ResonantChain_60_NodeName",
+      "AttributesDescription": "ResonantChain_60_AttributesDescription",
+      "AttributesDescriptionParams": [],
+      "AddProp": []
+    },
+    {
+      "Id": 229,
+      "GroupId": 1306,
+      "GroupIndex": 1,
+      "NodeName": "ResonantChain_229_NodeName",
+      "AttributesDescription": "ResonantChain_229_AttributesDescription",
+      "AttributesDescriptionParams": [],
+      "AddProp": []
+    },
+    {
+      "Id": 230,
+      "GroupId": 1306,
+      "GroupIndex": 2,
+      "NodeName": "ResonantChain_230_NodeName",
+      "AttributesDescription": "ResonantChain_230_AttributesDescription",
+      "AttributesDescriptionParams": [],
+      "AddProp": []
+    },
+    {
+      "Id": 231,
+      "GroupId": 1306,
+      "GroupIndex": 3,
+      "NodeName": "ResonantChain_231_NodeName",
+      "AttributesDescription": "ResonantChain_231_AttributesDescription",
+      "AttributesDescriptionParams": [],
+      "AddProp": []
+    },
+    {
+      "Id": 232,
+      "GroupId": 1306,
+      "GroupIndex": 4,
+      "NodeName": "ResonantChain_232_NodeName",
+      "AttributesDescription": "ResonantChain_232_AttributesDescription",
+      "AttributesDescriptionParams": [],
+      "AddProp": []
+    },
+    {
+      "Id": 233,
+      "GroupId": 1306,
+      "GroupIndex": 5,
+      "NodeName": "ResonantChain_233_NodeName",
+      "AttributesDescription": "ResonantChain_233_AttributesDescription",
+      "AttributesDescriptionParams": [],
+      "AddProp": []
+    },
+    {
+      "Id": 234,
+      "GroupId": 1306,
+      "GroupIndex": 6,
+      "NodeName": "ResonantChain_234_NodeName",
+      "AttributesDescription": "ResonantChain_234_AttributesDescription",
+      "AttributesDescriptionParams": [],
+      "AddProp": []
+    }
+  ],
+  "damage/damage": [
+    {
+      "Id": 1503001002,
+      "Element": 5,
+      "RelatedProperty": 7,
+      "Type": 0,
+      "CalculateType": 0,
+      "RateLv": [
+        1904, 2061, 2217, 2435, 2591, 2771, 3021, 3270, 3520, 3786, 4098, 4410,
+        4722, 5035, 5347, 5659, 5971, 6284, 6596, 6908
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1503002002,
+      "Element": 5,
+      "RelatedProperty": 7,
+      "Type": 0,
+      "CalculateType": 0,
+      "RateLv": [
+        2573, 2784, 2995, 3291, 3502, 3744, 4082, 4419, 4757, 5116, 5538, 5960,
+        6381, 6803, 7225, 7647, 8069, 8491, 8913, 9335
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1503003002,
+      "Element": 5,
+      "RelatedProperty": 7,
+      "Type": 0,
+      "CalculateType": 0,
+      "RateLv": [
+        1287, 1392, 1498, 1646, 1751, 1872, 2041, 2210, 2379, 2558, 2769, 2980,
+        3191, 3402, 3613, 3824, 4035, 4246, 4457, 4668
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1503004002,
+      "Element": 5,
+      "RelatedProperty": 7,
+      "Type": 0,
+      "CalculateType": 0,
+      "RateLv": [
+        3386, 3664, 3942, 4330, 4608, 4927, 5372, 5816, 6260, 6732, 7287, 7843,
+        8398, 8953, 9508, 10064, 10619, 11174, 11730, 12285
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1503005002,
+      "Element": 5,
+      "RelatedProperty": 7,
+      "Type": 0,
+      "CalculateType": 0,
+      "RateLv": [
+        3603, 3898, 4193, 4607, 4902, 5242, 5714, 6187, 6660, 7162, 7752, 8343,
+        8934, 9525, 10115, 10706, 11297, 11888, 12478, 13069
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1503007002,
+      "Element": 5,
+      "RelatedProperty": 7,
+      "Type": 0,
+      "CalculateType": 0,
+      "RateLv": [
+        6500, 7033, 7566, 8313, 8846, 9459, 10311, 11164, 12017, 12923, 13989,
+        15055, 16121, 17187, 18253, 19319, 20385, 21451, 22517, 23583
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1503011101,
+      "Element": 5,
+      "RelatedProperty": 7,
+      "Type": 0,
+      "CalculateType": 0,
+      "RateLv": [
+        2835, 3068, 3300, 3626, 3858, 4126, 4498, 4870, 5242, 5637, 6102, 6567,
+        7032, 7497, 7961, 8426, 8891, 9356, 9821, 10286
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1503012101,
+      "Element": 5,
+      "RelatedProperty": 7,
+      "Type": 0,
+      "CalculateType": 0,
+      "RateLv": [
+        2675, 2895, 3114, 3421, 3641, 3893, 4244, 4595, 4946, 5319, 5757, 6196,
+        6635, 7073, 7512, 7951, 8390, 8828, 9267, 9706
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1503013101,
+      "Element": 5,
+      "RelatedProperty": 7,
+      "Type": 0,
+      "CalculateType": 0,
+      "RateLv": [
+        1279, 1384, 1488, 1635, 1740, 1861, 2028, 2196, 2364, 2542, 2752, 2961,
+        3171, 3381, 3590, 3800, 4009, 4219, 4429, 4638
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1503021002,
+      "Element": 5,
+      "RelatedProperty": 7,
+      "Type": 4,
+      "CalculateType": 0,
+      "RateLv": [
+        1800, 1948, 2096, 2302, 2450, 2620, 2856, 3092, 3328, 3579, 3874, 4169,
+        4465, 4760, 5055, 5350, 5645, 5941, 6236, 6531
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1503021003,
+      "Element": 5,
+      "RelatedProperty": 7,
+      "Type": 4,
+      "CalculateType": 0,
+      "RateLv": [
+        3600, 3896, 4191, 4604, 4899, 5239, 5711, 6183, 6656, 7158, 7748, 8338,
+        8929, 9519, 10110, 10700, 11290, 11881, 12471, 13062
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1503031101,
+      "Element": 5,
+      "RelatedProperty": 7,
+      "Type": 2,
+      "CalculateType": 0,
+      "RateLv": [
+        10000, 10820, 11640, 12788, 13608, 14551, 15863, 17175, 18487, 19881,
+        21521, 23161, 24801, 26441, 28081, 29721, 31361, 33001, 34641, 36281
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1503103001,
+      "Element": 5,
+      "RelatedProperty": 7,
+      "Type": 1,
+      "CalculateType": 0,
+      "RateLv": [
+        3100, 3355, 3609, 3965, 4219, 4511, 4918, 5325, 5731, 6164, 6672, 7180,
+        7689, 8197, 8706, 9214, 9722, 10231, 10739, 11248
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1503608011,
+      "Element": 5,
+      "RelatedProperty": 7,
+      "Type": 1,
+      "CalculateType": 0,
+      "RateLv": [
+        5000, 5410, 5820, 6394, 6804, 7276, 7932, 8588, 9244, 9941, 10761,
+        11581, 12401, 13221, 14041, 14861, 15681, 16501, 17321, 18141
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1503608014,
+      "Element": 5,
+      "RelatedProperty": 7,
+      "Type": 1,
+      "CalculateType": 0,
+      "RateLv": [
+        3267, 3535, 3803, 4178, 4446, 4754, 5182, 5611, 6040, 6495, 7031, 7566,
+        8102, 8638, 9174, 9709, 10245, 10781, 11317, 11852
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1503608015,
+      "Element": 5,
+      "RelatedProperty": 7,
+      "Type": 1,
+      "CalculateType": 0,
+      "RateLv": [
+        4900, 5302, 5704, 6267, 6668, 7130, 7773, 8416, 9059, 9742, 10546,
+        11349, 12153, 12957, 13760, 14564, 15367, 16171, 16975, 17778
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1503401011,
+      "Element": 5,
+      "RelatedProperty": 7,
+      "Type": 3,
+      "CalculateType": 0,
+      "RateLv": [
+        5000, 5410, 5820, 6394, 6804, 7276, 7932, 8588, 9244, 9941, 10761,
+        11581, 12401, 13221, 14041, 14861, 15681, 16501, 17321, 18141
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1503608003,
+      "Element": 0,
+      "RelatedProperty": 7,
+      "Type": 0,
+      "CalculateType": 1,
+      "RateLv": [
+        1417, 1630, 1771, 1984, 2125, 2267, 2409, 2550, 2692, 2975, 3221, 3466,
+        3712, 3957, 4203, 4448, 4693, 4939, 5184, 5430
+      ],
+      "CureBaseValue": [
+        625, 750, 875, 1000, 1032, 1113, 1125, 1144, 1163, 1188, 1286, 1384,
+        1482, 1580, 1678, 1776, 1874, 1972, 2070, 2168
+      ],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1503031014,
+      "Element": 0,
+      "RelatedProperty": 7,
+      "Type": 0,
+      "CalculateType": 1,
+      "RateLv": [
+        1134, 1304, 1417, 1587, 1700, 1814, 1927, 2040, 2154, 2380, 2577, 2773,
+        2969, 3166, 3362, 3558, 3755, 3951, 4147, 4344
+      ],
+      "CureBaseValue": [
+        500, 600, 700, 800, 825, 890, 900, 915, 930, 950, 1029, 1107, 1186,
+        1264, 1342, 1421, 1499, 1577, 1656, 1734
+      ],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1503031004,
+      "Element": 0,
+      "RelatedProperty": 7,
+      "Type": 0,
+      "CalculateType": 1,
+      "RateLv": [
+        510, 587, 638, 714, 765, 816, 867, 918, 969, 1071, 1160, 1248, 1337,
+        1425, 1513, 1602, 1690, 1778, 1867, 1955
+      ],
+      "CureBaseValue": [
+        225, 270, 315, 360, 372, 401, 405, 412, 419, 428, 463, 499, 534, 569,
+        604, 640, 675, 710, 745, 781
+      ],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1503031013,
+      "Element": 5,
+      "RelatedProperty": 7,
+      "Type": 2,
+      "CalculateType": 0,
+      "RateLv": [
+        500, 541, 582, 640, 681, 728, 794, 859, 925, 995, 1077, 1159, 1241,
+        1323, 1405, 1487, 1569, 1651, 1733, 1815
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1503031006,
+      "Element": 0,
+      "RelatedProperty": 7,
+      "Type": 0,
+      "CalculateType": 1,
+      "RateLv": [
+        572, 657, 714, 800, 857, 914, 972, 1029, 1086, 1200, 1299, 1398, 1497,
+        1596, 1695, 1794, 1893, 1992, 2091, 2190
+      ],
+      "CureBaseValue": [
+        252, 303, 353, 404, 416, 449, 454, 462, 469, 479, 519, 558, 598, 637,
+        677, 716, 756, 795, 835, 874
+      ],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1503011111,
+      "Element": 5,
+      "RelatedProperty": 7,
+      "Type": 0,
+      "CalculateType": 0,
+      "RateLv": [
+        3402, 3681, 3960, 4351, 4630, 4951, 5397, 5843, 6290, 6764, 7322, 7880,
+        8438, 8996, 9554, 10112, 10670, 11227, 11785, 12343
+      ],
+      "CureBaseValue": [0],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1503012111,
+      "Element": 5,
+      "RelatedProperty": 7,
+      "Type": 0,
+      "CalculateType": 0,
+      "RateLv": [
+        3210, 3474, 3737, 4105, 4369, 4671, 5093, 5514, 5935, 6382, 6909, 7435,
+        7962, 8488, 9015, 9541, 10067, 10594, 11120, 11647
+      ],
+      "CureBaseValue": [0],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1503013111,
+      "Element": 5,
+      "RelatedProperty": 7,
+      "Type": 0,
+      "CalculateType": 0,
+      "RateLv": [
+        1534, 1660, 1786, 1962, 2088, 2233, 2434, 2635, 2836, 3050, 3302, 3553,
+        3805, 4057, 4308, 4560, 4811, 5063, 5314, 5566
+      ],
+      "CureBaseValue": [0],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1204001001,
+      "Element": 2,
+      "RelatedProperty": 7,
+      "Type": 0,
+      "CalculateType": 0,
+      "RateLv": [
+        2429, 2629, 2828, 3107, 3306, 3535, 3854, 4172, 4491, 4830, 5228, 5626,
+        6025, 6423, 6821, 7220, 7618, 8016, 8415, 8813
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1204002001,
+      "Element": 2,
+      "RelatedProperty": 7,
+      "Type": 0,
+      "CalculateType": 0,
+      "RateLv": [
+        2051, 2220, 2388, 2623, 2792, 2985, 3254, 3523, 3792, 4078, 4414, 4751,
+        5087, 5424, 5760, 6096, 6433, 6769, 7105, 7442
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1204002002,
+      "Element": 2,
+      "RelatedProperty": 7,
+      "Type": 0,
+      "CalculateType": 0,
+      "RateLv": [
+        2051, 2220, 2388, 2623, 2792, 2985, 3254, 3523, 3792, 4078, 4414, 4751,
+        5087, 5424, 5760, 6096, 6433, 6769, 7105, 7442
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1204003001,
+      "Element": 2,
+      "RelatedProperty": 7,
+      "Type": 0,
+      "CalculateType": 0,
+      "RateLv": [
+        5397, 5840, 6283, 6902, 7345, 7854, 8562, 9270, 9978, 10730, 11615,
+        12500, 13386, 14271, 15156, 16041, 16926, 17811, 18696, 19581
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1204004001,
+      "Element": 2,
+      "RelatedProperty": 7,
+      "Type": 0,
+      "CalculateType": 0,
+      "RateLv": [
+        1057, 1144, 1231, 1352, 1439, 1539, 1677, 1816, 1955, 2102, 2275, 2449,
+        2622, 2795, 2969, 3142, 3315, 3489, 3662, 3835
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1204004002,
+      "Element": 2,
+      "RelatedProperty": 7,
+      "Type": 0,
+      "CalculateType": 0,
+      "RateLv": [
+        1057, 1144, 1231, 1352, 1439, 1539, 1677, 1816, 1955, 2102, 2275, 2449,
+        2622, 2795, 2969, 3142, 3315, 3489, 3662, 3835
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1204004003,
+      "Element": 2,
+      "RelatedProperty": 7,
+      "Type": 0,
+      "CalculateType": 0,
+      "RateLv": [
+        1057, 1144, 1231, 1352, 1439, 1539, 1677, 1816, 1955, 2102, 2275, 2449,
+        2622, 2795, 2969, 3142, 3315, 3489, 3662, 3835
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1204004004,
+      "Element": 2,
+      "RelatedProperty": 7,
+      "Type": 0,
+      "CalculateType": 0,
+      "RateLv": [
+        1057, 1144, 1231, 1352, 1439, 1539, 1677, 1816, 1955, 2102, 2275, 2449,
+        2622, 2795, 2969, 3142, 3315, 3489, 3662, 3835
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1204004005,
+      "Element": 2,
+      "RelatedProperty": 7,
+      "Type": 0,
+      "CalculateType": 0,
+      "RateLv": [
+        6384, 6908, 7431, 8164, 8688, 9290, 10127, 10965, 11803, 12693, 13740,
+        14786, 15833, 16880, 17927, 18974, 20021, 21068, 22115, 23162
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1204005001,
+      "Element": 2,
+      "RelatedProperty": 7,
+      "Type": 0,
+      "CalculateType": 0,
+      "RateLv": [
+        1169, 1265, 1361, 1495, 1591, 1702, 1855, 2008, 2162, 2325, 2516, 2708,
+        2900, 3091, 3283, 3475, 3667, 3858, 4050, 4242
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1204005002,
+      "Element": 2,
+      "RelatedProperty": 7,
+      "Type": 0,
+      "CalculateType": 0,
+      "RateLv": [
+        1169, 1265, 1361, 1495, 1591, 1702, 1855, 2008, 2162, 2325, 2516, 2708,
+        2900, 3091, 3283, 3475, 3667, 3858, 4050, 4242
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1204006010,
+      "Element": 2,
+      "RelatedProperty": 7,
+      "Type": 4,
+      "CalculateType": 0,
+      "RateLv": [
+        10500, 11361, 12222, 13428, 14289, 15279, 16657, 18034, 19412, 20876,
+        22598, 24320, 26042, 27764, 29486, 31208, 32930, 34652, 36374, 38096
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1204006020,
+      "Element": 2,
+      "RelatedProperty": 7,
+      "Type": 4,
+      "CalculateType": 0,
+      "RateLv": [
+        16400, 17745, 19090, 20973, 22318, 23864, 26016, 28167, 30319, 32605,
+        35295, 37985, 40674, 43364, 46053, 48743, 51433, 54122, 56812, 59501
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1204008023,
+      "Element": 2,
+      "RelatedProperty": 7,
+      "Type": 1,
+      "CalculateType": 0,
+      "RateLv": [
+        4914, 5317, 5720, 6285, 6687, 7151, 7796, 8440, 9085, 9770, 10576,
+        11382, 12188, 12994, 13800, 14605, 15411, 16217, 17023, 17829
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1204008024,
+      "Element": 2,
+      "RelatedProperty": 7,
+      "Type": 1,
+      "CalculateType": 0,
+      "RateLv": [
+        8400, 9089, 9778, 10742, 11431, 12223, 13325, 14427, 15530, 16701,
+        18078, 19456, 20833, 22211, 23589, 24966, 26344, 27721, 29099, 30477
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1204010001,
+      "Element": 2,
+      "RelatedProperty": 7,
+      "Type": 3,
+      "CalculateType": 0,
+      "RateLv": [
+        8500, 9197, 9894, 10870, 11567, 12369, 13484, 14599, 15714, 16899,
+        18293, 19687, 21081, 22475, 23869, 25263, 26657, 28051, 29445, 30839
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1204020010,
+      "Element": 2,
+      "RelatedProperty": 7,
+      "Type": 2,
+      "CalculateType": 0,
+      "RateLv": [
+        1600, 1732, 1863, 2047, 2178, 2329, 2539, 2748, 2958, 3181, 3444, 3706,
+        3969, 4231, 4493, 4756, 5018, 5281, 5543, 5805
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1204030015,
+      "Element": 2,
+      "RelatedProperty": 7,
+      "Type": 2,
+      "CalculateType": 0,
+      "RateLv": [
+        8000, 8656, 9312, 10231, 10887, 11641, 12691, 13740, 14790, 15905,
+        17217, 18529, 19841, 21153, 22465, 23777, 25089, 26401, 27713, 29025
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1204003002,
+      "Element": 2,
+      "RelatedProperty": 7,
+      "Type": 0,
+      "CalculateType": 0,
+      "RateLv": [
+        9807, 10612, 11416, 12542, 13346, 14271, 15557, 16844, 18131, 19498,
+        21106, 22714, 24323, 25931, 27540, 29148, 30756, 32365, 33973, 35581
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1306001001,
+      "Element": 3,
+      "RelatedProperty": 7,
+      "Type": 0,
+      "CalculateType": 0,
+      "RateLv": [
+        2890, 3127, 3364, 3696, 3933, 4206, 4585, 4964, 5343, 5746, 6220, 6694,
+        7168, 7642, 8116, 8590, 9064, 9538, 10012, 10486
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1306002001,
+      "Element": 3,
+      "RelatedProperty": 7,
+      "Type": 0,
+      "CalculateType": 0,
+      "RateLv": [
+        3370, 3647, 3923, 4310, 4586, 4904, 5346, 5788, 6231, 6700, 7253, 7806,
+        8358, 8911, 9464, 10016, 10569, 11122, 11675, 12227
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1306002002,
+      "Element": 3,
+      "RelatedProperty": 7,
+      "Type": 0,
+      "CalculateType": 0,
+      "RateLv": [
+        3370, 3647, 3923, 4310, 4586, 4904, 5346, 5788, 6231, 6700, 7253, 7806,
+        8358, 8911, 9464, 10016, 10569, 11122, 11675, 12227
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1306003001,
+      "Element": 3,
+      "RelatedProperty": 7,
+      "Type": 0,
+      "CalculateType": 0,
+      "RateLv": [
+        3300, 3571, 3842, 4221, 4491, 4802, 5235, 5668, 6101, 6561, 7102, 7644,
+        8185, 8726, 9267, 9808, 10350, 10891, 11432, 11973
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1306003002,
+      "Element": 3,
+      "RelatedProperty": 7,
+      "Type": 0,
+      "CalculateType": 0,
+      "RateLv": [
+        3300, 3571, 3842, 4221, 4491, 4802, 5235, 5668, 6101, 6561, 7102, 7644,
+        8185, 8726, 9267, 9808, 10350, 10891, 11432, 11973
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1306003003,
+      "Element": 3,
+      "RelatedProperty": 7,
+      "Type": 0,
+      "CalculateType": 0,
+      "RateLv": [
+        3300, 3571, 3842, 4221, 4491, 4802, 5235, 5668, 6101, 6561, 7102, 7644,
+        8185, 8726, 9267, 9808, 10350, 10891, 11432, 11973
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1306004001,
+      "Element": 3,
+      "RelatedProperty": 7,
+      "Type": 0,
+      "CalculateType": 0,
+      "RateLv": [
+        3251, 3518, 3784, 4157, 4424, 4730, 5157, 5583, 6010, 6463, 6996, 7529,
+        8062, 8595, 9128, 9661, 10194, 10727, 11261, 11794
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1306004002,
+      "Element": 3,
+      "RelatedProperty": 7,
+      "Type": 0,
+      "CalculateType": 0,
+      "RateLv": [
+        3251, 3518, 3784, 4157, 4424, 4730, 5157, 5583, 6010, 6463, 6996, 7529,
+        8062, 8595, 9128, 9661, 10194, 10727, 11261, 11794
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1306004003,
+      "Element": 3,
+      "RelatedProperty": 7,
+      "Type": 0,
+      "CalculateType": 0,
+      "RateLv": [
+        3251, 3518, 3784, 4157, 4424, 4730, 5157, 5583, 6010, 6463, 6996, 7529,
+        8062, 8595, 9128, 9661, 10194, 10727, 11261, 11794
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1306050001,
+      "Element": 3,
+      "RelatedProperty": 7,
+      "Type": 1,
+      "CalculateType": 0,
+      "RateLv": [
+        2334, 2525, 2716, 2984, 3176, 3396, 3702, 4008, 4314, 4639, 5022, 5405,
+        5787, 6170, 6553, 6935, 7318, 7701, 8083, 8466
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1306200001,
+      "Element": 3,
+      "RelatedProperty": 7,
+      "Type": 0,
+      "CalculateType": 0,
+      "RateLv": [
+        3000, 3246, 3492, 3837, 4083, 4366, 4759, 5153, 5547, 5965, 6457, 6949,
+        7441, 7933, 8425, 8917, 9409, 9901, 10393, 10885
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1306200002,
+      "Element": 3,
+      "RelatedProperty": 7,
+      "Type": 0,
+      "CalculateType": 0,
+      "RateLv": [
+        3000, 3246, 3492, 3837, 4083, 4366, 4759, 5153, 5547, 5965, 6457, 6949,
+        7441, 7933, 8425, 8917, 9409, 9901, 10393, 10885
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1306700001,
+      "Element": 3,
+      "RelatedProperty": 7,
+      "Type": 0,
+      "CalculateType": 0,
+      "RateLv": [
+        3370, 3647, 3923, 4310, 4586, 4904, 5346, 5788, 6231, 6700, 7253, 7806,
+        8358, 8911, 9464, 10016, 10569, 11122, 11675, 12227
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1306700002,
+      "Element": 3,
+      "RelatedProperty": 7,
+      "Type": 0,
+      "CalculateType": 0,
+      "RateLv": [
+        3370, 3647, 3923, 4310, 4586, 4904, 5346, 5788, 6231, 6700, 7253, 7806,
+        8358, 8911, 9464, 10016, 10569, 11122, 11675, 12227
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1306710001,
+      "Element": 3,
+      "RelatedProperty": 7,
+      "Type": 1,
+      "CalculateType": 0,
+      "RateLv": [
+        2334, 2525, 2716, 2984, 3176, 3396, 3702, 4008, 4314, 4639, 5022, 5405,
+        5787, 6170, 6553, 6935, 7318, 7701, 8083, 8466
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1306720001,
+      "Element": 3,
+      "RelatedProperty": 7,
+      "Type": 1,
+      "CalculateType": 0,
+      "RateLv": [
+        2700, 2922, 3143, 3453, 3675, 3929, 4284, 4638, 4992, 5368, 5811, 6254,
+        6697, 7140, 7582, 8025, 8468, 8911, 9354, 9796
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1306301001,
+      "Element": 3,
+      "RelatedProperty": 7,
+      "Type": 4,
+      "CalculateType": 0,
+      "RateLv": [
+        11000, 11902, 12804, 14067, 14969, 16007, 17450, 18893, 20336, 21870,
+        23674, 25478, 27282, 29086, 30890, 32694, 34498, 36302, 38106, 39910
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1306301002,
+      "Element": 3,
+      "RelatedProperty": 7,
+      "Type": 4,
+      "CalculateType": 0,
+      "RateLv": [
+        11000, 11902, 12804, 14067, 14969, 16007, 17450, 18893, 20336, 21870,
+        23674, 25478, 27282, 29086, 30890, 32694, 34498, 36302, 38106, 39910
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1306301003,
+      "Element": 3,
+      "RelatedProperty": 7,
+      "Type": 4,
+      "CalculateType": 0,
+      "RateLv": [
+        11000, 11902, 12804, 14067, 14969, 16007, 17450, 18893, 20336, 21870,
+        23674, 25478, 27282, 29086, 30890, 32694, 34498, 36302, 38106, 39910
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1306410001,
+      "Element": 3,
+      "RelatedProperty": 7,
+      "Type": 4,
+      "CalculateType": 0,
+      "RateLv": [
+        7000, 7574, 8148, 8952, 9526, 10186, 11105, 12023, 12941, 13917, 15065,
+        16213, 17361, 18509, 19657, 20805, 21953, 23101, 24249, 25397
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1306410002,
+      "Element": 3,
+      "RelatedProperty": 7,
+      "Type": 4,
+      "CalculateType": 0,
+      "RateLv": [
+        7000, 7574, 8148, 8952, 9526, 10186, 11105, 12023, 12941, 13917, 15065,
+        16213, 17361, 18509, 19657, 20805, 21953, 23101, 24249, 25397
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1306411001,
+      "Element": 3,
+      "RelatedProperty": 7,
+      "Type": 4,
+      "CalculateType": 0,
+      "RateLv": [
+        11200, 12119, 13037, 14323, 15241, 16298, 17767, 19236, 20706, 22267,
+        24104, 25941, 27778, 29614, 31451, 33288, 35125, 36962, 38798, 40635
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1306411002,
+      "Element": 3,
+      "RelatedProperty": 7,
+      "Type": 4,
+      "CalculateType": 0,
+      "RateLv": [
+        1400, 1515, 1630, 1791, 1906, 2038, 2221, 2405, 2589, 2784, 3013, 3243,
+        3473, 3702, 3932, 4161, 4391, 4621, 4850, 5080
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1306411003,
+      "Element": 3,
+      "RelatedProperty": 7,
+      "Type": 4,
+      "CalculateType": 0,
+      "RateLv": [
+        1400, 1515, 1630, 1791, 1906, 2038, 2221, 2405, 2589, 2784, 3013, 3243,
+        3473, 3702, 3932, 4161, 4391, 4621, 4850, 5080
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1306640001,
+      "Element": 3,
+      "RelatedProperty": 7,
+      "Type": 1,
+      "CalculateType": 0,
+      "RateLv": [
+        1659, 1796, 1932, 2122, 2258, 2415, 2632, 2850, 3067, 3299, 3571, 3843,
+        4115, 4387, 4659, 4931, 5203, 5475, 5747, 6020
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1306640002,
+      "Element": 3,
+      "RelatedProperty": 7,
+      "Type": 1,
+      "CalculateType": 0,
+      "RateLv": [
+        6636, 7181, 7725, 8487, 9031, 9657, 10527, 11398, 12268, 13194, 14282,
+        15370, 16458, 17547, 18635, 19723, 20812, 21900, 22988, 24077
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1306800001,
+      "Element": 3,
+      "RelatedProperty": 7,
+      "Type": 3,
+      "CalculateType": 0,
+      "RateLv": [
+        5000, 5410, 5820, 6394, 6804, 7276, 7932, 8588, 9244, 9941, 10761,
+        11581, 12401, 13221, 14041, 14861, 15681, 16501, 17321, 18141
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1306730001,
+      "Element": 3,
+      "RelatedProperty": 7,
+      "Type": 0,
+      "CalculateType": 0,
+      "RateLv": [
+        3000, 3246, 3492, 3837, 4083, 4366, 4759, 5153, 5547, 5965, 6457, 6949,
+        7441, 7933, 8425, 8917, 9409, 9901, 10393, 10885
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1306730002,
+      "Element": 3,
+      "RelatedProperty": 7,
+      "Type": 0,
+      "CalculateType": 0,
+      "RateLv": [
+        3000, 3246, 3492, 3837, 4083, 4366, 4759, 5153, 5547, 5965, 6457, 6949,
+        7441, 7933, 8425, 8917, 9409, 9901, 10393, 10885
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1306740001,
+      "Element": 3,
+      "RelatedProperty": 7,
+      "Type": 4,
+      "CalculateType": 0,
+      "RateLv": [
+        7000, 7574, 8148, 8952, 9526, 10186, 11105, 12023, 12941, 13917, 15065,
+        16213, 17361, 18509, 19657, 20805, 21953, 23101, 24249, 25397
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1306740002,
+      "Element": 3,
+      "RelatedProperty": 7,
+      "Type": 4,
+      "CalculateType": 0,
+      "RateLv": [
+        7000, 7574, 8148, 8952, 9526, 10186, 11105, 12023, 12941, 13917, 15065,
+        16213, 17361, 18509, 19657, 20805, 21953, 23101, 24249, 25397
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1306740003,
+      "Element": 3,
+      "RelatedProperty": 7,
+      "Type": 1,
+      "CalculateType": 0,
+      "RateLv": [
+        7000, 7574, 8148, 8952, 9526, 10186, 11105, 12023, 12941, 13917, 15065,
+        16213, 17361, 18509, 19657, 20805, 21953, 23101, 24249, 25397
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1306640004,
+      "Element": 3,
+      "RelatedProperty": 7,
+      "Type": 1,
+      "CalculateType": 0,
+      "RateLv": [
+        28756, 31114, 33472, 36774, 39132, 41843, 45616, 49389, 53162, 57170,
+        61886, 66602, 71318, 76034, 80750, 85466, 90182, 94898, 99614, 104330
+      ],
+      "CureBaseValue": [0],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1306210101,
+      "Element": 3,
+      "RelatedProperty": 7,
+      "Type": 1,
+      "CalculateType": 0,
+      "RateLv": [
+        2700, 2922, 3143, 3453, 3675, 3929, 4284, 4638, 4992, 5368, 5811, 6254,
+        6697, 7140, 7582, 8025, 8468, 8911, 9354, 9796
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1306211101,
+      "Element": 3,
+      "RelatedProperty": 7,
+      "Type": 1,
+      "CalculateType": 0,
+      "RateLv": [
+        7128, 7713, 8297, 9116, 9700, 10372, 11308, 12243, 13178, 14172, 15341,
+        16510, 17679, 18848, 20017, 21186, 22355, 23524, 24693, 25862
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1306211102,
+      "Element": 3,
+      "RelatedProperty": 7,
+      "Type": 1,
+      "CalculateType": 0,
+      "RateLv": [
+        7128, 7713, 8297, 9116, 9700, 10372, 11308, 12243, 13178, 14172, 15341,
+        16510, 17679, 18848, 20017, 21186, 22355, 23524, 24693, 25862
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1306210201,
+      "Element": 3,
+      "RelatedProperty": 7,
+      "Type": 1,
+      "CalculateType": 0,
+      "RateLv": [
+        3375, 3652, 3929, 4316, 4593, 4911, 5354, 5797, 6240, 6710, 7264, 7817,
+        8371, 8924, 9478, 10031, 10585, 11138, 11692, 12245
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1306211201,
+      "Element": 3,
+      "RelatedProperty": 7,
+      "Type": 1,
+      "CalculateType": 0,
+      "RateLv": [
+        8910, 9641, 10372, 11395, 12125, 12965, 14134, 15303, 16472, 17714,
+        19176, 20637, 22098, 23559, 25021, 26482, 27943, 29404, 30866, 32327
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1306211202,
+      "Element": 3,
+      "RelatedProperty": 7,
+      "Type": 1,
+      "CalculateType": 0,
+      "RateLv": [
+        8910, 9641, 10372, 11395, 12125, 12965, 14134, 15303, 16472, 17714,
+        19176, 20637, 22098, 23559, 25021, 26482, 27943, 29404, 30866, 32327
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1306420101,
+      "Element": 3,
+      "RelatedProperty": 7,
+      "Type": 1,
+      "CalculateType": 0,
+      "RateLv": [0],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1306420102,
+      "Element": 3,
+      "RelatedProperty": 7,
+      "Type": 1,
+      "CalculateType": 0,
+      "RateLv": [
+        4355, 4713, 5070, 5570, 5927, 6337, 6909, 7480, 8052, 8659, 9373, 10087,
+        10801, 11516, 12230, 12944, 13658, 14372, 15087, 15801
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1306420103,
+      "Element": 3,
+      "RelatedProperty": 7,
+      "Type": 1,
+      "CalculateType": 0,
+      "RateLv": [
+        39195, 42409, 45623, 50123, 53337, 57033, 62176, 67318, 72460, 77924,
+        84352, 90780, 97208, 103636, 110064, 116492, 122920, 129348, 135776,
+        142204
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1306420201,
+      "Element": 3,
+      "RelatedProperty": 7,
+      "Type": 1,
+      "CalculateType": 0,
+      "RateLv": [0],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1306420202,
+      "Element": 3,
+      "RelatedProperty": 7,
+      "Type": 1,
+      "CalculateType": 0,
+      "RateLv": [
+        5444, 5891, 6337, 6962, 7408, 7922, 8636, 9350, 10064, 10823, 11716,
+        12609, 13502, 14394, 15287, 16180, 17073, 17965, 18858, 19751
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1306420203,
+      "Element": 3,
+      "RelatedProperty": 7,
+      "Type": 1,
+      "CalculateType": 0,
+      "RateLv": [
+        48994, 53012, 57029, 62654, 66671, 71291, 77719, 84147, 90575, 97405,
+        105440, 113475, 121510, 129545, 137580, 145615, 153650, 161685, 169720,
+        177755
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1306610101,
+      "Element": 3,
+      "RelatedProperty": 7,
+      "Type": 1,
+      "CalculateType": 0,
+      "RateLv": [
+        6000, 6492, 6984, 7673, 8165, 8731, 9518, 10305, 11093, 11929, 12913,
+        13897, 14881, 15865, 16849, 17833, 18817, 19801, 20785, 21769
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1306620101,
+      "Element": 3,
+      "RelatedProperty": 7,
+      "Type": 1,
+      "CalculateType": 0,
+      "RateLv": [
+        6000, 6492, 6984, 7673, 8165, 8731, 9518, 10305, 11093, 11929, 12913,
+        13897, 14881, 15865, 16849, 17833, 18817, 19801, 20785, 21769
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1306630101,
+      "Element": 3,
+      "RelatedProperty": 7,
+      "Type": 1,
+      "CalculateType": 0,
+      "RateLv": [
+        6000, 6492, 6984, 7673, 8165, 8731, 9518, 10305, 11093, 11929, 12913,
+        13897, 14881, 15865, 16849, 17833, 18817, 19801, 20785, 21769
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1306610201,
+      "Element": 3,
+      "RelatedProperty": 7,
+      "Type": 1,
+      "CalculateType": 0,
+      "RateLv": [
+        7500, 8115, 8730, 9591, 10206, 10914, 11898, 12882, 13866, 14911, 16141,
+        17371, 18601, 19831, 21061, 22291, 23521, 24751, 25981, 27211
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1306620201,
+      "Element": 3,
+      "RelatedProperty": 7,
+      "Type": 1,
+      "CalculateType": 0,
+      "RateLv": [
+        7500, 8115, 8730, 9591, 10206, 10914, 11898, 12882, 13866, 14911, 16141,
+        17371, 18601, 19831, 21061, 22291, 23521, 24751, 25981, 27211
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1306630201,
+      "Element": 3,
+      "RelatedProperty": 7,
+      "Type": 1,
+      "CalculateType": 0,
+      "RateLv": [
+        7500, 8115, 8730, 9591, 10206, 10914, 11898, 12882, 13866, 14911, 16141,
+        17371, 18601, 19831, 21061, 22291, 23521, 24751, 25981, 27211
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1306690101,
+      "Element": 3,
+      "RelatedProperty": 7,
+      "Type": 1,
+      "CalculateType": 0,
+      "RateLv": [
+        12000, 12984, 13968, 15346, 16330, 17462, 19036, 20610, 22185, 23858,
+        25826, 27794, 29762, 31730, 33698, 35666, 37634, 39602, 41570, 43538
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1306690102,
+      "Element": 3,
+      "RelatedProperty": 7,
+      "Type": 1,
+      "CalculateType": 0,
+      "RateLv": [
+        300, 325, 350, 384, 409, 437, 476, 516, 555, 597, 646, 695, 745, 794,
+        843, 892, 941, 991, 1040, 1089
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1306690103,
+      "Element": 3,
+      "RelatedProperty": 7,
+      "Type": 1,
+      "CalculateType": 0,
+      "RateLv": [
+        45000, 48690, 52380, 57546, 61236, 65480, 71384, 77288, 83192, 89465,
+        96845, 104225, 111605, 118985, 126365, 133745, 141125, 148505, 155885,
+        163265
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1306690201,
+      "Element": 3,
+      "RelatedProperty": 7,
+      "Type": 1,
+      "CalculateType": 0,
+      "RateLv": [
+        15000, 16230, 17460, 19182, 20412, 21827, 23795, 25763, 27731, 29822,
+        32282, 34742, 37202, 39662, 42122, 44582, 47042, 49502, 51962, 54422
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1306690202,
+      "Element": 3,
+      "RelatedProperty": 7,
+      "Type": 1,
+      "CalculateType": 0,
+      "RateLv": [
+        375, 406, 437, 480, 511, 546, 595, 645, 694, 746, 808, 869, 931, 992,
+        1054, 1115, 1177, 1238, 1300, 1361
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1306690203,
+      "Element": 3,
+      "RelatedProperty": 7,
+      "Type": 1,
+      "CalculateType": 0,
+      "RateLv": [
+        56250, 60863, 65475, 71933, 76545, 81850, 89230, 96610, 103990, 111831,
+        121056, 130281, 139506, 148731, 157956, 167181, 176406, 185631, 194856,
+        204081
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1306311101,
+      "Element": 3,
+      "RelatedProperty": 7,
+      "Type": 1,
+      "CalculateType": 0,
+      "RateLv": [
+        9000, 9738, 10476, 11510, 12248, 13096, 14277, 15458, 16639, 17893,
+        19369, 20845, 22321, 23797, 25273, 26749, 28225, 29701, 31177, 32653
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1306311102,
+      "Element": 3,
+      "RelatedProperty": 7,
+      "Type": 1,
+      "CalculateType": 0,
+      "RateLv": [
+        9000, 9738, 10476, 11510, 12248, 13096, 14277, 15458, 16639, 17893,
+        19369, 20845, 22321, 23797, 25273, 26749, 28225, 29701, 31177, 32653
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1306311201,
+      "Element": 3,
+      "RelatedProperty": 7,
+      "Type": 1,
+      "CalculateType": 0,
+      "RateLv": [
+        11250, 12173, 13095, 14387, 15309, 16370, 17846, 19322, 20798, 22367,
+        24212, 26057, 27902, 29747, 31592, 33437, 35282, 37127, 38972, 40817
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    },
+    {
+      "Id": 1306311202,
+      "Element": 3,
+      "RelatedProperty": 7,
+      "Type": 1,
+      "CalculateType": 0,
+      "RateLv": [
+        11250, 12173, 13095, 14387, 15309, 16370, 17846, 19322, 20798, 22367,
+        24212, 26057, 27902, 29747, 31592, 33437, 35282, 37127, 38972, 40817
+      ],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [],
+      "WeaknessRatio": []
+    }
+  ]
+}
