@@ -1,0 +1,179 @@
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+use uuid::Uuid;
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(export)]
+pub struct Loadout {
+    pub resonator_id: u32,
+    pub weapon_instance_id: Uuid,
+    // Slot 1 (the first entry) is the main Echo.
+    pub echo_instance_ids: [Option<Uuid>; 5],
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "outcome",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase",
+    deny_unknown_fields
+)]
+#[ts(export)]
+pub enum BuildResult {
+    Found {
+        loadout: Loadout,
+        current_dps: f64,
+        proposed_dps: f64,
+        dps_gain_pct: f64,
+        shortlist_truncated: bool,
+    },
+    NothingFoundWithinShortlist {},
+    Infeasible {},
+    UnsupportedResonator {},
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "lowercase")]
+#[ts(export)]
+pub enum ItemKind {
+    Echo,
+    Weapon,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(export)]
+pub struct ItemMove {
+    pub item_kind: ItemKind,
+    pub instance_id: Uuid,
+    // A null owner represents the bag.
+    pub from: Option<u32>,
+    pub to: Option<u32>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "issue",
+    rename_all = "SCREAMING_SNAKE_CASE",
+    rename_all_fields = "camelCase",
+    deny_unknown_fields
+)]
+#[ts(export)]
+pub enum Bottleneck {
+    ErShortfall {
+        resonator: u32,
+        current: f64,
+        target: f64,
+    },
+    SuboptimalWeaponAssignment {
+        resonator: u32,
+        delta_pct: f64,
+    },
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+#[ts(export)]
+pub enum TuningVerdict {
+    Keep,
+    RollNext,
+    Trash,
+}
+
+// Serde's enum tags are strings. The planner discriminates on boolean literals.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(try_from = "bool", into = "bool")]
+pub struct Flag<const VALUE: bool>;
+
+impl<const VALUE: bool> TryFrom<bool> for Flag<VALUE> {
+    type Error = &'static str;
+
+    fn try_from(value: bool) -> Result<Self, Self::Error> {
+        (value == VALUE)
+            .then_some(Self)
+            .ok_or("unexpected tuning flag")
+    }
+}
+
+impl<const VALUE: bool> From<Flag<VALUE>> for bool {
+    fn from(_: Flag<VALUE>) -> Self {
+        VALUE
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(export)]
+pub struct TuningCost {
+    pub expected_tuners: u32,
+    pub expected_echo_exp: u32,
+    pub echo_exp_estimated: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[serde(untagged, rename_all_fields = "camelCase", deny_unknown_fields)]
+#[ts(export)]
+pub enum ExactTuning {
+    NoBaseline {
+        #[ts(type = "true")]
+        no_baseline: Flag<true>,
+        #[ts(type = "false")]
+        estimated: Flag<false>,
+        shortlist_truncated: bool,
+        #[serde(flatten)]
+        cost: TuningCost,
+    },
+    WithBaseline {
+        #[ts(type = "false")]
+        no_baseline: Flag<false>,
+        #[ts(type = "false")]
+        estimated: Flag<false>,
+        upgrade_probability: f64,
+        expected_gain_pct: f64,
+        shortlist_truncated: bool,
+        #[serde(flatten)]
+        cost: TuningCost,
+    },
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[serde(untagged, rename_all_fields = "camelCase", deny_unknown_fields)]
+#[ts(export)]
+pub enum FullTuning {
+    Exact(ExactTuning),
+    Estimated {
+        #[ts(type = "false")]
+        no_baseline: Flag<false>,
+        #[ts(type = "true")]
+        estimated: Flag<true>,
+        upgrade_probability: f64,
+        upgrade_probability_standard_error: f64,
+        expected_gain_pct: f64,
+        expected_gain_pct_standard_error: f64,
+        shortlist_truncated: bool,
+        #[serde(flatten)]
+        cost: TuningCost,
+    },
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "outcome",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase",
+    deny_unknown_fields
+)]
+#[ts(export)]
+pub enum TuningResult {
+    Advice {
+        instance_id: Uuid,
+        // Supported Resonator IDs, best first.
+        best_fit: Vec<u32>,
+        next_tune: ExactTuning,
+        full_tuning: FullTuning,
+        verdict: Option<TuningVerdict>,
+    },
+    FullyTuned {},
+    NoTuningData {},
+}
