@@ -8874,9 +8874,11 @@ dependencies = [
 name = "wuwakit-vision"
 version = "0.1.0"
 dependencies = [
+ "image",
  "png",
  "serde",
  "serde_json",
+ "tempfile",
 ]
 
 [[package]]
