@@ -1,0 +1,12 @@
+{
+  "patch": "test",
+  "requiredWosSchemaVersion": 1,
+  "entities": {"resonators": [], "weapons": [], "echoes": [], "sonatas": [], "items": []},
+  "echoTables": {"mainStats": [], "substats": [{"rarityStars": 5, "key": "crit_rate", "values": [7.0, 8.6], "odds": {"weights": [0.6, 0.3], "source": "test", "confirmed": false}}], "costs": []},
+  "upgradeCosts": {"steps": [], "synthesis": [], "expItems": []},
+  "combatConstants": {"tables": [], "enemies": []},
+  "yields": [],
+  "convene": {"pools": [], "standardFiveStars": [], "servers": []},
+  "scenarios": [],
+  "resonatorDefaults": []
+}

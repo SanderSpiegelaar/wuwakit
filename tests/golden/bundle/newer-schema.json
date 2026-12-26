@@ -1,0 +1,12 @@
+{
+  "patch": "test",
+  "requiredWosSchemaVersion": 2,
+  "entities": {"resonators": [], "weapons": [], "echoes": [], "sonatas": [], "items": []},
+  "echoTables": {"mainStats": [], "substats": [], "costs": []},
+  "upgradeCosts": {"steps": [], "synthesis": [], "expItems": []},
+  "combatConstants": {"tables": [], "enemies": []},
+  "yields": [],
+  "convene": {"pools": [], "standardFiveStars": [], "servers": []},
+  "scenarios": [],
+  "resonatorDefaults": []
+}

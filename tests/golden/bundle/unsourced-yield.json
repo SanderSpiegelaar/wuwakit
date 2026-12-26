@@ -1,0 +1,12 @@
+{
+  "patch": "test",
+  "requiredWosSchemaVersion": 1,
+  "entities": {"resonators": [], "weapons": [], "echoes": [], "sonatas": [], "items": [{"id": 7, "entity": {"slug": "gem", "names": {"en": "Gem"}, "assetKeys": ["gem.webp"], "effects": []}, "acquisition": {"kind": "waveplates"}}]},
+  "echoTables": {"mainStats": [], "substats": [], "costs": []},
+  "upgradeCosts": {"steps": [], "synthesis": [], "expItems": []},
+  "combatConstants": {"tables": [], "enemies": []},
+  "yields": [{"activityId": 8, "waveplatesPerRun": 40, "sol3Phase": 7, "drops": [{"itemId": 7, "expectedQuantityPerRun": 1.5, "source": " "}]}],
+  "convene": {"pools": [], "standardFiveStars": [], "servers": []},
+  "scenarios": [],
+  "resonatorDefaults": []
+}

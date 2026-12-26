@@ -1,0 +1,80 @@
+{
+  "patch": "test",
+  "requiredWosSchemaVersion": 1,
+  "entities": {
+    "resonators": [{
+      "id": 1,
+      "entity": {"slug":"spark","names":{"en":"Spark"},"assetKeys":["spark.webp"],"effects":[]},
+      "weaponType": "sword",
+      "element": "fusion",
+      "levels": [{"level":1,"ascension":0,"baseStats":[{"key":"atk_flat","value":12.5}]}],
+      "minorNodes": [
+        {"key":"atk_pct","value":1.0}, {"key":"atk_pct","value":2.0},
+        {"key":"crit_rate","value":1.0}, {"key":"crit_rate","value":2.0},
+        {"key":"def_pct","value":1.0}, {"key":"def_pct","value":2.0},
+        {"key":"hp_pct","value":1.0}, {"key":"hp_pct","value":2.0}
+      ],
+      "hits": [{
+        "id": 11,
+        "forte": "skill",
+        "kind": {"kind":"damage","category":"heavy","element":"fusion"},
+        "scalingStat": "atk",
+        "levels": [{"multiplierPct":110.0,"flatPoints":0.0}]
+      }]
+    }],
+    "weapons": [{
+      "id": 2,
+      "entity": {"slug":"blade","names":{"en":"Blade"},"assetKeys":["blade.webp"],"effects":[]},
+      "weaponType": "sword",
+      "rarityStars": 5,
+      "levels": [{"level":1,"ascension":0,"baseAtkPoints":10.0,"secondaryStat":{"key":"crit_rate","value":4.0}}],
+      "passiveValuesByRank": [[1.0],[2.0],[3.0],[4.0],[5.0]]
+    }],
+    "echoes": [
+      {"id":3,"entity":{"slug":"bird","names":{"en":"Bird"},"assetKeys":["bird.webp"],"effects":[]},"cost":1,"sonataIds":[5]},
+      {"id":4,"entity":{"slug":"fish","names":{"en":"Fish"},"assetKeys":["fish.webp"],"effects":[]},"cost":4,"sonataIds":[5]}
+    ],
+    "sonatas": [
+      {"id":5,"entity":{"slug":"wind","names":{"en":"Wind"},"assetKeys":["wind.webp"],"effects":[]},"pieceThresholds":[2,5]}
+    ],
+    "items": [
+      {"id":6,"entity":{"slug":"ore","names":{"en":"Ore"},"assetKeys":["ore.webp"],"effects":[]},"acquisition":{"kind":"free","reason":"Mining"}},
+      {"id":7,"entity":{"slug":"gem","names":{"en":"Gem"},"assetKeys":["gem.webp"],"effects":[]},"acquisition":{"kind":"waveplates"}}
+    ]
+  },
+  "echoTables": {
+    "mainStats": [
+      {"cost":1,"rarityStars":5,"level":0,"variable":[{"key":"atk_pct","value":1.5}],"fixed":{"key":"hp_flat","value":50.0}},
+      {"cost":4,"rarityStars":5,"level":0,"variable":[{"key":"crit_rate","value":2.0}],"fixed":{"key":"atk_flat","value":5.0}}
+    ],
+    "substats": [
+      {"rarityStars":5,"key":"crit_rate","values":[7.0,8.6],"odds":{"weights":[0.75,0.25],"source":"test","confirmed":false}},
+      {"rarityStars":4,"key":"crit_rate","values":[6.0,7.0]}
+    ],
+    "costs": [{"rarityStars":5,"expPerLevel":[100,200,300,400,500],"slotUnlockLevels":[5],"tunersPerTune":10,"shellCreditsPerTune":2000}]
+  },
+  "upgradeCosts": {
+    "steps": [{"target":{"kind":"resonator_level","resonatorId":1,"toLevel":2},"materials":[{"itemId":7,"quantity":1}],"exp":100,"shellCredits":20}],
+    "synthesis": [{"inputItemId":6,"inputCountPerOutput":3,"outputItemId":7}],
+    "expItems": [{"itemId":7,"kind":"resonator","expPerItem":100,"shellCreditsPerItem":10}]
+  },
+  "combatConstants": {
+    "tables": [{"mechanic":"tune_break","damageByLevel":{"1":25.0},"multiplierPctByStacks":{"1":100.0}}],
+    "enemies": [{"id":"dummy","level":1,"resistancesPct":{"fusion":10.0},"enemyBaseDef":0.0}]
+  },
+  "yields": [{"activityId":8,"waveplatesPerRun":40,"sol3Phase":7,"drops":[{"itemId":7,"expectedQuantityPerRun":1.5,"source":"survey"}]}],
+  "convene": {
+    "pools": [{"cardPoolType":1,"name":"Test","itemKind":"resonator","guarantee":"fifty_fifty_then_featured","fiveStarPityPulls":80}],
+    "standardFiveStars": [{"kind":"resonator","resourceId":1,"sinceUtcMs":0}],
+    "servers": [{"serverId":"test","region":"test","utcOffsetMinutes":60}]
+  },
+  "scenarios": [{
+    "id":"solo","resonatorIds":[1],"enemyId":"dummy",
+    "hits":[{"resonatorId":1,"hitId":11,"count":3,"activeBuffs":[]}],
+    "durationSeconds":2.5
+  }],
+  "resonatorDefaults": [{
+    "resonatorId":1,"scenarioId":"solo","energyRegenFloorPct":110.0,"critRateFloorPct":50.0,
+    "score":{"kind":"own_dps"},"requiredSonataId":5
+  }]
+}
