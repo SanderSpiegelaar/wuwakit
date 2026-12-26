@@ -173,6 +173,12 @@ const normalizeHit = Effect.fnUntraced(function* (
   if (CalculateType !== 0 && CalculateType !== 1) {
     return yield* invalid(`Damage ${id}: CalculateType ${CalculateType}`);
   }
+  if (row.FormulaType === 3) {
+    return "customFormula";
+  }
+  if (row.FormulaType !== 0 && row.FormulaType !== 1) {
+    return yield* invalid(`Damage ${id}: FormulaType ${row.FormulaType}`);
+  }
   if (
     CalculateType === 0 &&
     row.Element === 0 &&
@@ -208,10 +214,35 @@ const normalizeHit = Effect.fnUntraced(function* (
 
 interface Diagnostic {
   damageId: number;
-  reason: "missing" | "hpCost" | "elementlessZero";
+  /** resourceScaling keeps its base hit. The other reasons emit none. */
+  reason:
+    | "missing"
+    | "hpCost"
+    | "elementlessZero"
+    | "customFormula"
+    | "resourceScaling";
   resonatorId: number;
   skillId: number;
 }
+// FormulaType 1 adds rate per stack of a kit resource. DATA-08 owns that part.
+const extraFormula = (row?: Damage) =>
+  row?.FormulaType === 1 ? ("resourceScaling" as const) : undefined;
+
+const forteCap = Effect.fnUntraced(function* (
+  skill: Skill,
+  rows: ResonatorTables["skill/skilllevel"]
+) {
+  const levels = rows
+    .filter((l) => l.SkillLevelGroupId === skill.SkillLevelGroupId)
+    .map((l) => l.SkillId)
+    .sort((a, b) => a - b);
+  const cap = fortes[skill.SkillType] ? 10 : 1;
+  if (levels.length !== cap || levels.some((level, i) => level !== i + 1)) {
+    return yield* invalid(`Skill ${skill.Id}: invalid Forte levels`);
+  }
+  return cap;
+});
+
 const roleHits = Effect.fnUntraced(function* (
   role: ResonatorTables["role/roleinfo"][number],
   source: ResonatorTables,
@@ -227,29 +258,24 @@ const roleHits = Effect.fnUntraced(function* (
   }
   const hits: Hit[] = [];
   for (const skill of skills) {
-    const levels = source["skill/skilllevel"]
-      .filter((l) => l.SkillLevelGroupId === skill.SkillLevelGroupId)
-      .map((l) => l.SkillId)
-      .sort((a, b) => a - b);
-    const cap = fortes[skill.SkillType] ? 10 : 1;
-    if (levels.length !== cap || levels.some((level, i) => level !== i + 1)) {
-      return yield* invalid(`Skill ${skill.Id}: invalid Forte levels`);
-    }
+    const cap = yield* forteCap(skill, source["skill/skilllevel"]);
     for (const damageId of skill.DamageList) {
       if (!Number.isSafeInteger(damageId) || damageId <= 0) {
         return yield* invalid(`Skill ${skill.Id}: unsafe ID ${damageId}`);
       }
       const row = damage.get(damageId);
       const hit = row ? yield* normalizeHit(row, skill, cap) : "missing";
-      if (typeof hit === "string") {
+      if (typeof hit !== "string") {
+        hits.push(hit);
+      }
+      const reason = typeof hit === "string" ? hit : extraFormula(row);
+      if (reason) {
         diagnostics.push({
           resonatorId: id,
           skillId: skill.Id,
           damageId,
-          reason: hit,
+          reason,
         });
-      } else {
-        hits.push(hit);
       }
     }
   }

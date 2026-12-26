@@ -190,7 +190,7 @@ test.each([
   expect(hit?.levels[0]?.flatPoints).toBe(flatPoints);
   expect(hit?.levels[0]?.multiplierPct).toBeCloseTo(page + delta, 6);
 });
-test.each(["Type", "CalculateType", "RelatedProperty"])(
+test.each(["Type", "CalculateType", "RelatedProperty", "FormulaType"])(
   "unknown %s fails with a typed error",
   (field) => {
     const source = structuredClone(rows);
@@ -230,6 +230,22 @@ test("retains wide IDs and reports missing records against their skill", () => {
   expect(() => Effect.runSync(normalizeResonators(source, names))).toThrow(
     "unsafe ID"
   );
+});
+
+test.each([
+  [1, "resourceScaling", true],
+  [3, "customFormula", false],
+])("FormulaType %i is reported as %s", (FormulaType, reason, emitted) => {
+  const source = structuredClone(rows);
+  const damage = source["damage/damage"].find((r) => r.Id === 1_306_301_001);
+  Object.assign(damage ?? {}, { FormulaType });
+  const result = Effect.runSync(normalizeResonators(source, names));
+  expect(result.diagnostics).toMatchObject([
+    { damageId: 1_306_301_001, reason },
+  ]);
+  expect(
+    result.resonators.some((r) => r.hits.some((h) => h.id === 1_306_301_001))
+  ).toBe(emitted);
 });
 
 test("keeps both Rovers and excludes trials and finishing attacks", () => {

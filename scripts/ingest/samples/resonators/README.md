@@ -16,18 +16,22 @@ English MultiText for Encore's skills 1000701/2/3/6/7 identifies basic (0), heav
 
 Each owning skill below has a playable skill-tree node and skill levels. Treat all 23 references as potentially reachable. The cache cannot prove whether the game executes a missing ID. The two Electro Rovers share three IDs. DATA-12 should surface `diagnostics` before publication.
 
-| Role | Skill / node | Missing damage IDs |
-| --- | --- | --- |
-| 1206 | 1002901 / 1 | 1206505011, 1206505111 |
-| 1607 | 1003104 / 4 | 1607530000 |
-| 1607 | 1003105 / 5 | 1607540000 |
-| 1407 | 1003401 / 1 | 1407021030 |
-| 1208 | 1004007 / 7 | 120800800101, 120800800301 |
-| 1508 | 1004207 / 7 | 15084030110, 15084030111, 15084030113, 15084030114 |
-| 1509 | 1004501 / 1 | 1509001002, 1509039002 |
-| 1309, 1310 | 1005507 / 7 | 13091110211, 13091110221, 13091110231 |
-| 1512 | 1006307 / 7 | 151270013, 151270051, 151270052, 151270053 |
+| Role       | Skill / node | Missing damage IDs                                 |
+| ---------- | ------------ | -------------------------------------------------- |
+| 1206       | 1002901 / 1  | 1206505011, 1206505111                             |
+| 1607       | 1003104 / 4  | 1607530000                                         |
+| 1607       | 1003105 / 5  | 1607540000                                         |
+| 1407       | 1003401 / 1  | 1407021030                                         |
+| 1208       | 1004007 / 7  | 120800800101, 120800800301                         |
+| 1508       | 1004207 / 7  | 15084030110, 15084030111, 15084030113, 15084030114 |
+| 1509       | 1004501 / 1  | 1509001002, 1509039002                             |
+| 1309, 1310 | 1005507 / 7  | 13091110211, 13091110221, 13091110231              |
+| 1512       | 1006307 / 7  | 151270013, 151270051, 151270052, 151270053         |
 
 All 46 CalculateType 2 records have zero RateLv and FormulaType 3 or 7. Only Buling 1307015001 appears in playable skill lists. Ghost Gate Omen (1004301) consumes 20% current HP with a 1% threshold per SkillDetailNum and MultiText, matching FormulaParam3 = 2000 and FormulaParam5 = 100. It is reported as an HP cost. No shield mapping is supported by this evidence. Any other type 2 fails.
 
 42 more references have Element 0, zero rate and zero flat points. Some carry other data (4000000006 has ToughLv 500). They are reported separately because the damage contract requires an element. Their utility and conditional formulas are outside the base multiplier test.
+
+## Custom formulas
+
+Playable skill lists hold 118 damage records with FormulaType 1. Their RateLv is the base hit, and FormulaParam5 adds rate per unit of the kit resource in FormulaParam1, for example Phrolova's Aftersound. The base hit is emitted and reported as `resourceScaling`, because the added part is a conditional effect (DATA-08). Six records of Cartethyia, Luuk Herssen and Jingran have FormulaType 3 and no RateLv. They are reported as `customFormula` and emit no hit. Any other formula type fails.
