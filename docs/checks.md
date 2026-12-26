@@ -1,5 +1,11 @@
 # Verification checks
 
+## CI
+
+Require the `required` check from [CI](../.github/workflows/ci.yml) in branch protection. Every pull request runs schema, web and browser checks on Ubuntu. Rust inputs also trigger Linux and Windows checks. Pushes to `main` and manual runs include all checks plus macOS. A new push cancels the previous run for that pull request.
+
+CI uses the committed Convex bindings and test-provided configuration. It needs no deployment, login or local environment file. Vision tests validate labels and report LFS pointers as missing media. Full image decoding requires a local LFS checkout.
+
 ## Browser
 
 After `bun install`, run `bun run --cwd apps/web playwright install chromium --only-shell` once. Run `just verify-e2e` from the repository root. Playwright needs ports 13000 and 18787 free and stops each server after its test. No Cloudflare login or deployment is needed.
