@@ -26,6 +26,7 @@ pub fn subscriber(
     dir: &Path,
     filter: EnvFilter,
 ) -> anyhow::Result<(impl tracing::Subscriber + Send + Sync, WorkerGuard)> {
+    std::fs::create_dir_all(dir)?;
     let appender = RollingFileAppender::builder()
         .rotation(Rotation::DAILY)
         .filename_prefix("wuwakit")

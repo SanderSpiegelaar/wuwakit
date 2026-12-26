@@ -1,24 +1,23 @@
-use gpui_kit::*;
+use anyhow::Context;
+use gpui_kit::{AppContext, TaskExt, WindowOptions};
+use wuwakit_desktop::{config, logging, paths::Paths, runtime::AppRuntime, window::MainWindow};
 
-struct MainWindow;
-
-impl Render for MainWindow {
-    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
-        div()
-            .size_full()
-            .flex()
-            .items_center()
-            .justify_center()
-            .child("WuWaKit")
-    }
-}
-
-fn main() {
+fn main() -> anyhow::Result<()> {
+    let local = dirs::data_local_dir().context("Cannot locate local data folder")?;
+    let paths = Paths::acquire(&local)?;
+    let (config, filter) = config::load()?;
+    let (subscriber, _guard) = logging::subscriber(&paths.data.join("logs"), filter)?;
+    tracing::subscriber::set_global_default(subscriber)?;
+    let runtime = AppRuntime(tokio::runtime::Runtime::new()?);
     gpui_kit::application()
         .with_assets(gpui_kit::assets::Assets)
-        .run(|cx| {
+        .run(move |cx| {
             gpui_kit::init(cx);
+            cx.set_global(paths);
+            cx.set_global(config);
+            cx.set_global(runtime);
             gpui_kit::open_window(WindowOptions::default(), cx, |_, cx| cx.new(|_| MainWindow))
                 .detach_and_log_err(cx);
         });
+    Ok(())
 }
