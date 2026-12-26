@@ -14,7 +14,7 @@
     "fix": "ultracite fix",
     "prepare": "effect-tsgo patch",
     "test": "vitest run",
-    "typecheck": "turbo typecheck"
+    "typecheck": "tsc -p convex && turbo typecheck"
   },
   "dependencies": {
     "convex": "^1.52.0"
@@ -27,6 +27,7 @@
     "turbo": "^2.11.17",
     "typescript": "^7.1.2",
     "ultracite": "8.4.2",
+    "vite": "^8.4.6",
     "vitest": "^5.1.2"
   },
   "packageManager": "bun@1.5.0"
