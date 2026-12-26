@@ -1,5 +1,4 @@
 // @effect-diagnostics unstableApiUsage:off
-import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { gzipSync } from "node:zlib";
 import * as NodeFileSystem from "@effect/platform-node-shared/NodeFileSystem";
@@ -8,20 +7,9 @@ import { FetchHttpClient } from "effect/http";
 import type { GameDataBundle } from "../../../packages/shared-types/src/generated/GameDataBundle";
 import patch from "../patch.json";
 import { assemble, BundleError } from "./bundle";
-import { checkRows, compareBundles, serialize } from "./bundle-check";
+import { checkRows, compareBundles, serialize, validate } from "./bundle-check";
 import { cache, loadTables } from "./cache";
 import { fetchPatch } from "./upstream";
-
-const validate = (input: string) =>
-  Effect.try({
-    try: () =>
-      execFileSync(
-        "cargo",
-        ["run", "--quiet", "-p", "wuwakit-schema", "--example", "check_bundle"],
-        { input }
-      ),
-    catch: (error) => new BundleError({ message: String(error) }),
-  });
 
 const version = Schema.String.check(
   Schema.isPattern(/^\d+\.\d+\.\d+-[1-9]\d*$/u)
@@ -92,6 +80,10 @@ await Effect.gen(function* () {
   yield* fs.makeDirectory(dir, { recursive: true });
   yield* fs.writeFileString(`${dir}/game-data.json`, json);
   yield* fs.writeFileString(`${dir}/report.json`, report);
+  yield* fs.writeFileString(
+    `${dir}/report.sha256`,
+    createHash("sha256").update(report).digest("hex")
+  );
   yield* Effect.logInfo(dir, report);
 }).pipe(
   Effect.provideService(

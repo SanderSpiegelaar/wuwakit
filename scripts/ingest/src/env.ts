@@ -7,9 +7,14 @@ export const fetchConfig = Config.all({
   githubToken: Config.option(Config.Redacted("GITHUB_TOKEN")),
 });
 
-export const publishConfig = Config.all({
+const activationFields = {
   convexSiteUrl: Config.URL("CONVEX_SITE_URL"),
   ingestApiSecret: secret("INGEST_API_SECRET"),
+};
+export const activationConfig = Config.all(activationFields);
+
+export const publishConfig = Config.all({
+  ...activationFields,
   r2AccessKeyId: secret("R2_ACCESS_KEY_ID"),
   r2AccountId: Config.NonEmptyString("R2_ACCOUNT_ID"),
   r2BucketName: Config.NonEmptyString("R2_BUCKET_NAME"),
