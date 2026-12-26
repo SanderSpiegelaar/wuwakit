@@ -218,6 +218,9 @@ Checked on December 26, 2026. "Datamine" is `Arikatsu/WutheringWaves_Data`, bran
 - Give each effect its source, condition, target, stack limit, and default state, as SOLV's types require.
 - Start from the English game text. Use the Wuthering Tools kit files to find missing entries, not as the authority for values.
 - Set `unsupported` with a reason for a mechanic that the types cannot express. Never approximate it silently.
+- Augusta S6's Thunder Rage is probably damage row 1306900003 (100%, Heavy). No skill lists it, so DATA-03 does not emit it. Confirm it and add it here.
+- Augusta S3's 25% stronger rows are already among her hits: 1306210101 has 27% and 1306210201 has 33.75%. Apply the effect to the base rows only, or it counts twice.
+- 118 hits of other kits gain rate per stack of a resource. DATA-03 reports them as `resourceScaling`. The three Phase 1 kits have none.
 - The bundle carries our own short label per effect. Full game text may be added when a view needs it.
 
 **Done when.**

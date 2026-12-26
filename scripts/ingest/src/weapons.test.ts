@@ -136,3 +136,27 @@ test("rejects unknown secondary properties", () => {
     message: expect.stringContaining("999"),
   });
 });
+
+test("takes the percent unit from the text when the value has no sign", () => {
+  const config = sample.config.map((row) => ({
+    ...row,
+    Desc: "defense",
+    DescParams: [
+      { ArrayString: ["6", "6", "6", "6", "6"] },
+      { ArrayString: ["10", "12.5", "15", "17.5", "20"] },
+    ],
+  }));
+  const { weapons } = Effect.runSync(
+    normalizeWeapons(
+      { ...raw, "weapon/weaponconf": config },
+      new Map([
+        ...texts,
+        ["defense", "For {0}s, ignores {1}% of the target's DEF."],
+      ])
+    )
+  );
+  expect(weapons[0]?.passiveValuesByRank[1]).toEqual([
+    { unit: "number", value: 6 },
+    { unit: "pct", value: 12.5 },
+  ]);
+});

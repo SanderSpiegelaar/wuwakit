@@ -117,6 +117,7 @@ interface PassiveGap {
 const parameter = /^\d+(?:\.\d+)?%?$/u;
 const ranksFor = Effect.fnUntraced(function* (
   row: Config,
+  description: string,
   reson: WeaponTables["weapon/weaponreson"]
 ) {
   const id = row.ItemId;
@@ -153,7 +154,11 @@ const ranksFor = Effect.fnUntraced(function* (
           message: `Invalid passive parameter ${parameterIndex} at rank ${index + 1}: ${text}`,
         });
       }
-      const unit = text.endsWith("%") ? "pct" : "number";
+      // Two passives keep the sign in the text instead: "{5}% of the target's DEF".
+      const unit =
+        text.endsWith("%") || description.includes(`{${parameterIndex}}%`)
+          ? "pct"
+          : "number";
       const value: PassiveValue = { unit, value: Number.parseFloat(text) };
       rank.push(value);
     }
@@ -176,11 +181,12 @@ export const normalizeWeapons = Effect.fnUntraced(function* (
       continue;
     }
     const name = texts.get(row.WeaponName)?.trim();
+    const description = texts.get(row.Desc);
     const weaponType = types.get(row.WeaponType);
-    if (!(name && weaponType)) {
+    if (!(name && description && weaponType)) {
       return yield* new WeaponError({
         id,
-        message: `Missing name ${row.WeaponName} or unknown type ${row.WeaponType}`,
+        message: `Missing text ${row.WeaponName} or ${row.Desc}, or unknown type ${row.WeaponType}`,
       });
     }
     const entity = catalogEntity("weapon", id, name, row.Icon);
@@ -188,7 +194,11 @@ export const normalizeWeapons = Effect.fnUntraced(function* (
       missingIcons.push(id);
     }
     const levels = yield* levelsFor(row, raw);
-    const { values, missing } = yield* ranksFor(row, raw["weapon/weaponreson"]);
+    const { values, missing } = yield* ranksFor(
+      row,
+      description,
+      raw["weapon/weaponreson"]
+    );
     incomplete.push(...missing);
     weapons.push({
       id,

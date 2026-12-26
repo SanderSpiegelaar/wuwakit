@@ -531,6 +531,8 @@
     "ItemInfo_2_Name": "Shell Credit",
     "ItemInfo_43020001_Name": "Basic Energy Core",
     "ItemInfo_43020053_Name": "Cadence Leaf",
-    "ItemInfo_43020054_Name": "Cadence Blossom"
+    "ItemInfo_43020054_Name": "Cadence Blossom",
+    "WeaponConf_21020074_Desc": "When Resonance Skill is cast, increases Basic Attack DMG Bonus and Heavy Attack DMG Bonus by {0}, stacking up to {1} time(s). This effect lasts for {2}s and can be triggered {4} time(s) every {3}s.",
+    "WeaponConf_21010046_Desc": "Increases ATK by {0}. Casting Intro Skill or Resonance Skill increases Heavy Attack DMG by {1} for {2}s. Obtaining Shield allows Heavy Attack DMG to ignore {3} of the target's DEF for {5}s, stacking up to {4} times. This effect is triggered once every 0.5s"
   }
 }
