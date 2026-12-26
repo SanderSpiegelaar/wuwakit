@@ -1,7 +1,10 @@
 use super::{
     GameDataBundle,
     convene::PoolItem,
-    entities::{Acquisition, Entity, Hit},
+    effects::{
+        Activation, CombatEffect, DamageScope, EffectKind, EffectSource, EffectTarget, EffectValue,
+    },
+    entities::{Acquisition, Entities, Entity, Hit, HitKind, PassiveUnit, Weapon, WeaponType},
     resonator_defaults::DefaultScore,
     scenarios::HitReference,
     upgrade_costs::UpgradeTarget,
@@ -358,6 +361,7 @@ fn validate_scenarios(
     resonators: &HashSet<u32>,
     sonatas: &HashSet<u16>,
 ) -> Result<(), BundleError> {
+    let effects = validate_effects(&bundle.entities)?;
     let combat = &bundle.combat_constants;
     unique("combat table", combat.tables.iter().map(|t| t.mechanic))?;
     let enemies = unique("enemy", combat.enemies.iter().map(|e| &e.id))?;
@@ -400,6 +404,49 @@ fn validate_scenarios(
                     HitReference::MainEcho { index } => (index as usize) < max_echo_hits,
                 };
             require(exists, "scenario hit")?;
+            let mut seen = HashSet::new();
+            for buff in &hit.active_buffs {
+                let entry = effects
+                    .get(buff.effect_id.as_str())
+                    .ok_or(MissingReference("activeBuffs.effectId"))?;
+                require(
+                    s.resonator_ids.contains(&buff.provider_resonator_id)
+                        && entry
+                            .owner
+                            .is_none_or(|id| id == buff.provider_resonator_id),
+                    "activeBuffs.providerResonatorId",
+                )?;
+                if !seen.insert((&buff.effect_id, buff.provider_resonator_id)) {
+                    return Err(Duplicate("activeBuffs.effectId and providerResonatorId"));
+                }
+                let own_hit = buff.provider_resonator_id == hit.resonator_id;
+                if own_hit && entry.effect.target == EffectTarget::Incoming {
+                    return Err(Invalid("activeBuffs.incoming"));
+                }
+                if let Some(kind) = entry.weapon_type {
+                    if !bundle
+                        .entities
+                        .resonators
+                        .iter()
+                        .any(|r| r.id == buff.provider_resonator_id && r.weapon_type == kind)
+                    {
+                        return Err(Invalid("activeBuffs.weaponType"));
+                    }
+                    if !buff
+                        .provider_weapon_rank
+                        .map_or(own_hit, |rank| (1..=5).contains(&rank))
+                    {
+                        return Err(Invalid("activeBuffs.providerWeaponRank"));
+                    }
+                } else if buff.provider_weapon_rank.is_some() {
+                    return Err(Invalid("activeBuffs.providerWeaponRank"));
+                }
+                if matches!(entry.effect.activation, Activation::Always {})
+                    || buff.stacks > entry.max_stacks
+                {
+                    return Err(Invalid("activeBuffs.stacks"));
+                }
+            }
             if hit.count == 0 {
                 return Err(Invalid("hit count"));
             }
@@ -426,6 +473,224 @@ fn validate_scenarios(
         }
         if let Some(id) = d.required_sonata_id {
             require(sonatas.contains(&id), "default sonata")?;
+        }
+    }
+    Ok(())
+}
+
+struct IndexedEffect<'a> {
+    effect: &'a CombatEffect,
+    owner: Option<u32>,
+    weapon_type: Option<WeaponType>,
+    max_stacks: u16,
+}
+
+type EffectIndex<'a> = HashMap<&'a str, IndexedEffect<'a>>;
+
+fn validate_effects<'a>(e: &'a Entities) -> Result<EffectIndex<'a>, BundleError> {
+    use EffectSource::{InherentSkill, MainSlot, Outro, ResonanceChain, Sonata};
+    let mut index = HashMap::new();
+    let mut register =
+        |effect: &'a CombatEffect, owner: Option<u32>, hits: &[Hit], weapon: Option<&Weapon>| {
+            validate_effect(effect, hits, weapon)?;
+            let mut max_stacks = effect.max_stacks;
+            if let Some(limits) = &effect.max_stacks_by_node {
+                let mut previous_node = 0;
+                for limit in limits {
+                    if owner.is_none()
+                        || limit.node <= previous_node
+                        || limit.node > 6
+                        || limit.max_stacks <= max_stacks
+                    {
+                        return Err(Invalid("effects.maxStacksByNode"));
+                    }
+                    previous_node = limit.node;
+                    max_stacks = limit.max_stacks;
+                }
+                if limits.is_empty() {
+                    return Err(Invalid("effects.maxStacksByNode"));
+                }
+            }
+            let entry = IndexedEffect {
+                effect,
+                owner,
+                weapon_type: weapon.map(|w| w.weapon_type),
+                max_stacks,
+            };
+            if index.insert(effect.id.as_str(), entry).is_some() {
+                return Err(Duplicate("effects.id"));
+            }
+            Ok(())
+        };
+    for r in &e.resonators {
+        for effect in &r.entity.effects {
+            if !matches!(
+                effect.source,
+                ResonanceChain { node: 1..=6 } | InherentSkill { node: 1..=2 } | Outro {}
+            ) {
+                return Err(Invalid("resonators.effects.source"));
+            }
+            register(effect, Some(r.id), &r.hits, None)?;
+        }
+    }
+    for w in &e.weapons {
+        for effect in &w.entity.effects {
+            if !matches!(effect.source, EffectSource::Weapon {}) {
+                return Err(Invalid("weapons.effects.source"));
+            }
+            register(effect, None, &[], Some(w))?;
+        }
+    }
+    for s in &e.sonatas {
+        for effect in &s.entity.effects {
+            if !matches!(effect.source, Sonata { pieces } if s.piece_thresholds.contains(&pieces)) {
+                return Err(Invalid("sonatas.effects.source.pieces"));
+            }
+            register(effect, None, &[], None)?;
+        }
+    }
+    for echo in &e.echoes {
+        for effect in &echo.entity.effects {
+            if !matches!(effect.source, MainSlot {}) {
+                return Err(Invalid("echoes.effects.source"));
+            }
+            // Echo row IDs are shared across rarities. Only the scaling changes.
+            let hits = echo
+                .hits_by_rarity
+                .values()
+                .next()
+                .map_or(&[][..], Vec::as_slice);
+            register(effect, None, hits, None)?;
+        }
+    }
+    if e.items.iter().any(|i| !i.entity.effects.is_empty()) {
+        return Err(Invalid("items.effects"));
+    }
+    Ok(index)
+}
+
+fn validate_effect(
+    effect: &CombatEffect,
+    hits: &[Hit],
+    weapon: Option<&Weapon>,
+) -> Result<(), BundleError> {
+    use EffectKind::*;
+    if effect.id.trim().is_empty() || effect.label.trim().is_empty() {
+        return Err(Invalid("effects.id or label"));
+    }
+    if effect.max_stacks == 0 {
+        return Err(Invalid("effects.maxStacks"));
+    }
+    let extra_hits = matches!(effect.effect, ExtraHits { .. });
+    if matches!(effect.activation, Activation::Always {})
+        && (extra_hits || effect.max_stacks > 1 || effect.max_stacks_by_node.is_some())
+    {
+        return Err(Invalid("effects.activation.always"));
+    }
+    if let Activation::Conditional {
+        condition,
+        default_stacks,
+    } = &effect.activation
+    {
+        if condition.trim().is_empty() {
+            return Err(Invalid("effects.activation.condition"));
+        }
+        if *default_stacks > effect.max_stacks
+            || (*default_stacks > 0
+                && (extra_hits
+                    || matches!(effect.target, EffectTarget::Incoming | EffectTarget::Active)))
+        {
+            return Err(Invalid("effects.activation.defaultStacks"));
+        }
+    }
+    let check_hits = |ids: &[u64]| {
+        if ids.is_empty() || (!extra_hits && effect.target != EffectTarget::Wearer) {
+            return Err(Invalid("effects.hitIds"));
+        }
+        for id in unique("effects.hitIds", ids)? {
+            validate_hit_id(*id)?;
+            require(
+                hits.iter()
+                    .any(|h| h.id == *id && matches!(h.kind, HitKind::Damage { .. })),
+                "effects.damage hit",
+            )?;
+        }
+        Ok(())
+    };
+    let check_value = |amount: &EffectValue, unit| match (amount, weapon) {
+        (EffectValue::Fixed { value }, None) if value.is_finite() => Ok(()),
+        (EffectValue::Passive { index }, Some(w)) => {
+            for rank in &w.passive_values_by_rank {
+                let value = rank
+                    .get(usize::from(*index))
+                    .ok_or(MissingReference("effects.passive.index"))?;
+                if value.unit != unit || !value.value.is_finite() {
+                    return Err(Invalid("effects.passive.value or unit"));
+                }
+            }
+            Ok(())
+        }
+        _ => Err(Invalid("effects.amount")),
+    };
+    match &effect.effect {
+        StatBonus { stat, amount } => {
+            let unit = match stat {
+                StatKey::AtkFlat | StatKey::HpFlat | StatKey::DefFlat => PassiveUnit::Number,
+                _ => PassiveUnit::Pct,
+            };
+            check_value(amount, unit)?;
+        }
+        DamageBonus { scope, amount_pct }
+        | Deepen { scope, amount_pct }
+        | DefIgnore { scope, amount_pct } => {
+            if let DamageScope::Hits { hit_ids } = scope {
+                check_hits(hit_ids)?;
+            }
+            check_value(amount_pct, PassiveUnit::Pct)?;
+        }
+        MultiplierIncrease {
+            hit_ids,
+            amount_pct,
+        }
+        | CritDmg {
+            hit_ids,
+            amount_pct,
+        } => {
+            check_hits(hit_ids)?;
+            if !amount_pct.is_finite() {
+                return Err(Invalid("effects.amountPct"));
+            }
+        }
+        CritOverflow {
+            threshold_pct,
+            step_pct,
+            crit_dmg_per_step_pct,
+            cap_pct,
+        } => {
+            if weapon.is_some()
+                || !threshold_pct.is_finite()
+                || *threshold_pct < 0.0
+                || [step_pct, crit_dmg_per_step_pct, cap_pct]
+                    .iter()
+                    .any(|v| !v.is_finite() || **v <= 0.0)
+            {
+                return Err(Invalid("effects.crit_overflow"));
+            }
+        }
+        ExtraHits {
+            hit_id,
+            count,
+            damage_reduction_pct,
+        } => {
+            check_hits(&[*hit_id])?;
+            if *count == 0 || !(0.0..=100.0).contains(damage_reduction_pct) {
+                return Err(Invalid("effects.extra_hits"));
+            }
+        }
+        Unsupported { text, reason } => {
+            if text.trim().is_empty() || reason.trim().is_empty() {
+                return Err(Invalid("effects.unsupported"));
+            }
         }
     }
     Ok(())

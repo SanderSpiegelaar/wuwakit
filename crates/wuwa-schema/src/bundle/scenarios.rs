@@ -1,3 +1,4 @@
+use super::effects::ActiveBuff;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -21,8 +22,7 @@ pub struct ScenarioHit {
     pub resonator_id: u32,
     pub hit: HitReference,
     pub count: u32,
-    /// SOLV-02 supplies active effect references and stack counts.
-    pub active_buffs: [(); 0],
+    pub active_buffs: Vec<ActiveBuff>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, TS)]
