@@ -8,7 +8,7 @@ The test's expected percentages are hand sums of the **level 1** skill detail ro
 
 - Augusta's base pages exclude the 25% stronger variants for Backstep, Spinslash, Uppercut, Plunge, Sunborne and Everbright. Chain 3 lists those actions. The three Sunborne records each match one use. The zero-rate Plunge record adds nothing. The extra 70% heavy record 1306740003 has no separate base page line, so the air counter comparison uses its two skill records only. The table gives 91 × 122222 / 10000 = 1112.2202 DEF, displayed to tenths as 1112.2.
 - Mortefi's page totals match, including four small hits and a finisher on basic 4. Marcato is per proc.
-- Verina's initial heal 1503031014 has RateLv 1134 (11.34%) where the page shows 11.33%. The test preserves the raw hundredth. The underlying display discrepancy needs an in-game check. Record 1503031006 (252 + 5.72%) is consistent with the chain 3 enhanced heal, separate from 1503031004 (225 + 5.10%). No conditional effects are activated.
+- Verina's initial heal 1503031014 has RateLv 1134 (11.34%) where the page shows 11.33%. The owner saw 11.33% in game on 2026-12-26 too. The cause is unknown, so the test keeps the raw value. Record 1503031006 (252 + 5.72%) is consistent with the chain 3 enhanced heal, separate from 1503031004 (225 + 5.10%). No conditional effects are activated.
 
 English MultiText for Encore's skills 1000701/2/3/6/7 identifies basic (0), heavy (1), Liberation (2), intro (3) and skill (4). In particular Cosmos Rave contains types 0, 1 and 4 while her circuit deals Liberation damage. Phrolova's Hecate attacks (1608301111 onward) are explicitly Echo skill damage (5). Augusta's Sunward Conquest explicitly counts as heavy.
 

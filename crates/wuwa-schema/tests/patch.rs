@@ -116,26 +116,34 @@ fn main_stat_uses_catalog_cost_and_only_variable_rolls() {
 }
 
 #[test]
-fn unknown_rarity_accepts_any_legal_rarity_only() {
+fn unknown_rarity_needs_one_rarity_for_the_whole_echo() {
     let b = bundle();
     let mut echo = valid().echoes.remove(0);
     echo.rarity = None;
-    echo.level = Some(0);
-    echo.cost = None;
-    let catalog = b.entities.echoes.iter().find(|e| e.id == echo.echo_id);
-    let cost = catalog.unwrap().cost;
-    let mut rows = b.echo_tables.main_stats.iter();
-    echo.main_stat = Some(rows.find(|r| r.cost == cost).unwrap().variable[0]);
-    // 6 is a four-star tier and 8.6 a five-star tier. No rarity has 9.
-    for (value, ok) in [(6.0, true), (8.6, true), (9.0, false)] {
+    echo.main_stat = None;
+    // In the bundle, 6 is a four-star tier, 8.6 a five-star tier, and 9 neither.
+    for (level, value, ok) in [
+        (Some(20), 6.0, true),
+        (None, 6.0, true),
+        (Some(25), 6.0, false),
+        (Some(25), 8.6, true),
+        (Some(20), 9.0, false),
+    ] {
+        echo.level = level;
         echo.substats = Some(vec![StatRoll {
             key: StatKey::CritRate,
             value,
         }]);
         let result = echo.validate_against_patch(&b);
-        assert_eq!(result.is_ok(), ok, "{value}: {result:?}");
+        assert_eq!(result.is_ok(), ok, "{level:?} {value}: {result:?}");
     }
+    echo.level = Some(0);
+    let catalog = b.entities.echoes.iter().find(|e| e.id == echo.echo_id);
+    let cost = catalog.unwrap().cost;
+    let mut rows = b.echo_tables.main_stats.iter();
+    echo.main_stat = Some(rows.find(|r| r.cost == cost).unwrap().variable[0]);
     echo.substats = None;
+    echo.validate_against_patch(&b).unwrap();
     echo.main_stat.as_mut().unwrap().value += 1.0;
     assert_eq!(
         failures(echo.validate_against_patch(&b)),

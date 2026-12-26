@@ -25,8 +25,9 @@ const raw = {
 };
 const result = Effect.runSync(normalizeWeapons(raw, texts));
 
-// Patch 4.0 table values. The owner confirmed Thunderflare Dominion at 1 and 90 in game on
-// 2026-12-26, where 12.15% shows as 12.1%. Lumingloss and level 20 are not checked in game.
+// Patch 4.0 table values. The owner confirmed Thunderflare Dominion at 1 and 90 and Lumingloss
+// at 90 in game on 2026-12-26. The game shows 12.15% as 12.1%, 36.45% as 36.4% and 387.5 as 387.
+// Novaburst confirmed both sides of 20: 85.8 shows as 85, 107.8 as 107 and 11.999% as 11.9%.
 test.each([
   {
     id: 21_020_074,

@@ -1,13 +1,17 @@
 //! Patch checks follow structural validation. Unknown observations need no defaults.
 //! MissingPatchData means the bundle lacks a required table or row. Callers can
 //! retry with fuller data without labelling the observation as an illegal roll.
-//! Without a rarity, a stat is legal when any rarity allows it. Without a level
+//! Without a rarity, one rarity must allow the level and all stats together. Without a level
 //! only the main stat key is checked. Fixed stats are never recorded.
 //! Progression tables define the legal range. An interior gap is missing data.
 
 use crate::{
     EchoItem, GameDataBundle, MaterialBalance, ResonatorState, StatKey, ValidationCode,
-    ValidationCode::*, ValidationError, WeaponItem, bundle::entities::Forte, fingerprint::tenths,
+    ValidationCode::*,
+    ValidationError, WeaponItem,
+    bundle::{echo_tables::EchoTables, entities::Forte},
+    fingerprint::tenths,
+    validation::echo_limits,
 };
 
 type Check = Result<(), Vec<ValidationError>>;
@@ -127,21 +131,36 @@ impl EchoItem {
             }
         }
         errors.owner(self.equipped_by, bundle);
-        let tables = &bundle.echo_tables;
-        if let (Some(cost), Some(main)) = (echo.map(|e| e.cost).or(self.cost), self.main_stat) {
-            let rows = tables.main_stats.iter().filter(|row| {
+        let cost = echo.map(|e| e.cost).or(self.cost);
+        let level = self.level.unwrap_or(0);
+        let rolls = self.substats.as_ref().map_or(0, Vec::len);
+        // The highest rarity explains a failure best when several fail equally.
+        let closest = (2..=5)
+            .rev()
+            .filter(|&r| self.rarity.is_none_or(|known| known == r))
+            .filter(|&r| {
+                echo_limits(r).is_some_and(|(cap, slots)| level <= cap && rolls <= slots.into())
+            })
+            .map(|r| self.stat_errors(r, cost, &bundle.echo_tables).0)
+            .min_by_key(Vec::len);
+        errors.0.extend(closest.into_iter().flatten());
+        errors.finish()
+    }
+
+    fn stat_errors(&self, rarity: u8, cost: Option<u8>, tables: &EchoTables) -> Errors {
+        let mut errors = Errors::default();
+        if let (Some(cost), Some(main)) = (cost, self.main_stat) {
+            let mut rows = tables.main_stats.iter().filter(|row| {
                 row.cost == cost
-                    && self.rarity.is_none_or(|r| r == row.rarity_stars)
+                    && row.rarity_stars == rarity
                     && self.level.is_none_or(|level| row.level == level)
             });
-            let mut rolls = rows
-                .clone()
-                .filter_map(|row| row.variable.iter().find(|roll| roll.key == main.key))
-                .peekable();
             if rows.clone().next().is_none() {
                 errors.missing("mainStat");
-            } else if rolls.peek().is_some() {
-                if self.level.is_some() && !rolls.any(|r| shows(main.key, r.value, main.value)) {
+            } else if let Some(roll) =
+                rows.find_map(|row| row.variable.iter().find(|roll| roll.key == main.key))
+            {
+                if self.level.is_some() && !shows(main.key, roll.value, main.value) {
                     errors.add(
                         "mainStat.value",
                         InvalidStatValue,
@@ -158,18 +177,19 @@ impl EchoItem {
         }
         for (i, roll) in self.substats.iter().flatten().enumerate() {
             let path = format!("substats[{i}].value");
-            let mut tiers = tables
+            match tables
                 .substats
                 .iter()
-                .filter(|t| t.key == roll.key && self.rarity.is_none_or(|r| r == t.rarity_stars))
-                .peekable();
-            if tiers.peek().is_none() {
-                errors.missing(&path);
-            } else if !tiers.any(|t| t.values.iter().any(|&v| shows(roll.key, v, roll.value))) {
-                errors.add(&path, InvalidStatValue, "Value absent from legal tiers");
+                .find(|t| t.rarity_stars == rarity && t.key == roll.key)
+            {
+                None => errors.missing(&path),
+                Some(t) if !t.values.iter().any(|&v| shows(roll.key, v, roll.value)) => {
+                    errors.add(&path, InvalidStatValue, "Value absent from legal tiers")
+                }
+                Some(_) => (),
             }
         }
-        errors.finish()
+        errors
     }
 }
 

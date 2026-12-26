@@ -158,6 +158,16 @@ fn pull_position_and_hash_identify_one_pull() {
     let error = validate_pulls_json(&request.to_string()).unwrap_err();
     assert_eq!(error.index, Some(1));
     assert_eq!(error.error.path, "timeOrdinal");
+    let mut same_hash = raw.clone();
+    same_hash["pulls"][1]["pullHash"] = raw["pulls"][0]["pullHash"].clone();
+    let mut other_item = same_hash.clone();
+    other_item["pulls"][1]["timeOrdinal"] = json!(0);
+    other_item["pulls"][1]["resourceId"] = json!(456);
+    for request in [same_hash, other_item] {
+        let error = validate_pulls_json(&request.to_string()).unwrap_err();
+        assert_eq!(error.index, Some(1));
+        assert_eq!(error.error.path, "pullHash");
+    }
     for hash in ["", "https://example.test/?player_id=1", &"A".repeat(64)] {
         let mut request = raw.clone();
         request["pulls"][0]["pullHash"] = json!(hash);

@@ -382,6 +382,7 @@ pub fn validate_pulls_json(json: &str) -> Result<PullsRequest, PullsError> {
     let request: Request = decode(json).map_err(global)?;
     check_batch("pulls", request.pulls.len()).map_err(global)?;
     let mut newest: HashMap<u8, usize> = HashMap::new();
+    let mut hashes: HashMap<String, usize> = HashMap::new();
     let mut pulls: Vec<ConvenePull> = Vec::with_capacity(request.pulls.len());
     for (index, raw) in request.pulls.into_iter().enumerate() {
         let at_pull = |error| PullsError {
@@ -399,6 +400,15 @@ pub fn validate_pulls_json(json: &str) -> Result<PullsRequest, PullsError> {
             return Err(at_pull(invalid("pullHash", "Expected lowercase SHA-256")));
         }
         check_timestamp("pulledAt", pull.pulled_at).map_err(at_pull)?;
+        // The hash identifies one pull. Only an exact repeat may reuse it.
+        if let Some(i) = hashes.insert(pull.pull_hash.clone(), index)
+            && pulls[i] != pull
+        {
+            return Err(at_pull(invalid(
+                "pullHash",
+                "Two different pulls share this hash",
+            )));
+        }
         if let Some(prev) = newest.insert(pull.card_pool_type, index).map(|i| &pulls[i]) {
             let order = |path| at_pull(invalid(path, "Expected oldest pull first within the pool"));
             if prev.pulled_at > pull.pulled_at {

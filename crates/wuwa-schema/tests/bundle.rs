@@ -597,18 +597,40 @@ fn rejects_invalid_buff_providers_and_stacks() {
 #[test]
 fn self_buff_on_a_teammates_hit_needs_the_providers_extra_hit() {
     let mut v: Value = serde_json::from_str(golden!("valid")).unwrap();
-    let hit = &mut v["scenarios"][1]["hits"][0];
-    hit["resonatorId"] = json!(1204);
-    hit["hit"] = json!({"kind":"main_echo","index":0});
-    let crown = json!({"effectId":"crown","providerResonatorId":1306,"stacks":1});
-    for (extra_hit_stacks, ok) in [(None, false), (Some(0), false), (Some(1), true)] {
-        let mut buffs = vec![crown.clone()];
-        if let Some(stacks) = extra_hit_stacks {
-            buffs.push(json!({"effectId":"summon","providerResonatorId":1306,"stacks":stacks}));
-        }
+    let marcato = json!({"effectId":"marcato","providerResonatorId":1204,"stacks":1});
+    let mut inactive = marcato.clone();
+    inactive["stacks"] = json!(0);
+    let own = json!({"effectId":"own","providerResonatorId":1204,"stacks":1});
+    let resonators = v["entities"]["resonators"].as_array_mut().unwrap();
+    let find = |id: u32, effect: &str| {
+        let owner = resonators.iter().find(|r| r["id"] == id).unwrap();
+        let mut effects = owner["entity"]["effects"].as_array().unwrap().iter();
+        effects.find(|e| e["id"] == effect).unwrap().clone()
+    };
+    // The same extra hit, but only its owner can trigger it, plus a self buff.
+    let mut own_hit = find(1204, "marcato");
+    own_hit["id"] = json!("own");
+    own_hit["target"] = json!("self");
+    let mut self_buff = find(1306, "crown");
+    self_buff["id"] = json!("crit");
+    let mortefi = resonators.iter_mut().find(|r| r["id"] == 1204).unwrap();
+    let effects = mortefi["entity"]["effects"].as_array_mut().unwrap();
+    effects.extend([own_hit, self_buff]);
+    let crit = json!({"effectId":"crit","providerResonatorId":1204,"stacks":1});
+    for (buffs, ok) in [
+        (vec![&crit], false),
+        (vec![&crit, &inactive], false),
+        (vec![&own], false),
+        (vec![&crit, &own], false),
+        (vec![&crit, &marcato], true),
+    ] {
         v["scenarios"][1]["hits"][0]["activeBuffs"] = json!(buffs);
         let error = parse_bundle(&v.to_string()).err();
-        assert_eq!(error, (!ok).then_some(Invalid("activeBuffs.self")));
+        assert_eq!(
+            error,
+            (!ok).then_some(Invalid("activeBuffs.self")),
+            "{buffs:?}"
+        );
     }
 }
 

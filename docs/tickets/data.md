@@ -221,6 +221,7 @@ Checked on December 26, 2026. "Datamine" is `Arikatsu/WutheringWaves_Data`, bran
 - Augusta S6's Thunder Rage is probably damage row 1306900003 (100%, Heavy). No skill lists it, so DATA-03 does not emit it. Confirm it and add it here.
 - Augusta S3's 25% stronger rows are already among her hits: 1306210101 has 27% and 1306210201 has 33.75%. Apply the effect to the base rows only, or it counts twice.
 - 118 hits of other kits gain rate per stack of a resource. DATA-03 reports them as `resourceScaling`. The three Phase 1 kits have none.
+- Suoming's Thunder Crest is a Coordinated Attack in the skill text (1006203), but its damage rows have no such mark. DATA-03 follows the rows. Check it in the game before that kit is added.
 - The bundle carries our own short label per effect. Full game text may be added when a view needs it.
 
 **Done when.**
