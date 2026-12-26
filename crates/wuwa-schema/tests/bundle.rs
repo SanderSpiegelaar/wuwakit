@@ -200,7 +200,7 @@ fn rejects_incomplete_bundle_data() {
         ("/scenarios/0/hits", json!([]), Invalid("scenario hits")),
         (
             "/scenarios/0/hits/1/hit/index",
-            json!(1),
+            json!(2),
             MissingReference("scenario hit"),
         ),
         (
@@ -384,9 +384,9 @@ fn effect_references_and_limits() {
             Invalid("sonatas.effects.source.pieces"),
         ),
         (
-            "/entities/echoes/0/entity/effects/0/source/rarity",
-            json!(4),
-            Invalid("echoes.effects.source.rarity"),
+            "/entities/echoes/0/entity/effects/0/source",
+            json!({"kind":"main_slot","rarity":4}),
+            Invalid("bundle JSON"),
         ),
         (
             "/entities/resonators/0/entity/effects/0/effect/scope/hitIds",
@@ -459,6 +459,139 @@ fn effect_references_and_limits() {
         *v.pointer_mut(path).unwrap() = value;
         assert_eq!(parse_bundle(&v.to_string()), Err(error), "{path}");
     }
+}
+
+#[test]
+fn rejects_invalid_trigger_and_stack_rules() {
+    let raw: Value = serde_json::from_str(golden!("valid")).unwrap();
+    let limits = json!([{"node":1,"maxStacks":3}]);
+    for (path, field, value, error) in [
+        (
+            "resonators/0/entity/effects/5",
+            "activation",
+            json!({"kind":"always"}),
+            Invalid("effects.activation.always"),
+        ),
+        (
+            "resonators/0/entity/effects/5/activation",
+            "defaultStacks",
+            json!(1),
+            Invalid("effects.activation.defaultStacks"),
+        ),
+        (
+            "resonators/0/entity/effects/1",
+            "maxStacks",
+            json!(2),
+            Invalid("effects.activation.always"),
+        ),
+        (
+            "resonators/0/entity/effects/1",
+            "maxStacksByNode",
+            limits.clone(),
+            Invalid("effects.activation.always"),
+        ),
+        (
+            "resonators/0/entity/effects/2/activation",
+            "defaultStacks",
+            json!(1),
+            Invalid("effects.activation.defaultStacks"),
+        ),
+        (
+            "weapons/0/entity/effects/0",
+            "target",
+            json!("active"),
+            Invalid("effects.activation.defaultStacks"),
+        ),
+        (
+            "weapons/0/entity/effects/0",
+            "maxStacksByNode",
+            limits,
+            Invalid("effects.maxStacksByNode"),
+        ),
+        (
+            "resonators/0/entity/effects/3",
+            "target",
+            json!("team"),
+            Invalid("effects.hitIds"),
+        ),
+        (
+            "echoes/1/entity/effects/0/effect",
+            "hitId",
+            json!(20000101),
+            MissingReference("effects.damage hit"),
+        ),
+    ] {
+        let mut v = raw.clone();
+        v["entities"].pointer_mut(&format!("/{path}")).unwrap()[field] = value;
+        assert_eq!(parse_bundle(&v.to_string()), Err(error), "{path}/{field}");
+    }
+    for (index, field, value) in [
+        (0, "node", 0),
+        (1, "node", 7),
+        (1, "node", 1),
+        (0, "maxStacks", 1),
+        (1, "maxStacks", 2),
+    ] {
+        let mut v = raw.clone();
+        v["entities"]["resonators"][2]["entity"]["effects"][0]["maxStacksByNode"][index][field] =
+            json!(value);
+        assert_eq!(
+            parse_bundle(&v.to_string()),
+            Err(Invalid("effects.maxStacksByNode"))
+        );
+    }
+}
+
+#[test]
+fn rejects_invalid_buff_providers_and_stacks() {
+    let raw: Value = serde_json::from_str(golden!("valid")).unwrap();
+    for (index, field, value, reason) in [
+        (
+            2,
+            "providerWeaponRank",
+            Value::Null,
+            "activeBuffs.providerWeaponRank",
+        ),
+        (
+            2,
+            "providerWeaponRank",
+            json!(0),
+            "activeBuffs.providerWeaponRank",
+        ),
+        (
+            2,
+            "providerWeaponRank",
+            json!(6),
+            "activeBuffs.providerWeaponRank",
+        ),
+        (
+            0,
+            "providerWeaponRank",
+            json!(1),
+            "activeBuffs.providerWeaponRank",
+        ),
+        (
+            2,
+            "providerResonatorId",
+            json!(1306),
+            "activeBuffs.incoming",
+        ),
+        (1, "stacks", json!(5), "activeBuffs.stacks"),
+    ] {
+        let mut v = raw.clone();
+        v["scenarios"][1]["hits"][0]["activeBuffs"][index][field] = value;
+        assert_eq!(
+            parse_bundle(&v.to_string()),
+            Err(Invalid(reason)),
+            "{field}"
+        );
+    }
+    let mut v = raw;
+    v["entities"]["resonators"][1]["weaponType"] = json!("sword");
+    assert_eq!(
+        parse_bundle(&v.to_string()),
+        Err(Invalid("activeBuffs.weaponType"))
+    );
 }
 
 #[test]

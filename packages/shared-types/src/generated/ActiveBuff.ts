@@ -2,6 +2,10 @@
 
 export type ActiveBuff = { effectId: string, providerResonatorId: number, 
 /**
+ * Required for a teammate's weapon (rank 1–5). The dealer can use its equipped rank.
+ */
+providerWeaponRank?: number, 
+/**
  * Zero disables a conditional default on this hit.
  */
 stacks: number, };

@@ -207,6 +207,216 @@
             "levels": [{ "multiplierPct": 22.5, "flatPoints": 0.0 }]
           }
         ]
+      },
+      {
+        "id": 1204,
+        "entity": {
+          "slug": "mortefi",
+          "names": {
+            "en": "Mortefi"
+          },
+          "assetKeys": [],
+          "effects": [
+            {
+              "id": "marcato",
+              "label": "Marcato",
+              "source": {
+                "kind": "resonance_chain",
+                "node": 1
+              },
+              "target": "active",
+              "maxStacks": 1,
+              "activation": {
+                "kind": "conditional",
+                "condition": "On-field Resonance Skill during Burning Rhapsody",
+                "defaultStacks": 0
+              },
+              "effect": {
+                "kind": "extra_hits",
+                "hitId": 1204020010,
+                "count": 2,
+                "damageReductionPct": 0.0
+              }
+            }
+          ]
+        },
+        "weaponType": "pistols",
+        "element": "fusion",
+        "levels": [
+          {
+            "level": 1,
+            "ascension": 0,
+            "baseHpPoints": 824.0,
+            "baseAtkPoints": 12.5,
+            "baseDefPoints": 91.0,
+            "critRatePct": 5.0,
+            "critDmgPct": 150.0,
+            "energyRegenPct": 100.0
+          }
+        ],
+        "minorNodes": [
+          {
+            "key": "atk_pct",
+            "value": 1.0
+          },
+          {
+            "key": "atk_pct",
+            "value": 2.0
+          },
+          {
+            "key": "crit_rate",
+            "value": 1.0
+          },
+          {
+            "key": "crit_rate",
+            "value": 2.0
+          },
+          {
+            "key": "def_pct",
+            "value": 1.0
+          },
+          {
+            "key": "def_pct",
+            "value": 2.0
+          },
+          {
+            "key": "hp_pct",
+            "value": 1.0
+          },
+          {
+            "key": "hp_pct",
+            "value": 2.0
+          }
+        ],
+        "hits": [
+          {
+            "id": 1204020010,
+            "kind": {
+              "kind": "damage",
+              "category": "liberation",
+              "element": "fusion"
+            },
+            "scalingStat": "atk",
+            "levels": [
+              {
+                "multiplierPct": 16.0,
+                "flatPoints": 0.0
+              }
+            ],
+            "forte": "liberation",
+            "coordinated": true
+          }
+        ]
+      },
+      {
+        "id": 1306,
+        "entity": {
+          "slug": "augusta",
+          "names": {
+            "en": "Augusta"
+          },
+          "assetKeys": [],
+          "effects": [
+            {
+              "id": "crown",
+              "label": "Crown of Wills",
+              "source": {
+                "kind": "outro"
+              },
+              "target": "self",
+              "maxStacks": 1,
+              "activation": {
+                "kind": "conditional",
+                "condition": "Before Everbright Protector ends",
+                "defaultStacks": 0
+              },
+              "effect": {
+                "kind": "stat_bonus",
+                "stat": "electro_dmg",
+                "amount": {
+                  "kind": "fixed",
+                  "value": 15.0
+                }
+              },
+              "maxStacksByNode": [
+                {
+                  "node": 1,
+                  "maxStacks": 2
+                },
+                {
+                  "node": 6,
+                  "maxStacks": 4
+                }
+              ]
+            }
+          ]
+        },
+        "weaponType": "broadblade",
+        "element": "electro",
+        "levels": [
+          {
+            "level": 1,
+            "ascension": 0,
+            "baseHpPoints": 824.0,
+            "baseAtkPoints": 12.5,
+            "baseDefPoints": 91.0,
+            "critRatePct": 5.0,
+            "critDmgPct": 150.0,
+            "energyRegenPct": 100.0
+          }
+        ],
+        "minorNodes": [
+          {
+            "key": "atk_pct",
+            "value": 1.0
+          },
+          {
+            "key": "atk_pct",
+            "value": 2.0
+          },
+          {
+            "key": "crit_rate",
+            "value": 1.0
+          },
+          {
+            "key": "crit_rate",
+            "value": 2.0
+          },
+          {
+            "key": "def_pct",
+            "value": 1.0
+          },
+          {
+            "key": "def_pct",
+            "value": 2.0
+          },
+          {
+            "key": "hp_pct",
+            "value": 1.0
+          },
+          {
+            "key": "hp_pct",
+            "value": 2.0
+          }
+        ],
+        "hits": [
+          {
+            "id": 1306301001,
+            "kind": {
+              "kind": "damage",
+              "category": "skill",
+              "element": "electro"
+            },
+            "scalingStat": "atk",
+            "levels": [
+              {
+                "multiplierPct": 110.0,
+                "flatPoints": 0.0
+              }
+            ],
+            "forte": "skill"
+          }
+        ]
       }
     ],
     "weapons": [
@@ -264,6 +474,105 @@
           [{ "value": 18.0, "unit": "pct" }],
           [{ "value": 20.0, "unit": "pct" }]
         ]
+      },
+      {
+        "id": 21030015,
+        "entity": {
+          "slug": "static-mist",
+          "names": {
+            "en": "Static Mist"
+          },
+          "assetKeys": [],
+          "effects": [
+            {
+              "id": "mist",
+              "label": "Static Mist",
+              "source": {
+                "kind": "weapon"
+              },
+              "target": "incoming",
+              "maxStacks": 1,
+              "activation": {
+                "kind": "conditional",
+                "condition": "After Outro Skill",
+                "defaultStacks": 0
+              },
+              "effect": {
+                "kind": "stat_bonus",
+                "stat": "atk_pct",
+                "amount": {
+                  "kind": "passive",
+                  "index": 1
+                }
+              }
+            }
+          ]
+        },
+        "weaponType": "pistols",
+        "rarityStars": 5,
+        "levels": [
+          {
+            "level": 1,
+            "ascension": 0,
+            "baseAtkPoints": 47.0,
+            "secondaryStat": {
+              "key": "energy_regen",
+              "value": 5.4
+            }
+          }
+        ],
+        "passiveValuesByRank": [
+          [
+            {
+              "value": 12.8,
+              "unit": "pct"
+            },
+            {
+              "value": 10.0,
+              "unit": "pct"
+            }
+          ],
+          [
+            {
+              "value": 16.0,
+              "unit": "pct"
+            },
+            {
+              "value": 12.5,
+              "unit": "pct"
+            }
+          ],
+          [
+            {
+              "value": 19.2,
+              "unit": "pct"
+            },
+            {
+              "value": 15.0,
+              "unit": "pct"
+            }
+          ],
+          [
+            {
+              "value": 22.4,
+              "unit": "pct"
+            },
+            {
+              "value": 17.5,
+              "unit": "pct"
+            }
+          ],
+          [
+            {
+              "value": 25.6,
+              "unit": "pct"
+            },
+            {
+              "value": 20.0,
+              "unit": "pct"
+            }
+          ]
+        ]
       }
     ],
     "echoes": [
@@ -278,8 +587,7 @@
               "id": "bird-boost",
               "label": "Bird Boost",
               "source": {
-                "kind": "main_slot",
-                "rarity": 5
+                "kind": "main_slot"
               },
               "target": "self",
               "maxStacks": 1,
@@ -318,17 +626,73 @@
         }
       },
       {
-        "id": 4,
+        "id": 6000121,
         "entity": {
-          "slug": "fish",
-          "names": { "en": "Fish" },
-          "assetKeys": ["fish.webp"],
-          "effects": []
+          "slug": "false-sovereign",
+          "names": {
+            "en": "False Sovereign"
+          },
+          "assetKeys": [],
+          "effects": [
+            {
+              "id": "summon",
+              "label": "False Sovereign summon",
+              "source": {
+                "kind": "main_slot"
+              },
+              "target": "self",
+              "maxStacks": 1,
+              "activation": {
+                "kind": "conditional",
+                "condition": "Upon casting Intro Skill",
+                "defaultStacks": 0
+              },
+              "effect": {
+                "kind": "extra_hits",
+                "hitId": 28003102,
+                "count": 1,
+                "damageReductionPct": 0.0
+              }
+            }
+          ]
         },
         "cost": 4,
         "sonataIds": [5],
         "phantoms": [],
-        "hitsByRarity": {}
+        "hitsByRarity": {
+          "5": [
+            {
+              "id": 28003101,
+              "kind": {
+                "kind": "damage",
+                "category": "echo",
+                "element": "electro"
+              },
+              "scalingStat": "atk",
+              "levels": [
+                {
+                  "multiplierPct": 55.35,
+                  "flatPoints": 0.0
+                }
+              ]
+            },
+            {
+              "id": 28003102,
+              "kind": {
+                "kind": "damage",
+                "category": "echo",
+                "element": "electro"
+              },
+              "scalingStat": "atk",
+              "levels": [
+                {
+                  "multiplierPct": 405.0,
+                  "flatPoints": 0.0
+                }
+              ]
+            }
+          ]
+        }
       }
     ],
     "sonatas": [
@@ -543,6 +907,40 @@
         }
       ],
       "durationSeconds": 2.5
+    },
+    {
+      "id": "duo",
+      "resonatorIds": [1204, 1306],
+      "enemyId": "dummy",
+      "durationSeconds": 2.5,
+      "hits": [
+        {
+          "resonatorId": 1306,
+          "hit": {
+            "kind": "resonator",
+            "hitId": 1306301001
+          },
+          "count": 1,
+          "activeBuffs": [
+            {
+              "effectId": "marcato",
+              "providerResonatorId": 1204,
+              "stacks": 1
+            },
+            {
+              "effectId": "crown",
+              "providerResonatorId": 1306,
+              "stacks": 4
+            },
+            {
+              "effectId": "mist",
+              "providerResonatorId": 1204,
+              "providerWeaponRank": 3,
+              "stacks": 1
+            }
+          ]
+        }
+      ]
     }
   ],
   "resonatorDefaults": [

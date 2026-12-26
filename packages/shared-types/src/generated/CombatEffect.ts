@@ -3,9 +3,14 @@ import type { Activation } from "./Activation";
 import type { EffectKind } from "./EffectKind";
 import type { EffectSource } from "./EffectSource";
 import type { EffectTarget } from "./EffectTarget";
+import type { NodeStackLimit } from "./NodeStackLimit";
 
 export type CombatEffect = { 
 /**
  * Unique across the patch, including all equipment.
  */
-id: string, label: string, source: EffectSource, target: EffectTarget, maxStacks: number, activation: Activation, effect: EffectKind, };
+id: string, label: string, source: EffectSource, target: EffectTarget, maxStacks: number, 
+/**
+ * SOLV-04 clamps scenario stacks to the highest unlocked limit, starting at maxStacks.
+ */
+maxStacksByNode?: Array<NodeStackLimit>, activation: Activation, effect: EffectKind, };

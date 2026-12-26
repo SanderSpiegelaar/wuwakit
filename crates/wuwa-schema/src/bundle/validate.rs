@@ -4,7 +4,7 @@ use super::{
     effects::{
         Activation, CombatEffect, DamageScope, EffectKind, EffectSource, EffectTarget, EffectValue,
     },
-    entities::{Acquisition, Entities, Entity, Hit, HitKind, PassiveUnit, Weapon},
+    entities::{Acquisition, Entities, Entity, Hit, HitKind, PassiveUnit, Weapon, WeaponType},
     resonator_defaults::DefaultScore,
     scenarios::HitReference,
     upgrade_costs::UpgradeTarget,
@@ -406,19 +406,43 @@ fn validate_scenarios(
             require(exists, "scenario hit")?;
             let mut seen = HashSet::new();
             for buff in &hit.active_buffs {
-                let (effect, owner) = effects
+                let entry = effects
                     .get(buff.effect_id.as_str())
                     .ok_or(MissingReference("activeBuffs.effectId"))?;
                 require(
                     s.resonator_ids.contains(&buff.provider_resonator_id)
-                        && owner.is_none_or(|id| id == buff.provider_resonator_id),
+                        && entry
+                            .owner
+                            .is_none_or(|id| id == buff.provider_resonator_id),
                     "activeBuffs.providerResonatorId",
                 )?;
                 if !seen.insert((&buff.effect_id, buff.provider_resonator_id)) {
                     return Err(Duplicate("activeBuffs.effectId and providerResonatorId"));
                 }
-                if matches!(effect.activation, Activation::Always {})
-                    || buff.stacks > effect.max_stacks
+                let own_hit = buff.provider_resonator_id == hit.resonator_id;
+                if own_hit && entry.effect.target == EffectTarget::Incoming {
+                    return Err(Invalid("activeBuffs.incoming"));
+                }
+                if let Some(kind) = entry.weapon_type {
+                    if !bundle
+                        .entities
+                        .resonators
+                        .iter()
+                        .any(|r| r.id == buff.provider_resonator_id && r.weapon_type == kind)
+                    {
+                        return Err(Invalid("activeBuffs.weaponType"));
+                    }
+                    if !buff
+                        .provider_weapon_rank
+                        .map_or(own_hit, |rank| (1..=5).contains(&rank))
+                    {
+                        return Err(Invalid("activeBuffs.providerWeaponRank"));
+                    }
+                } else if buff.provider_weapon_rank.is_some() {
+                    return Err(Invalid("activeBuffs.providerWeaponRank"));
+                }
+                if matches!(entry.effect.activation, Activation::Always {})
+                    || buff.stacks > entry.max_stacks
                 {
                     return Err(Invalid("activeBuffs.stacks"));
                 }
@@ -454,7 +478,14 @@ fn validate_scenarios(
     Ok(())
 }
 
-type EffectIndex<'a> = HashMap<&'a str, (&'a CombatEffect, Option<u32>)>;
+struct IndexedEffect<'a> {
+    effect: &'a CombatEffect,
+    owner: Option<u32>,
+    weapon_type: Option<WeaponType>,
+    max_stacks: u16,
+}
+
+type EffectIndex<'a> = HashMap<&'a str, IndexedEffect<'a>>;
 
 fn validate_effects<'a>(e: &'a Entities) -> Result<EffectIndex<'a>, BundleError> {
     use EffectSource::{InherentSkill, MainSlot, Outro, ResonanceChain, Sonata};
@@ -462,7 +493,31 @@ fn validate_effects<'a>(e: &'a Entities) -> Result<EffectIndex<'a>, BundleError>
     let mut register =
         |effect: &'a CombatEffect, owner: Option<u32>, hits: &[Hit], weapon: Option<&Weapon>| {
             validate_effect(effect, hits, weapon)?;
-            if index.insert(effect.id.as_str(), (effect, owner)).is_some() {
+            let mut max_stacks = effect.max_stacks;
+            if let Some(limits) = &effect.max_stacks_by_node {
+                let mut previous_node = 0;
+                for limit in limits {
+                    if owner.is_none()
+                        || limit.node <= previous_node
+                        || limit.node > 6
+                        || limit.max_stacks <= max_stacks
+                    {
+                        return Err(Invalid("effects.maxStacksByNode"));
+                    }
+                    previous_node = limit.node;
+                    max_stacks = limit.max_stacks;
+                }
+                if limits.is_empty() {
+                    return Err(Invalid("effects.maxStacksByNode"));
+                }
+            }
+            let entry = IndexedEffect {
+                effect,
+                owner,
+                weapon_type: weapon.map(|w| w.weapon_type),
+                max_stacks,
+            };
+            if index.insert(effect.id.as_str(), entry).is_some() {
                 return Err(Duplicate("effects.id"));
             }
             Ok(())
@@ -496,11 +551,16 @@ fn validate_effects<'a>(e: &'a Entities) -> Result<EffectIndex<'a>, BundleError>
     }
     for echo in &e.echoes {
         for effect in &echo.entity.effects {
-            if !matches!(effect.source, MainSlot { rarity } if echo.hits_by_rarity.contains_key(&rarity))
-            {
-                return Err(Invalid("echoes.effects.source.rarity"));
+            if !matches!(effect.source, MainSlot {}) {
+                return Err(Invalid("echoes.effects.source"));
             }
-            register(effect, None, &[], None)?;
+            // Echo row IDs are shared across rarities. Only the scaling changes.
+            let hits = echo
+                .hits_by_rarity
+                .values()
+                .next()
+                .map_or(&[][..], Vec::as_slice);
+            register(effect, None, hits, None)?;
         }
     }
     if e.items.iter().any(|i| !i.entity.effects.is_empty()) {
@@ -521,6 +581,12 @@ fn validate_effect(
     if effect.max_stacks == 0 {
         return Err(Invalid("effects.maxStacks"));
     }
+    let extra_hits = matches!(effect.effect, ExtraHits { .. });
+    if matches!(effect.activation, Activation::Always {})
+        && (extra_hits || effect.max_stacks > 1 || effect.max_stacks_by_node.is_some())
+    {
+        return Err(Invalid("effects.activation.always"));
+    }
     if let Activation::Conditional {
         condition,
         default_stacks,
@@ -529,12 +595,16 @@ fn validate_effect(
         if condition.trim().is_empty() {
             return Err(Invalid("effects.activation.condition"));
         }
-        if *default_stacks > effect.max_stacks {
+        if *default_stacks > effect.max_stacks
+            || (*default_stacks > 0
+                && (extra_hits
+                    || matches!(effect.target, EffectTarget::Incoming | EffectTarget::Active)))
+        {
             return Err(Invalid("effects.activation.defaultStacks"));
         }
     }
     let check_hits = |ids: &[u64]| {
-        if ids.is_empty() || effect.target != EffectTarget::Wearer {
+        if ids.is_empty() || (!extra_hits && effect.target != EffectTarget::Wearer) {
             return Err(Invalid("effects.hitIds"));
         }
         for id in unique("effects.hitIds", ids)? {

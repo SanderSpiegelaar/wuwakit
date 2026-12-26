@@ -6,6 +6,14 @@ use ts_rs::TS;
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[ts(export)]
+pub struct NodeStackLimit {
+    pub node: u8,
+    pub max_stacks: u16,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(export, optional_fields)]
 pub struct CombatEffect {
     /// Unique across the patch, including all equipment.
     pub id: String,
@@ -13,6 +21,9 @@ pub struct CombatEffect {
     pub source: EffectSource,
     pub target: EffectTarget,
     pub max_stacks: u16,
+    /// SOLV-04 clamps scenario stacks to the highest unlocked limit, starting at maxStacks.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub max_stacks_by_node: Option<Vec<NodeStackLimit>>,
     pub activation: Activation,
     pub effect: EffectKind,
 }
@@ -33,9 +44,7 @@ pub enum EffectSource {
     Sonata {
         pieces: u8,
     },
-    MainSlot {
-        rarity: u8,
-    },
+    MainSlot {},
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, TS)]
@@ -63,16 +72,20 @@ pub enum Activation {
     /// The scenario supplies timing. Zero stacks means inactive.
     Conditional {
         condition: String,
+        /// Applies when a scenario hit omits this effect.
         default_stacks: u16,
     },
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-#[ts(export)]
+#[ts(export, optional_fields)]
 pub struct ActiveBuff {
     pub effect_id: String,
     pub provider_resonator_id: u32,
+    /// Required for a teammate's weapon (rank 1–5). The dealer can use its equipped rank.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub provider_weapon_rank: Option<u8>,
     /// Zero disables a conditional default on this hit.
     pub stacks: u16,
 }
@@ -151,12 +164,14 @@ pub enum EffectKind {
         threshold_pct: f64,
         step_pct: f64,
         crit_dmg_per_step_pct: f64,
+        /// Maximum Crit DMG gained, in percentage points.
         cap_pct: f64,
     },
-    /// Reuse the provider's damage row, including its category and Forte levels.
+    /// The target triggers the provider's damage row using the provider's stats and Forte levels.
     ExtraHits {
         #[ts(type = "number")]
         hit_id: u64,
+        /// Extra hits per stack for the entire scenario entry, regardless of ScenarioHit.count.
         count: u32,
         damage_reduction_pct: f64,
     },
