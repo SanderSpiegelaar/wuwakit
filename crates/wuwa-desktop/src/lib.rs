@@ -1,5 +1,7 @@
 pub mod config;
 pub mod logging;
+#[cfg(windows)]
+pub mod overlay;
 pub mod paths;
 #[cfg(test)]
 extern crate gpui_kit as gpui;
