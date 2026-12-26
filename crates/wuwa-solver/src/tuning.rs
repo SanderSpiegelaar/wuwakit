@@ -1,11 +1,10 @@
 //! Fixed-slot Echo tuning for the solver.
 use wuwakit_schema::{
-    EchoItem, StatRoll,
+    SolverEcho, StatRoll,
     bundle::{
         echo_tables::{EchoTables, SubstatTiers},
         upgrade_costs::{ExpItem, ExpKind},
     },
-    fingerprint,
 };
 
 #[cfg(test)]
@@ -75,17 +74,16 @@ pub fn roll_quality(tables: &EchoTables, rarity: u8, roll: StatRoll) -> Option<(
     Some((index + 1, row.values.len()))
 }
 
-/// Use the validated account Echo and matching patch tables. EXP item prices
+/// Use an Echo of the checked snapshot and matching patch tables. EXP item prices
 /// supply the levelling rate independently of the flat fee per tune.
 pub fn tune(
-    echo: &EchoItem,
+    echo: &SolverEcho,
     tables: &EchoTables,
     exp_items: &[ExpItem],
     plan: Plan,
 ) -> Result<Tuning, TuningError> {
-    let rarity = echo.rarity.ok_or(InvalidEcho)?;
-    let level = echo.level.ok_or(InvalidEcho)?;
-    let existing = echo.substats.as_deref().ok_or(InvalidEcho)?;
+    let SolverEcho { rarity, level, .. } = *echo;
+    let existing = &echo.substats[..];
     let costs = tables
         .costs
         .iter()
@@ -120,8 +118,8 @@ pub fn tune(
         (Method::Exact, enumerate(&pool, slots))
     } else {
         // Read the first eight digest bytes as a big-endian integer.
-        let digest = fingerprint(echo).ok_or(InvalidEcho)?;
-        let seed = u64::from_str_radix(&digest[..16], 16).map_err(|_| InvalidEcho)?;
+        let digest = echo.fingerprint.get(..16).ok_or(InvalidEcho)?;
+        let seed = u64::from_str_radix(digest, 16).map_err(|_| InvalidEcho)?;
         (Method::Sampled, sample(&pool, slots, SplitMix64(seed)))
     };
     Ok(Tuning {

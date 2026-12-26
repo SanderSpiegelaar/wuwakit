@@ -170,13 +170,15 @@ pub fn damage(
     validate(&[
         level,
         i.enemy_base_def.unwrap_or_default(),
-        i.enemy_resistance,
         i.resistance_reduction,
         i.def_reduction,
         i.talent_multiplier,
         i.crit_rate,
         i.crit_damage,
     ])?;
+    if !i.enemy_resistance.is_finite() {
+        return Err(HitError::NonFiniteInput);
+    }
     let mut factors = HitInput {
         character_level: i.level.into(),
         enemy_level: i.enemy_level,

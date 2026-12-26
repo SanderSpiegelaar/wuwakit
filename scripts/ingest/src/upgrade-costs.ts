@@ -304,7 +304,11 @@ export const normalizeUpgradeCosts = Effect.fnUntraced(function* (
   if (
     new Set(expItems.map((item) => item.itemId)).size !== expItems.length ||
     expItems.some(
-      (item) => !Number.isSafeInteger(item.expPerItem) || item.expPerItem <= 0
+      (item) =>
+        !(
+          Number.isSafeInteger(item.expPerItem) &&
+          Number.isSafeInteger(item.shellCreditsPerItem)
+        ) || item.expPerItem <= 0
     )
   ) {
     return yield* invalid("Duplicate or invalid EXP item");

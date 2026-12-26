@@ -125,6 +125,13 @@ pub fn build_stats<'a>(
         .iter()
         .find(|w| w.id == weapon.weapon_id)
         .ok_or_else(|| missing("weapon.weaponId"))?;
+    if weapon_data.weapon_type != kit.weapon_type {
+        return Err(ValidationError {
+            code: ValidationCode::WrongWeaponType,
+            path: "weapon.weaponId".into(),
+            message: "This Resonator cannot equip this weapon type".into(),
+        });
+    }
     let weapon_level = weapon_data
         .levels
         .iter()

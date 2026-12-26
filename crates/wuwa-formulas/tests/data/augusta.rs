@@ -120,6 +120,7 @@ pub fn fixture() -> (GameDataBundle, SolverSnapshot) {
             });
         }
         echoes.push(SolverEcho {
+            fingerprint: String::new(),
             instance_id: format!("00000000-0000-4000-8000-{id:012}").parse().unwrap(),
             echo_id: id,
             sonata_id: 5,

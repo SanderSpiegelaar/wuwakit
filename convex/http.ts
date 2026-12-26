@@ -5,7 +5,7 @@ import { validate } from "convex-helpers/validators";
 import { internal } from "./_generated/api";
 import { env, httpAction } from "./_generated/server";
 import { authComponent, authOptions, createAuth } from "./auth";
-import { batch } from "./ingest";
+import { batch, wellFormed } from "./ingest";
 
 const http = httpRouter();
 authComponent.registerRoutesLazy(http, createAuth);
@@ -66,7 +66,11 @@ http.route({
       return new Response(null, { status: 401 });
     }
     const input = await readBatch(request).catch(() => null);
-    if (!validate(batch, input) || input.rows.length > 500) {
+    if (
+      !validate(batch, input) ||
+      input.rows.length > 500 ||
+      !wellFormed(input)
+    ) {
       return new Response(null, { status: 400 });
     }
     await ctx.runMutation(internal.ingest.upsert, { input });

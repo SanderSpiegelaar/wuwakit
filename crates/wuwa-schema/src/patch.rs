@@ -208,6 +208,19 @@ impl WeaponItem {
                 self.ascension,
                 w.levels.iter().map(|l| (l.level, l.ascension)),
             );
+            if let Some(Some(id)) = self.equipped_by
+                && bundle
+                    .entities
+                    .resonators
+                    .iter()
+                    .any(|r| r.id == id && r.weapon_type != w.weapon_type)
+            {
+                errors.add(
+                    "equippedBy",
+                    WrongWeaponType,
+                    "This Resonator cannot equip this weapon type",
+                );
+            }
         } else {
             errors.unknown("weaponId");
         }

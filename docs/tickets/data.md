@@ -316,6 +316,7 @@ Checked on December 26, 2026. "Datamine" is `Arikatsu/WutheringWaves_Data`, bran
 - Write `dist/<version>/game-data.json` with sorted keys and arrays, so equal input gives an equal SHA-256. Ignore `dist/` in Git.
 - Check rows with Effect `Schema`. Check the whole file with CORE's Rust `validate_bundle`, through a small example program in `wuwa-schema`. It must accept and reject CORE's golden bundle files in the same way.
 - Leave yields and Convene pools empty until DATA-14 and DATA-18 fill them.
+- Take the item list from the normalized costs and yields, not from raw rows. Item 88 is used only by a trial Resonator.
 - Compare with the previous version: added, removed, and changed entities, multipliers, and costs. Fail when an entity disappears, unless `patch.json` names it.
 - Scan the output for repository names and URLs, and fail when one is found.
 - Report raw and gzip size. Browsers download this file.

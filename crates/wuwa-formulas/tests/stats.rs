@@ -178,3 +178,15 @@ fn owner_builds_show_the_same_attack_as_the_game() {
         assert!(exact >= shown + 1., "{exact}");
     }
 }
+
+#[test]
+fn a_weapon_of_another_type_is_refused() {
+    let (mut b, s) = fixture();
+    b.entities.weapons[0].weapon_type = wuwakit_schema::bundle::entities::WeaponType::Pistols;
+    assert_eq!(
+        build_stats(&b, &s.resonators[0], &s.weapons[0], &[])
+            .unwrap_err()
+            .code,
+        ValidationCode::WrongWeaponType
+    );
+}

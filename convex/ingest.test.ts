@@ -110,6 +110,18 @@ test("a bad last row prevents earlier replacements and inserts", async () => {
   ).toMatchObject(entities);
 });
 
+test.each([{ gameId: 1.5 }, { gameId: 0 }, { payloadJson: "{" }])(
+  "rejects a malformed entity %o",
+  async (change) => {
+    const t = setup();
+    const rows = [entity, { ...entity, ...change }];
+    expect((await post(t, "gameEntities", rows)).status).toBe(400);
+    expect(
+      await t.run((ctx) => ctx.db.query("gameEntities").collect())
+    ).toEqual([]);
+  }
+);
+
 test("last duplicate wins and each part of the entity key matters", async () => {
   const t = setup();
   const distinct = [

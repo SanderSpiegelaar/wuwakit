@@ -303,3 +303,27 @@ fn missing_rows_and_invalid_numbers_are_errors() {
         Err(HitError::NonFiniteDamage)
     );
 }
+
+#[test]
+fn negative_enemy_resistance_and_def_ignore_above_one() {
+    let levels = HashMap::from([(90, 1000.)]);
+    let run = |enemy_resistance, def_ignore| {
+        damage(
+            &DamageInput {
+                enemy_resistance,
+                resistance_reduction: 0.,
+                ..BASE
+            },
+            Mechanic::TuneBreak {
+                tune: TUNE,
+                def_ignore,
+            },
+            &levels,
+        )
+        .unwrap()
+        .value
+        .non_crit
+    };
+    close(run(-0.2, 0.) / run(0., 0.), 1.2);
+    close(run(0., 2.), run(0., 1.));
+}

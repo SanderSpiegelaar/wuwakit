@@ -5,9 +5,35 @@
 // src/echoes/substatRollRates.ts rounded percentages against Kuro's notice.
 use super::*;
 use wuwakit_schema::{
+    EchoItem, EquipmentOwner,
     StatKey::*,
     bundle::echo_tables::{EchoCosts, TierOdds},
+    fingerprint,
 };
+
+fn tune(
+    e: &EchoItem,
+    tables: &EchoTables,
+    exp_items: &[ExpItem],
+    plan: Plan,
+) -> Result<Tuning, TuningError> {
+    let main_stat = e.main_stat.unwrap();
+    let echo = SolverEcho {
+        instance_id: e.instance_id,
+        echo_id: e.echo_id,
+        sonata_id: e.sonata_id.unwrap(),
+        cost: e.cost.unwrap(),
+        rarity: e.rarity.unwrap(),
+        level: e.level.unwrap(),
+        main_stat,
+        second_main_stat: main_stat,
+        substats: e.substats.clone().unwrap(),
+        owner: EquipmentOwner::Unknown,
+        fingerprint: fingerprint(e).unwrap(),
+        slot: None,
+    };
+    super::tune(&echo, tables, exp_items, plan)
+}
 
 fn tables() -> EchoTables {
     let source: serde_json::Value = serde_json::from_str(include_str!(

@@ -211,3 +211,22 @@ fn ambiguous_ownership_and_requests_are_reported() {
         [DuplicateResonator, UnknownPatchId, DuplicateInstanceId]
     );
 }
+
+#[test]
+fn a_weapon_of_another_type_is_reported_and_left_out() {
+    let (doc, mut b) = fixture();
+    let owner = doc.weapons[0].equipped_by.flatten().unwrap();
+    for r in &mut b.entities.resonators {
+        if r.id == owner {
+            r.weapon_type = wuwakit_schema::bundle::entities::WeaponType::Gauntlets;
+        }
+    }
+    let result = SolverSnapshot::build(&doc, &b, &[]).unwrap();
+    assert!(result.weapons.is_empty());
+    assert!(
+        result
+            .unknown_fields
+            .iter()
+            .any(|f| f.code == WrongWeaponType && f.path == "equippedBy")
+    );
+}

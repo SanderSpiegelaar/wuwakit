@@ -1,3 +1,4 @@
+import type { Infer } from "convex/values";
 import { v } from "convex/values";
 import { internalMutation } from "./_generated/server";
 import { entityRow, versionRow } from "./schema";
@@ -6,6 +7,24 @@ export const batch = v.union(
   v.object({ table: v.literal("gameVersions"), rows: v.array(versionRow) }),
   v.object({ table: v.literal("gameEntities"), rows: v.array(entityRow) })
 );
+
+// Convex validators cannot express integers or JSON text.
+export function wellFormed(input: Infer<typeof batch>) {
+  return (
+    input.table === "gameVersions" ||
+    input.rows.every((row) => {
+      if (!(Number.isSafeInteger(row.gameId) && row.gameId > 0)) {
+        return false;
+      }
+      try {
+        JSON.parse(row.payloadJson);
+        return true;
+      } catch {
+        return false;
+      }
+    })
+  );
+}
 
 export const upsert = internalMutation({
   args: { input: batch },

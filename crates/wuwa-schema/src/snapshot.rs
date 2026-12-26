@@ -7,8 +7,8 @@ use ts_rs::TS;
 use uuid::Uuid;
 
 use crate::{
-    GameDataBundle, StatRoll, ValidationCode, ValidationCode::*, ValidationError, WosDocument,
-    validation::record_errors,
+    Fingerprint, GameDataBundle, StatRoll, ValidationCode, ValidationCode::*, ValidationError,
+    WosDocument, fingerprint, validation::record_errors,
 };
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Serialize, Deserialize, TS)]
@@ -106,6 +106,8 @@ pub struct SolverEcho {
     pub second_main_stat: StatRoll,
     pub substats: Vec<StatRoll>,
     pub owner: EquipmentOwner,
+    /// Hash of the displayed values, which `main_stat` no longer holds.
+    pub fingerprint: Fingerprint,
     /// Slot 1 is the main slot. `None` when unknown or unequipped.
     pub slot: Option<u8>,
 }
@@ -340,9 +342,13 @@ impl SolverSnapshot {
                 fields.report("mainStat", MissingPatchData);
                 continue;
             };
+            let Some(fingerprint) = fields.need("fingerprint", fingerprint(e)) else {
+                continue;
+            };
             let mut substats = substats.clone();
             substats.sort_by_key(|s| s.key as u8);
             echoes.push(SolverEcho {
+                fingerprint,
                 instance_id: e.instance_id,
                 echo_id: e.echo_id,
                 sonata_id,

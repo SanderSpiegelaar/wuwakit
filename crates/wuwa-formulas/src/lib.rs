@@ -61,8 +61,8 @@ fn enemy_defense(level: u16, base: f64) -> f64 {
 fn defense_modifier(input: &HitInput, base: f64) -> f64 {
     let attacker = 800.0 + 8.0 * f64::from(input.character_level);
     let enemy = enemy_defense(input.enemy_level, base)
-        * (1.0 - input.def_ignore)
-        * (1.0 - input.def_reduction);
+        * (1.0 - input.def_ignore).max(0.0)
+        * (1.0 - input.def_reduction).max(0.0);
     attacker / (attacker + enemy)
 }
 
