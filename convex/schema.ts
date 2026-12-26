@@ -1,6 +1,10 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
+import { echoItem, resonatorState, weaponItem } from "./wos";
+
+const accountFields = { userId: v.string(), updatedAt: v.number() };
+
 export const publicVersion = v.object({
   version: v.string(),
   manifestUrl: v.optional(v.string()),
@@ -29,6 +33,17 @@ export const entityRow = v.object({
 });
 
 export default defineSchema({
+  echoes: defineTable({ ...echoItem.fields, ...accountFields })
+    .index("by_user_instance", ["userId", "instanceId"])
+    .index("by_user_fingerprint", ["userId", "fingerprint"]),
+  weapons: defineTable({ ...weaponItem.fields, ...accountFields }).index(
+    "by_user_instance",
+    ["userId", "instanceId"]
+  ),
+  resonators: defineTable({ ...resonatorState.fields, ...accountFields }).index(
+    "by_user_resonator",
+    ["userId", "resonatorId"]
+  ),
   gameVersions: defineTable({
     ...versionRow.fields,
     isActive: v.boolean(),
