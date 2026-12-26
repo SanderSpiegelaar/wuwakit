@@ -53,6 +53,9 @@ pub enum HitError {
     MissingLevel(u8),
     MissingStacks(u8),
     MissingClass,
+    NotDamage,
+    RequiresMechanic,
+    MissingResistance,
 }
 
 fn enemy_defense(level: u16, base: f64) -> f64 {
