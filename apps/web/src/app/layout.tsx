@@ -1,6 +1,7 @@
 import "@workspace/ui/globals.css";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { UserMenu } from "./account";
 import { Navigation } from "./navigation";
 
 const sans = Geist({ subsets: ["latin"], variable: "--font-sans" });
@@ -40,6 +41,7 @@ export default function RootLayout({
               WuWaKit
             </span>
             <Navigation />
+            <UserMenu />
           </div>
         </header>
         <main
