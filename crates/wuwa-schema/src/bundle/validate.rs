@@ -1,0 +1,275 @@
+use super::{
+    GameDataBundle, convene::PoolItem, entities::Acquisition, upgrade_costs::UpgradeTarget,
+};
+use crate::StatKey;
+use std::{collections::HashSet, hash::Hash};
+
+// Replace with CORE-02's shared version when the branches meet.
+const SUPPORTED_WOS_SCHEMA_VERSION: u32 = 1;
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum BundleError {
+    UnsupportedSchema(u32),
+    Duplicate(&'static str),
+    MissingReference(&'static str),
+    Invalid(&'static str),
+}
+
+use BundleError::*;
+
+fn unique<T: Eq + Hash>(
+    field: &'static str,
+    values: impl IntoIterator<Item = T>,
+) -> Result<HashSet<T>, BundleError> {
+    let mut seen = HashSet::new();
+    for value in values {
+        if !seen.insert(value) {
+            return Err(Duplicate(field));
+        }
+    }
+    Ok(seen)
+}
+
+fn require(exists: bool, field: &'static str) -> Result<(), BundleError> {
+    if !exists {
+        return Err(MissingReference(field));
+    }
+    Ok(())
+}
+
+pub fn validate_bundle(bundle: &GameDataBundle) -> Result<(), BundleError> {
+    if bundle.required_wos_schema_version != SUPPORTED_WOS_SCHEMA_VERSION {
+        return Err(UnsupportedSchema(bundle.required_wos_schema_version));
+    }
+    if bundle.patch.trim().is_empty() {
+        return Err(Invalid("patch"));
+    }
+    let e = &bundle.entities;
+    let resonators = unique("resonator", e.resonators.iter().map(|r| r.id))?;
+    let weapons = unique("weapon", e.weapons.iter().map(|w| w.id))?;
+    let sonatas = unique("sonata", e.sonatas.iter().map(|s| s.id))?;
+    let items = unique("item", e.items.iter().map(|i| i.id))?;
+    unique("echo", e.echoes.iter().map(|e| e.id))?;
+    for r in &e.resonators {
+        unique(
+            "resonator level",
+            r.levels.iter().map(|l| (l.level, l.ascension)),
+        )?;
+    }
+    for w in &e.weapons {
+        unique(
+            "weapon level",
+            w.levels.iter().map(|l| (l.level, l.ascension)),
+        )?;
+    }
+    for item in &e.items {
+        if let Acquisition::Free { reason } = &item.acquisition
+            && reason.trim().is_empty()
+        {
+            return Err(Invalid("free reason"));
+        }
+    }
+    for echo in &e.echoes {
+        if !matches!(echo.cost, 1 | 3 | 4) {
+            return Err(Invalid("echo cost"));
+        }
+        for id in unique("allowed sonata", &echo.sonata_ids)? {
+            require(sonatas.contains(id), "echo sonata")?;
+        }
+    }
+    for sonata in &e.sonatas {
+        unique("piece threshold", &sonata.piece_thresholds)?;
+        if sonata
+            .piece_thresholds
+            .iter()
+            .any(|n| !matches!(n, 1 | 2 | 3 | 5))
+        {
+            return Err(Invalid("piece threshold"));
+        }
+    }
+    validate_echo_tables(&bundle.echo_tables)?;
+
+    let costs = &bundle.upgrade_costs;
+    unique("upgrade step", costs.steps.iter().map(|step| step.target))?;
+    for step in &costs.steps {
+        use UpgradeTarget::*;
+        match step.target {
+            MinorNode {
+                node_index: 8.., ..
+            }
+            | InherentSkill {
+                skill_index: 2.., ..
+            } => {
+                return Err(MissingReference("upgrade node"));
+            }
+            WeaponLevel { weapon_id, .. } | WeaponAscension { weapon_id, .. } => {
+                require(weapons.contains(&weapon_id), "upgrade weapon")?
+            }
+            ResonatorLevel { resonator_id, .. }
+            | ResonatorAscension { resonator_id, .. }
+            | Forte { resonator_id, .. }
+            | MinorNode { resonator_id, .. }
+            | InherentSkill { resonator_id, .. } => {
+                require(resonators.contains(&resonator_id), "upgrade resonator")?
+            }
+        }
+        for id in unique("step material", step.materials.iter().map(|m| m.item_id))? {
+            require(items.contains(&id), "upgrade material")?;
+        }
+    }
+    for id in unique("EXP item", costs.exp_items.iter().map(|i| i.item_id))? {
+        require(items.contains(&id), "EXP item")?;
+    }
+    unique(
+        "synthesis input",
+        costs.synthesis.iter().map(|r| r.input_item_id),
+    )?;
+    for r in &costs.synthesis {
+        require(
+            items.contains(&r.input_item_id) && items.contains(&r.output_item_id),
+            "synthesis item",
+        )?;
+    }
+
+    unique("activity", bundle.yields.iter().map(|y| y.activity_id))?;
+    for activity in &bundle.yields {
+        unique("drop", activity.drops.iter().map(|d| d.item_id))?;
+        if activity.drops.is_empty() {
+            return Err(Invalid("activity drops"));
+        }
+        for drop in &activity.drops {
+            require(items.contains(&drop.item_id), "yield item")?;
+            if drop.source.trim().is_empty() {
+                return Err(Invalid("yield source"));
+            }
+            if !drop.expected_quantity_per_run.is_finite() || drop.expected_quantity_per_run <= 0.0
+            {
+                return Err(Invalid("yield quantity"));
+            }
+        }
+    }
+
+    let c = &bundle.convene;
+    unique("pool", c.pools.iter().map(|p| p.card_pool_type))?;
+    unique("server", c.servers.iter().map(|s| &s.server_id))?;
+    for (kind, id) in unique(
+        "standard five star",
+        c.standard_five_stars
+            .iter()
+            .map(|s| (s.kind, s.resource_id)),
+    )? {
+        let ids = match kind {
+            PoolItem::Resonator => &resonators,
+            PoolItem::Weapon => &weapons,
+        };
+        require(ids.contains(&id), "standard five star")?;
+    }
+
+    validate_scenarios(bundle, &resonators, &sonatas)
+}
+
+fn validate_echo_tables(t: &super::echo_tables::EchoTables) -> Result<(), BundleError> {
+    unique(
+        "main stat curve",
+        t.main_stats
+            .iter()
+            .map(|m| (m.cost, m.rarity_stars, m.level)),
+    )?;
+    unique("echo costs", t.costs.iter().map(|c| c.rarity_stars))?;
+    for m in &t.main_stats {
+        let fixed = match m.cost {
+            1 => StatKey::HpFlat,
+            3 | 4 => StatKey::AtkFlat,
+            _ => return Err(Invalid("main stat cost")),
+        };
+        if m.fixed.key != fixed {
+            return Err(Invalid("fixed main stat"));
+        }
+        unique("variable main stat", m.variable.iter().map(|s| s.key))?;
+    }
+    unique(
+        "substat",
+        t.substats.iter().map(|s| (s.rarity_stars, s.key)),
+    )?;
+    for s in &t.substats {
+        if s.values.is_empty()
+            || s.values.iter().any(|v| !v.is_finite())
+            || s.values.windows(2).any(|p| p[0] >= p[1])
+        {
+            return Err(Invalid("tier values"));
+        }
+        if let Some(odds) = &s.odds {
+            if odds.source.trim().is_empty() {
+                return Err(Invalid("tier source"));
+            }
+            if odds.weights.len() != s.values.len()
+                || odds
+                    .weights
+                    .iter()
+                    .any(|w| !w.is_finite() || !(0.0..=1.0).contains(w))
+                || (odds.weights.iter().sum::<f64>() - 1.0).abs() > 1e-9
+            {
+                return Err(Invalid("tier weights"));
+            }
+        }
+    }
+    Ok(())
+}
+
+fn validate_scenarios(
+    bundle: &GameDataBundle,
+    resonators: &HashSet<u32>,
+    sonatas: &HashSet<u16>,
+) -> Result<(), BundleError> {
+    let combat = &bundle.combat_constants;
+    unique("combat table", combat.tables.iter().map(|t| t.mechanic))?;
+    let enemies = unique("enemy", combat.enemies.iter().map(|e| &e.id))?;
+    let hits = unique(
+        "hit",
+        bundle
+            .entities
+            .resonators
+            .iter()
+            .flat_map(|r| r.hits.iter().map(move |h| (r.id, h.id))),
+    )?;
+    unique("scenario", bundle.scenarios.iter().map(|s| &s.id))?;
+    for s in &bundle.scenarios {
+        require(enemies.contains(&s.enemy_id), "scenario enemy")?;
+        if !s.duration_seconds.is_finite() || s.duration_seconds <= 0.0 {
+            return Err(Invalid("scenario duration"));
+        }
+        if s.resonator_ids.is_empty() {
+            return Err(Invalid("scenario team"));
+        }
+        for id in unique("team member", &s.resonator_ids)? {
+            require(resonators.contains(id), "scenario resonator")?;
+        }
+        for hit in &s.hits {
+            require(
+                s.resonator_ids.contains(&hit.resonator_id)
+                    && hits.contains(&(hit.resonator_id, hit.hit_id)),
+                "scenario hit",
+            )?;
+            if hit.count == 0 {
+                return Err(Invalid("hit count"));
+            }
+        }
+    }
+    unique(
+        "default",
+        bundle.resonator_defaults.iter().map(|d| d.resonator_id),
+    )?;
+    for d in &bundle.resonator_defaults {
+        require(
+            bundle
+                .scenarios
+                .iter()
+                .any(|s| s.id == d.scenario_id && s.resonator_ids.contains(&d.resonator_id)),
+            "default scenario member",
+        )?;
+        if let Some(id) = d.required_sonata_id {
+            require(sonatas.contains(&id), "default sonata")?;
+        }
+    }
+    Ok(())
+}

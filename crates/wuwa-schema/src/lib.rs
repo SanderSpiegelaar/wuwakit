@@ -5,3 +5,6 @@ mod stats;
 
 pub use account::{EchoItem, ForteLevels, MaterialBalance, ResonatorState, WeaponItem};
 pub use stats::{StatKey, StatRoll};
+
+pub mod bundle;
+pub use bundle::{GameDataBundle, validate_bundle};
