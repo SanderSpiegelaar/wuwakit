@@ -1,8 +1,55 @@
 {
   "gameVersion": "test",
-  "templateBundle": {"url": "https://example.org/templates", "sha256": "abababababababababababababababababababababababababababababababab"},
-  "hashAlgorithm": {"name": "dct", "version": 1},
-  "iconHashes": [{"kind": "echo", "baseId": 3, "hash": "0000000000000001"}, {"kind": "echo", "baseId": 3, "hash": "0000000000000002"}, {"kind": "sonata", "baseId": 5, "hash": "0000000000000003"}, {"kind": "resonator", "baseId": 1, "hash": "0000000000000004"}, {"kind": "weapon", "baseId": 2, "hash": "0000000000000005"}, {"kind": "item", "baseId": 6, "hash": "0000000000000006"}],
-  "legalRolls": {"mainStats": [{"cost": 1, "rarityStars": 5, "level": 0, "variable": [{"key": "atk_pct", "value": 1.5}], "fixed": {"key": "hp_flat", "value": 50.0}}, {"cost": 4, "rarityStars": 5, "level": 0, "variable": [{"key": "crit_rate", "value": 2.0}], "fixed": {"key": "atk_flat", "value": 5.0}}], "substats": [{"rarityStars": 5, "key": "crit_rate", "values": [7.0, 8.6], "odds": {"weights": [0.75, 0.25], "source": "arikatsu", "confirmed": false}}, {"rarityStars": 4, "key": "crit_rate", "values": [6.0, 7.0]}]},
-  "models": [{"name": "ocr", "version": "1", "url": "https://example.org/ocr", "sha256": "CDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCD"}]
+  "templateBundle": {
+    "url": "https://example.org/templates",
+    "sha256": "abababababababababababababababababababababababababababababababab"
+  },
+  "hashAlgorithm": { "name": "dct", "version": 1 },
+  "iconHashes": [
+    { "kind": "echo", "baseId": 3, "hash": "0000000000000001" },
+    { "kind": "echo", "baseId": 3, "hash": "0000000000000002" },
+    { "kind": "sonata", "baseId": 5, "hash": "0000000000000003" },
+    { "kind": "resonator", "baseId": 1, "hash": "0000000000000004" },
+    { "kind": "weapon", "baseId": 2, "hash": "0000000000000005" },
+    { "kind": "item", "baseId": 6, "hash": "0000000000000006" }
+  ],
+  "legalRolls": {
+    "mainStats": [
+      {
+        "cost": 1,
+        "rarityStars": 5,
+        "level": 0,
+        "variable": [{ "key": "atk_pct", "value": 1.5 }],
+        "fixed": { "key": "hp_flat", "value": 50.0 }
+      },
+      {
+        "cost": 4,
+        "rarityStars": 5,
+        "level": 0,
+        "variable": [{ "key": "crit_rate", "value": 2.0 }],
+        "fixed": { "key": "atk_flat", "value": 5.0 }
+      }
+    ],
+    "substats": [
+      {
+        "rarityStars": 5,
+        "key": "crit_rate",
+        "values": [7.0, 8.6],
+        "odds": {
+          "weights": [0.75, 0.25],
+          "source": "arikatsu",
+          "confirmed": false
+        }
+      },
+      { "rarityStars": 4, "key": "crit_rate", "values": [6.0, 7.0] }
+    ]
+  },
+  "models": [
+    {
+      "name": "ocr",
+      "version": "1",
+      "url": "https://example.org/ocr",
+      "sha256": "CDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCD"
+    }
+  ]
 }
