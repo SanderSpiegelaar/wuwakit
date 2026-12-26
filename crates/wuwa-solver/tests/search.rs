@@ -272,3 +272,6 @@ fn only_missing_gear_limits_the_search() {
     assert!(!full(&[]));
     assert!(full(&[item]));
 }
+
+#[path = "search/fast.rs"]
+mod fast;

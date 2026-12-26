@@ -8864,6 +8864,7 @@ dependencies = [
 name = "wuwakit-solver"
 version = "0.1.0"
 dependencies = [
+ "rayon",
  "serde_json",
  "uuid",
  "wuwakit-formulas",
