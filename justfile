@@ -13,7 +13,7 @@ verify-rust:
 
 # Cross-check Windows-only capture & overlay code from macOS
 verify-win-compile:
-    cargo xwin check -p wuwakit-desktop -p wuwakit-vision --target x86_64-pc-windows-msvc
+    cargo xwin check --all-targets -p wuwakit-desktop -p wuwakit-vision --target x86_64-pc-windows-msvc
 
 # Regenerate TypeScript types from wuwakit-schema and fail if uncommitted drift exists
 verify-schema:
