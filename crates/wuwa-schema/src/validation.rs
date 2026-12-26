@@ -284,16 +284,7 @@ impl Object<'_> {
             if !keys.insert(key) {
                 self.error("key", DuplicateSubstat, "Duplicate substat type");
             }
-            if matches!(
-                key,
-                StatKey::HealingBonus
-                    | StatKey::GlacioDmg
-                    | StatKey::FusionDmg
-                    | StatKey::ElectroDmg
-                    | StatKey::AeroDmg
-                    | StatKey::SpectroDmg
-                    | StatKey::HavocDmg
-            ) {
+            if key.is_main_only() {
                 self.error("key", MainOnlyStat, "This stat is restricted to main stats");
             }
         }
