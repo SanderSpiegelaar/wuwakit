@@ -1,0 +1,408 @@
+//! Exhaustive reference search over a checked snapshot.
+use uuid::Uuid;
+use wuwakit_formulas::{
+    effects::{Build, resonator_default},
+    scenario::{ScenarioPlan, ScoreError},
+    stats::{BuildStats, Stats},
+};
+use wuwakit_schema::{
+    BuildResult, CurrentBuild, EquipmentOwner, GameDataBundle, Loadout, SnapshotRecord, SolverEcho,
+    SolverSnapshot,
+    StatKey::*,
+    UnknownField, ValidationCode, ValidationError,
+    bundle::{combat_constants::Enemy, resonator_defaults::ResonatorDefault},
+};
+
+pub struct Search<'a> {
+    pub scenario: Option<&'a str>,
+    pub stage: Option<&'a Enemy>,
+    pub cost_limit: u8,
+    pub energy_regen_floor_pct: Option<f64>,
+    pub crit_rate_floor_pct: Option<f64>,
+    pub include: &'a [Uuid],
+    pub exclude: &'a [Uuid],
+    pub top: usize,
+}
+
+impl Default for Search<'_> {
+    fn default() -> Self {
+        Self {
+            scenario: None,
+            stage: None,
+            cost_limit: 12,
+            energy_regen_floor_pct: None,
+            crit_rate_floor_pct: None,
+            include: &[],
+            exclude: &[],
+            top: 1,
+        }
+    }
+}
+
+#[derive(Debug, PartialEq)]
+pub struct RankedBuild {
+    pub loadout: Loadout,
+    pub score: f64,
+    pub proposed_dps: f64,
+    /// Flat keys hold total ATK, HP and DEF changes. Percentages are fractions.
+    pub stat_delta: Option<Stats>,
+    pub current: Option<CurrentBuild>,
+}
+
+#[derive(Debug, PartialEq)]
+pub struct SearchResult {
+    pub builds: Vec<RankedBuild>,
+    pub full_search: bool,
+    pub unknown_fields: Vec<UnknownField>,
+    pub missing_teammates: Vec<u32>,
+}
+
+impl SearchResult {
+    pub fn best(&self) -> BuildResult {
+        match self.builds.first() {
+            Some(b) => BuildResult::Found {
+                loadout: b.loadout.clone(),
+                proposed_dps: b.proposed_dps,
+                current: b.current.clone(),
+                shortlist_truncated: !self.full_search,
+            },
+            None if self.full_search => BuildResult::Infeasible {},
+            None => BuildResult::NothingFoundWithinShortlist {},
+        }
+    }
+}
+
+fn diagnostics(snapshot: &SolverSnapshot) -> Vec<UnknownField> {
+    let mut fields = snapshot.unknown_fields.clone();
+    let mut missing = |record, path: &str| {
+        fields.push(UnknownField {
+            record,
+            path: path.into(),
+            code: ValidationCode::MissingField,
+        })
+    };
+    for w in &snapshot.weapons {
+        if w.owner == EquipmentOwner::Unknown {
+            missing(SnapshotRecord::Weapon(w.instance_id), "equippedBy");
+        }
+    }
+    for e in &snapshot.echoes {
+        let record = SnapshotRecord::Echo(e.instance_id);
+        match e.owner {
+            EquipmentOwner::Unknown => missing(record, "equippedBy"),
+            EquipmentOwner::Equipped(_) if e.slot.is_none() => missing(record, "equippedSlot"),
+            _ => {}
+        }
+    }
+    fields.sort_by(|a, b| (a.record, &a.path).cmp(&(b.record, &b.path)));
+    fields
+}
+
+fn current_build<'a>(
+    bundle: &'a GameDataBundle,
+    snapshot: &'a SolverSnapshot,
+    id: u32,
+) -> Option<Build<'a>> {
+    let state = snapshot.resonators.iter().find(|r| r.resonator_id == id)?;
+    let weapon = snapshot.equipped_weapon(id)?;
+    let mut echoes: Vec<_> = snapshot
+        .echoes
+        .iter()
+        .filter(|e| e.owner == EquipmentOwner::Equipped(id))
+        .collect();
+    // Dropped Echo records have no owner in the snapshot. An empty slot could be theirs.
+    if echoes.len() < 5
+        && (snapshot
+            .echoes
+            .iter()
+            .any(|e| e.owner == EquipmentOwner::Unknown)
+            || snapshot
+                .unknown_fields
+                .iter()
+                .any(|f| matches!(f.record, SnapshotRecord::Echo(_))))
+    {
+        return None;
+    }
+    echoes.sort_by_key(|e| (e.slot != Some(1), e.instance_id));
+    if echoes.first().is_some_and(|e| e.slot != Some(1)) {
+        return None;
+    }
+    Build::new(bundle, state, weapon, &echoes).ok()
+}
+
+fn sheet(build: &Build<'_>) -> Result<Stats, ScoreError> {
+    let final_stats = build.final_stats().map_err(ScoreError::Invalid)?;
+    let mut stats = final_stats.stats;
+    stats[AtkFlat] = final_stats.atk();
+    stats[HpFlat] = final_stats.hp();
+    stats[DefFlat] = final_stats.def();
+    Ok(stats)
+}
+
+fn own_dps(plan: &ScenarioPlan<'_>, builds: &[Build<'_>], id: u32) -> Result<f64, ScoreError> {
+    let result = plan.evaluate(builds)?;
+    Ok(result
+        .resonators
+        .iter()
+        .find(|r| r.resonator_id == id)
+        .expect("target was evaluated")
+        .dps)
+}
+
+// Visit every subset once, rotating each possible main to the front.
+fn subsets<'a>(
+    remaining: &[&'a SolverEcho],
+    budget: u8,
+    chosen: &mut Vec<&'a SolverEcho>,
+    visit: &mut impl FnMut(&[&SolverEcho]) -> Result<(), ScoreError>,
+) -> Result<(), ScoreError> {
+    visit(chosen)?;
+    for main in 1..chosen.len() {
+        chosen[..=main].rotate_right(1);
+        visit(chosen)?;
+        chosen[..=main].rotate_left(1);
+    }
+    if chosen.len() < 5 {
+        for (i, echo) in remaining.iter().enumerate() {
+            if let Some(left) = budget.checked_sub(echo.cost) {
+                chosen.push(echo);
+                subsets(&remaining[i + 1..], left, chosen, visit)?;
+                chosen.pop();
+            }
+        }
+    }
+    Ok(())
+}
+
+struct Candidate<'a> {
+    build: Build<'a>,
+    loadout: Loadout,
+    score: f64,
+    moves: usize,
+}
+
+impl<'a> Candidate<'a> {
+    fn retain(self, best: &mut Vec<Self>, top: usize) {
+        let index = best.partition_point(|b| {
+            b.score > self.score || (b.score == self.score && b.tie_break() < self.tie_break())
+        });
+        if index < top {
+            if best.len() == top {
+                best.pop();
+            }
+            best.insert(index, self);
+        }
+    }
+
+    fn tie_break(&self) -> (usize, Uuid, [Option<Uuid>; 5]) {
+        (
+            self.moves,
+            self.loadout.weapon_instance_id,
+            self.loadout.echo_instance_ids,
+        )
+    }
+}
+
+fn invalid(path: &str, code: ValidationCode) -> ScoreError {
+    ScoreError::Invalid(ValidationError {
+        code,
+        path: path.into(),
+        message: "Invalid search input".into(),
+    })
+}
+
+struct Constraints {
+    er: f64,
+    crit: f64,
+    required: Option<(u16, u8)>,
+}
+
+impl Constraints {
+    fn new(
+        bundle: &GameDataBundle,
+        defaults: &ResonatorDefault,
+        request: &Search<'_>,
+    ) -> Result<Self, ScoreError> {
+        let er = request
+            .energy_regen_floor_pct
+            .unwrap_or(defaults.energy_regen_floor_pct);
+        let crit = request
+            .crit_rate_floor_pct
+            .unwrap_or(defaults.crit_rate_floor_pct);
+        for (path, valid) in [
+            ("costLimit", request.cost_limit <= 12),
+            ("top", request.top > 0),
+            ("energyRegenFloorPct", er.is_finite() && er >= 0.),
+            ("critRateFloorPct", crit.is_finite() && crit >= 0.),
+        ] {
+            if !valid {
+                return Err(invalid(path, ValidationCode::InvalidField));
+            }
+        }
+        let required = defaults
+            .required_sonata_id
+            .map(|set| {
+                bundle
+                    .entities
+                    .sonatas
+                    .iter()
+                    .find(|s| s.id == set)
+                    .and_then(|s| s.piece_thresholds.iter().max())
+                    .map(|&n| (set, n))
+                    .ok_or_else(|| invalid("requiredSonataId", ValidationCode::MissingPatchData))
+            })
+            .transpose()?;
+        Ok(Self {
+            er: er / 100.,
+            crit: crit / 100.,
+            required,
+        })
+    }
+
+    fn accepts(&self, stats: &BuildStats<'_>) -> bool {
+        stats.stats[EnergyRegen] >= self.er
+            && stats.stats[CritRate] >= self.crit
+            && self
+                .required
+                .is_none_or(|(set, n)| stats.sonatas().any(|s| s.id == set && s.reached(n)))
+    }
+}
+
+/// A missing gear record makes the answer conditional on the usable inventory.
+pub fn exhaustive(
+    bundle: &GameDataBundle,
+    snapshot: &SolverSnapshot,
+    id: u32,
+    request: &Search<'_>,
+) -> Result<SearchResult, ScoreError> {
+    let defaults = resonator_default(bundle, id).map_err(ScoreError::Unsupported)?;
+    let constraints = Constraints::new(bundle, defaults, request)?;
+    let state = snapshot
+        .resonators
+        .iter()
+        .find(|r| r.resonator_id == id)
+        .ok_or_else(|| invalid("resonators", ValidationCode::MissingField))?;
+    let kit = bundle
+        .entities
+        .resonators
+        .iter()
+        .find(|r| r.id == id)
+        .ok_or_else(|| invalid("resonatorId", ValidationCode::MissingPatchData))?;
+    let name = request.scenario.unwrap_or(&defaults.scenario_id);
+    let plan = ScenarioPlan::new(bundle, id, name, request.stage)?;
+    let scenario = bundle
+        .scenarios
+        .iter()
+        .find(|s| s.id == name)
+        .expect("validated scenario");
+    let mut team = Vec::with_capacity(scenario.resonator_ids.len());
+    let mut missing_teammates = Vec::new();
+    for &other in &scenario.resonator_ids {
+        if other != id {
+            if let Some(build) = current_build(bundle, snapshot, other) {
+                team.push(build);
+            } else {
+                missing_teammates.push(other);
+            }
+        }
+    }
+    let baseline = if let Some(build) = current_build(bundle, snapshot, id) {
+        let stats = sheet(&build)?;
+        team.push(build);
+        let dps = own_dps(&plan, &team, id)?;
+        team.pop();
+        Some((stats, dps))
+    } else {
+        None
+    };
+
+    let mut pool: Vec<_> = snapshot
+        .echoes
+        .iter()
+        .filter(|e| !request.exclude.contains(&e.instance_id))
+        .collect();
+    pool.sort_by_key(|e| e.instance_id);
+    let owner = EquipmentOwner::Equipped(id);
+    let equipped = snapshot.echoes.iter().filter(|e| e.owner == owner).count();
+    let mut best: Vec<Candidate> = Vec::new();
+    best.try_reserve_exact(request.top)
+        .map_err(|_| invalid("top", ValidationCode::InvalidField))?;
+    let mut chosen = Vec::with_capacity(5);
+    for weapon in &snapshot.weapons {
+        if request.exclude.contains(&weapon.instance_id)
+            || !bundle
+                .entities
+                .weapons
+                .iter()
+                .any(|w| w.id == weapon.weapon_id && w.weapon_type == kit.weapon_type)
+        {
+            continue;
+        }
+        subsets(&pool, request.cost_limit, &mut chosen, &mut |echoes| {
+            if !request.include.iter().all(|&item| {
+                item == weapon.instance_id || echoes.iter().any(|e| e.instance_id == item)
+            }) {
+                return Ok(());
+            }
+            let build = Build::new(bundle, state, weapon, echoes).map_err(ScoreError::Invalid)?;
+            let stats = build.final_stats().map_err(ScoreError::Invalid)?;
+            if !constraints.accepts(&stats) {
+                return Ok(());
+            }
+            team.push(build);
+            let score = plan.score(&team)?;
+            let build = team.pop().expect("candidate");
+            // Count items changing owners, plus a retained Echo moving to main.
+            let kept = echoes.iter().filter(|e| e.owner == owner).count();
+            let moves = equipped + echoes.len() - 2 * kept
+                + usize::from(weapon.owner != owner)
+                + usize::from(
+                    echoes
+                        .first()
+                        .is_some_and(|e| e.owner == owner && e.slot != Some(1)),
+                );
+            let candidate = Candidate {
+                build,
+                score,
+                moves,
+                loadout: Loadout {
+                    resonator_id: id,
+                    weapon_instance_id: weapon.instance_id,
+                    echo_instance_ids: std::array::from_fn(|i| {
+                        echoes.get(i).map(|e| e.instance_id)
+                    }),
+                },
+            };
+            candidate.retain(&mut best, request.top);
+            Ok(())
+        })?;
+    }
+    let mut builds = Vec::with_capacity(best.len());
+    for candidate in best {
+        let proposed = sheet(&candidate.build)?;
+        team.push(candidate.build);
+        let proposed_dps = own_dps(&plan, &team, id)?;
+        team.pop();
+        builds.push(RankedBuild {
+            loadout: candidate.loadout,
+            score: candidate.score,
+            proposed_dps,
+            stat_delta: baseline.map(|(current, _)| {
+                let mut delta = proposed;
+                delta -= current;
+                delta
+            }),
+            current: baseline.map(|(_, current_dps)| CurrentBuild {
+                current_dps,
+                dps_gain_pct: (current_dps != 0.)
+                    .then(|| (proposed_dps - current_dps) / current_dps * 100.),
+            }),
+        });
+    }
+    Ok(SearchResult {
+        builds,
+        full_search: snapshot.unknown_fields.is_empty(),
+        unknown_fields: diagnostics(snapshot),
+        missing_teammates,
+    })
+}
