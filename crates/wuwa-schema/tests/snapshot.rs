@@ -26,6 +26,8 @@ fn fixture() -> (WosDocument, GameDataBundle) {
     f.intro = Some(1);
     doc.echoes.truncate(1);
     doc.echoes[0].substats = Some(vec![]);
+    doc.echoes[0].equipped_by = Some(Some(1));
+    doc.echoes[0].equipped_slot = Some(1);
     doc.weapons[0].rank = Some(1);
     doc.weapons[0].equipped_by = Some(Some(1));
     (doc, b)
@@ -75,7 +77,10 @@ fn incomplete_echo_is_left_out() {
 #[test]
 fn unknown_lock_does_not_block() {
     let (mut doc, b) = fixture();
+    let equipped = SolverSnapshot::build(&doc, &b, &[1]).unwrap();
+    assert_eq!(equipped.echoes[0].slot, Some(1));
     doc.echoes[0].equipped_by = None;
+    doc.echoes[0].equipped_slot = None;
     let mut free = doc.echoes[0].clone();
     free.instance_id = Uuid::max();
     free.equipped_by = Some(None);
@@ -87,6 +92,7 @@ fn unknown_lock_does_not_block() {
     let result = SolverSnapshot::build(&doc, &b, &[1]).unwrap();
     assert!(result.unknown_fields.is_empty());
     assert_eq!(result.echoes[0].owner, EquipmentOwner::Unknown);
+    assert_eq!(result.echoes[0].slot, None);
     assert_eq!(result.echoes[1].owner, EquipmentOwner::Unequipped);
     assert_eq!(
         result.equipped_weapon(1).unwrap().instance_id,
@@ -135,6 +141,8 @@ fn snapshot_ignores_input_order() {
     for id in 4..=6 {
         let mut echo = doc.echoes[0].clone();
         echo.instance_id = Uuid::from_u128(id);
+        echo.equipped_by = None;
+        echo.equipped_slot = None;
         let mut weapon = doc.weapons[0].clone();
         weapon.instance_id = Uuid::from_u128(id + 10);
         weapon.equipped_by = None;

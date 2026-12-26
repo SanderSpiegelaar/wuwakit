@@ -106,6 +106,8 @@ pub struct SolverEcho {
     pub second_main_stat: StatRoll,
     pub substats: Vec<StatRoll>,
     pub owner: EquipmentOwner,
+    /// Slot 1 is the main slot. `None` when unknown or unequipped.
+    pub slot: Option<u8>,
 }
 
 fn duplicates<T: Ord + Copy>(items: impl Iterator<Item = T>) -> BTreeSet<T> {
@@ -351,6 +353,7 @@ impl SolverSnapshot {
                 second_main_stat,
                 substats,
                 owner: e.equipped_by.into(),
+                slot: e.equipped_slot,
             });
         }
         issues.sort_by(|a, b| (a.record, &a.path).cmp(&(b.record, &b.path)));
