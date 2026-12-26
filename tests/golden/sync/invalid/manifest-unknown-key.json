@@ -1,0 +1,6 @@
+{
+  "version": "4.0-1",
+  "gameDataUrl": "https://example.org/data",
+  "gameDataHash": "test",
+  "extra": 1
+}

@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "patch": "4.0",
+  "batchId": "test",
+  "changes": [
+    {
+      "kind": "echo",
+      "op": "upsert",
+      "id": "10000000-0000-4000-8000-000000000001",
+      "record": {
+        "instanceId": "10000000-0000-4000-8000-000000000001",
+        "echoId": 10,
+        "equippedBy": 2,
+        "equippedSlot": 1
+      }
+    },
+    {
+      "kind": "echo",
+      "op": "upsert",
+      "id": "10000000-0000-4000-8000-000000000002",
+      "record": {
+        "instanceId": "10000000-0000-4000-8000-000000000002",
+        "echoId": 10,
+        "equippedBy": null,
+        "equippedSlot": 1
+      }
+    }
+  ]
+}
