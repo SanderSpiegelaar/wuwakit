@@ -1,0 +1,151 @@
+{
+  "property/baseproperty": [
+    {
+      "Id": 700080366,
+      "LifeMax": 770,
+      "Atk": 153,
+      "Def": 800,
+      "Crit": 0,
+      "CritDamage": 15000,
+      "EnergyEfficiency": 10000,
+      "DamageResistanceElement1": 2000,
+      "DamageResistanceElement2": 2000,
+      "DamageResistanceElement3": 6000,
+      "DamageResistanceElement4": 2000,
+      "DamageResistanceElement5": 2000,
+      "DamageResistanceElement6": 2000,
+      "WeaknessBuildUpMax": 10000,
+      "BreakWeaknessRatio": 10000,
+      "WeaknessMastery": 0
+    }
+  ],
+  "monster_Info/monsterinfo": [
+    {
+      "Id": 310000560,
+      "Name": "MonsterInfo_310000560_Name",
+      "MonsterEntityID": "Monster_Branch2.2_007",
+      "ElementIdArray": [3]
+    }
+  ],
+  "property/monsterpropertygrowth": [
+    {
+      "Id": 70,
+      "Level": 70,
+      "CurveId": 0,
+      "DefRatio": 16900,
+      "WeaknessBuildUpMaxRatio": 10000,
+      "LifeMaxRatio": 822469,
+      "AtkRatio": 187774
+    },
+    {
+      "Id": 1070,
+      "Level": 70,
+      "CurveId": 1001,
+      "DefRatio": 115973,
+      "WeaknessBuildUpMaxRatio": 0,
+      "LifeMaxRatio": 187774,
+      "AtkRatio": 822469
+    },
+    {
+      "Id": 2070,
+      "Level": 70,
+      "CurveId": 2001,
+      "DefRatio": 115973,
+      "WeaknessBuildUpMaxRatio": 0,
+      "LifeMaxRatio": 187774,
+      "AtkRatio": 400000
+    },
+    {
+      "Id": 3070,
+      "Level": 70,
+      "CurveId": 3001,
+      "DefRatio": 16900,
+      "WeaknessBuildUpMaxRatio": 10000,
+      "LifeMaxRatio": 1151457,
+      "AtkRatio": 187774
+    }
+  ],
+  "AbnormalDamage/abnormaldamageconfig": [
+    {
+      "Level": 1,
+      "Abnormal1001": 11,
+      "Abnormal1002": 11,
+      "Abnormal1003": 11,
+      "Abnormal1004": 11,
+      "Abnormal1005": 11,
+      "Abnormal1006": 11
+    },
+    {
+      "Level": 20,
+      "Abnormal1001": 24,
+      "Abnormal1002": 24,
+      "Abnormal1003": 24,
+      "Abnormal1004": 24,
+      "Abnormal1005": 24,
+      "Abnormal1006": 24
+    },
+    {
+      "Level": 40,
+      "Abnormal1001": 85,
+      "Abnormal1002": 85,
+      "Abnormal1003": 85,
+      "Abnormal1004": 85,
+      "Abnormal1005": 85,
+      "Abnormal1006": 85
+    },
+    {
+      "Level": 50,
+      "Abnormal1001": 229,
+      "Abnormal1002": 229,
+      "Abnormal1003": 229,
+      "Abnormal1004": 229,
+      "Abnormal1005": 229,
+      "Abnormal1006": 229
+    },
+    {
+      "Level": 60,
+      "Abnormal1001": 380,
+      "Abnormal1002": 380,
+      "Abnormal1003": 380,
+      "Abnormal1004": 380,
+      "Abnormal1005": 380,
+      "Abnormal1006": 380
+    },
+    {
+      "Level": 70,
+      "Abnormal1001": 1005,
+      "Abnormal1002": 1005,
+      "Abnormal1003": 1005,
+      "Abnormal1004": 1005,
+      "Abnormal1005": 1005,
+      "Abnormal1006": 1005
+    },
+    {
+      "Level": 80,
+      "Abnormal1001": 2005,
+      "Abnormal1002": 2005,
+      "Abnormal1003": 2005,
+      "Abnormal1004": 2005,
+      "Abnormal1005": 2005,
+      "Abnormal1006": 2005
+    },
+    {
+      "Level": 90,
+      "Abnormal1001": 3674,
+      "Abnormal1002": 3674,
+      "Abnormal1003": 3674,
+      "Abnormal1004": 3674,
+      "Abnormal1005": 3674,
+      "Abnormal1006": 3674
+    },
+    {
+      "Level": 100,
+      "Abnormal1001": 4082,
+      "Abnormal1002": 4082,
+      "Abnormal1003": 4082,
+      "Abnormal1004": 4082,
+      "Abnormal1005": 4082,
+      "Abnormal1006": 4082
+    }
+  ]
+}
