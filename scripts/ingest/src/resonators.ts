@@ -44,7 +44,7 @@ const weapons: Record<number, WeaponType> = {
   4: "gauntlets",
   5: "rectifier",
 };
-const fortes: Record<number, Forte> = {
+export const fortes: Record<number, Forte> = {
   1: "normal",
   2: "skill",
   3: "liberation",
@@ -90,14 +90,14 @@ function eightNodes(
   return rolls.length === 8;
 }
 
-const minorNodes = Effect.fnUntraced(function* (
+export const orderedMinorNodes = Effect.fnUntraced(function* (
   tree: ResonatorTables["skillTree/skilltree"]
 ) {
   const columns = tree
     .filter((n) => n.NodeType === 2)
     .sort((a, b) => a.Coordinate - b.Coordinate);
   const nodes = tree.filter((n) => n.NodeType === 4);
-  const rolls: Resonator["minorNodes"][number][] = [];
+  const ordered: (typeof tree)[number][] = [];
   for (const column of columns) {
     let parent = column.NodeIndex;
     for (const coordinate of [1, 2]) {
@@ -108,24 +108,46 @@ const minorNodes = Effect.fnUntraced(function* (
           n.ParentNodes.length === 1 &&
           n.ParentNodes[0] === parentIndex
       );
-      const prop = node?.Property[0];
-      const key = prop && stats[prop.Id];
-      if (node?.Property.length !== 1 || !prop || !key) {
+      if (!node) {
         return yield* invalid(
-          `Tree ${column.NodeGroup}: invalid minor node under ${parent}, property ${prop?.Id}`
+          `Tree ${column.NodeGroup}: missing minor node under ${parent}`
         );
       }
-      // Ratio values come from float32. Remove representation noise at displayed precision.
-      rolls.push({
-        key,
-        value: prop.IsRatio
-          ? Math.round(prop.Value * 10_000) / 100
-          : prop.Value / 100,
-      });
+      ordered.push(node);
       parent = node.NodeIndex;
     }
   }
-  if (!eightNodes(rolls) || nodes.length !== 8) {
+  if (
+    ordered.length !== 8 ||
+    new Set(ordered).size !== nodes.length ||
+    nodes.length !== 8
+  ) {
+    return yield* invalid("Expected eight minor nodes");
+  }
+  return ordered;
+});
+
+const minorNodes = Effect.fnUntraced(function* (
+  tree: ResonatorTables["skillTree/skilltree"]
+) {
+  const rolls: Resonator["minorNodes"][number][] = [];
+  for (const node of yield* orderedMinorNodes(tree)) {
+    const [prop] = node.Property;
+    const key = prop && stats[prop.Id];
+    if (node.Property.length !== 1 || !prop || !key) {
+      return yield* invalid(
+        `Tree ${node.NodeGroup}: invalid minor node ${node.NodeIndex}, property ${prop?.Id}`
+      );
+    }
+    // Ratio values come from float32. Remove representation noise at displayed precision.
+    rolls.push({
+      key,
+      value: prop.IsRatio
+        ? Math.round(prop.Value * 10_000) / 100
+        : prop.Value / 100,
+    });
+  }
+  if (!eightNodes(rolls)) {
     return yield* invalid("Expected eight minor nodes");
   }
   return rolls;
