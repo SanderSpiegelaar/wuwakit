@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "patch": "3.1",
+  "echoes": [],
+  "weapons": [
+    {
+      "instanceId": "187ea752-63e5-4fad-9cbc-4c7fefccd491",
+      "weaponId": 23,
+      "equippedBy": 1
+    },
+    {
+      "instanceId": "187ea752-63e5-4fad-9cbc-4c7fefccd492",
+      "weaponId": 23,
+      "equippedBy": 1
+    }
+  ],
+  "resonators": [
+    {
+      "resonatorId": 1
+    }
+  ]
+}

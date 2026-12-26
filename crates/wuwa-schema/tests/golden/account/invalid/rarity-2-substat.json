@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "patch": "3.1",
+  "echoes": [
+    {
+      "instanceId": "187ea752-63e5-4fad-9cbc-4c7fefccd491",
+      "echoId": 100,
+      "rarity": 2,
+      "level": 10,
+      "substats": [
+        {
+          "key": "crit_rate",
+          "value": 8.6
+        }
+      ]
+    }
+  ],
+  "weapons": [],
+  "resonators": []
+}
