@@ -9,27 +9,33 @@ export const publicVersion = v.object({
   gameDataHash: v.string(),
 });
 
+export const versionRow = v.object({
+  ...publicVersion.fields,
+  releasedAt: v.number(),
+});
+
+export const entityRow = v.object({
+  version: v.string(),
+  kind: v.union(
+    v.literal("resonator"),
+    v.literal("weapon"),
+    v.literal("echo"),
+    v.literal("sonata"),
+    v.literal("item")
+  ),
+  gameId: v.number(),
+  slug: v.string(),
+  payloadJson: v.string(),
+});
+
 export default defineSchema({
   gameVersions: defineTable({
-    ...publicVersion.fields,
-    releasedAt: v.number(),
+    ...versionRow.fields,
     isActive: v.boolean(),
   })
     .index("by_active", ["isActive"])
     .index("by_version", ["version"]),
-  gameEntities: defineTable({
-    version: v.string(),
-    kind: v.union(
-      v.literal("resonator"),
-      v.literal("weapon"),
-      v.literal("echo"),
-      v.literal("sonata"),
-      v.literal("item")
-    ),
-    gameId: v.number(),
-    slug: v.string(),
-    payloadJson: v.string(),
-  })
+  gameEntities: defineTable(entityRow)
     .index("by_version_kind_game_id", ["version", "kind", "gameId"])
     .index("by_slug", ["version", "slug"]),
 });

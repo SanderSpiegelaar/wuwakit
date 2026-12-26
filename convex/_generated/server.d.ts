@@ -36,6 +36,7 @@ type Env = {
   readonly DISCORD_CLIENT_SECRET: string | undefined;
   readonly GOOGLE_CLIENT_ID: string | undefined;
   readonly GOOGLE_CLIENT_SECRET: string | undefined;
+  readonly INGEST_API_SECRET: string | undefined;
   readonly SITE_URL: string | undefined;
 };
 

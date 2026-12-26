@@ -65,7 +65,7 @@ Verdicts cover supported Resonators only, and say so. Return the best fits, upgr
 | One tune | 10 Premium Tuners and 2,000 Shell Credits |
 | Total Echo EXP to +5, +10, +15, +20, +25 | [4,400, 16,500, 39,600, 79,100, 142,600](https://wutheringwaves.wiki.gg/wiki/Echo/Leveling) |
 
-These come from community pages that cite Kuro's Korean disclosure. Look for that page during ingestion. If it cannot be found, record the community source as unconfirmed. Rarity 3 and 4 have no sourced weights yet, so tuning them returns "no tuning data".
+Kuro's Korean notice [confirms them for 5-star Echoes](../data-sources.md#substat-tiers-and-odds). Rarity 3 and 4 have no sourced weights yet, so tuning them returns "no tuning data".
 
 Roll quality is the position of a roll among its legal tiers, such as 6 of 8. Rust returns it.
 

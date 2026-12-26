@@ -1,0 +1,374 @@
+[
+  {
+    "itemId": 88,
+    "reason": "Strider Mechsuit update protocols come from exploration rewards."
+  },
+  {
+    "itemId": 41100011,
+    "reason": "LF Whisperin Core drops from open-world enemies."
+  },
+  {
+    "itemId": 41100012,
+    "reason": "Synthesize MF Whisperin Core from three lower-tier enemy drops."
+  },
+  {
+    "itemId": 41100013,
+    "reason": "Synthesize HF Whisperin Core from three lower-tier enemy drops."
+  },
+  {
+    "itemId": 41100014,
+    "reason": "Synthesize FF Whisperin Core from three lower-tier enemy drops."
+  },
+  {
+    "itemId": 41100021,
+    "reason": "LF Howler Core drops from open-world enemies."
+  },
+  {
+    "itemId": 41100022,
+    "reason": "Synthesize MF Howler Core from three lower-tier enemy drops."
+  },
+  {
+    "itemId": 41100023,
+    "reason": "Synthesize HF Howler Core from three lower-tier enemy drops."
+  },
+  {
+    "itemId": 41100024,
+    "reason": "Synthesize FF Howler Core from three lower-tier enemy drops."
+  },
+  {
+    "itemId": 41100031,
+    "reason": "Crude Ring drops from open-world enemies."
+  },
+  {
+    "itemId": 41100032,
+    "reason": "Synthesize Basic Ring from three lower-tier enemy drops."
+  },
+  {
+    "itemId": 41100033,
+    "reason": "Synthesize Improved Ring from three lower-tier enemy drops."
+  },
+  {
+    "itemId": 41100034,
+    "reason": "Synthesize Tailored Ring from three lower-tier enemy drops."
+  },
+  {
+    "itemId": 41100041,
+    "reason": "LF Polygon Core drops from open-world enemies."
+  },
+  {
+    "itemId": 41100042,
+    "reason": "Synthesize MF Polygon Core from three lower-tier enemy drops."
+  },
+  {
+    "itemId": 41100043,
+    "reason": "Synthesize HF Polygon Core from three lower-tier enemy drops."
+  },
+  {
+    "itemId": 41100044,
+    "reason": "Synthesize FF Polygon Core from three lower-tier enemy drops."
+  },
+  {
+    "itemId": 41100051,
+    "reason": "LF Tidal Residuum drops from open-world enemies."
+  },
+  {
+    "itemId": 41100052,
+    "reason": "Synthesize MF Tidal Residuum from three lower-tier enemy drops."
+  },
+  {
+    "itemId": 41100053,
+    "reason": "Synthesize HF Tidal Residuum from three lower-tier enemy drops."
+  },
+  {
+    "itemId": 41100054,
+    "reason": "Synthesize FF Tidal Residuum from three lower-tier enemy drops."
+  },
+  {
+    "itemId": 41100061,
+    "reason": "LF Exoswarm Core drops from open-world enemies."
+  },
+  {
+    "itemId": 41100062,
+    "reason": "Synthesize MF Exoswarm Core from three lower-tier enemy drops."
+  },
+  {
+    "itemId": 41100063,
+    "reason": "Synthesize HF Exoswarm Core from three lower-tier enemy drops."
+  },
+  {
+    "itemId": 41100064,
+    "reason": "Synthesize FF Exoswarm Core from three lower-tier enemy drops."
+  },
+  {
+    "itemId": 41100071,
+    "reason": "LF Mech Core drops from open-world enemies."
+  },
+  {
+    "itemId": 41100072,
+    "reason": "Synthesize MF Mech Core from three lower-tier enemy drops."
+  },
+  {
+    "itemId": 41100073,
+    "reason": "Synthesize HF Mech Core from three lower-tier enemy drops."
+  },
+  {
+    "itemId": 41100074,
+    "reason": "Synthesize FF Mech Core from three lower-tier enemy drops."
+  },
+  {
+    "itemId": 41100081,
+    "reason": "Fractured Exoswarm Pendant drops from open-world enemies."
+  },
+  {
+    "itemId": 41100082,
+    "reason": "Synthesize Worn Exoswarm Pendant from three lower-tier enemy drops."
+  },
+  {
+    "itemId": 41100083,
+    "reason": "Synthesize Chipped Exoswarm Pendant from three lower-tier enemy drops."
+  },
+  {
+    "itemId": 41100084,
+    "reason": "Synthesize Intact Exoswarm Pendant from three lower-tier enemy drops."
+  },
+  {
+    "itemId": 41100091,
+    "reason": "Get LF Autopuppet Kernels from Item Exchange."
+  },
+  {
+    "itemId": 41100092,
+    "reason": "Synthesize MF Autopuppet Kernel from three lower-tier enemy drops."
+  },
+  {
+    "itemId": 41100093,
+    "reason": "Synthesize HF Autopuppet Kernel from three lower-tier enemy drops."
+  },
+  {
+    "itemId": 41100094,
+    "reason": "Synthesize FF Autopuppet Kernel from three lower-tier enemy drops."
+  },
+  {
+    "itemId": 41100101,
+    "reason": "LF Warborn Core drops from open-world enemies."
+  },
+  {
+    "itemId": 41100102,
+    "reason": "Synthesize MF Warborn Core from three lower-tier enemy drops."
+  },
+  {
+    "itemId": 41100103,
+    "reason": "Synthesize HF Warborn Core from three lower-tier enemy drops."
+  },
+  {
+    "itemId": 41100104,
+    "reason": "Synthesize FF Warborn Core from three lower-tier enemy drops."
+  },
+  {
+    "itemId": 41100111,
+    "reason": "LF Storm Core drops from open-world enemies."
+  },
+  {
+    "itemId": 41100112,
+    "reason": "Synthesize MF Storm Core from three lower-tier enemy drops."
+  },
+  {
+    "itemId": 41100113,
+    "reason": "Synthesize HF Storm Core from three lower-tier enemy drops."
+  },
+  {
+    "itemId": 41100114,
+    "reason": "Synthesize FF Storm Core from three lower-tier enemy drops."
+  },
+  {
+    "itemId": 41100121,
+    "reason": "LF Artificial Core drops from open-world enemies."
+  },
+  {
+    "itemId": 41100122,
+    "reason": "Synthesize MF Artificial Core from three lower-tier enemy drops."
+  },
+  {
+    "itemId": 41100123,
+    "reason": "Synthesize HF Artificial Core from three lower-tier enemy drops."
+  },
+  {
+    "itemId": 41100124,
+    "reason": "Synthesize FF Artificial Core from three lower-tier enemy drops."
+  },
+  {
+    "itemId": 41200031,
+    "reason": "Mask of Constraint drops from open-world enemies."
+  },
+  {
+    "itemId": 41200032,
+    "reason": "Synthesize Mask of Erosion from three lower-tier enemy drops."
+  },
+  {
+    "itemId": 41200033,
+    "reason": "Synthesize Mask of Distortion from three lower-tier enemy drops."
+  },
+  {
+    "itemId": 41200034,
+    "reason": "Synthesize Mask of Insanity from three lower-tier enemy drops."
+  },
+  {
+    "itemId": 41300005,
+    "reason": "Rover earns Mysterious Codes from quests and Casket Delivery."
+  },
+  {
+    "itemId": 42300030,
+    "reason": "Gather Iris in the open world."
+  },
+  {
+    "itemId": 42300040,
+    "reason": "Gather Terraspawn Fungus in the open world."
+  },
+  {
+    "itemId": 42300050,
+    "reason": "Gather Lanternberry in the open world."
+  },
+  {
+    "itemId": 42300060,
+    "reason": "Gather Pecok Flower in the open world."
+  },
+  {
+    "itemId": 42300070,
+    "reason": "Gather Belle Poppy in the open world."
+  },
+  {
+    "itemId": 42300080,
+    "reason": "Gather Coriolus in the open world."
+  },
+  {
+    "itemId": 42300090,
+    "reason": "Gather Wintry Bell in the open world."
+  },
+  {
+    "itemId": 42300100,
+    "reason": "Gather Violet Coral in the open world."
+  },
+  {
+    "itemId": 42310200,
+    "reason": "Gather Pavo Plum in the open world."
+  },
+  {
+    "itemId": 42310210,
+    "reason": "Gather Loong's Pearl in the open world."
+  },
+  {
+    "itemId": 42310230,
+    "reason": "Gather Nova in the open world."
+  },
+  {
+    "itemId": 42601140,
+    "reason": "Gather Golden Fleece in the open world."
+  },
+  {
+    "itemId": 42601150,
+    "reason": "Gather Sword Acorus in the open world."
+  },
+  {
+    "itemId": 42601160,
+    "reason": "Gather Firecracker Jewelweed in the open world."
+  },
+  {
+    "itemId": 42601170,
+    "reason": "Gather Seaside Cendrelis in the open world."
+  },
+  {
+    "itemId": 42601220,
+    "reason": "Gather Bamboo Iris in the open world."
+  },
+  {
+    "itemId": 42601230,
+    "reason": "Gather Bloodleaf Viburnum in the open world."
+  },
+  {
+    "itemId": 42601250,
+    "reason": "Gather \"Afterlife\" in the open world."
+  },
+  {
+    "itemId": 42601280,
+    "reason": "Gather Stone Rose in the open world."
+  },
+  {
+    "itemId": 42601290,
+    "reason": "Gather Sliverglow Bloom in the open world."
+  },
+  {
+    "itemId": 42601300,
+    "reason": "Gather Luminous Calendula in the open world."
+  },
+  {
+    "itemId": 42601310,
+    "reason": "Gather Summer Flower in the open world."
+  },
+  {
+    "itemId": 42601380,
+    "reason": "Gather Gemini Spore in the open world."
+  },
+  {
+    "itemId": 42601390,
+    "reason": "Gather Rimewisp in the open world."
+  },
+  {
+    "itemId": 42601400,
+    "reason": "Gather Arithmetic Shell in the open world."
+  },
+  {
+    "itemId": 42601420,
+    "reason": "Gather Moss Amber in the open world."
+  },
+  {
+    "itemId": 42601430,
+    "reason": "Gather Edelschnee in the open world."
+  },
+  {
+    "itemId": 42601480,
+    "reason": "Gather Dream of Stars in the open world."
+  },
+  {
+    "itemId": 42601490,
+    "reason": "Gather Redbell in the open world."
+  },
+  {
+    "itemId": 42601500,
+    "reason": "Gather Forget-Me-Not in the open world."
+  },
+  {
+    "itemId": 42601510,
+    "reason": "Buy Past Reveries at the AI Variety Store in Somnoire: Night City."
+  },
+  {
+    "itemId": 42601600,
+    "reason": "Gather Cloudperch Seed in the open world."
+  },
+  {
+    "itemId": 42601610,
+    "reason": "Gather Flowborne Dream in the open world."
+  },
+  {
+    "itemId": 42601620,
+    "reason": "Gather Blade Blossom in the open world."
+  },
+  {
+    "itemId": 42601630,
+    "reason": "Gather Bloom of Hearkening in the open world."
+  },
+  {
+    "itemId": 42601640,
+    "reason": "Gather Miasmic Branch in the open world."
+  },
+  {
+    "itemId": 42601650,
+    "reason": "Gather Reverie Lily in the open world."
+  },
+  {
+    "itemId": 42601660,
+    "reason": "Gather \"Blood and Marrow\" in the open world."
+  },
+  {
+    "itemId": 42601670,
+    "reason": "Gather \"Lucky Gold\" in the open world."
+  }
+]

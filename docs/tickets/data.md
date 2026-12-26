@@ -272,6 +272,8 @@ Checked on December 26, 2026. "Datamine" is `Arikatsu/WutheringWaves_Data`, bran
 
 - Add `content/scenarios/*.json` and `content/defaults.json` with the fields of the [bundle table](../backend/game-data.md#game-data-bundle).
 - Refer to hits by their DATA-03 ID, with a count and the active effects and stacks per hit.
+- Burning Rhapsody's Marcato and Verina's mark damage are `extra_hits` effects. Attach them to the hits that trigger them, and do not list the same damage as a separate hit.
+- List Augusta's base rows, never the 25% stronger rows (`1306…2xx`) that belong to S3. A test refuses them.
 - Calculate the duration from [WuwaLAB frame data](../backend/game-data.md#verification-references) at 60 frames per second. Take it from the `frames.ts` files at commit `3f0ba84`, which cover all three Resonators. Decide how cancels, swaps, and time stops count, and write the sum beside each scenario.
 - Use Augusta's and Mortefi's own DPS as their score. Verina gets stat weights in displayed units, and optionally a required team Sonata.
 - Record one line of reasoning and a date for each floor and weight. The build database gives ranges for comparison only.

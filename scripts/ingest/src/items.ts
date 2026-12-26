@@ -1,6 +1,8 @@
-import { Data, Effect } from "effect";
+import { Data, Effect, Schema } from "effect";
 import type { Entity } from "../../../packages/shared-types/src/generated/Entity";
 import type { Item } from "../../../packages/shared-types/src/generated/Item";
+import type { SynthesisRecipe } from "../../../packages/shared-types/src/generated/SynthesisRecipe";
+import free from "../content/free-materials.json";
 import type { tables } from "./tables";
 
 type Row<K extends keyof typeof tables> = (typeof tables)[K]["Type"];
@@ -61,15 +63,26 @@ export function referencedItemIds(
   for (const row of raw["phantom/phantomexpitem"]) {
     ids.add(row.ItemId);
   }
-  for (const recipe of raw["compose/synthesisformula"]) {
-    // Only three-to-one tier upgrades. Other recipes make consumables.
-    const [input, ...rest] = recipe.ConsumeItems;
-    if (input?.Count === 3 && rest.length === 0) {
-      ids.add(recipe.ItemId);
-      ids.add(input.ItemId);
-    }
+  for (const recipe of tierRecipes(raw["compose/synthesisformula"])) {
+    ids.add(recipe.inputItemId);
+    ids.add(recipe.outputItemId);
   }
   return ids;
+}
+
+export function tierRecipes(rows: ReferenceTables["compose/synthesisformula"]) {
+  const recipes: SynthesisRecipe[] = [];
+  for (const row of rows) {
+    const [input, ...rest] = row.ConsumeItems;
+    if (input?.Count === 3 && rest.length === 0) {
+      recipes.push({
+        inputItemId: input.ItemId,
+        inputCountPerOutput: input.Count,
+        outputItemId: row.ItemId,
+      });
+    }
+  }
+  return recipes;
 }
 
 export function catalogEntity(
@@ -90,14 +103,32 @@ export class MissingItemNames extends Data.TaggedError("MissingItemNames")<{
   ids: number[];
 }> {}
 
-// DATA-07 supplies acquisition once open-world and shop sources are classified.
+export const decodeFreeMaterials = Schema.decodeUnknownEffect(
+  Schema.Array(
+    Schema.Struct({
+      itemId: Schema.Int.check(Schema.isGreaterThan(0)),
+      reason: Schema.Trimmed.check(Schema.isMinLength(1)),
+    })
+  ).check(
+    Schema.makeFilter(
+      (rows) =>
+        new Set(rows.map((r) => r.itemId)).size === rows.length ||
+        "Duplicate free item"
+    )
+  ),
+  { onExcessProperty: "error" }
+);
 export const normalizeItems = Effect.fnUntraced(function* (
   ids: ReadonlySet<number>,
   rows: readonly Row<"item/iteminfo">[],
   texts: ReadonlyMap<string, string>
 ) {
   const byId = new Map(rows.map((row) => [row.Id, row]));
-  const items: Pick<Item, "id" | "entity">[] = [];
+  const reasons = new Map(
+    (yield* decodeFreeMaterials(free)).map((r) => [r.itemId, r.reason])
+  );
+  const items: Item[] = [];
+  const awaitingYield: number[] = [];
   const missingNames: number[] = [];
   const missingIcons: number[] = [];
   for (const id of ids) {
@@ -111,10 +142,18 @@ export const normalizeItems = Effect.fnUntraced(function* (
     if (!entity.assetKeys.length) {
       missingIcons.push(id);
     }
-    items.push({ id, entity });
+    const reason = reasons.get(id);
+    if (!reason) {
+      awaitingYield.push(id);
+    }
+    items.push({
+      id,
+      entity,
+      acquisition: reason ? { kind: "free", reason } : { kind: "waveplates" },
+    });
   }
   if (missingNames.length) {
     return yield* new MissingItemNames({ ids: missingNames });
   }
-  return { items, missingIcons };
+  return { items, missingIcons, awaitingYield };
 });

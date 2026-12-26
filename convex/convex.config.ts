@@ -10,6 +10,7 @@ const app = defineApp({
     DISCORD_CLIENT_SECRET: v.optional(v.string()),
     GOOGLE_CLIENT_ID: v.optional(v.string()),
     GOOGLE_CLIENT_SECRET: v.optional(v.string()),
+    INGEST_API_SECRET: v.optional(v.string()),
     BROWSER_TESTS: v.optional(v.string()),
   },
 });
