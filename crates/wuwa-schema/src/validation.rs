@@ -38,6 +38,7 @@ pub enum ValidationCode {
     DuplicateSubstat,
     MainOnlyStat,
     InvalidStatValue,
+    InvalidFingerprint,
     InvalidSlot,
     SlotWithoutOwner,
     InvalidRank,
@@ -222,6 +223,16 @@ impl Object<'_> {
     }
 
     fn echo(&mut self) {
+        if self.fields.contains_key("fingerprint")
+            && let Ok(echo) = serde_json::from_value::<EchoItem>(Value::Object(self.fields.clone()))
+            && echo.fingerprint != crate::fingerprint(&echo)
+        {
+            self.error(
+                "fingerprint",
+                InvalidFingerprint,
+                "Fingerprint requires a matching, complete Echo state",
+            );
+        }
         self.instance_id();
         self.required::<u32>("echoId");
         self.optional::<u16>("sonataId");
@@ -302,12 +313,12 @@ impl Object<'_> {
         }
         if self
             .required::<f64>("value")
-            .is_some_and(|v| !v.is_finite() || v <= 0.0)
+            .is_some_and(|v| crate::fingerprint::tenths(v).is_none())
         {
             self.error(
                 "value",
                 InvalidStatValue,
-                "Expected a finite positive value",
+                "Expected a positive value in whole tenths",
             );
         }
     }

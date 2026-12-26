@@ -1,0 +1,58 @@
+[
+  {
+    "echoId": 6001,
+    "cost": 4,
+    "rarity": 5,
+    "sonataId": 12,
+    "level": 10,
+    "instanceId": "00000000-0000-4000-8000-000000000000",
+    "mainStat": {
+      "key": "crit_rate",
+      "value": 12.1
+    },
+    "substats": [
+      {
+        "key": "hp_flat",
+        "value": 320
+      },
+      {
+        "key": "atk_pct",
+        "value": 8.6
+      }
+    ],
+    "fingerprint": "41baa235e4f54d8349fb9a5f09ba8262fde0e19d575aaa872a1ccde9eb398f6d"
+  },
+  {
+    "echoId": 7002,
+    "cost": 1,
+    "rarity": 3,
+    "sonataId": 7,
+    "level": 0,
+    "instanceId": "00000000-0000-4000-8000-000000000001",
+    "mainStat": {
+      "key": "hp_pct",
+      "value": 4.5
+    },
+    "substats": [],
+    "fingerprint": "68a0ab3d5e3e4f8937b9ce90b2da0e5907661ee358ef3d7976612a422b8b3367"
+  },
+  {
+    "echoId": 8003,
+    "cost": 3,
+    "rarity": 4,
+    "sonataId": 21,
+    "level": 5,
+    "instanceId": "00000000-0000-4000-8000-000000000002",
+    "mainStat": {
+      "key": "aero_dmg",
+      "value": 9
+    },
+    "substats": [
+      {
+        "key": "def_flat",
+        "value": 40
+      }
+    ],
+    "fingerprint": "c069476c95e927335ef561bfc108e268d7400410147706c4bfb68ba344a927e3"
+  }
+]
