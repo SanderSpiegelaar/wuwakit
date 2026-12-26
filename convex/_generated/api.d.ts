@@ -13,8 +13,11 @@ import type {
   FilterApi,
   FunctionReference,
 } from "convex/server";
+import type * as gameData from "../gameData.js";
 
-declare const fullApi: ApiFromModules<{}>;
+declare const fullApi: ApiFromModules<{
+  gameData: typeof gameData;
+}>;
 
 /**
  * A utility for referencing Convex functions in your app's public API.
