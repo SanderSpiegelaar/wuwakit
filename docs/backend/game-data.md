@@ -56,6 +56,8 @@ Each patch publishes one versioned JSON bundle to R2 beside the scanner manifest
 
 The bundle records the game patch and the WOS schema version it needs. `gameVersions.gameDataHash` holds the SHA-256 of the file, so the hash is not inside it. `gameEntities` is the browsable copy for web pages.
 
+The bundle keeps exact values. The game cuts displayed percentages to one decimal instead of rounding them: Thunderflare Dominion's 12.15% Crit Rate shows as 12.1%, checked on 2026-12-26 and equal to all labelled Echo stills. Do the same when showing a value, and calculate with the exact one.
+
 The R2 bucket must allow `GET` from the web origin, for this file, the icons, and browser OCR models. Download to a staging location, check the hash and schema version, then switch in one step. Keep the previous bundle for rollback. Test an interrupted download and an invalid bundle.
 
 ## Scanner manifest
