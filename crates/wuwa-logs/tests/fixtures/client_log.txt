@@ -1,0 +1,6 @@
+Log file open, 01/01/00 00:00:00
+[2000.01.01-00.00.00:000][  0]LogFabricated: Display: made-up line before the first URL
+[2000.01.01-00.00.01:000][  1]LogFabricated: Display: open "https://aki-gm-resources-oversea.aki-game.net/aki/gacha/index.html#/record?svr_id=11111111111111111111111111111111&player_id=000000000&lang=en&gacha_id=1&gacha_type=1&svr_area=global&record_id=22222222222222222222222222222222&resources_id=33333333333333333333333333333333&platform=PC"
+[2000.01.01-00.00.02:000][  2]LogFabricated: Display: made-up line between the URLs
+[2000.01.01-00.00.03:000][  3]LogFabricated: Display: open "https://aki-gm-resources-oversea.aki-game.net/aki/gacha/index.html#/record?svr_id=11111111111111111111111111111111&player_id=000000000&lang=en&gacha_id=1&gacha_type=1&svr_area=global&record_id=44444444444444444444444444444444&resources_id=33333333333333333333333333333333&platform=PC"
+[2000.01.01-00.00.04:000][  4]LogFabricated: Display: made-up line after the last URL
