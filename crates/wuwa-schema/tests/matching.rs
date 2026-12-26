@@ -315,3 +315,31 @@ fn identical_weapons_keep_their_owners_and_progression_checks_all_fields() {
     obs.rank = Some(1);
     assert_eq!(obs.match_item(&changed, None), New);
 }
+
+#[test]
+fn unknown_fields_do_not_rule_out_an_earlier_state() {
+    let (_, mut doc) = fixtures();
+    let mut obs = read(&doc.echoes[0]);
+    obs.level = Some(5);
+    obs.main_stat.as_mut().unwrap().value = 2.0;
+    let id = doc.echoes[0].instance_id;
+    doc.echoes[0].sonata_id = None;
+    doc.echoes[0].substats = None;
+    assert_eq!(obs.match_item(&doc.echoes, None), Unclear(vec![id]));
+    doc.echoes[0].rarity = Some(4);
+    assert_eq!(obs.match_item(&doc.echoes, None), New);
+
+    let mut weapon = doc.weapons[0].clone();
+    let obs = WeaponObservation {
+        weapon_id: Some(weapon.weapon_id),
+        level: weapon.level.map(|l| l + 1),
+        ascension: weapon.ascension,
+        rank: Some(1),
+        equipped_by: None,
+    };
+    weapon.rank = None;
+    assert_eq!(
+        obs.match_item(&[weapon.clone()], None),
+        Unclear(vec![weapon.instance_id])
+    );
+}

@@ -112,11 +112,12 @@ impl EchoObservation {
             ];
             let fully_tuned =
                 self.rarity == Some(5) && self.substats.as_ref().is_some_and(|s| s.len() == 5);
-            let earlier = sonata == Some(true)
-                && rarity == Some(true)
-                && main.is_some_and(|(a, b)| a.key == b.key)
+            // An unknown field cannot rule out an earlier state.
+            let earlier = sonata != Some(false)
+                && rarity != Some(false)
+                && main.is_none_or(|(a, b)| a.key == b.key)
                 && no_higher(e.level, self.level)
-                && (retained || fully_tuned);
+                && (rolls.is_none() || retained || fully_tuned);
             (e.instance_id, e.equipped_by, fields, earlier)
         });
         choose(self.equipped_by, session, items)
@@ -124,7 +125,7 @@ impl EchoObservation {
 }
 
 fn no_higher(old: Option<u8>, new: Option<u8>) -> bool {
-    old.zip(new).is_some_and(|(a, b)| a <= b)
+    old.zip(new).is_none_or(|(a, b)| a <= b)
 }
 
 impl WeaponObservation {

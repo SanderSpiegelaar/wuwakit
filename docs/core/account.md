@@ -53,7 +53,7 @@ The fingerprint is SHA-256 over `(echo_id, cost, rarity, sonata_id, level, main_
 
    Upgrade and Tune show no Sonata, cost, or owner, and Tune also hides the level. Such a reading belongs to the item selected earlier in the same session. Without one, Watch Mode stores nothing until a complete reading appears.
 3. A stat change keeps the ID when it is seen within one continuous Echo Upgrade or Tune session.
-4. Otherwise the observation is new, unless a stored item not yet seen in this capture session could be its earlier state. Then the match is unclear. For an Echo, the stored item then has the same Echo ID, Sonata, rarity, and main stat key, and a level no higher. Either every stored substat is still present, or the observed Echo is a 5-star with all five slots filled. For a weapon, the stored item has the same catalog ID, with level, ascension, and rank no higher.
+4. Otherwise the observation is new, unless a stored item not yet seen in this capture session could be its earlier state. Then the match is unclear. For an Echo, the stored item then has the same Echo ID, Sonata, rarity, and main stat key, and a level no higher. Either every stored substat is still present, or the observed Echo is a 5-star with all five slots filled. For a weapon, the stored item has the same catalog ID, with level, ascension, and rank no higher. A field that is unknown on either side does not rule out an earlier state.
 
    A capture session ends when capture pauses, when a stable `Unknown` screen appears, or when an Upgrade or Tune screen closes without a stable final reading.
 
