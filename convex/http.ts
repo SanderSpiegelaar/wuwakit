@@ -2,10 +2,10 @@ import { betterAuth } from "better-auth/minimal";
 import { testUtils } from "better-auth/plugins";
 import { httpRouter } from "convex/server";
 import { validate } from "convex-helpers/validators";
-import { internal } from "./_generated/api";
+import { api, internal } from "./_generated/api";
 import { env, httpAction } from "./_generated/server";
 import { authComponent, authOptions, createAuth } from "./auth";
-import { batch, wellFormed } from "./ingest";
+import { activation, batch, wellFormed } from "./ingest";
 
 const http = httpRouter();
 authComponent.registerRoutesLazy(http, createAuth);
@@ -35,7 +35,7 @@ async function authorizedIngest(request: Request) {
 
 const maxBytes = 4 * 1024 * 1024;
 
-async function readBatch(request: Request): Promise<unknown> {
+async function readIngestBody(request: Request): Promise<unknown> {
   const reader = request.body?.getReader();
   if (!reader) {
     return null;
@@ -65,7 +65,7 @@ http.route({
     if (!(await authorizedIngest(request))) {
       return new Response(null, { status: 401 });
     }
-    const input = await readBatch(request).catch(() => null);
+    const input = await readIngestBody(request).catch(() => null);
     if (
       !validate(batch, input) ||
       input.rows.length > 500 ||
@@ -75,6 +75,33 @@ http.route({
     }
     await ctx.runMutation(internal.ingest.upsert, { input });
     return new Response(null, { status: 200 });
+  }),
+});
+
+http.route({
+  path: "/api/ingest/activate",
+  method: "POST",
+  handler: httpAction(async (ctx, request) => {
+    if (!(await authorizedIngest(request))) {
+      return new Response(null, { status: 401 });
+    }
+    const input = await readIngestBody(request).catch(() => null);
+    if (!validate(activation, input)) {
+      return new Response(null, { status: 400 });
+    }
+    const found = await ctx.runMutation(internal.ingest.activate, input);
+    return new Response(null, { status: found ? 200 : 404 });
+  }),
+});
+
+http.route({
+  path: "/api/manifest/latest",
+  method: "GET",
+  handler: httpAction(async (ctx) => {
+    const current = await ctx.runQuery(api.gameData.activeVersion, {});
+    return current
+      ? Response.json(current)
+      : new Response(null, { status: 404 });
   }),
 });
 
