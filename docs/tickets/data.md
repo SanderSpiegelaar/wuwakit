@@ -410,7 +410,7 @@ Checked on December 26, 2026. "Datamine" is `Arikatsu/WutheringWaves_Data`, bran
 - Upload the OCR model that VIS chose, with its licence text. PaddleOCR's repository is Apache-2.0. Confirm the licence of the exact converted file.
 - Include the template bundle URL only if VIS-10 needs templates besides the hashes.
 - VIS-10 works with a manifest made from the local DATA-15 files. This ticket publishes it.
-- Publish through DATA-13. Send the `gameVersions` row again with its bundle fields, because an upsert replaces the row.
+- Publish through DATA-13. Send the `gameVersions` row again with its bundle fields. Publishing the same bundle again keeps the manifest fields.
 
 **Done when.**
 

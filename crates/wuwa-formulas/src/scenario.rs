@@ -5,7 +5,7 @@ use crate::{
 };
 use wuwakit_schema::{
     GameDataBundle, ResonatorDamage, ScenarioDamage, ScenarioResult, ScenarioSkill, SkillDamage,
-    SkippedEffect, StatKey, ValidationCode, ValidationError,
+    SkippedEffect, SolverResonator, StatKey, ValidationCode, ValidationError,
     bundle::{
         combat_constants::Enemy, entities::HitKind, resonator_defaults::DefaultScore,
         scenarios::Scenario,
@@ -98,6 +98,14 @@ impl<'a> ScenarioPlan<'a> {
             stage: stage.is_some(),
             weights,
         })
+    }
+
+    /// Unlocked nodes of teammates whose gear is unknown. A supplied build takes precedence.
+    pub fn with_resonators(mut self, states: &'a [SolverResonator]) -> Self {
+        for entry in &mut self.entries {
+            entry.set_states(states);
+        }
+        self
     }
 
     /// Rank candidates without allocating chart data.

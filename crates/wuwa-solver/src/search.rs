@@ -296,7 +296,8 @@ pub fn exhaustive(
         .find(|r| r.id == id)
         .ok_or_else(|| invalid("resonatorId", ValidationCode::MissingPatchData))?;
     let name = request.scenario.unwrap_or(&defaults.scenario_id);
-    let plan = ScenarioPlan::new(bundle, id, name, request.stage)?;
+    let plan =
+        ScenarioPlan::new(bundle, id, name, request.stage)?.with_resonators(&snapshot.resonators);
     let scenario = bundle
         .scenarios
         .iter()

@@ -102,7 +102,7 @@ test("Discord returns to the requested same-origin page", async ({
     expect(route.request().postDataJSON()).toMatchObject({
       provider: "discord",
       callbackURL: `${baseURL}/devices`,
-      errorCallbackURL: "/sign-in",
+      errorCallbackURL: "/sign-in?returnTo=%2Fdevices",
     });
     await route.fulfill({ json: { redirect: true, url: "/devices" } });
   });

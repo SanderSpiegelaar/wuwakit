@@ -37,7 +37,9 @@ export function useAuthAction() {
         authClient.signIn.social({
           provider,
           callbackURL: returnPath(path),
-          errorCallbackURL: "/sign-in",
+          errorCallbackURL: path
+            ? `/sign-in?${new URLSearchParams({ returnTo: path })}`
+            : "/sign-in",
         })
       ),
   };

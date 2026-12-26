@@ -40,6 +40,11 @@ export const upsert = internalMutation({
           .unique();
         if (existing) {
           await ctx.db.replace("gameVersions", existing._id, {
+            // Replaying the same bundle sends no manifest and must not erase it.
+            ...(row.gameDataHash === existing.gameDataHash && {
+              manifestUrl: existing.manifestUrl,
+              manifestHash: existing.manifestHash,
+            }),
             ...row,
             isActive: existing.isActive,
           });

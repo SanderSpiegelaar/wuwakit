@@ -136,7 +136,7 @@ fn floors_override_defaults_and_missing_records_prevent_infeasible() {
 }
 
 #[test]
-fn teammate_chain_requires_current_gear_and_an_unlocked_node() {
+fn teammate_chain_needs_an_unlocked_node_but_no_known_gear() {
     let (mut b, mut s) = fixture();
     b.scenarios[0].resonator_ids.push(1204);
     b.scenarios[0].hits[0].active_buffs.push(ActiveBuff {
@@ -160,7 +160,12 @@ fn teammate_chain_requires_current_gear_and_an_unlocked_node() {
     assert!(locked.missing_teammates.is_empty());
     assert_eq!(locked.builds, missing.builds);
     s.resonators[1].resonance_chain = 6;
-    assert!(search(&s).builds[0].score > locked.builds[0].score);
+    let unlocked = search(&s);
+    assert!(unlocked.builds[0].score > locked.builds[0].score);
+    s.weapons.pop();
+    let ungeared = search(&s);
+    assert_eq!(ungeared.missing_teammates, [1204]);
+    assert_eq!(ungeared.builds, unlocked.builds);
 }
 
 #[test]

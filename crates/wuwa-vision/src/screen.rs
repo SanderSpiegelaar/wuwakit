@@ -60,6 +60,12 @@ impl Image<'_> {
         // 8x8 white header and highlighted gold tab masks from the SDR stills.
         // EchoTune and ResonatorEchoes await confirmed header/tab pairs.
         let header = self.mask(70, 63, 40, 40, 8, false);
+        // Require both "Tuning Successful" and "Tap anywhere to close",
+        // sampled as wide 16x4 masks.
+        let center = self.width * 500 / self.height;
+        let modal = (self.mask(center, 325, 310, 28, 16, false) ^ 0x7f0f798f790f0009).count_ones()
+            <= 12
+            && (self.mask(center, 930, 230, 18, 16, false) ^ 0xbadb939f9ebb0001).count_ones() <= 10;
         for (state, icon, y, tab) in [
             (EchoBag, 0x18006299383c0000_u64, 302, 0x100464991c3c0800_u64),
             (WeaponInventory, 0x004224121c366200, 176, 0x004a2450386e6600),
@@ -86,18 +92,11 @@ impl Image<'_> {
                 .into_iter()
                 .any(|y| (self.mask(70, y, 56, 56, 8, true) ^ tab).count_ones() <= 5)
             {
-                return state;
+                // The modal hides the menu, so seeing both is a transition.
+                return if modal { Unknown } else { state };
             }
         }
-        // The modal hides the menu. Require both "Tuning Successful" and
-        // "Tap anywhere to close", sampled as wide 16x4 masks.
-        let center = self.width * 500 / self.height;
-        if (self.mask(center, 325, 310, 28, 16, false) ^ 0x7f0f798f790f0009).count_ones() <= 12
-            && (self.mask(center, 930, 230, 18, 16, false) ^ 0xbadb939f9ebb0001).count_ones() <= 10
-        {
-            return TuneResult;
-        }
-        Unknown
+        if modal { TuneResult } else { Unknown }
     }
 }
 
@@ -117,7 +116,9 @@ pub fn classify(frame: &Frame) -> Screen {
     };
     let obstructed = state == ScreenState::EchoBag
         && bag.as_ref().is_none_or(|b| {
+            // Tile art can match the pointer, and nothing is read from the tile.
             b.fields()
+                .filter(|&rect| rect != b.selected_tile)
                 .any(|rect| crate::anchors::has_cursor(&image, rect))
         });
     Screen {

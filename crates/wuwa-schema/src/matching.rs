@@ -56,7 +56,7 @@ fn choose<const N: usize>(
         let seen = session.is_some_and(|s| s.seen.contains(&id));
         if fields == [Some(true); N] {
             let priority = (
-                owner.flatten().is_none() || owner != stored_owner,
+                owner.is_none() || owner != stored_owner,
                 seen,
                 stored_owner.flatten().is_some(),
                 id,
@@ -111,7 +111,9 @@ impl EchoObservation {
                 rolls.map(|(a, b)| a.len() == b.len() && retained),
             ];
             let fully_tuned =
-                self.rarity == Some(5) && self.substats.as_ref().is_some_and(|s| s.len() == 5);
+                // Only a 5-star has five slots, so an unread rarity does not matter.
+                [self.rarity, e.rarity].iter().all(|r| r.is_none_or(|r| r == 5))
+                    && self.substats.as_ref().is_some_and(|s| s.len() == 5);
             // An unknown field cannot rule out an earlier state.
             let earlier = sonata != Some(false)
                 && rarity != Some(false)

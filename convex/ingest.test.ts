@@ -78,7 +78,7 @@ test("DATA samples replay once per key and activation stays server-owned", async
   ).toMatchObject(entities);
 });
 
-test("a replay replaces optional fields but preserves activation", async () => {
+test("only the same bundle keeps its manifest and every replay keeps activation", async () => {
   const t = setup();
   const id = await t.run((ctx) =>
     ctx.db.insert("gameVersions", {
@@ -88,6 +88,10 @@ test("a replay replaces optional fields but preserves activation", async () => {
       manifestHash: "old",
     })
   );
+  expect((await post(t, "gameVersions", [version])).status).toBe(200);
+  expect(
+    await t.run((ctx) => ctx.db.query("gameVersions").unique())
+  ).toMatchObject({ manifestUrl: "old", manifestHash: "old", isActive: true });
   const updated = { ...version, gameDataHash: "updated" };
   expect((await post(t, "gameVersions", [updated])).status).toBe(200);
   const stored = await t.run((ctx) => ctx.db.query("gameVersions").unique());

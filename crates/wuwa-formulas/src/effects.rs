@@ -126,7 +126,7 @@ impl<'a> Build<'a> {
                     value: effect_amount(
                         amount,
                         passive.map(Vec::as_slice),
-                        clamp(effect, Some(self), stacks),
+                        clamp(effect, Some(self.state), stacks),
                     )?,
                 };
             }
@@ -255,6 +255,7 @@ pub struct EffectPlan<'a> {
     hit: PlannedRow<'a>,
     count: u32,
     listed_teammates: bool,
+    states: &'a [SolverResonator],
     buffs: Vec<Buff<'a>>,
 }
 
@@ -299,6 +300,7 @@ impl<'a> EffectPlan<'a> {
         }
         Ok(Self {
             listed_teammates: false,
+            states: &[],
             dealer: entry.resonator_id,
             hit: match entry.hit {
                 HitReference::Resonator { hit_id } => PlannedRow::Resonator(
@@ -331,6 +333,20 @@ impl<'a> EffectPlan<'a> {
     pub(crate) fn listed_teammates(mut self) -> Self {
         self.listed_teammates = true;
         self
+    }
+
+    pub(crate) fn set_states(&mut self, states: &'a [SolverResonator]) {
+        self.states = states;
+    }
+
+    fn state<'b>(&self, build: Option<&'b Build<'a>>, id: u32) -> Option<&'b SolverResonator>
+    where
+        'a: 'b,
+    {
+        build.map_or_else(
+            || self.states.iter().find(|s| s.resonator_id == id),
+            |b| Some(b.state),
+        )
     }
 
     pub(crate) fn resolve_entry(
@@ -371,12 +387,13 @@ impl<'a> EffectPlan<'a> {
                 && !matches!(b.effect.effect, EffectKind::ExtraHits { .. })
             {
                 // Gear counts as listed. Chain nodes need a teammate that unlocked them.
+                let state = self.state(provider, b.provider);
                 let present = match b.effect.source {
                     EffectSource::ResonanceChain { node } => {
-                        provider.is_some_and(|p| node <= p.state.resonance_chain)
+                        state.is_some_and(|s| node <= s.resonance_chain)
                     }
                     EffectSource::InherentSkill { node } => {
-                        provider.is_none_or(|p| p.state.inherent_skills[usize::from(node) - 1])
+                        state.is_none_or(|s| s.inherent_skills[usize::from(node) - 1])
                     }
                     _ => true,
                 };
@@ -472,7 +489,7 @@ impl<'a> EffectPlan<'a> {
                 overflow = true;
                 continue;
             }
-            let stacks = clamp(e, provider, requested);
+            let stacks = clamp(e, self.state(provider, id), requested);
             if let EffectKind::ExtraHits {
                 hit_id,
                 count,
@@ -546,22 +563,23 @@ impl<'a> EffectPlan<'a> {
                     // An exact 120% can add up to 119.999…%.
                     + 1e-9)
                     .floor();
-                hit.stats.stats[StatKey::CritDmg] +=
-                    (steps * crit_dmg_per_step_pct * f64::from(clamp(e, provider, buff.stacks)))
-                        .min(cap_pct)
-                        / 100.;
+                hit.stats.stats[StatKey::CritDmg] += (steps
+                    * crit_dmg_per_step_pct
+                    * f64::from(clamp(e, self.state(provider, buff.provider), buff.stacks)))
+                .min(cap_pct)
+                    / 100.;
             }
         }
         Ok(())
     }
 }
 
-fn clamp(e: &CombatEffect, provider: Option<&Build<'_>>, requested: u16) -> u16 {
+fn clamp(e: &CombatEffect, provider: Option<&SolverResonator>, requested: u16) -> u16 {
     let limit = e
         .max_stacks_by_node
         .iter()
         .flatten()
-        .filter(|l| provider.is_some_and(|p| l.node <= p.state.resonance_chain))
+        .filter(|l| provider.is_some_and(|p| l.node <= p.resonance_chain))
         .map(|l| l.max_stacks)
         .max()
         .unwrap_or(e.max_stacks);

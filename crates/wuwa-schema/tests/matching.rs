@@ -115,6 +115,15 @@ fn equal_copies_prefer_owner_then_unseen_then_unowned_then_lowest_id() {
     assert_eq!(choose(&obs, &b, Some(&seen_copy)), Known(a.instance_id));
     b.equipped_by = Some(Some(1));
     assert_eq!(choose(&obs, &b, None), Known(COPY));
+    // A confirmed unequipped copy stays itself when it is seen again.
+    let mut unequipped = a.clone();
+    unequipped.equipped_by = Some(None);
+    obs.equipped_by = Some(None);
+    assert_eq!(
+        obs.match_item(&[unequipped, b.clone()], Some(&session)),
+        Known(a.instance_id)
+    );
+    obs.equipped_by = None;
     assert!(obs.merge(COPY, &[a.clone(), b], &patch).unwrap().is_empty());
 }
 
@@ -193,6 +202,11 @@ fn transducer_can_replace_rolls_only_with_five_filled_slots() {
         obs.match_item(&items, None),
         Unclear(vec![COPY, a.instance_id])
     );
+    for (read, stored) in [(None, Some(5)), (Some(5), None), (None, None)] {
+        let (mut obs, mut old) = (obs.clone(), a.clone());
+        (obs.rarity, old.rarity) = (read, stored);
+        assert_eq!(obs.match_item(&[old], None), Unclear(vec![a.instance_id]));
+    }
     let changes = obs
         .clone()
         .resolve(Answer::Same(a.instance_id), &items, None, &patch)

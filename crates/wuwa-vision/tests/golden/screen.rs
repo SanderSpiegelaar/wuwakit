@@ -36,6 +36,7 @@ pub(super) fn check(path: &Path, frame: &Frame, label: &Label, original: &Screen
         }
         assert_eq!(format!("{:?}", screen.state), expected, "{path:?} {size:?}");
         if screen.state == ScreenState::EchoBag {
+            assert!(!screen.obstructed, "{path:?} {size:?}");
             let bag = screen
                 .bag
                 .as_ref()
@@ -124,6 +125,17 @@ fn obscured_and_conflicting_landmarks() -> super::Result<()> {
         pixels[(y * w + last.left) * 3..(y * w + last.right) * 3].fill(32);
     }
     assert!(classify(&changed(pixels)).obstructed);
+
+    // A result modal over a visible menu is a transition.
+    let modal = path.with_file_name("tune_modal_result.png");
+    if let Some(reader) = super::media(&modal)? {
+        let mut pixels = super::decode(reader)?.rgb8().to_vec();
+        for y in 0..h {
+            pixels[y * w * 3..(y * w + h / 8) * 3]
+                .copy_from_slice(&rgb[y * w * 3..(y * w + h / 8) * 3]);
+        }
+        assert_eq!(classify(&changed(pixels)).state, ScreenState::Unknown);
+    }
 
     // A scrolled tab bar moves every tab up.
     let mut pixels = rgb.to_vec();
