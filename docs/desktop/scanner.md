@@ -24,7 +24,7 @@ The target is under 20 ms per frame for steps 1, 2, 4, and 5 below, on CPU. Repo
 2. **Locate the screen.** Anchor crops to the right details panel, cost badge, Sonata emblem, stat divider, and lock icon. Use separate anchors for Bag, Upgrade, Tune, and result modals. Target 16:9, 16:10, 21:9, and 32:9. The original fixture list lacks 32:9 examples.
 3. **Wait for stability.** Ignore scrolling, fades, flashes, and obstructed values. Two matching panel crops about 100 ms apart are a starting experiment. A capture source may send no new frame while the screen is unchanged, so use a timer as well as frame arrival. Test against the rapid-click clip before choosing a threshold.
 4. **Identify icons.** Match DCT perceptual hashes against [patch templates](../backend/game-data.md#scanner-manifest). Map Phantom art to the base Echo ID. Read Sonata and owner badges independently.
-5. **Read text.** The suggested model is quantized PP-OCRv4 or v5 mobile through `ort`. Test CPU first, then DirectML on Windows and CoreML on macOS. Preserve decimals and percent signs.
+5. **Read text.** Use [English PP-OCRv5 mobile FP32](ocr.md) through `ort` on CPU. CoreML misread names, so test any other provider for accuracy first. Preserve decimals and percent signs.
 6. **Validate.** Snap a close, unambiguous reading to a legal tier for that stat and patch. Retry an uncertain reading on a later frame. Never turn arbitrary OCR noise into a legal-looking roll.
 7. **Commit once.** Send complete, stable observations to [local storage](../backend/sync.md#local-state). A partial scan provides no evidence of deletion. Suppress repeat frames while preserving [distinct copies](../core/account.md#identity-and-updates).
 

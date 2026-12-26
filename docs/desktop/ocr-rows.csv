@@ -1,0 +1,108 @@
+fixture,kind,left,top,right,bottom,text
+echo_1c_lv0,name,2646,236,3310,340,Vanguard Junrock
+echo_3c_lv11,name,2646,236,3370,340,Iron Roar: Fractured
+echo_3c_lv5,name,2646,236,3120,340,Ibar V2: Blast
+echo_4c_lv15,name,2646,236,3390,340,Fallacy of No Return
+echo_4c_lv25,name,2646,236,3210,340,Calamity Effigy
+echo_discarded,name,2646,236,3160,340,Geospider S4
+echo_equipped_augusta,name,2646,236,3360,340,The False Sovereign
+echo_locked,name,2646,236,3160,340,Aero Predator
+echo_ocr_digits_01,name,2646,236,2990,340,Ironhoof
+echo_ocr_flat_vs_pct,name,2646,236,3430,340,Kernel Puppet: Worry
+echo_ocr_flat_vs_pct_2,name,2646,236,3040,340,Carapace
+echo_ocr_long_names,name,2646,236,3040,340,Chop Chop
+echo_sonata_40_thorns_2,name,2646,236,3650,340,Mirabelle MBD-01: Fractured
+echo_sonata_40_thorns_3,name,2646,236,3305,340,Boomie Zoomie
+echo_sonata_40_thorns_4,name,2646,236,3650,340,Scavenging Miner: Fractured
+weapon_4star_r5_equipped,name,2646,236,3010,340,Variation
+weapon_4star_r5_unequipped,name,2646,236,3260,340,Fusion Accretion
+weapon_5star_r1_equipped,name,2646,236,3210,340,Cosmic Ripples
+echo_1c_lv0,label,2730,915,2885,981,ATK
+echo_1c_lv0,label,2730,1005,2845,1071,HP
+echo_3c_lv11,label,2730,915,3250,981,Havoc DMG Bonus
+echo_3c_lv5,label,2730,915,3230,981,Aero DMG Bonus
+echo_4c_lv15,label,2730,1185,3020,1251,Crit. Rate
+echo_4c_lv15,label,2730,1275,3440,1341,Heavy Attack DMG Bonus
+echo_4c_lv20,label,2730,1365,3035,1431,Crit. DMG
+echo_4c_lv25,label,2730,1347,3420,1413,Basic Attack DMG Bonus
+echo_discarded,label,2730,1095,3340,1161,Resonance Liberation
+echo_discarded,label,2730,1164,3090,1230,DMG Bonus
+echo_equipped_augusta,label,2730,1095,2880,1161,DEF
+echo_equipped_augusta,label,2730,1185,3150,1251,Energy Regen
+echo_equipped_verina,label,2730,1185,3340,1251,Resonance Skill DMG
+echo_ocr_flat_vs_pct_2,label,2730,915,3280,981,Glacio DMG Bonus
+echo_ocr_long_names,label,2730,915,3290,981,Fusion DMG Bonus
+echo_1c_lv0,value,3552,913,3714,983,3.6%
+echo_1c_lv0,value,3584,1003,3714,1073,456
+echo_3c_lv11,value,3520,913,3714,983,16.5%
+echo_3c_lv11,value,3616,1003,3714,1073,55
+echo_3c_lv11,value,3552,1093,3714,1163,9.4%
+echo_3c_lv11,value,3616,1183,3714,1253,60
+echo_3c_lv5,value,3520,913,3714,983,10.8%
+echo_3c_lv5,value,3616,1003,3714,1073,36
+echo_3c_lv5,value,3552,1093,3714,1163,7.9%
+echo_4c_lv15,value,3520,913,3714,983,22.4%
+echo_4c_lv15,value,3584,1003,3714,1073,102
+echo_4c_lv15,value,3616,1093,3714,1163,60
+echo_4c_lv15,value,3552,1183,3714,1253,8.1%
+echo_4c_lv15,value,3552,1273,3714,1343,8.6%
+echo_4c_lv20,value,3520,913,3714,983,27.7%
+echo_4c_lv20,value,3584,1003,3714,1073,126
+echo_4c_lv20,value,3616,1093,3714,1163,60
+echo_4c_lv20,value,3552,1183,3714,1253,8.1%
+echo_4c_lv20,value,3552,1273,3714,1343,8.6%
+echo_4c_lv20,value,3520,1363,3714,1433,17.4%
+echo_4c_lv25,value,3520,913,3714,983,22.0%
+echo_4c_lv25,value,3584,1003,3714,1073,150
+echo_4c_lv25,value,3552,1093,3714,1163,6.3%
+echo_4c_lv25,value,3552,1183,3714,1253,7.9%
+echo_discarded,value,3552,913,3714,983,9.3%
+echo_discarded,value,3552,1003,3714,1073,1185
+echo_discarded,value,3552,1093,3714,1163,8.6%
+echo_equipped_augusta,value,3520,913,3714,983,22.0%
+echo_equipped_augusta,value,3584,1003,3714,1073,150
+echo_equipped_augusta,value,3520,1093,3714,1163,12.8%
+echo_equipped_augusta,value,3552,1183,3714,1253,7.6%
+echo_equipped_augusta,value,3552,1273,3714,1343,7.9%
+echo_equipped_augusta,value,3616,1363,3714,1433,50
+echo_equipped_augusta,value,3584,1453,3714,1523,360
+echo_equipped_verina,value,3520,913,3714,983,22.0%
+echo_equipped_verina,value,3584,1003,3714,1073,150
+echo_equipped_verina,value,3584,1093,3714,1163,540
+echo_equipped_verina,value,3552,1183,3714,1253,7.9%
+echo_locked,value,3520,913,3714,983,18.0%
+echo_locked,value,3552,1003,3714,1073,2280
+echo_locked,value,3520,1093,3714,1163,11.8%
+echo_locked,value,3552,1183,3714,1253,8.7%
+echo_locked,value,3552,1273,3714,1343,8.6%
+echo_locked,value,3520,1363,3714,1433,10.0%
+echo_locked,value,3552,1453,3714,1523,8.6%
+echo_ocr_digits_01,value,3520,913,3714,983,30.0%
+echo_ocr_digits_01,value,3584,1003,3714,1073,100
+echo_ocr_digits_01,value,3552,1093,3714,1163,9.2%
+echo_ocr_digits_01,value,3552,1183,3714,1253,9.4%
+echo_ocr_digits_01,value,3552,1273,3714,1343,6.4%
+echo_ocr_flat_vs_pct,value,3520,913,3714,983,18.0%
+echo_ocr_flat_vs_pct,value,3552,1003,3714,1073,2280
+echo_ocr_flat_vs_pct,value,3520,1093,3714,1163,15.0%
+echo_ocr_flat_vs_pct,value,3552,1183,3714,1253,7.9%
+echo_ocr_flat_vs_pct,value,3584,1273,3714,1343,430
+echo_ocr_flat_vs_pct,value,3552,1363,3714,1433,8.6%
+echo_ocr_flat_vs_pct,value,3552,1453,3714,1523,6.4%
+echo_ocr_flat_vs_pct_2,value,3520,913,3714,983,30.0%
+echo_ocr_flat_vs_pct_2,value,3584,1003,3714,1073,100
+echo_ocr_flat_vs_pct_2,value,3616,1093,3714,1163,40
+echo_ocr_flat_vs_pct_2,value,3520,1183,3714,1253,18.6%
+echo_ocr_flat_vs_pct_2,value,3552,1273,3714,1343,9.4%
+echo_ocr_flat_vs_pct_2,value,3552,1363,3714,1433,7.9%
+echo_ocr_flat_vs_pct_2,value,3616,1453,3714,1523,60
+echo_ocr_long_names,value,3520,913,3714,983,30.0%
+echo_ocr_long_names,value,3584,1003,3714,1073,100
+echo_ocr_long_names,value,3520,1093,3714,1163,10.0%
+echo_ocr_long_names,value,3552,1183,3714,1253,7.9%
+weapon_4star_r5_equipped,value,3584,913,3714,983,255
+weapon_4star_r5_equipped,value,3520,1003,3714,1073,42.8%
+weapon_4star_r5_unequipped,value,3616,913,3714,983,37
+weapon_4star_r5_unequipped,value,3552,1003,3714,1073,4.0%
+weapon_5star_r1_equipped,value,3584,913,3714,983,439
+weapon_5star_r1_equipped,value,3520,1003,3714,1073,49.3%

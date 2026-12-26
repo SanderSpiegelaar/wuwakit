@@ -59,6 +59,14 @@ jobs:
         with:
           tool: just@1.60.0,cargo-nextest@0.9.154
       - run: just verify-rust
+      - name: Read a golden row with PP-OCRv5
+        shell: bash
+        env:
+          OCR_MODEL: ${{ runner.temp }}/en-pp-ocrv5.onnx
+        run: |
+          curl --fail --location --retry 3 --output "$OCR_MODEL" \
+            https://huggingface.co/PaddlePaddle/en_PP-OCRv5_mobile_rec_onnx/resolve/3fafbc3b5dcf93dd72add9f48368be8a3a2cd33b/inference.onnx
+          cargo test --locked -p wuwakit-vision --test ocr -- --ignored
 
   web:
     runs-on: ubuntu-24.04
