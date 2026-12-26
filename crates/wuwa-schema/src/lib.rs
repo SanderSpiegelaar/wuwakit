@@ -2,11 +2,13 @@
 
 mod account;
 mod fingerprint;
+mod merge;
 mod patch;
 mod stats;
 
 pub use account::{EchoItem, ForteLevels, MaterialBalance, ResonatorState, WeaponItem};
 pub use fingerprint::{Fingerprint, fingerprint};
+pub use merge::{EchoObservation, ResonatorObservation, WeaponObservation};
 pub use stats::{StatKey, StatRoll};
 
 pub mod bundle;
