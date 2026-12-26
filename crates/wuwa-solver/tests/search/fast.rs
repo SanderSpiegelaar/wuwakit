@@ -303,58 +303,6 @@ fn supported_effects_are_monotone_in_each_roll() {
     }
 }
 
-#[test]
 #[cfg(not(target_arch = "wasm32"))]
-#[ignore = "set WUWA_PROBE_BUNDLE to a local 4.0.8-1 game-data.json and run in release"]
-fn bag_probe() {
-    use std::time::Instant;
-    let path = std::env::var("WUWA_PROBE_BUNDLE").unwrap();
-    let b = wuwakit_schema::parse_bundle(&std::fs::read_to_string(path).unwrap()).unwrap();
-    let (_, mut s) = fixture();
-    let templates = std::mem::take(&mut s.echoes);
-    let req = Search::default();
-    for size in [500, 3000] {
-        for mixed in [false, true] {
-            s.echoes = (0..size)
-                .map(|i| {
-                    // Three runs of dominated copies exercise exact pruning.
-                    // The mixed bag interleaves bases and varies the tier per item.
-                    let index = if mixed {
-                        i % 5
-                    } else {
-                        [0, 1, 3][i * 3 / size]
-                    };
-                    let mut e = copy(&templates[index], i as u128 + 1);
-                    let tier = if mixed {
-                        i % 8
-                    } else if (i * 3 % size) < 15 {
-                        7
-                    } else {
-                        0
-                    };
-                    e.substats = [CritRate, CritDmg, AtkPct, EnergyRegen, HeavyDmg]
-                        .map(|key| {
-                            let row = b
-                                .echo_tables
-                                .substats
-                                .iter()
-                                .find(|r| r.rarity_stars == 5 && r.key == key)
-                                .unwrap();
-                            data::roll(key, row.values[tier])
-                        })
-                        .into();
-                    e
-                })
-                .collect();
-            let start = Instant::now();
-            let result = parallel(&b, &s, AUGUSTA, &req, Some(16)).unwrap();
-            let elapsed = start.elapsed();
-            assert_eq!(result.full_search, !mixed);
-            assert!(result.builds[0].score > 0.);
-            eprintln!(
-                "{size} mixed={mixed} cap=16 elapsed={elapsed:?} full={} score={}",
-                result.full_search, result.builds[0].score
-            );
-        }
-    }
-}
+#[path = "probe.rs"]
+mod probe;
