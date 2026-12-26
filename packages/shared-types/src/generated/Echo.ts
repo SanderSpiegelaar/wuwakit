@@ -8,3 +8,4 @@ export type Echo = {
  * Base MonsterId, including for Phantom variants.
  */
 id: number, entity: Entity, cost: 1 | 3 | 4, sonataIds: Array<number>, hitsByRarity: { [key in number]: Array<Hit> }, phantoms: Array<Phantom>, };
+// stale
