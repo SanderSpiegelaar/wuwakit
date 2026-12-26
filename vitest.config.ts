@@ -8,6 +8,7 @@ export default defineConfig({
           name: "convex",
           include: ["convex/**/*.test.ts"],
           environment: "edge-runtime",
+          server: { deps: { inline: ["@convex-dev/better-auth"] } },
         },
       },
       {
