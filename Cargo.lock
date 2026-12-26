@@ -6918,6 +6918,7 @@ checksum = "756050066659291d47a554a9f558125db17428b073c5ffce1daf5dcb0f7231d8"
 dependencies = [
  "thiserror 2.0.24",
  "ts-rs-macros",
+ "uuid",
 ]
 
 [[package]]
@@ -8183,6 +8184,7 @@ dependencies = [
  "serde",
  "serde_json",
  "ts-rs",
+ "uuid",
 ]
 
 [[package]]
