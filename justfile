@@ -25,6 +25,10 @@ verify-schema:
 verify-wasm:
     wasm-pack build crates/wuwa-wasm --target web --release
 
+# Exercise the solver in Turbopack development and local Cloudflare Workers
+verify-e2e: verify-wasm
+    bun run --cwd apps/web e2e
+
 # Run golden PNG/EXR OCR suite and dump annotated debug overlays on failure
 verify-vision:
     cargo nextest run -p wuwakit-vision --features debug-artifacts
