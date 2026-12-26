@@ -10,6 +10,7 @@
     "noEmit": true,
     "skipLibCheck": true,
     "strict": true,
-    "noUncheckedIndexedAccess": true
+    "noUncheckedIndexedAccess": true,
+    "plugins": [{ "name": "@effect/language-service" }]
   }
 }

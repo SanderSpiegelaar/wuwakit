@@ -9,6 +9,8 @@
 ## Effect & Cloudflare Workers
 
 - Use Effect 4 for async work, typed errors, services, and `Schema` validation. Keep React components plain: they read atoms or call a hook, and never build a runtime themselves.
+- If you need to learn more about particular Effect apis and concepts that the guide doesn't cover, search through the source code in `node_modules/effect/src`.
+- Before writing any Effect code, first read `node_modules/effect/AGENTS.md` **completely**, and follow the links in the file when required.
 - The app deploys to Cloudflare Workers through `@opennextjs/cloudflare`. Do not use vinext or `@cloudflare/next-on-pages`. Stay on the Node.js runtime: never export `runtime = "edge"`. Avoid `proxy.ts`, because the adapter supports it only experimentally.
 
 ## WASM Web Worker & Turbopack

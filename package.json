@@ -12,6 +12,7 @@
     "check": "ultracite check",
     "dev": "turbo dev",
     "fix": "ultracite fix",
+    "prepare": "effect-tsgo patch",
     "test": "vitest run",
     "typecheck": "turbo typecheck"
   },
@@ -21,6 +22,7 @@
   "devDependencies": {
     "@biomejs/biome": "2.6.12",
     "@edge-runtime/vm": "^5.0.0",
+    "@effect/tsgo": "0.80.0",
     "convex-test": "^0.0.76",
     "turbo": "^2.11.17",
     "typescript": "^7.1.2",

@@ -51,4 +51,5 @@ Pages 18 and 19 suggest `gpui-kit` v1, `ort` 2.0.0-rc.15 with ONNX Runtime 1.31,
 - `@effect/atom-react` replaces Zustand. Its hooks are marked unstable in 4.2, so pin the exact version and keep them out of `packages/ui`.
 - React components stay plain. Each app has one `ManagedRuntime`, and services such as the solver client, bundle loader, and AI provider are layers in it.
 - Convex functions keep Convex validators and plain `async` handlers, because Convex generates its types from them.
+- [`@effect/tsgo`](https://github.com/Effect-TS/tsgo) adds Effect checks to `tsc` and the editor, such as an Effect that is created but never run. `bun install` patches the local TypeScript. Update `typescript` only to a version that `@effect/tsgo` supports.
 - Generated types in `packages/shared-types` stay as they are. A test checks that each schema matches its generated type.
