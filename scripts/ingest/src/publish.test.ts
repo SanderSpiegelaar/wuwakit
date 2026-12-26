@@ -293,3 +293,24 @@ test("configuration errors never echo raw values", () => {
   expect(result.status).toBe(1);
   expect(result.stdout + result.stderr).not.toContain("mock-canary");
 });
+
+test.each([
+  ["https://example-1.eu-west-1.convex.site", "Release failed"],
+  ["https://example-1.convex.site.evil.test", "Invalid Convex site"],
+])("checks the Convex address %s before any request", (url, message) => {
+  // The storage fields are missing, so an accepted address stops there.
+  const result = spawnSync(
+    "bun",
+    ["--no-env-file", "scripts/ingest/src/release.ts", "publish"],
+    {
+      encoding: "utf8",
+      env: {
+        PATH: process.env.PATH,
+        CONVEX_SITE_URL: url,
+        INGEST_API_SECRET: "mock-canary",
+      },
+    }
+  );
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain(message);
+});

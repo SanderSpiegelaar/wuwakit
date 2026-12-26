@@ -14,7 +14,7 @@ import {
 
 const account = /^[a-f0-9]{32}$/u;
 const local = /^http:\/\/(?:127\.0\.0\.1|localhost):\d+\/$/u;
-const site = /^https:\/\/[a-z0-9-]+\.convex\.site\/$/u;
+const site = /^https:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)?\.convex\.site\/$/u;
 
 const run = Effect.gen(function* () {
   const [command, ...args] = process.argv.slice(2);
