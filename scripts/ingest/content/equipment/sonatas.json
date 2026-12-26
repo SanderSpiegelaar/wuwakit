@@ -519,5 +519,124 @@
         }
       }
     }
+  ],
+  "213": [
+    {
+      "id": "sonata-213-heavy_dmg",
+      "label": "Heavy Attack DMG",
+      "source": {
+        "kind": "sonata",
+        "pieces": 3
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "After Echo Skill (4s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "heavy_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomfetter",
+            "row": 213,
+            "index": 0,
+            "expected": ["30%", "4", "4%", "4", "30"]
+          }
+        }
+      }
+    },
+    {
+      "id": "sonata-213-damage_bonus-echo",
+      "label": "Echo Skill DMG",
+      "source": {
+        "kind": "sonata",
+        "pieces": 3
+      },
+      "target": "team",
+      "maxStacks": 4,
+      "activation": {
+        "kind": "conditional",
+        "condition": "After Echo Skill (30s). Each Echo name counts once.",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "damage_bonus",
+        "scope": {
+          "kind": "category",
+          "category": "echo"
+        },
+        "amountPct": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomfetter",
+            "row": 213,
+            "index": 2,
+            "expected": ["30%", "4", "4%", "4", "30"]
+          }
+        }
+      }
+    }
+  ],
+  "385": [
+    {
+      "id": "sonata-385-atk_pct",
+      "label": "ATK",
+      "source": {
+        "kind": "sonata",
+        "pieces": 5
+      },
+      "target": "team",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "After healing a teammate (30s, does not stack)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "atk_pct",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomfetter",
+            "row": 385,
+            "index": 0,
+            "expected": ["10%", "30", "15%"]
+          }
+        }
+      }
+    },
+    {
+      "id": "sonata-385-atk_pct-unison",
+      "label": "ATK",
+      "source": {
+        "kind": "sonata",
+        "pieces": 5
+      },
+      "target": "team",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "During the healing buff, a teammate gains Unison or triggers Unison Response. Activate it only on hits of the Resonator who triggered it.",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "atk_pct",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomfetter",
+            "row": 385,
+            "index": 2,
+            "expected": ["10%", "30", "15%"]
+          }
+        }
+      }
+    }
   ]
 }

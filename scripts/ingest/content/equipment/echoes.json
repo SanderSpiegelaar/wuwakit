@@ -1270,6 +1270,104 @@
           }
         }
       }
+    },
+    {
+      "id": "main_slot-6000225-unsupported",
+      "label": "Different Echo Skill hits for Hsin.",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "unsupported",
+        "text": "When equipped by Hsin, the Echo Skill instead deals 5 instances of 4.56% and 1 instance of 129.20% Electro DMG.",
+        "reason": "Echo hits cannot depend on the wearer."
+      }
+    }
+  ],
+  "6000048": [
+    {
+      "id": "main_slot-6000048-atk_pct",
+      "label": "ATK",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "After Echo Skill (15s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "atk_pct",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 280009,
+            "index": 3,
+            "expected": ["30.40%", "200.00%", "100.00%", "12.00%", "15", "20"]
+          }
+        }
+      }
+    }
+  ],
+  "6000116": [
+    {
+      "id": "main_slot-6000116-aero_dmg",
+      "label": "Aero DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "aero_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 280030,
+            "index": 1,
+            "expected": ["152.00%", "12.00%", "12.00%", "20"]
+          }
+        }
+      }
+    },
+    {
+      "id": "main_slot-6000116-heavy_dmg",
+      "label": "Heavy Attack DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "heavy_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 280030,
+            "index": 2,
+            "expected": ["152.00%", "12.00%", "12.00%", "20"]
+          }
+        }
+      }
     }
   ]
 }

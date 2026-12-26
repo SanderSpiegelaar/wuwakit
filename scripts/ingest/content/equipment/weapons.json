@@ -204,7 +204,7 @@
     },
     {
       "id": "weapon-21010034-unsupported",
-      "label": "Heal on Basic or Heavy Attack DMG below 40% HP, once every 8s.",
+      "label": "Heal on Basic or Heavy Attack DMG below 40%/50%/60%/70%/80% HP, once every 8s.",
       "source": {
         "kind": "weapon"
       },
@@ -215,7 +215,7 @@
       },
       "effect": {
         "kind": "unsupported",
-        "text": "Heal on Basic or Heavy Attack DMG below 40% HP, once every 8s.",
+        "text": "Heal on Basic or Heavy Attack DMG below 40%/50%/60%/70%/80% HP, once every 8s.",
         "reason": "Direct healing is not a stat bonus."
       }
     }
@@ -1894,7 +1894,7 @@
       "maxStacks": 1,
       "activation": {
         "kind": "conditional",
-        "condition": "One Gentle Dream stack from Echo Skill within 10s of Intro Skill or Basic Attacks (10s, ends on switch)",
+        "condition": "One or two Gentle Dream stacks from Echo Skill within 10s of Intro Skill or Basic Attacks (10s, ends on switch)",
         "defaultStacks": 0
       },
       "effect": {
@@ -2480,21 +2480,76 @@
   ],
   "21030104": [
     {
-      "id": "weapon-21030104-unsupported",
-      "label": "Basic or Heavy Attack DMG grants ATK and Heavy Attack DMG Bonus.",
+      "id": "weapon-21030104-atk_pct",
+      "label": "ATK",
       "source": {
         "kind": "weapon"
       },
       "target": "self",
-      "maxStacks": 1,
+      "maxStacks": 4,
       "activation": {
-        "kind": "always"
+        "kind": "conditional",
+        "condition": "Basic or Heavy Attack DMG (7s, once per second). The game data gives no stack limit for rank 5, ranks 1 to 4 have 4.",
+        "defaultStacks": 0
       },
       "effect": {
-        "kind": "unsupported",
-        "text": "Basic or Heavy Attack DMG grants ATK and Heavy Attack DMG Bonus.",
-        "reason": "Rank 5 is missing its stack limit."
-      }
+        "kind": "stat_bonus",
+        "stat": "atk_pct",
+        "amount": {
+          "kind": "passive",
+          "index": 0
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21030104,
+          "index": 0,
+          "expected": [
+            "2.2%/3.4%/4.7%/5.9%/7.2%",
+            "4/4/4/4",
+            "7/7/7/7/7",
+            "1/1/1/1/1",
+            "1/1/1/1/1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapon-21030104-heavy_dmg",
+      "label": "Heavy Attack DMG",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "self",
+      "maxStacks": 4,
+      "activation": {
+        "kind": "conditional",
+        "condition": "Basic or Heavy Attack DMG (7s, once per second). The game data gives no stack limit for rank 5, ranks 1 to 4 have 4.",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "heavy_dmg",
+        "amount": {
+          "kind": "passive",
+          "index": 0
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21030104,
+          "index": 0,
+          "expected": [
+            "2.2%/3.4%/4.7%/5.9%/7.2%",
+            "4/4/4/4",
+            "7/7/7/7/7",
+            "1/1/1/1/1",
+            "1/1/1/1/1"
+          ]
+        }
+      ]
     }
   ],
   "21050104": [
@@ -2793,21 +2848,43 @@
       ]
     },
     {
-      "id": "weapon-21010056-unsupported",
-      "label": "At max stacks, inflicting Negative Statuses grants All-Attribute DMG Bonus for 15s.",
+      "id": "weapon-21010056-damage_bonus-all",
+      "label": "All-Attribute DMG",
       "source": {
         "kind": "weapon"
       },
-      "target": "self",
+      "target": "team",
       "maxStacks": 1,
       "activation": {
-        "kind": "always"
+        "kind": "conditional",
+        "condition": "At max stacks, a teammate inflicts Negative Statuses (15s, does not stack). Activate it only on hits of the Resonator who triggered it.",
+        "defaultStacks": 0
       },
       "effect": {
-        "kind": "unsupported",
-        "text": "At max stacks, inflicting Negative Statuses grants All-Attribute DMG Bonus for 15s.",
-        "reason": "Recipient depends on which ally inflicts Negative Statuses."
-      }
+        "kind": "damage_bonus",
+        "scope": {
+          "kind": "all"
+        },
+        "amountPct": {
+          "kind": "passive",
+          "index": 4
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21010056,
+          "index": 4,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "8%/10%/12%/14%/16%",
+            "3/3/3/3/3",
+            "15/15/15/15/15",
+            "24%/30%/36%/42%/48%",
+            "15/15/15/15/15"
+          ]
+        }
+      ]
     }
   ],
   "21030046": [
@@ -3329,21 +3406,40 @@
       ]
     },
     {
-      "id": "weapon-21050076-unsupported",
-      "label": "Inflicting Fusion Burst or Tune Strain - Shifting during the buff increases ATK for 15s.",
+      "id": "weapon-21050076-atk_pct-team",
+      "label": "ATK",
       "source": {
         "kind": "weapon"
       },
-      "target": "self",
+      "target": "team",
       "maxStacks": 1,
       "activation": {
-        "kind": "always"
+        "kind": "conditional",
+        "condition": "During the Liberation buff, a teammate inflicts Fusion Burst or Tune Strain - Shifting (15s, does not stack). Activate it only on hits of the Resonator who triggered it.",
+        "defaultStacks": 0
       },
       "effect": {
-        "kind": "unsupported",
-        "text": "Inflicting Fusion Burst or Tune Strain - Shifting during the buff increases ATK for 15s.",
-        "reason": "Recipient depends on which ally triggers the effect."
-      }
+        "kind": "stat_bonus",
+        "stat": "atk_pct",
+        "amount": {
+          "kind": "passive",
+          "index": 3
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21050076,
+          "index": 3,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "36%/45%/54%/63%/72%",
+            "5/5/5/5/5",
+            "24%/30%/36%/42%/48%",
+            "15/15/15/15/15"
+          ]
+        }
+      ]
     }
   ],
   "21030056": [
@@ -4179,8 +4275,47 @@
       ]
     },
     {
+      "id": "weapon-21030076-atk_pct-team",
+      "label": "ATK",
+      "source": {
+        "kind": "weapon"
+      },
+      "target": "team",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "During Soothed Soul, a teammate gains Unison or triggers Unison Response (30s, does not stack). Activate it only on hits of the Resonator who triggered it.",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "atk_pct",
+        "amount": {
+          "kind": "passive",
+          "index": 3
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21030076,
+          "index": 3,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "8/10/12/14/16",
+            "20/20/20/20/20",
+            "16%/20%/24%/28%/32%",
+            "30/30/30/30/30",
+            "24%/30%/36%/42%/48%",
+            "30/30/30/30/30",
+            "30/30/30/30/30"
+          ]
+        }
+      ]
+    },
+    {
       "id": "weapon-21030076-unsupported",
-      "label": "Restore Concerto Energy on Liberation and grant ATK to allies triggering Unison during Soothed Soul.",
+      "label": "Restore 8/10/12/14/16 Concerto Energy on Resonance Liberation, once every 20s.",
       "source": {
         "kind": "weapon"
       },
@@ -4191,8 +4326,8 @@
       },
       "effect": {
         "kind": "unsupported",
-        "text": "Restore Concerto Energy on Liberation and grant ATK to allies triggering Unison during Soothed Soul.",
-        "reason": "No instant Concerto Energy or individual ally trigger."
+        "text": "Restore 8/10/12/14/16 Concerto Energy on Resonance Liberation, once every 20s.",
+        "reason": "Instant energy restoration is not Energy Regen and has no combat effect kind."
       }
     }
   ],
@@ -4449,21 +4584,43 @@
       ]
     },
     {
-      "id": "weapon-21050126-unsupported",
-      "label": "Team deals more DMG for 30s after Tune Concord or Tune Rupture Shifting.",
+      "id": "weapon-21050126-damage_bonus-all",
+      "label": "Team DMG",
       "source": {
         "kind": "weapon"
       },
-      "target": "self",
+      "target": "team",
       "maxStacks": 1,
       "activation": {
-        "kind": "always"
+        "kind": "conditional",
+        "condition": "Wielder inflicts Tune Concord or Tune Rupture Shifting (30s, does not stack). \"More DMG\" is counted as a DMG bonus.",
+        "defaultStacks": 0
       },
       "effect": {
-        "kind": "unsupported",
-        "text": "Team deals more DMG for 30s after Tune Concord or Tune Rupture Shifting.",
-        "reason": "Confirm whether more DMG is additive or amplification."
-      }
+        "kind": "damage_bonus",
+        "scope": {
+          "kind": "all"
+        },
+        "amountPct": {
+          "kind": "passive",
+          "index": 4
+        }
+      },
+      "requires": [
+        {
+          "table": "weapon/weaponconf",
+          "row": 21050126,
+          "index": 4,
+          "expected": [
+            "12%/15%/18%/21%/24%",
+            "12%/15%/18%/21%/24%",
+            "8/8/8/8/8",
+            "24%/30%/36%/42%/48%",
+            "24%/30%/36%/42%/48%",
+            "30/30/30/30/30"
+          ]
+        }
+      ]
     }
   ]
 }

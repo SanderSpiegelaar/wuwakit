@@ -52,7 +52,7 @@ export const decisions: Record<number, string> = {
   10: "Celestial Light: use the text's 15s duration.",
   12: "Havoc Eclipse: leave unsupported until 7.5% × 4 versus 6% × 5 is confirmed.",
   18: "Lingering Tunes: use the text's four stacks of 5%. The unused 20% is the cap.",
-  213: "Law of Harmony: four stacks repeated for refresh. Leave unsupported.",
+  213: "Law of Harmony: use the text's four stacks. The text repeats the 4 for its refresh.",
   265: "Rite of Gilded Revelation: three stacks repeated for activation. Leave unsupported.",
   305: "Wishes of Quiet Snowfall: unused 1. Leave unsupported.",
   321: "Shadow of Shattered Dreams: unused 15%. Leave unsupported.",
