@@ -253,7 +253,15 @@ Checked on December 26, 2026. "Datamine" is `Arikatsu/WutheringWaves_Data`, bran
 - A test finds every Sonata whose text and values differ, and each one has a recorded decision.
 - Rank 1 and rank 5 of one weapon per type match the game text.
 
-**Owner action.** List the weapons, Sonatas, and main-slot Echoes of the three builds.
+**The owner's builds**, given on 2026-12-26:
+
+| Resonator | Weapon | Sonatas | Main slot |
+| --- | --- | --- | --- |
+| Augusta | Thunderflare Dominion (21010046) | 3 Crown of Valor, 2 Void Thunder | The False Sovereign (6000121) |
+| Mortefi | Relativistic Jet (21030084) | Empyrean Anthem | Hecate (6000085) |
+| Verina | Variation (21050024), rank 5 | Rejuvenating Glow | Fallacy of No Return (6000060) |
+
+The ranks of Thunderflare Dominion and Relativistic Jet are not given yet.
 
 ## DATA-10 · Write the Phase 1 scenarios and defaults
 
