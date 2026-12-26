@@ -103,7 +103,7 @@ Test two users with identical inventory. Neither may read or overwrite the other
 
 This is an optional `wuwa-logs` design. The PDF describes a temporary authenticated URL and an unverified game endpoint. Use fabricated logs for development, such as [the fixtures](../../crates/wuwa-logs/tests/fixtures/README.md).
 
-**Not confirmed yet.** On 26 December 2026 the [contract check](#contract-check) compared this design with the source code of public trackers. The owner's live query and the owner's decision on [the terms](#kuros-terms) are still open. Do not build a live integration before both are done.
+**Not confirmed yet.** On 26 December 2026 the [contract check](#contract-check) compared this design with the source code of public trackers. The owner accepted [the terms](#kuros-terms) that day. The owner's live query is still open. Do not build a live integration before it is done.
 
 1. Locate the install automatically or let the player choose it. After the player opens Convene History, check `Client/Saved/Logs/Client.log` first, then `Client/Binaries/Win64/ThirdParty/KrPcSdk_Global/KRSDKRes/KRSDKWebView/debug.log`. `Client.log` is XOR-obfuscated: an odd stored byte uses `0xA5`, an even one `0xEF`. Decode it in memory, and accept plain text too.
 2. Keep the latest matching history URL local. It has the form `https://aki-gm-resources-oversea.aki-game.net/aki/gacha/index.html#/record?...`. The parameters `svr_id`, `player_id`, `record_id`, `resources_id`, and `lang` come after the `#`. Never log or sync them.
@@ -151,7 +151,7 @@ Checked on 26 December 2026 by reading source code. No request was sent to the h
 
 ### Kuro's terms
 
-Read on 26 December 2026: the [Terms of Use][tos], effective 29 September 2025, and the [Privacy Policy][privacy], effective 6 March 2026. The text never mentions the history URL, log files, or pull trackers. The owner decides whether this use is acceptable.
+Read on 26 December 2026: the [Terms of Use][tos], effective 29 September 2025, and the [Privacy Policy][privacy], effective 6 March 2026. The text never mentions the history URL, log files, or pull trackers. The owner read this summary and accepted the use and its risk on 26 December 2026.
 
 | Reading | Clause |
 | --- | --- |

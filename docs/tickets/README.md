@@ -57,7 +57,8 @@ Each row blocks the tickets named in it. The tickets describe the steps.
 
 ### Terms
 
-- [ ] Accept Kuro's terms for reading Convene history, and run one real query (DESK-01).
+- [x] Accept Kuro's terms for reading Convene history (DESK-01).
+- [ ] Run one real Convene history query on Windows (DESK-01).
 
 ### Phase 2
 
