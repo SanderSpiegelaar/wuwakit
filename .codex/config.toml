@@ -22,3 +22,13 @@ startup_timeout_ms = 20_000
 command = "npx"
 args = ["-y", "chrome-devtools-mcp@latest", "--no-usage-statistics"]
 startup_timeout_ms = 20_000
+
+# Overrides the machine-wide server: this project uses the local Spanner Omni container.
+[mcp_servers.spannercg]
+command = "spannercg"
+args = ["serve", "--mcp"]
+startup_timeout_ms = 20_000
+
+[mcp_servers.spannercg.env]
+SPANNERCG_SPANNER_BACKEND = "omni"
+SPANNERCG_SPANNER_ENDPOINT = "localhost:15000"

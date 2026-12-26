@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "spannercg-omni": {
+      "command": "spannercg",
+      "args": [
+        "serve",
+        "--mcp"
+      ],
+      "env": {
+        "SPANNERCG_SPANNER_BACKEND": "omni",
+        "SPANNERCG_SPANNER_ENDPOINT": "localhost:15000"
+      }
+    }
+  }
+}

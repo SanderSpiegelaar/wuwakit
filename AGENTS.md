@@ -28,6 +28,7 @@ WuWaKit (`wuwakit.com`) is a local-first Wuthering Waves Account Optimizer & AI 
 - Before writing `gpui`, `gpui-kit`, `ort`, or `pinray` code, query `rust-docs-mcp` for exact signatures and trait bounds.
 - TypeScript in `apps/web` and `scripts/ingest` uses Effect 4. See `docs/architecture.md` "Effect". Check exact names in the installed package or Context7 (`/websites/effect_website_v4`): Effect 3 examples do not compile.
 - Before writing Next.js 16, Better Auth, Convex, or Vercel AI SDK code, consult installed skills or Context7—do not rely on pre-2026 patterns.
+- SpannerCG for this project runs on the local Spanner Omni container `spannercg-omni`. In Antigravity, use the MCP server `spannercg-omni`: its `spannercg` server reads another database. In a shell, set `SPANNERCG_SPANNER_BACKEND=omni`.
 - Use `bun` (never `npm`/`yarn`) for JS/TS scripts and `just` for verification targets.
 
 ## Top-Level Verification Commands

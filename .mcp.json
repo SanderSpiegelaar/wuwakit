@@ -22,6 +22,14 @@
     "chrome-devtools": {
       "command": "npx",
       "args": ["-y", "chrome-devtools-mcp@latest", "--no-usage-statistics"]
+    },
+    "spannercg": {
+      "command": "spannercg",
+      "args": ["serve", "--mcp"],
+      "env": {
+        "SPANNERCG_SPANNER_BACKEND": "omni",
+        "SPANNERCG_SPANNER_ENDPOINT": "localhost:15000"
+      }
     }
   }
 }
