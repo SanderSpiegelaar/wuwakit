@@ -1,8 +1,16 @@
 use super::{
-    GameDataBundle, convene::PoolItem, entities::Acquisition, upgrade_costs::UpgradeTarget,
+    GameDataBundle,
+    convene::PoolItem,
+    entities::{Acquisition, Entity, Hit},
+    resonator_defaults::DefaultScore,
+    scenarios::HitReference,
+    upgrade_costs::UpgradeTarget,
 };
 use crate::{StatKey, WOS_SCHEMA_VERSION};
-use std::{collections::HashSet, hash::Hash};
+use std::{
+    collections::{BTreeMap, HashMap, HashSet},
+    hash::Hash,
+};
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum BundleError {
@@ -55,6 +63,42 @@ fn check_version(version: u32) -> Result<(), BundleError> {
     Ok(())
 }
 
+fn validate_names(names: &BTreeMap<String, String>) -> Result<(), BundleError> {
+    if names.is_empty() || names.values().any(|name| name.trim().is_empty()) {
+        return Err(Invalid("names"));
+    }
+    Ok(())
+}
+
+fn validate_entities<'a>(entities: impl Iterator<Item = &'a Entity>) -> Result<(), BundleError> {
+    let mut slugs = HashSet::new();
+    for entity in entities {
+        if !slugs.insert(&entity.slug) {
+            return Err(Duplicate("slug"));
+        }
+        validate_names(&entity.names)?;
+    }
+    Ok(())
+}
+
+fn validate_hit_id(id: u64) -> Result<(), BundleError> {
+    if id > (1 << 53) - 1 {
+        return Err(Invalid("hit ID"));
+    }
+    Ok(())
+}
+
+fn validate_hits(hits: &[Hit]) -> Result<(), BundleError> {
+    unique("hit", hits.iter().map(|h| h.id))?;
+    for hit in hits {
+        validate_hit_id(hit.id)?;
+        if hit.levels.is_empty() {
+            return Err(Invalid("hit levels"));
+        }
+    }
+    Ok(())
+}
+
 pub fn validate_bundle(bundle: &GameDataBundle) -> Result<(), BundleError> {
     check_version(bundle.required_wos_schema_version)?;
     if bundle.patch.trim().is_empty() {
@@ -66,13 +110,25 @@ pub fn validate_bundle(bundle: &GameDataBundle) -> Result<(), BundleError> {
     let sonatas = unique("sonata", e.sonatas.iter().map(|s| s.id))?;
     let items = unique("item", e.items.iter().map(|i| i.id))?;
     unique("echo", e.echoes.iter().map(|e| e.id))?;
+    validate_entities(e.resonators.iter().map(|r| &r.entity))?;
+    validate_entities(e.weapons.iter().map(|w| &w.entity))?;
+    validate_entities(e.echoes.iter().map(|e| &e.entity))?;
+    validate_entities(e.sonatas.iter().map(|s| &s.entity))?;
+    validate_entities(e.items.iter().map(|i| &i.entity))?;
     for r in &e.resonators {
+        validate_hits(&r.hits)?;
+        if r.levels.is_empty() {
+            return Err(Invalid("resonator levels"));
+        }
         unique(
             "resonator level",
             r.levels.iter().map(|l| (l.level, l.ascension)),
         )?;
     }
     for w in &e.weapons {
+        if w.levels.is_empty() {
+            return Err(Invalid("weapon levels"));
+        }
         unique(
             "weapon level",
             w.levels.iter().map(|l| (l.level, l.ascension)),
@@ -86,6 +142,12 @@ pub fn validate_bundle(bundle: &GameDataBundle) -> Result<(), BundleError> {
         }
     }
     for echo in &e.echoes {
+        for phantom in &echo.phantoms {
+            validate_names(&phantom.names)?;
+        }
+        for hits in echo.hits_by_rarity.values() {
+            validate_hits(hits)?;
+        }
         if !matches!(echo.cost, 1 | 3 | 4) {
             return Err(Invalid("echo cost"));
         }
@@ -136,17 +198,27 @@ pub fn validate_bundle(bundle: &GameDataBundle) -> Result<(), BundleError> {
     for id in unique("EXP item", costs.exp_items.iter().map(|i| i.item_id))? {
         require(items.contains(&id), "EXP item")?;
     }
-    unique(
-        "synthesis input",
-        costs.synthesis.iter().map(|r| r.input_item_id),
-    )?;
+    let mut recipes = HashMap::new();
     for r in &costs.synthesis {
+        if recipes.insert(r.input_item_id, r.output_item_id).is_some() {
+            return Err(Duplicate("synthesis input"));
+        }
         require(
             items.contains(&r.input_item_id) && items.contains(&r.output_item_id),
             "synthesis item",
         )?;
     }
 
+    for &input in recipes.keys() {
+        let mut path = HashSet::new();
+        let mut item = input;
+        while let Some(&next) = recipes.get(&item) {
+            if !path.insert(item) {
+                return Err(Invalid("synthesis cycle"));
+            }
+            item = next;
+        }
+    }
     unique("activity", bundle.yields.iter().map(|y| y.activity_id))?;
     for activity in &bundle.yields {
         unique("drop", activity.drops.iter().map(|d| d.item_id))?;
@@ -208,6 +280,9 @@ fn validate_echo_tables(t: &super::echo_tables::EchoTables) -> Result<(), Bundle
         t.substats.iter().map(|s| (s.rarity_stars, s.key)),
     )?;
     for s in &t.substats {
+        if s.key.is_main_only() {
+            return Err(Invalid("substat key"));
+        }
         if s.values.is_empty()
             || s.values.iter().any(|v| !v.is_finite())
             || s.values.windows(2).any(|p| p[0] >= p[1])
@@ -240,14 +315,20 @@ fn validate_scenarios(
     let combat = &bundle.combat_constants;
     unique("combat table", combat.tables.iter().map(|t| t.mechanic))?;
     let enemies = unique("enemy", combat.enemies.iter().map(|e| &e.id))?;
-    let hits = unique(
-        "hit",
-        bundle
-            .entities
-            .resonators
-            .iter()
-            .flat_map(|r| r.hits.iter().map(move |h| (r.id, h.id))),
-    )?;
+    if combat.tune_break_multipliers.len() != 4 {
+        return Err(Invalid("Tune Break classes"));
+    }
+    if combat.enemies.iter().any(|e| e.resistances_pct.len() != 6) {
+        return Err(Invalid("enemy resistances"));
+    }
+    let max_echo_hits = bundle
+        .entities
+        .echoes
+        .iter()
+        .flat_map(|e| e.hits_by_rarity.values())
+        .map(Vec::len)
+        .max()
+        .unwrap_or(0);
     unique("scenario", bundle.scenarios.iter().map(|s| &s.id))?;
     for s in &bundle.scenarios {
         require(enemies.contains(&s.enemy_id), "scenario enemy")?;
@@ -260,12 +341,22 @@ fn validate_scenarios(
         for id in unique("team member", &s.resonator_ids)? {
             require(resonators.contains(id), "scenario resonator")?;
         }
+        if s.hits.is_empty() {
+            return Err(Invalid("scenario hits"));
+        }
         for hit in &s.hits {
-            require(
-                s.resonator_ids.contains(&hit.resonator_id)
-                    && hits.contains(&(hit.resonator_id, hit.hit_id)),
-                "scenario hit",
-            )?;
+            require(s.resonator_ids.contains(&hit.resonator_id), "scenario hit")?;
+            let exists =
+                match hit.hit {
+                    HitReference::Resonator { hit_id } => {
+                        validate_hit_id(hit_id)?;
+                        bundle.entities.resonators.iter().any(|r| {
+                            r.id == hit.resonator_id && r.hits.iter().any(|h| h.id == hit_id)
+                        })
+                    }
+                    HitReference::MainEcho { index } => (index as usize) < max_echo_hits,
+                };
+            require(exists, "scenario hit")?;
             if hit.count == 0 {
                 return Err(Invalid("hit count"));
             }
@@ -283,6 +374,13 @@ fn validate_scenarios(
                 .any(|s| s.id == d.scenario_id && s.resonator_ids.contains(&d.resonator_id)),
             "default scenario member",
         )?;
+        if let DefaultScore::StatWeights { weights } = &d.score
+            && weights
+                .keys()
+                .any(|k| matches!(k, StatKey::HpPct | StatKey::AtkPct | StatKey::DefPct))
+        {
+            return Err(Invalid("final stat weights"));
+        }
         if let Some(id) = d.required_sonata_id {
             require(sonatas.contains(&id), "default sonata")?;
         }

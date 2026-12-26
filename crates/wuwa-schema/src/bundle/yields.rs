@@ -18,6 +18,6 @@ pub struct ActivityYield {
 pub struct MaterialYield {
     pub item_id: u32,
     pub expected_quantity_per_run: f64,
-    /// Attribution key, without a URL.
+    /// Key in scripts/ingest/sources.json. DATA-12 checks membership, Rust checks nonempty.
     pub source: String,
 }

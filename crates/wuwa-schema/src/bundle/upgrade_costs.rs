@@ -87,10 +87,11 @@ pub enum ExpKind {
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-#[ts(export)]
+#[ts(export, optional_fields)]
 pub struct ExpItem {
     pub item_id: u32,
     pub kind: ExpKind,
     pub exp_per_item: u32,
-    pub shell_credits_per_item: u32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub shell_credits_per_item: Option<u32>,
 }

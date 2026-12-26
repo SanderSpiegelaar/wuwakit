@@ -4,7 +4,10 @@
   "entities": {"resonators": [], "weapons": [], "echoes": [], "sonatas": [], "items": []},
   "echoTables": {"mainStats": [], "substats": [], "costs": []},
   "upgradeCosts": {"steps": [], "synthesis": [], "expItems": []},
-  "combatConstants": {"tables": [], "enemies": []},
+  "combatConstants": {
+    "tuneBreakMultipliers":{"common":1.0,"elite":3.0,"overlord":14.0,"calamity":14.0},
+    "tables": [], "enemies": []
+  },
   "yields": [{"activityId": 8, "waveplatesPerRun": 40, "sol3Phase": 7, "drops": [{"itemId": 7, "expectedQuantityPerRun": 1.5, "source": "survey"}]}],
   "convene": {"pools": [], "standardFiveStars": [], "servers": []},
   "scenarios": [],

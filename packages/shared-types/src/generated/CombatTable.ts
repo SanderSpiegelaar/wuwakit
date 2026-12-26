@@ -7,6 +7,6 @@ export type CombatTable = { mechanic: Mechanic,
  */
 damageByLevel: { [key in number]: number }, 
 /**
- * Damage multiplier in percent by stack count.
+ * Percent by stack count (raw value divided by 100). Empty for stack-independent damage.
  */
 multiplierPctByStacks: { [key in number]: number }, };

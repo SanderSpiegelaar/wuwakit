@@ -4,8 +4,8 @@ import type { HitKind } from "./HitKind";
 import type { HitScaling } from "./HitScaling";
 import type { ScalingStat } from "./ScalingStat";
 
-export type Hit = { id: number, forte: Forte, kind: HitKind, scalingStat: ScalingStat, 
+export type Hit = { id: number, forte?: Forte, kind: HitKind, scalingStat: ScalingStat, 
 /**
- * Index zero is Forte level one.
+ * Index zero is Forte level one, or the single value for an unlevelled hit.
  */
 levels: Array<HitScaling>, };

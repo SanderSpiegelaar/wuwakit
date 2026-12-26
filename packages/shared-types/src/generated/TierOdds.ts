@@ -4,4 +4,8 @@ export type TierOdds = {
 /**
  * Probability per tier in values order, summing to one.
  */
-weights: Array<number>, source: string, confirmed: boolean, };
+weights: Array<number>, 
+/**
+ * Key in scripts/ingest/sources.json. DATA-12 checks membership, Rust checks nonempty.
+ */
+source: string, confirmed: boolean, };

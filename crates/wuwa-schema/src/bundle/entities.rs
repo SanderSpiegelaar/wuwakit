@@ -68,6 +68,10 @@ pub enum DamageCategory {
     Intro,
     Skill,
     Echo,
+    Outro,
+    TuneRupture,
+    Hack,
+    TuneConcord,
 }
 #[derive(Clone, Debug, PartialEq, Copy, Eq, Hash, Serialize, Deserialize, TS)]
 #[serde(rename_all = "snake_case")]
@@ -76,6 +80,7 @@ pub enum ScalingStat {
     Atk,
     Hp,
     Def,
+    EnergyRegen,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
@@ -97,13 +102,15 @@ pub enum HitKind {
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-#[ts(export)]
+#[ts(export, optional_fields)]
 pub struct Hit {
-    pub id: u32,
-    pub forte: Forte,
+    #[ts(type = "number")]
+    pub id: u64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub forte: Option<Forte>,
     pub kind: HitKind,
     pub scaling_stat: ScalingStat,
-    /// Index zero is Forte level one.
+    /// Index zero is Forte level one, or the single value for an unlevelled hit.
     pub levels: Vec<HitScaling>,
 }
 
@@ -136,7 +143,12 @@ pub struct Resonator {
 pub struct ResonatorLevel {
     pub level: u8,
     pub ascension: u8,
-    pub base_stats: Vec<StatRoll>,
+    pub base_hp_points: f64,
+    pub base_atk_points: f64,
+    pub base_def_points: f64,
+    pub crit_rate_pct: f64,
+    pub crit_dmg_pct: f64,
+    pub energy_regen_pct: f64,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
@@ -148,8 +160,24 @@ pub struct Weapon {
     pub weapon_type: WeaponType,
     pub rarity_stars: u8,
     pub levels: Vec<WeaponLevel>,
-    /// Unmodified game parameters per rank (1–5), in the passive's own units.
-    pub passive_values_by_rank: [Vec<f64>; 5],
+    pub passive_values_by_rank: [Vec<PassiveValue>; 5],
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(export)]
+pub struct PassiveValue {
+    /// Displayed units, so 12% is 12.
+    pub value: f64,
+    pub unit: PassiveUnit,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum PassiveUnit {
+    Pct,
+    Number,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
@@ -172,6 +200,16 @@ pub struct Echo {
     #[ts(type = "1 | 3 | 4")]
     pub cost: u8,
     pub sonata_ids: Vec<u16>,
+    pub hits_by_rarity: BTreeMap<u8, Vec<Hit>>,
+    pub phantoms: Vec<Phantom>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(export)]
+pub struct Phantom {
+    pub names: BTreeMap<String, String>,
+    pub asset_keys: Vec<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]

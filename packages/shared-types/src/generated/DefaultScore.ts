@@ -3,6 +3,6 @@ import type { StatKey } from "./StatKey";
 
 export type DefaultScore = { "kind": "own_dps" } | { "kind": "stat_weights", 
 /**
- * Score points per displayed stat unit.
+ * Points per final displayed stat unit. Use hp_flat, atk_flat and def_flat for totals.
  */
 weights: { [key in StatKey]?: number }, };

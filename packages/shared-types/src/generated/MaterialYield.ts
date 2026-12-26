@@ -2,6 +2,6 @@
 
 export type MaterialYield = { itemId: number, expectedQuantityPerRun: number, 
 /**
- * Attribution key, without a URL.
+ * Key in scripts/ingest/sources.json. DATA-12 checks membership, Rust checks nonempty.
  */
 source: string, };

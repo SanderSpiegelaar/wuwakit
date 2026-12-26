@@ -8,6 +8,7 @@ use ts_rs::TS;
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[ts(export)]
 pub struct CombatConstants {
+    pub tune_break_multipliers: HashMap<EnemyClass, f64>,
     pub tables: Vec<CombatTable>,
     pub enemies: Vec<Enemy>,
 }
@@ -33,7 +34,7 @@ pub struct CombatTable {
     pub mechanic: Mechanic,
     /// Base damage points by attacker level.
     pub damage_by_level: HashMap<u8, f64>,
-    /// Damage multiplier in percent by stack count.
+    /// Percent by stack count (raw value divided by 100). Empty for stack-independent damage.
     pub multiplier_pct_by_stacks: HashMap<u8, f64>,
 }
 
@@ -43,8 +44,20 @@ pub struct CombatTable {
 pub struct Enemy {
     pub id: String,
     pub level: u16,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub class: Option<EnemyClass>,
     pub resistances_pct: HashMap<Element, f64>,
     /// DEF points. Absence requests the documented scenario fallback.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub enemy_base_def: Option<f64>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum EnemyClass {
+    Common,
+    Elite,
+    Overlord,
+    Calamity,
 }

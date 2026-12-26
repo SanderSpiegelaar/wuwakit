@@ -13,6 +13,7 @@ pub struct ResonatorDefault {
     pub energy_regen_floor_pct: f64,
     pub crit_rate_floor_pct: f64,
     pub score: DefaultScore,
+    /// Requires the highest piece threshold of this Sonata.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub required_sonata_id: Option<u16>,
 }
@@ -28,7 +29,7 @@ pub struct ResonatorDefault {
 pub enum DefaultScore {
     OwnDps,
     StatWeights {
-        /// Score points per displayed stat unit.
+        /// Points per final displayed stat unit. Use hp_flat, atk_flat and def_flat for totals.
         weights: HashMap<StatKey, f64>,
     },
 }

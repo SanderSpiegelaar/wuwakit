@@ -43,6 +43,7 @@ pub struct SubstatTiers {
 pub struct TierOdds {
     /// Probability per tier in values order, summing to one.
     pub weights: Vec<f64>,
+    /// Key in scripts/ingest/sources.json. DATA-12 checks membership, Rust checks nonempty.
     pub source: String,
     pub confirmed: bool,
 }

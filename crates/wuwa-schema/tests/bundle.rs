@@ -75,7 +75,7 @@ fn bundle_checks_catalog_and_scenario_links() {
             "/convene/standardFiveStars/0/resourceId",
             "standard five star",
         ),
-        ("/scenarios/0/hits/0/hitId", "scenario hit"),
+        ("/scenarios/0/hits/0/hit/hitId", "scenario hit"),
         ("/resonatorDefaults/0/requiredSonataId", "default sonata"),
     ] {
         let mut v: Value = serde_json::from_str(golden!("valid")).unwrap();
@@ -134,4 +134,131 @@ fn upgrade_node_indices_follow_account_arrays() {
         b.upgrade_costs.steps[0].target = missing;
         assert_eq!(validate_bundle(&b), Err(MissingReference("upgrade node")));
     }
+}
+
+#[test]
+fn current_schema_rejects_unknown_fields() {
+    let current = golden!("newer-schema").replace("Version\": 2", "Version\": 1");
+    assert_eq!(parse_bundle(&current), Err(Invalid("bundle JSON")));
+}
+
+#[test]
+fn rejects_unsafe_hit_ids() {
+    for path in [
+        "/entities/resonators/0/hits/0/id",
+        "/entities/echoes/0/hitsByRarity/5/0/id",
+        "/scenarios/0/hits/0/hit/hitId",
+    ] {
+        let mut v: Value = serde_json::from_str(golden!("valid")).unwrap();
+        *v.pointer_mut(path).unwrap() = json!(1_u64 << 53);
+        assert_eq!(
+            parse_bundle(&v.to_string()),
+            Err(Invalid("hit ID")),
+            "{path}"
+        );
+    }
+}
+
+#[test]
+fn rejects_incomplete_bundle_data() {
+    for (path, value, error) in [
+        (
+            "/entities/echoes/1/entity/slug",
+            json!("bird"),
+            Duplicate("slug"),
+        ),
+        (
+            "/entities/items/0/entity/names",
+            json!({}),
+            Invalid("names"),
+        ),
+        (
+            "/entities/echoes/0/phantoms/0/names/en",
+            json!(" "),
+            Invalid("names"),
+        ),
+        (
+            "/entities/resonators/0/hits/0/levels",
+            json!([]),
+            Invalid("hit levels"),
+        ),
+        (
+            "/entities/echoes/0/hitsByRarity/5/0/levels",
+            json!([]),
+            Invalid("hit levels"),
+        ),
+        (
+            "/entities/resonators/0/levels",
+            json!([]),
+            Invalid("resonator levels"),
+        ),
+        (
+            "/entities/weapons/0/levels",
+            json!([]),
+            Invalid("weapon levels"),
+        ),
+        ("/scenarios/0/hits", json!([]), Invalid("scenario hits")),
+        (
+            "/scenarios/0/hits/1/hit/index",
+            json!(1),
+            MissingReference("scenario hit"),
+        ),
+        (
+            "/scenarios/0/hits/1/resonatorId",
+            json!(99),
+            MissingReference("scenario hit"),
+        ),
+        (
+            "/combatConstants/enemies/0/resistancesPct",
+            json!({"fusion":10}),
+            Invalid("enemy resistances"),
+        ),
+        (
+            "/combatConstants/tuneBreakMultipliers",
+            json!({"common":1}),
+            Invalid("Tune Break classes"),
+        ),
+        (
+            "/echoTables/substats/0/key",
+            json!("healing_bonus"),
+            Invalid("substat key"),
+        ),
+        (
+            "/echoTables/substats/0/key",
+            json!("aero_dmg"),
+            Invalid("substat key"),
+        ),
+    ] {
+        let mut v: Value = serde_json::from_str(golden!("valid")).unwrap();
+        *v.pointer_mut(path).unwrap() = value;
+        assert_eq!(parse_bundle(&v.to_string()), Err(error), "{path}");
+    }
+}
+
+#[test]
+fn weights_use_final_stats() {
+    let mut v: Value = serde_json::from_str(golden!("valid")).unwrap();
+    for stat in ["hp", "atk", "def"] {
+        for unit in ["pct", "flat"] {
+            v["resonatorDefaults"][0]["score"] =
+                json!({"kind":"stat_weights","weights":{(format!("{stat}_{unit}")):1}});
+            let result = parse_bundle(&v.to_string());
+            if unit == "pct" {
+                assert_eq!(result, Err(Invalid("final stat weights")));
+            } else {
+                result.unwrap();
+            }
+        }
+    }
+}
+
+#[test]
+fn rejects_synthesis_cycles() {
+    let mut b = parse(golden!("valid"));
+    let recipes = &mut b.upgrade_costs.synthesis;
+    let mut reverse = recipes[0].clone();
+    reverse.input_item_id = 7;
+    reverse.output_item_id = 6;
+    recipes.push(reverse);
+    assert_eq!(validate_bundle(&b), Err(Invalid("synthesis cycle")));
 }
