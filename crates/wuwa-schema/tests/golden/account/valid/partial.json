@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "patch": "3.1",
+  "echoes": [
+    {
+      "instanceId": "187ea752-63e5-4fad-9cbc-4c7fefccd491",
+      "echoId": 100,
+      "equippedBy": null,
+      "substats": []
+    },
+    {
+      "instanceId": "187ea752-63e5-4fad-9cbc-4c7fefccd492",
+      "echoId": 100,
+      "level": 10,
+      "substats": [
+        {
+          "key": "crit_rate",
+          "value": 8.6
+        },
+        {
+          "key": "atk_pct",
+          "value": 8.6
+        }
+      ]
+    },
+    {
+      "instanceId": "187ea752-63e5-4fad-9cbc-4c7fefccd493",
+      "echoId": 100,
+      "rarity": 4,
+      "substats": [
+        {
+          "key": "crit_rate",
+          "value": 8.6
+        },
+        {
+          "key": "atk_pct",
+          "value": 8.6
+        },
+        {
+          "key": "hp_pct",
+          "value": 8.6
+        },
+        {
+          "key": "def_pct",
+          "value": 8.6
+        }
+      ]
+    }
+  ],
+  "weapons": [
+    {
+      "instanceId": "187ea752-63e5-4fad-9cbc-4c7fefccd494",
+      "weaponId": 23,
+      "rank": 5,
+      "equippedBy": 1
+    }
+  ],
+  "resonators": [
+    {
+      "resonatorId": 1,
+      "resonanceChain": 6
+    }
+  ]
+}

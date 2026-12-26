@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "patch": "3.1",
+  "echoes": [
+    {
+      "instanceId": "187ea752-63e5-4fad-9cbc-4c7fefccd491",
+      "echoId": 100,
+      "equippedSlot": 1,
+      "equippedBy": null
+    }
+  ],
+  "weapons": [],
+  "resonators": []
+}

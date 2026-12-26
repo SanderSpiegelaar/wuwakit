@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "patch": "3.1",
+  "echoes": [],
+  "weapons": [],
+  "resonators": [
+    {
+      "resonatorId": 1,
+      "resonanceChain": 7
+    }
+  ]
+}
