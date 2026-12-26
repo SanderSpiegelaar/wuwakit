@@ -1,0 +1,27 @@
+{
+  "mcpServers": {
+    "rust-docs": {
+      "command": "rust-docs-mcp",
+      "args": []
+    },
+    "convex": {
+      "command": "npx",
+      "args": ["-y", "convex@latest", "mcp", "start"],
+      "env": {
+        "CONVEX_DEPLOY_KEY": "${CONVEX_DEPLOY_KEY:-}"
+      }
+    },
+    "next-devtools": {
+      "command": "npx",
+      "args": ["-y", "next-devtools-mcp@latest"]
+    },
+    "shadcn": {
+      "command": "npx",
+      "args": ["-y", "shadcn@latest", "mcp"]
+    },
+    "chrome-devtools": {
+      "command": "npx",
+      "args": ["-y", "chrome-devtools-mcp@latest", "--no-usage-statistics"]
+    }
+  }
+}

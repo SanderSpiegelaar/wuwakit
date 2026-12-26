@@ -1,0 +1,43 @@
+# Architecture and workspace
+
+[Project guide](README.md) · PDF pages 6, 18 to 21
+
+The desktop and browser share the account model and calculation code. Convex stores normalized data and distributes changes. Each client owns its presentation and runs calculations locally.
+
+## Workspace map
+
+These are intended paths, relative to the repository root. Start a change in the component that owns the behavior.
+
+| Path | Owns | Contract |
+| --- | --- | --- |
+| `crates/wuwa-schema/` | Versioned Rust types, Serde, TypeScript export with `ts-rs` | [Account model](core/account.md) |
+| `packages/shared-types/` | Generated TypeScript for web, ingestion, and Convex | Regenerate after Rust changes. Avoid hand edits. |
+| `crates/wuwa-formulas/` | Pure combat calculations, conditional buffs, status effects | [Combat rules](core/optimizer.md#combat-math) |
+| `crates/wuwa-solver/` | Loadouts, tuning probabilities, upgrade ranking | [Search and scoring](core/optimizer.md) |
+| `crates/wuwa-wasm/` | Browser bindings for the solver | [Worker boundary](web/dashboard.md#solver-worker) |
+| `crates/wuwa-vision/` | Frame capture, normalization, recognition | [Watch Mode](desktop/scanner.md) |
+| `crates/wuwa-logs/` | Local log parsing and Convene history | [Convene import](backend/sync.md#convene-history) |
+| `crates/wuwa-desktop/` | Native GPUI windows, tray, SQLite, and sync queue | [Overlay](desktop/scanner.md#overlay) and [persistence](backend/sync.md) |
+| `convex/` | Auth, tables, HTTP actions, mutations, reactive queries | [Sync API](backend/sync.md#http-contract) and [game tables](backend/game-data.md#convex-tables) |
+| `scripts/ingest/` | Versioned game data and asset processing | [Patch pipeline](backend/game-data.md) |
+| `apps/web/` | Next.js App Router, React, dashboard, importers, AI client | [Web dashboard](web/dashboard.md) and [planner](web/planner.md) |
+| `packages/ui/` | Shared web components from shadcn/ui | Match the GPUI controls, icons, and dark theme visually. |
+| `fixtures/` | Labeled images and local replay media | [Capture checklist](desktop/fixtures.md) |
+
+## Data ownership
+
+1. Ingestion validates patch data and publishes versioned metadata to Convex. The asset store holds icon templates and models. Both clients use the same patch for a calculation.
+2. The desktop reads visible panels and saves accepted observations in SQLite. The overlay consumes local results. A paired device queues normalized changes for Convex.
+3. The web client subscribes to the signed-in user's records. Browser imports enter through the same account validation rules. The worker recomputes affected results.
+4. Only when the player requests advice does the planner combine calculations, cycle data, and relevant guides. It sends a compact diagnostic directly to the selected provider.
+
+## Tooling proposed in the thread
+
+| Area | Starting point |
+| --- | --- |
+| Native app | Upstream GPUI with `gpui-kit` or compatible `gpui-component` widgets. Use platform APIs for input passthrough. |
+| Rust workspace | Root `Cargo.toml`, Cargo, cargo-nextest, rustfmt, Clippy, and a `justfile` for cross-workspace tasks |
+| Web workspace | Bun workspaces, Turborepo, Biome, Next.js 16, React 19, Tailwind CSS 4, shadcn/ui, Lucide |
+| Delivery | GitHub Actions for builds and scheduled ingestion. Cloudflare R2 behind a CDN for assets and model downloads. |
+
+Pages 18 and 19 suggest `gpui-kit` v1, `ort` 2.0.0-rc.15 with ONNX Runtime 1.31, `wasm-pack` 0.15.2, Next.js 16.5.x, and React 19.2. These versions are unverified candidates. Check availability and compatibility before pinning them. The [first two checks](plan.md#before-game-math) exercise the worker and overlay.
