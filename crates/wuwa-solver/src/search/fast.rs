@@ -70,103 +70,63 @@ fn monotone_damage(bundle: &GameDataBundle, id: u32, request: &Search<'_>) -> bo
         })
 }
 
-fn profile(e: &SolverEcho) -> (u32, u16, u8, u8, u8, u8) {
-    (
-        e.echo_id,
-        e.sonata_id,
-        e.cost,
-        e.rarity,
-        e.level,
-        e.main_stat.key as u8,
-    )
-}
+mod bounds;
+mod dominance;
+mod shortlist;
+use bounds::Bounds;
+use wuwakit_schema::{StatKey, StatRoll};
 
-fn covers(a: &SolverEcho, b: &SolverEcho) -> bool {
-    b.substats.iter().all(|r| {
-        a.substats
-            .iter()
-            .any(|s| s.key == r.key && s.value >= r.value)
-    })
-}
+const KEYS: [StatKey; HavocDmg as usize + 1] = [
+    HpFlat,
+    HpPct,
+    AtkFlat,
+    AtkPct,
+    DefFlat,
+    DefPct,
+    CritRate,
+    CritDmg,
+    EnergyRegen,
+    BasicDmg,
+    HeavyDmg,
+    SkillDmg,
+    LiberationDmg,
+    HealingBonus,
+    GlacioDmg,
+    FusionDmg,
+    ElectroDmg,
+    AeroDmg,
+    SpectroDmg,
+    HavocDmg,
+];
+type Values = [f64; KEYS.len()];
 
-// A replacement can shift the ID-sorted off-slots. Require every shifted slot
-// to improve componentwise too, preserving addition order even at a floor.
-fn prune(pool: &mut Vec<&SolverEcho>, owner: &EquipmentOwner, request: &Search<'_>) {
-    let needed = request.top.saturating_add(4);
-    let mut kept = 0;
-    for i in 0..pool.len() {
-        let echo = pool[i];
-        let mut count = 0;
-        if &echo.owner != owner && !request.include.contains(&echo.instance_id) {
-            let mut next = echo;
-            for &prior in pool[..kept].iter().rev() {
-                if profile(prior) != profile(echo) || !covers(prior, next) {
-                    break;
-                }
-                next = prior;
-                if !covers(echo, prior) {
-                    count += 1;
-                    // Four better copies might be occupied. Each remaining
-                    // replacement must beat this build even on a rounded tie.
-                    if count >= needed {
-                        break;
-                    }
-                }
-            }
-        }
-        if count < needed {
-            pool[kept] = echo;
-            kept += 1;
-        }
+fn values(e: &SolverEcho) -> Values {
+    let mut v = [0.; KEYS.len()];
+    for roll in [e.main_stat, e.second_main_stat].iter().chain(&e.substats) {
+        v[roll.key as usize] += roll.value;
     }
-    pool.truncate(kept);
+    v
 }
 
-struct Mains<'a> {
-    items: Vec<&'a SolverEcho>,
-    upper: Option<SolverEcho>,
-}
-
-fn upper(items: &[&SolverEcho]) -> SolverEcho {
-    let e = items[0];
-    let mut bound = SolverEcho {
-        instance_id: e.instance_id,
-        echo_id: e.echo_id,
-        sonata_id: e.sonata_id,
-        cost: e.cost,
-        rarity: e.rarity,
-        level: e.level,
-        main_stat: e.main_stat,
-        second_main_stat: e.second_main_stat,
-        substats: Vec::new(),
-        owner: EquipmentOwner::Unequipped,
-        fingerprint: String::new(),
-        slot: e.slot,
-    };
-    for roll in items.iter().flat_map(|e| &e.substats) {
-        if let Some(best) = bound.substats.iter_mut().find(|r| r.key == roll.key) {
-            best.value = best.value.max(roll.value);
-        } else {
-            bound.substats.push(*roll);
-        }
-    }
-    bound
-}
-
-/// Each branch fixes the weapon and up to four ID-ordered off-slots.
-/// Only the main's rolls vary, so the bound keeps every set and hit effect.
 #[derive(Default)]
 struct Cursor {
     task: usize,
     off: [usize; 4],
     len: usize,
-    main: usize,
     bounded: bool,
+    rolls: Vec<StatRoll>,
 }
 
 impl Cursor {
+    fn new(task: usize) -> Self {
+        Self {
+            task,
+            rolls: Vec::with_capacity(KEYS.len() + 5),
+            ..Default::default()
+        }
+    }
+
     fn advance(&mut self, n: usize, descend: bool) {
-        self.main = 0;
         self.bounded = false;
         if descend && self.len < 4 {
             let start = if self.len == 0 {
@@ -190,22 +150,27 @@ impl Cursor {
         self.task += 1;
     }
 
-    fn tick<'a>(
+    fn tick(
         &mut self,
-        scorer: &mut Scorer<'a>,
+        scorer: &mut Scorer<'_>,
         pool: &[&SolverEcho],
         weapons: &[&SolverWeapon],
-        groups: &[Mains<'_>],
+        bounds: &Bounds,
     ) -> Result<(), ScoreError> {
-        let weapon = weapons[self.task / (groups.len() + 1)];
-        let Some(group) = groups.get(self.task % (groups.len() + 1)) else {
+        let weapon = weapons[self.task / (pool.len() + 1)];
+        let main_index = self.task % (pool.len() + 1);
+        let Some(&main) = pool.get(main_index) else {
             scorer.visit(weapon, &[])?;
             self.task += 1;
             return Ok(());
         };
-        let mut slots = [group.items[0]; 5];
-        let mut cost = slots[0].cost;
+        let mut slots = [main; 5];
+        let mut cost = main.cost;
         for (i, &index) in self.off[..self.len].iter().enumerate() {
+            if index == main_index {
+                self.advance(pool.len(), false);
+                return Ok(());
+            }
             slots[i + 1] = pool[index];
             cost += pool[index].cost;
         }
@@ -215,31 +180,54 @@ impl Cursor {
             return Ok(());
         }
         let echoes = &mut slots[..=self.len];
+        echoes[1..].sort_unstable_by_key(|e| e.instance_id);
+        let start = self.off[..self.len].last().map_or(0, |i| i + 1);
+        let free = (4 - self.len).min(usize::from(limit - cost));
         if !self.bounded
-            && let Some(bound) = &group.upper
+            && pool.len() - start >= 2
+            && let Some(max) = bounds.remaining(echoes, start, free)
         {
-            echoes[0] = bound;
             self.bounded = true;
-            if let Some((_, score)) = scorer.score(weapon, echoes)?
-                && (scorer.best.len() < scorer.request.top
-                    || rank_score(score) >= rank_score(scorer.best.last().unwrap().score))
-            {
-                return Ok(());
+            self.rolls.clear();
+            self.rolls.extend_from_slice(&main.substats);
+            for (key, &value) in KEYS.into_iter().zip(max) {
+                if value > 0. {
+                    // Round upward past summation noise and whole-step buffs.
+                    self.rolls.push(StatRoll {
+                        key,
+                        value: value * (1. + 1e-12),
+                    });
+                }
             }
-        } else {
-            let item = group.items[self.main];
-            echoes[0] = item;
-            if !echoes[1..]
-                .iter()
-                .any(|e| e.instance_id == item.instance_id)
-            {
-                scorer.visit(weapon, echoes)?;
+            let upper = SolverEcho {
+                instance_id: main.instance_id,
+                echo_id: main.echo_id,
+                sonata_id: main.sonata_id,
+                cost: main.cost,
+                rarity: main.rarity,
+                level: main.level,
+                main_stat: main.main_stat,
+                second_main_stat: main.second_main_stat,
+                substats: std::mem::take(&mut self.rolls),
+                owner: EquipmentOwner::Unequipped,
+                fingerprint: String::new(),
+                slot: None,
+            };
+            echoes[0] = &upper;
+            let bound = scorer.score(weapon, echoes)?;
+            self.rolls = upper.substats;
+            let cutoff = if scorer.best.len() == scorer.request.top {
+                rank_score(scorer.best.last().unwrap().score)
+            } else {
+                f32::NEG_INFINITY
             }
-            self.main += 1;
-            if self.main < group.items.len() {
-                return Ok(());
+            .max(bounds.seed.unwrap_or(f32::NEG_INFINITY));
+            if bound.is_none_or(|(_, score)| rank_score(score) < cutoff) {
+                self.advance(pool.len(), false);
             }
+            return Ok(());
         }
+        scorer.visit(weapon, echoes)?;
         self.advance(pool.len(), cost < limit);
         Ok(())
     }
@@ -249,7 +237,7 @@ impl Cursor {
 /// cancel to report only the candidates already seen.
 pub struct FastSearch<'a> {
     run: Run<'a>,
-    groups: Vec<Mains<'a>>,
+    bounds: Bounds,
     cursor: Cursor,
     truncated: bool,
     evaluations: u64,
@@ -258,7 +246,7 @@ pub struct FastSearch<'a> {
 impl<'a> FastSearch<'a> {
     /// None searches the whole bag. An explicit shortlist keeps required
     /// and worn items even when they exceed the requested number. Remaining
-    /// places prefer level, rarity, then number of tuned rolls and lowest ID.
+    /// places prioritize scenario score, floor stats, costs and set coverage.
     /// Use a cap or bounded steps for large bags with few dominated copies.
     pub fn new(
         bundle: &'a GameDataBundle,
@@ -268,7 +256,7 @@ impl<'a> FastSearch<'a> {
         shortlist: Option<usize>,
     ) -> Result<Self, ScoreError> {
         let mut run = Run::new(bundle, snapshot, id, request)?;
-        let owner = EquipmentOwner::Equipped(id);
+
         let default = resonator_default(bundle, id).map_err(ScoreError::Unsupported)?;
         let monotone = run
             .pool
@@ -279,40 +267,30 @@ impl<'a> FastSearch<'a> {
                 DefaultScore::OwnDps {} => monotone_damage(bundle, id, request),
             };
         if monotone {
-            prune(&mut run.pool, &owner, request);
+            dominance::prune(&mut run, default);
         }
         let before = run.pool.len();
         if let Some(limit) = shortlist.filter(|&n| n < before) {
-            let pinned =
-                |e: &&SolverEcho| e.owner == owner || request.include.contains(&e.instance_id);
-            let keep = limit.max(run.pool.iter().filter(|e| pinned(e)).count());
-            run.pool.sort_by_key(|e| {
-                std::cmp::Reverse((pinned(e), e.level, e.rarity, e.substats.len()))
-            });
-            run.pool.truncate(keep);
+            shortlist::select(&mut run, limit)?;
+        } else {
             run.pool.sort_by_key(|e| e.instance_id);
         }
         let truncated = run.pool.len() < before;
-        let mut mains = run.pool.clone();
-        mains.sort_by_key(|e| profile(e));
-        let groups = mains
-            .chunk_by(|a, b| profile(a) == profile(b))
-            .map(|items| Mains {
-                items: items.to_vec(),
-                upper: (monotone && items.len() > 1).then(|| upper(items)),
-            })
-            .collect();
+        let mut bounds = Bounds::new(&run, monotone);
+        if monotone && run.pool.len() >= 8 {
+            bounds.seed = shortlist::seed(&mut run)?;
+        }
         Ok(Self {
             run,
-            groups,
-            cursor: Cursor::default(),
+            bounds,
+            cursor: Cursor::new(0),
             truncated,
             evaluations: 0,
         })
     }
 
     fn tasks(&self) -> usize {
-        self.run.weapons.len() * (self.groups.len() + 1)
+        self.run.weapons.len() * (self.run.pool.len() + 1)
     }
 
     /// Counts bounded work units including bound checks and rejected layouts.
@@ -330,7 +308,7 @@ impl<'a> FastSearch<'a> {
                 &mut self.run.scorer,
                 &self.run.pool,
                 &self.run.weapons,
-                &self.groups,
+                &self.bounds,
             )?;
             self.evaluations += 1;
         }
@@ -349,7 +327,7 @@ impl<'a> FastSearch<'a> {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-/// Search the same pool as FastSearch, partitioned by weapon and main profile.
+/// Search the same pool as FastSearch, partitioned by weapon and main Echo.
 pub fn parallel(
     bundle: &GameDataBundle,
     snapshot: &SolverSnapshot,
@@ -360,23 +338,27 @@ pub fn parallel(
     use rayon::prelude::*;
     let mut search = FastSearch::new(bundle, snapshot, id, request, shortlist)?;
     let tasks = search.tasks();
-    let chunk = tasks.div_ceil(rayon::current_num_threads()).max(1);
-    let results: Result<Vec<_>, ScoreError> = (0..tasks)
+    let workers = rayon::current_num_threads().min(tasks);
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let results: Result<Vec<_>, ScoreError> = (0..workers)
         .into_par_iter()
-        .step_by(chunk)
-        .map(|start| {
+        .map(|_| {
             let mut scorer = Run::new(bundle, snapshot, id, request)?.scorer;
-            let mut cursor = Cursor {
-                task: start,
-                ..Default::default()
-            };
-            while cursor.task < (start + chunk).min(tasks) {
-                cursor.tick(
-                    &mut scorer,
-                    &search.run.pool,
-                    &search.run.weapons,
-                    &search.groups,
-                )?;
+            let mut cursor = Cursor::new(0);
+            loop {
+                let task = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                if task >= tasks {
+                    break;
+                }
+                cursor.task = task;
+                while cursor.task == task {
+                    cursor.tick(
+                        &mut scorer,
+                        &search.run.pool,
+                        &search.run.weapons,
+                        &search.bounds,
+                    )?;
+                }
             }
             Ok(scorer.best)
         })

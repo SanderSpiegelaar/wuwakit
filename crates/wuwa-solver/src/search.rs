@@ -422,10 +422,14 @@ impl<'a> Scorer<'a> {
         {
             return Ok(None);
         }
+        self.evaluate(build).map(Some)
+    }
+
+    fn evaluate(&mut self, build: Build<'a>) -> Result<(Build<'a>, f64), ScoreError> {
         self.team.push(build);
         let score = self.plan.score(&self.team);
         let build = self.team.pop().expect("candidate");
-        Ok(Some((build, score?)))
+        Ok((build, score?))
     }
 
     fn visit(&mut self, weapon: &SolverWeapon, echoes: &[&SolverEcho]) -> Result<(), ScoreError> {

@@ -200,6 +200,91 @@ fn dominance_counts_free_copies_after_exclusion_and_keeps_ties() {
 }
 
 #[test]
+fn dominance_compares_different_levels_across_unrelated_uuids() {
+    let (mut b, mut s) = fixture();
+    b.resonator_defaults[0].required_sonata_id = None;
+    let template = s.echoes.pop().unwrap();
+    let mut lower = b
+        .echo_tables
+        .main_stats
+        .iter()
+        .find(|row| row.cost == template.cost)
+        .unwrap()
+        .clone();
+    lower.level = 20;
+    for roll in &mut lower.variable {
+        roll.value *= 0.8;
+    }
+    lower.fixed.value *= 0.8;
+    b.echo_tables.main_stats.push(lower.clone());
+    s.echoes.truncate(1);
+    s.echoes[0].instance_id = Uuid::from_u128(4);
+    for id in [1, 2, 3, 5, 6, 7, 8] {
+        let mut item = copy(&template, id);
+        item.substats = if id == 1 {
+            item.level = lower.level;
+            item.main_stat = *lower
+                .variable
+                .iter()
+                .find(|r| r.key == item.main_stat.key)
+                .unwrap();
+            item.second_main_stat = lower.fixed;
+            vec![data::roll(HpPct, 9.), data::roll(DefPct, 10.)]
+        } else {
+            vec![data::roll(AtkPct, 8.6)]
+        };
+        s.echoes.push(item);
+    }
+    let req = Search {
+        top: 2,
+        ..Default::default()
+    };
+    let exact = exhaustive(&b, &s, AUGUSTA, &req).unwrap();
+    s.echoes.reverse();
+    let mut run = FastSearch::new(&b, &s, AUGUSTA, &req, Some(7)).unwrap();
+    assert!(!run.step(7).unwrap());
+    let result = run.finish().unwrap();
+    assert!(result.full_search);
+    assert_eq!(result, exact);
+    #[cfg(not(target_arch = "wasm32"))]
+    assert_eq!(parallel(&b, &s, AUGUSTA, &req, None).unwrap(), result);
+}
+
+#[test]
+fn shuffled_shortlist_preserves_worn_and_required_items_and_seeded_rank() {
+    let (b, mut s) = fixture();
+    s.echoes[0].owner = EquipmentOwner::Equipped(AUGUSTA);
+    s.echoes[0].slot = Some(1);
+    let include = [s.echoes[4].instance_id];
+    for i in 0..6 {
+        let mut item = copy(&s.echoes[i % 5], i as u128 + 1);
+        item.substats.push(data::roll(HeavyDmg, 8.6));
+        s.echoes.push(item);
+    }
+    let req = Search {
+        include: &include,
+        ..Default::default()
+    };
+    let expected = FastSearch::new(&b, &s, AUGUSTA, &req, Some(9))
+        .unwrap()
+        .finish()
+        .unwrap();
+    assert!(!expected.full_search);
+    assert!(
+        expected.builds[0]
+            .loadout
+            .echo_instance_ids
+            .contains(&Some(include[0]))
+    );
+    s.echoes.reverse();
+    let mut stepped = FastSearch::new(&b, &s, AUGUSTA, &req, Some(9)).unwrap();
+    while !stepped.step(13).unwrap() {}
+    assert_eq!(stepped.cancel().unwrap(), expected);
+    #[cfg(not(target_arch = "wasm32"))]
+    assert_eq!(parallel(&b, &s, AUGUSTA, &req, Some(9)).unwrap(), expected);
+}
+
+#[test]
 fn signed_damage_disables_the_upper_bound() {
     let (mut b, mut s) = fixture();
     b.resonator_defaults[0].required_sonata_id = None;
