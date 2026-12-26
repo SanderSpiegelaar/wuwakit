@@ -239,21 +239,21 @@ fn bounded_ranking_matches_all_legal_main_slots_with_six_instances() {
 #[test]
 fn an_identical_copy_never_replaces_worn_gear() {
     let (b, mut s) = fixture();
-    for (echo, slot) in s.echoes.iter_mut().zip(1..) {
+    for (echo, slot) in s.echoes.iter_mut().zip([1, 3, 2, 5, 4]) {
         echo.owner = EquipmentOwner::Equipped(AUGUSTA);
         echo.slot = Some(slot);
     }
     // The lowest ID changes the order in which the stats are added.
     let mut copy = fixture().1.echoes.remove(4);
     copy.instance_id = Uuid::nil();
-    let worn = s.echoes[4].instance_id;
+    let worn = [0, 2, 1, 4, 3].map(|i| Some(s.echoes[i].instance_id));
     s.echoes.push(copy);
     let ids = exhaustive(&b, &s, AUGUSTA, &Search::default())
         .unwrap()
         .builds[0]
         .loadout
         .echo_instance_ids;
-    assert!(ids.contains(&Some(worn)) && !ids.contains(&Some(Uuid::nil())));
+    assert_eq!(ids, worn);
 }
 
 #[test]
@@ -277,3 +277,6 @@ fn only_missing_gear_limits_the_search() {
     assert!(!full(&[]));
     assert!(full(&[item]));
 }
+
+#[path = "search/fast.rs"]
+mod fast;

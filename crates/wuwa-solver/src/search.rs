@@ -1,4 +1,8 @@
-//! Exhaustive reference search over a checked snapshot.
+//! Build search over a checked snapshot.
+mod fast;
+pub use fast::FastSearch;
+#[cfg(not(target_arch = "wasm32"))]
+pub use fast::parallel;
 use uuid::Uuid;
 use wuwakit_formulas::{
     effects::{Build, resonator_default},
@@ -7,7 +11,7 @@ use wuwakit_formulas::{
 };
 use wuwakit_schema::{
     BuildResult, CurrentBuild, EquipmentOwner, GameDataBundle, Loadout, SnapshotRecord, SolverEcho,
-    SolverSnapshot,
+    SolverResonator, SolverSnapshot, SolverWeapon,
     StatKey::*,
     UnknownField, ValidationCode, ValidationError,
     bundle::{combat_constants::Enemy, resonator_defaults::ResonatorDefault},
@@ -130,6 +134,35 @@ fn current_build<'a>(
     Build::new(bundle, state, weapon, &echoes).ok()
 }
 
+// Slots 2 to 5 are interchangeable, so a retained Echo stays where it is worn.
+fn keep_slots(snapshot: &SolverSnapshot, mut loadout: Loadout) -> Loadout {
+    let owner = EquipmentOwner::Equipped(loadout.resonator_id);
+    let [main, others @ ..] = loadout.echo_instance_ids;
+    let mut slots = [main, None, None, None, None];
+    let mut moved = Vec::new();
+    for id in others.into_iter().flatten() {
+        let worn = snapshot
+            .echoes
+            .iter()
+            .find(|e| e.instance_id == id && e.owner == owner)
+            .and_then(|e| e.slot)
+            .and_then(|slot| slots.get_mut(usize::from(slot).checked_sub(1)?))
+            .filter(|slot| slot.is_none());
+        match worn {
+            Some(slot) => *slot = Some(id),
+            None => moved.push(id),
+        }
+    }
+    let mut moved = moved.into_iter();
+    for slot in &mut slots[1..] {
+        if slot.is_none() {
+            *slot = moved.next();
+        }
+    }
+    loadout.echo_instance_ids = slots;
+    loadout
+}
+
 fn sheet(build: &Build<'_>) -> Result<Stats, ScoreError> {
     let final_stats = build.final_stats().map_err(ScoreError::Invalid)?;
     let mut stats = final_stats.stats;
@@ -181,23 +214,23 @@ struct Candidate<'a> {
     moves: usize,
 }
 
+/// Equal builds can differ in the last bits when stats add up in another order.
+fn rank_score(score: f64) -> f32 {
+    score as f32
+}
+
 impl<'a> Candidate<'a> {
     fn retain(self, best: &mut Vec<Self>, top: usize) {
         let index = best.partition_point(|b| {
-            let (old, new) = (b.rank_score(), self.rank_score());
+            let (old, new) = (rank_score(b.score), rank_score(self.score));
             old > new || (old == new && b.tie_break() < self.tie_break())
         });
-        if index < top {
+        if index < top && best.get(index).is_none_or(|b| b.loadout != self.loadout) {
             if best.len() == top {
                 best.pop();
             }
             best.insert(index, self);
         }
-    }
-
-    /// Equal builds can differ in the last bits, because their stats add up in another order.
-    fn rank_score(&self) -> f32 {
-        self.score as f32
     }
 
     fn tie_break(&self) -> (usize, Uuid, [Option<Uuid>; 5]) {
@@ -282,141 +315,240 @@ pub fn exhaustive(
     id: u32,
     request: &Search<'_>,
 ) -> Result<SearchResult, ScoreError> {
-    let defaults = resonator_default(bundle, id).map_err(ScoreError::Unsupported)?;
-    let constraints = Constraints::new(bundle, defaults, request)?;
-    let state = snapshot
-        .resonators
-        .iter()
-        .find(|r| r.resonator_id == id)
-        .ok_or_else(|| invalid("resonators", ValidationCode::MissingField))?;
-    let kit = bundle
-        .entities
-        .resonators
-        .iter()
-        .find(|r| r.id == id)
-        .ok_or_else(|| invalid("resonatorId", ValidationCode::MissingPatchData))?;
-    let name = request.scenario.unwrap_or(&defaults.scenario_id);
-    let plan =
-        ScenarioPlan::new(bundle, id, name, request.stage)?.with_resonators(&snapshot.resonators);
-    let scenario = bundle
-        .scenarios
-        .iter()
-        .find(|s| s.id == name)
-        .expect("validated scenario");
-    let mut team = Vec::with_capacity(scenario.resonator_ids.len());
-    let mut missing_teammates = Vec::new();
-    for &other in &scenario.resonator_ids {
-        if other != id {
-            if let Some(build) = current_build(bundle, snapshot, other) {
-                team.push(build);
-            } else {
-                missing_teammates.push(other);
-            }
-        }
-    }
-    let baseline = if let Some(build) = current_build(bundle, snapshot, id) {
-        let stats = sheet(&build)?;
-        team.push(build);
-        let dps = own_dps(&plan, &team, id)?;
-        team.pop();
-        Some((stats, dps))
-    } else {
-        None
-    };
-
-    let mut pool: Vec<_> = snapshot
-        .echoes
-        .iter()
-        .filter(|e| !request.exclude.contains(&e.instance_id))
-        .collect();
-    pool.sort_by_key(|e| e.instance_id);
-    let owner = EquipmentOwner::Equipped(id);
-    let equipped = snapshot.echoes.iter().filter(|e| e.owner == owner).count();
-    let mut best: Vec<Candidate> = Vec::new();
-    best.try_reserve_exact(request.top)
-        .map_err(|_| invalid("top", ValidationCode::InvalidField))?;
+    let mut run = Run::new(bundle, snapshot, id, request)?;
     let mut chosen = Vec::with_capacity(5);
-    for weapon in &snapshot.weapons {
-        if request.exclude.contains(&weapon.instance_id)
-            || !bundle
-                .entities
-                .weapons
-                .iter()
-                .any(|w| w.id == weapon.weapon_id && w.weapon_type == kit.weapon_type)
-        {
-            continue;
-        }
-        subsets(&pool, request.cost_limit, &mut chosen, &mut |echoes| {
-            if !request.include.iter().all(|&item| {
-                item == weapon.instance_id || echoes.iter().any(|e| e.instance_id == item)
-            }) {
-                return Ok(());
-            }
-            let build = Build::new(bundle, state, weapon, echoes).map_err(ScoreError::Invalid)?;
-            let stats = build.final_stats().map_err(ScoreError::Invalid)?;
-            if !constraints.accepts(&stats) {
-                return Ok(());
-            }
-            team.push(build);
-            let score = plan.score(&team)?;
-            let build = team.pop().expect("candidate");
-            // Count items changing owners, plus a retained Echo moving to main.
-            let kept = echoes.iter().filter(|e| e.owner == owner).count();
-            let moves = equipped + echoes.len() - 2 * kept
-                + usize::from(weapon.owner != owner)
-                + usize::from(
-                    echoes
-                        .first()
-                        .is_some_and(|e| e.owner == owner && e.slot != Some(1)),
-                );
-            let candidate = Candidate {
-                build,
-                score,
-                moves,
-                loadout: Loadout {
-                    resonator_id: id,
-                    weapon_instance_id: weapon.instance_id,
-                    echo_instance_ids: std::array::from_fn(|i| {
-                        echoes.get(i).map(|e| e.instance_id)
-                    }),
-                },
-            };
-            candidate.retain(&mut best, request.top);
-            Ok(())
+    for &weapon in &run.weapons {
+        subsets(&run.pool, request.cost_limit, &mut chosen, &mut |echoes| {
+            run.scorer.visit(weapon, echoes).map(|_| ())
         })?;
     }
-    let mut builds = Vec::with_capacity(best.len());
-    for candidate in best {
-        let proposed = sheet(&candidate.build)?;
-        team.push(candidate.build);
-        let proposed_dps = own_dps(&plan, &team, id)?;
-        team.pop();
-        builds.push(RankedBuild {
-            loadout: candidate.loadout,
-            score: candidate.score,
-            proposed_dps,
-            stat_delta: baseline.map(|(current, _)| {
-                let mut delta = proposed;
-                delta -= current;
-                delta
-            }),
-            current: baseline.map(|(_, current_dps)| CurrentBuild {
-                current_dps,
-                dps_gain_pct: (current_dps != 0.)
-                    .then(|| (proposed_dps - current_dps) / current_dps * 100.),
-            }),
-        });
-    }
-    Ok(SearchResult {
-        builds,
-        // An unreadable Resonator or an excluded item is not a missing candidate.
-        full_search: snapshot.unknown_fields.iter().all(|f| match f.record {
-            SnapshotRecord::Resonator(_) => true,
-            SnapshotRecord::Echo(item) | SnapshotRecord::Weapon(item) => {
-                request.exclude.contains(&item)
+    run.scorer.finish(true)
+}
+
+struct Run<'a> {
+    pool: Vec<&'a SolverEcho>,
+    weapons: Vec<&'a SolverWeapon>,
+    scorer: Scorer<'a>,
+}
+
+struct Scorer<'a> {
+    bundle: &'a GameDataBundle,
+    snapshot: &'a SolverSnapshot,
+    state: &'a SolverResonator,
+    request: &'a Search<'a>,
+    constraints: Constraints,
+    plan: ScenarioPlan<'a>,
+    team: Vec<Build<'a>>,
+    missing_teammates: Vec<u32>,
+    baseline: Option<(Stats, f64)>,
+    equipped: usize,
+    best: Vec<Candidate<'a>>,
+}
+
+impl<'a> Run<'a> {
+    fn new(
+        bundle: &'a GameDataBundle,
+        snapshot: &'a SolverSnapshot,
+        id: u32,
+        request: &'a Search<'a>,
+    ) -> Result<Self, ScoreError> {
+        let defaults = resonator_default(bundle, id).map_err(ScoreError::Unsupported)?;
+        let constraints = Constraints::new(bundle, defaults, request)?;
+        let state = snapshot
+            .resonators
+            .iter()
+            .find(|r| r.resonator_id == id)
+            .ok_or_else(|| invalid("resonators", ValidationCode::MissingField))?;
+        let kit = bundle
+            .entities
+            .resonators
+            .iter()
+            .find(|r| r.id == id)
+            .ok_or_else(|| invalid("resonatorId", ValidationCode::MissingPatchData))?;
+        let name = request.scenario.unwrap_or(&defaults.scenario_id);
+        let plan = ScenarioPlan::new(bundle, id, name, request.stage)?
+            .with_resonators(&snapshot.resonators);
+        let scenario = bundle
+            .scenarios
+            .iter()
+            .find(|s| s.id == name)
+            .expect("validated scenario");
+        let mut team = Vec::with_capacity(scenario.resonator_ids.len());
+        let mut missing_teammates = Vec::new();
+        for &other in &scenario.resonator_ids {
+            if other != id {
+                if let Some(build) = current_build(bundle, snapshot, other) {
+                    team.push(build);
+                } else {
+                    missing_teammates.push(other);
+                }
             }
-        }),
-        unknown_fields: diagnostics(snapshot),
-        missing_teammates,
-    })
+        }
+        let baseline = if let Some(build) = current_build(bundle, snapshot, id) {
+            let stats = sheet(&build)?;
+            team.push(build);
+            let dps = own_dps(&plan, &team, id)?;
+            team.pop();
+            Some((stats, dps))
+        } else {
+            None
+        };
+
+        let mut pool: Vec<_> = snapshot
+            .echoes
+            .iter()
+            .filter(|e| !request.exclude.contains(&e.instance_id))
+            .collect();
+        pool.sort_by_key(|e| e.instance_id);
+        let owner = EquipmentOwner::Equipped(id);
+        let equipped = snapshot.echoes.iter().filter(|e| e.owner == owner).count();
+        let mut best: Vec<Candidate> = Vec::new();
+        best.try_reserve_exact(request.top)
+            .map_err(|_| invalid("top", ValidationCode::InvalidField))?;
+        let mut weapons: Vec<_> = snapshot
+            .weapons
+            .iter()
+            .filter(|weapon| {
+                !request.exclude.contains(&weapon.instance_id)
+                    && bundle
+                        .entities
+                        .weapons
+                        .iter()
+                        .any(|w| w.id == weapon.weapon_id && w.weapon_type == kit.weapon_type)
+            })
+            .collect();
+        weapons.sort_by_key(|w| w.instance_id);
+        Ok(Self {
+            pool,
+            weapons,
+            scorer: Scorer {
+                bundle,
+                snapshot,
+                state,
+                request,
+                constraints,
+                plan,
+                team,
+                missing_teammates,
+                baseline,
+                equipped,
+                best,
+            },
+        })
+    }
+}
+
+impl<'a> Scorer<'a> {
+    fn score(
+        &mut self,
+        weapon: &SolverWeapon,
+        echoes: &[&SolverEcho],
+    ) -> Result<Option<(Build<'a>, f64)>, ScoreError> {
+        let build =
+            Build::new(self.bundle, self.state, weapon, echoes).map_err(ScoreError::Invalid)?;
+        if !self
+            .constraints
+            .accepts(&build.final_stats().map_err(ScoreError::Invalid)?)
+        {
+            return Ok(None);
+        }
+        self.evaluate(build).map(Some)
+    }
+
+    fn evaluate(&mut self, build: Build<'a>) -> Result<(Build<'a>, f64), ScoreError> {
+        self.team.push(build);
+        let score = self.plan.score(&self.team);
+        let build = self.team.pop().expect("candidate");
+        Ok((build, score?))
+    }
+
+    fn visit(
+        &mut self,
+        weapon: &SolverWeapon,
+        echoes: &[&SolverEcho],
+    ) -> Result<Option<f64>, ScoreError> {
+        let request = self.request;
+        if !request
+            .include
+            .iter()
+            .all(|&item| item == weapon.instance_id || echoes.iter().any(|e| e.instance_id == item))
+        {
+            return Ok(None);
+        }
+        let Some((build, score)) = self.score(weapon, echoes)? else {
+            return Ok(None);
+        };
+        let id = self.state.resonator_id;
+        let owner = EquipmentOwner::Equipped(id);
+        let equipped = self.equipped;
+        // Count items changing owners, plus a retained Echo moving to main.
+        let kept = echoes.iter().filter(|e| e.owner == owner).count();
+        let moves = equipped + echoes.len() - 2 * kept
+            + usize::from(weapon.owner != owner)
+            + usize::from(
+                echoes
+                    .first()
+                    .is_some_and(|e| e.owner == owner && e.slot != Some(1)),
+            );
+        let candidate = Candidate {
+            build,
+            score,
+            moves,
+            loadout: Loadout {
+                resonator_id: id,
+                weapon_instance_id: weapon.instance_id,
+                echo_instance_ids: std::array::from_fn(|i| echoes.get(i).map(|e| e.instance_id)),
+            },
+        };
+        candidate.retain(&mut self.best, request.top);
+        Ok(Some(score))
+    }
+
+    fn finish(self, complete: bool) -> Result<SearchResult, ScoreError> {
+        let Self {
+            snapshot,
+            plan,
+            mut team,
+            baseline,
+            missing_teammates,
+            best,
+            ..
+        } = self;
+        let id = self.state.resonator_id;
+        let mut builds = Vec::with_capacity(best.len());
+        for candidate in best {
+            let proposed = sheet(&candidate.build)?;
+            team.push(candidate.build);
+            let proposed_dps = own_dps(&plan, &team, id)?;
+            team.pop();
+            builds.push(RankedBuild {
+                loadout: keep_slots(snapshot, candidate.loadout),
+                score: candidate.score,
+                proposed_dps,
+                stat_delta: baseline.map(|(current, _)| {
+                    let mut delta = proposed;
+                    delta -= current;
+                    delta
+                }),
+                current: baseline.map(|(_, current_dps)| CurrentBuild {
+                    current_dps,
+                    dps_gain_pct: (current_dps != 0.)
+                        .then(|| (proposed_dps - current_dps) / current_dps * 100.),
+                }),
+            });
+        }
+        Ok(SearchResult {
+            builds,
+            // An unreadable Resonator or an excluded item is not a missing candidate.
+            full_search: complete
+                && snapshot.unknown_fields.iter().all(|f| match f.record {
+                    SnapshotRecord::Resonator(_) => true,
+                    SnapshotRecord::Echo(item) | SnapshotRecord::Weapon(item) => {
+                        self.request.exclude.contains(&item)
+                    }
+                }),
+            unknown_fields: diagnostics(snapshot),
+            missing_teammates,
+        })
+    }
 }
