@@ -423,6 +423,19 @@ fn validate_scenarios(
                 if own_hit && entry.effect.target == EffectTarget::Incoming {
                     return Err(Invalid("activeBuffs.incoming"));
                 }
+                // A teammate's hit can carry a self buff only for the provider's own extra hits.
+                if !own_hit
+                    && entry.effect.target == EffectTarget::Wearer
+                    && !hit.active_buffs.iter().any(|b| {
+                        b.provider_resonator_id == buff.provider_resonator_id
+                            && b.stacks > 0
+                            && effects.get(b.effect_id.as_str()).is_some_and(|e| {
+                                matches!(e.effect.effect, EffectKind::ExtraHits { .. })
+                            })
+                    })
+                {
+                    return Err(Invalid("activeBuffs.self"));
+                }
                 if let Some(kind) = entry.weapon_type {
                     if !bundle
                         .entities
@@ -554,13 +567,12 @@ fn validate_effects<'a>(e: &'a Entities) -> Result<EffectIndex<'a>, BundleError>
             if !matches!(effect.source, MainSlot {}) {
                 return Err(Invalid("echoes.effects.source"));
             }
-            // Echo row IDs are shared across rarities. Only the scaling changes.
-            let hits = echo
-                .hits_by_rarity
-                .values()
-                .next()
-                .map_or(&[][..], Vec::as_slice);
+            let mut rarities = echo.hits_by_rarity.values();
+            let hits = rarities.next().map_or(&[][..], Vec::as_slice);
             register(effect, None, hits, None)?;
+            for hits in rarities {
+                validate_effect(effect, hits, None)?;
+            }
         }
     }
     if e.items.iter().any(|i| !i.entity.effects.is_empty()) {

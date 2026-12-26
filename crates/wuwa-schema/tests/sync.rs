@@ -142,9 +142,77 @@ fn pull_order_and_timestamp_precision() {
     let error = validate_pulls_json(&request.to_string()).unwrap_err();
     assert_eq!(error.list, Some(PullsList::Coverage));
     assert_eq!(error.error.path, "gapEndsAt");
+    request["coverage"] = json!([]);
     request["pulls"][1]["pulledAt"] = json!(1);
+    validate_pulls_json(&request.to_string()).unwrap();
+    request["pulls"][1]["cardPoolType"] = json!(1);
     let error = validate_pulls_json(&request.to_string()).unwrap_err();
     assert_eq!(error.error.path, "pulledAt");
+}
+
+#[test]
+fn pull_position_and_hash_identify_one_pull() {
+    let raw: Value = serde_json::from_str(PULLS).unwrap();
+    let mut request = raw.clone();
+    request["pulls"][1]["timeOrdinal"] = json!(0);
+    let error = validate_pulls_json(&request.to_string()).unwrap_err();
+    assert_eq!(error.index, Some(1));
+    assert_eq!(error.error.path, "timeOrdinal");
+    for hash in ["", "https://example.test/?player_id=1", &"A".repeat(64)] {
+        let mut request = raw.clone();
+        request["pulls"][0]["pullHash"] = json!(hash);
+        let error = validate_pulls_json(&request.to_string()).unwrap_err();
+        assert_eq!(error.error.path, "pullHash", "{hash}");
+    }
+}
+
+#[test]
+fn only_objects_with_string_enums_decode() {
+    let raw: Value = serde_json::from_str(PULLS).unwrap();
+    let mut map = raw.clone();
+    map["coverage"][0]["lastImportOutcome"] = json!({"complete": null});
+    let mut array = raw.clone();
+    let pull = &raw["pulls"][0];
+    array["pulls"][0] = json!([
+        pull["pullHash"],
+        1,
+        123,
+        "Example",
+        4,
+        "2025-01-01 08:00:00",
+        0,
+        "Asia",
+        1_735_689_600_000_i64
+    ]);
+    let whole = json!([1, raw["pulls"], raw["coverage"]]);
+    for request in [map, array, whole] {
+        assert!(
+            validate_pulls_json(&request.to_string()).is_err(),
+            "{request}"
+        );
+    }
+    let id = "10000000-0000-4000-8000-000000000001";
+    let record = json!({"instanceId":id,"weaponId":3});
+    for change in [
+        json!(["remove", "weapon", id]),
+        json!({"op":"remove","kind":{"weapon":null},"id":id}),
+        json!({"op":"upsert","kind":1,"id":id,"record":record}),
+    ] {
+        let request = json!({"schemaVersion":1,"patch":"","batchId":"b","changes":[change]});
+        let error = validate_diff_json(&request.to_string()).unwrap_err();
+        assert_eq!(error.index, Some(0), "{request}");
+    }
+}
+
+#[test]
+fn newer_schema_is_reported_before_its_new_fields() {
+    let mut diff =
+        json!({"schemaVersion":2,"patch":"","batchId":"b","changes":[],"newField":1}).to_string();
+    let error = validate_diff_json(&diff).unwrap_err();
+    assert_eq!(error.error.code, ValidationCode::UnsupportedSchemaVersion);
+    diff = diff.replace("\"changes\"", "\"pulls\"");
+    let error = validate_pulls_json(&diff).unwrap_err();
+    assert_eq!(error.error.code, ValidationCode::UnsupportedSchemaVersion);
 }
 
 #[test]

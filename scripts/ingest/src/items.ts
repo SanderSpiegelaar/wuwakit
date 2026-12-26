@@ -62,11 +62,10 @@ export function referencedItemIds(
     ids.add(row.ItemId);
   }
   for (const recipe of raw["compose/synthesisformula"]) {
-    ids.add(recipe.ItemId);
-    if (recipe.FormulaItemId !== 0) {
-      ids.add(recipe.FormulaItemId);
-    }
-    for (const input of recipe.ConsumeItems) {
+    // Only three-to-one tier upgrades. Other recipes make consumables.
+    const [input, ...rest] = recipe.ConsumeItems;
+    if (input?.Count === 3 && rest.length === 0) {
+      ids.add(recipe.ItemId);
       ids.add(input.ItemId);
     }
   }

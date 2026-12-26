@@ -209,6 +209,8 @@ const normalizeHit = Effect.fnUntraced(function* (
     scalingStat,
     levels,
     ...(count > 1 ? { forte } : {}),
+    // SubType 0 marks coordinated attacks. The other subtypes mean something else.
+    ...(row.SubType.includes(0) ? { coordinated: true } : {}),
   } satisfies Hit;
 });
 

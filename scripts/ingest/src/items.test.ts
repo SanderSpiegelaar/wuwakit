@@ -15,7 +15,14 @@ test("only referenced inputs, outputs, costs and yields become items", () => {
       "role/roleexpitem": [],
       "weapon/weaponexpitem": [{ Id: 43_020_001, BasicExp: 1000, Cost: 400 }],
       "phantom/phantomexpitem": [],
-      "compose/synthesisformula": [sample.recipe],
+      "compose/synthesisformula": [
+        sample.recipe,
+        {
+          ...sample.recipe,
+          ItemId: 7,
+          ConsumeItems: [{ ItemId: 8, Count: 2 }],
+        },
+      ],
     },
     [99]
   );

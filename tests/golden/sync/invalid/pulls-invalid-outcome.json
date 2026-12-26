@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "pulls": [
     {
-      "pullHash": "test-1",
+      "pullHash": "0000000000000000000000000000000000000000000000000000000000000001",
       "cardPoolType": 1,
       "resourceId": 123,
       "name": "Example",
@@ -13,7 +13,7 @@
       "pulledAt": 1735689600000
     },
     {
-      "pullHash": "test-2",
+      "pullHash": "0000000000000000000000000000000000000000000000000000000000000002",
       "cardPoolType": 1,
       "resourceId": 123,
       "name": "Example",

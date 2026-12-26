@@ -178,6 +178,12 @@ test.each(actions)("%s for %i totals %f%%", (_label, id, total, ...ids) => {
   }
   expect(sum).toBeCloseTo(total, 6);
 });
+test("only coordinated attacks carry the coordinated mark", () => {
+  const marked = resonators.flatMap((r) =>
+    r.hits.filter((h) => h.coordinated).map((h) => h.id)
+  );
+  expect(marked.sort()).toEqual([1_204_020_010, 1_503_031_013]);
+});
 test.each([
   [1_503_031_014, 500, 11.33, 0.01],
   [1_503_031_004, 225, 5.1, 0],

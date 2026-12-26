@@ -3,8 +3,9 @@ use crate::{
     EchoItem, ResonatorState, ValidationCode, ValidationError, WOS_SCHEMA_VERSION, WeaponItem,
     account::observed, validate_echo_json, validate_resonator_json, validate_weapon_json,
 };
-use serde::{Deserialize, Serialize};
-use serde_json::value::RawValue;
+use serde::{Deserialize, Serialize, de::DeserializeOwned};
+use serde_json::{Value, value::RawValue};
+use std::collections::HashMap;
 use ts_rs::TS;
 use uuid::Uuid;
 
@@ -223,14 +224,45 @@ fn decode<'a, T: Deserialize<'a>>(json: &'a str) -> Result<T, ValidationError> {
     })
 }
 
-fn check_batch(version: u32, list: &str, count: usize) -> Result<(), ValidationError> {
-    if version != WOS_SCHEMA_VERSION {
+/// Serde also accepts positional arrays and map-form enums. The wire contract does not.
+/// Records have their own validators.
+fn decode_exact<T: DeserializeOwned + Serialize>(json: &str) -> Result<T, ValidationError> {
+    let decoded: T = decode(json)?;
+    let mut observed: Value = decode(json)?;
+    let mut expected = serde_json::json!(decoded);
+    for value in [&mut observed, &mut expected] {
+        if let Some(fields) = value.as_object_mut() {
+            fields.remove("record");
+        }
+    }
+    if observed != expected {
+        return Err(invalid("$", "Expected an object with string enums"));
+    }
+    Ok(decoded)
+}
+
+/// Runs before the strict decode, so a newer schema reports its version, not its new fields.
+fn check_version(json: &str) -> Result<(), ValidationError> {
+    #[derive(Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct Header {
+        schema_version: u32,
+    }
+    let header: Header = decode(json)?;
+    if !json.trim_start().starts_with('{') {
+        return Err(invalid("$", "Expected an object"));
+    }
+    if header.schema_version != WOS_SCHEMA_VERSION {
         return Err(ValidationError {
             code: ValidationCode::UnsupportedSchemaVersion,
             path: "schemaVersion".into(),
             message: "Unsupported WOS schema version".into(),
         });
     }
+    Ok(())
+}
+
+fn check_batch(list: &str, count: usize) -> Result<(), ValidationError> {
     if count > SYNC_BATCH_LIMIT {
         return Err(invalid(
             list,
@@ -241,7 +273,7 @@ fn check_batch(version: u32, list: &str, count: usize) -> Result<(), ValidationE
 }
 
 fn validate_change(json: &str) -> Result<Change, ValidationError> {
-    let change: Change = decode(json)?;
+    let change: Change = decode_exact(json)?;
     match &change {
         Change::Remove { kind, id } => {
             let valid = match kind {
@@ -298,8 +330,9 @@ pub fn validate_diff_json(json: &str) -> Result<DiffRequest, DiffError> {
         changes: Vec<&'a RawValue>,
     }
     let global = |error| DiffError { error, index: None };
+    check_version(json).map_err(global)?;
     let request: Request = decode(json).map_err(global)?;
-    check_batch(request.schema_version, "changes", request.changes.len()).map_err(global)?;
+    check_batch("changes", request.changes.len()).map_err(global)?;
     let mut changes = Vec::with_capacity(request.changes.len());
     for (index, raw) in request.changes.into_iter().enumerate() {
         changes.push(validate_change(raw.get()).map_err(|mut error| {
@@ -345,9 +378,10 @@ pub fn validate_pulls_json(json: &str) -> Result<PullsRequest, PullsError> {
         list: None,
         index: None,
     };
+    check_version(json).map_err(global)?;
     let request: Request = decode(json).map_err(global)?;
-    check_batch(request.schema_version, "pulls", request.pulls.len()).map_err(global)?;
-    let mut ordinals = std::collections::HashMap::new();
+    check_batch("pulls", request.pulls.len()).map_err(global)?;
+    let mut newest: HashMap<u8, usize> = HashMap::new();
     let mut pulls: Vec<ConvenePull> = Vec::with_capacity(request.pulls.len());
     for (index, raw) in request.pulls.into_iter().enumerate() {
         let at_pull = |error| PullsError {
@@ -355,23 +389,32 @@ pub fn validate_pulls_json(json: &str) -> Result<PullsRequest, PullsError> {
             list: Some(PullsList::Pulls),
             index: Some(index),
         };
-        let pull: ConvenePull = decode(raw.get()).map_err(at_pull)?;
-        check_timestamp("pulledAt", pull.pulled_at).map_err(at_pull)?;
-        if pulls
-            .last()
-            .is_some_and(|prev| prev.pulled_at > pull.pulled_at)
+        let pull: ConvenePull = decode_exact(raw.get()).map_err(at_pull)?;
+        if pull.pull_hash.len() != 64
+            || !pull
+                .pull_hash
+                .bytes()
+                .all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
         {
-            return Err(at_pull(invalid("pulledAt", "Expected oldest pull first")));
+            return Err(at_pull(invalid("pullHash", "Expected lowercase SHA-256")));
         }
-        if let Some((time, ordinal)) =
-            ordinals.insert(pull.card_pool_type, (pull.pulled_at, pull.time_ordinal))
-            && time == pull.pulled_at
-            && ordinal > pull.time_ordinal
-        {
-            return Err(at_pull(invalid(
-                "timeOrdinal",
-                "Expected oldest pull first within the pool",
-            )));
+        check_timestamp("pulledAt", pull.pulled_at).map_err(at_pull)?;
+        if let Some(prev) = newest.insert(pull.card_pool_type, index).map(|i| &pulls[i]) {
+            let order = |path| at_pull(invalid(path, "Expected oldest pull first within the pool"));
+            if prev.pulled_at > pull.pulled_at {
+                return Err(order("pulledAt"));
+            }
+            if prev.pulled_at == pull.pulled_at {
+                if prev.time_ordinal > pull.time_ordinal {
+                    return Err(order("timeOrdinal"));
+                }
+                if prev.time_ordinal == pull.time_ordinal && prev.pull_hash != pull.pull_hash {
+                    return Err(at_pull(invalid(
+                        "timeOrdinal",
+                        "Two pulls share this position",
+                    )));
+                }
+            }
         }
         pulls.push(pull);
     }
@@ -382,7 +425,7 @@ pub fn validate_pulls_json(json: &str) -> Result<PullsRequest, PullsError> {
             list: Some(PullsList::Coverage),
             index: Some(index),
         };
-        let row: ConveneCoverage = decode(raw.get()).map_err(at_coverage)?;
+        let row: ConveneCoverage = decode_exact(raw.get()).map_err(at_coverage)?;
         check_timestamp("lastImportAt", row.last_import_at).map_err(at_coverage)?;
         if let Some(time) = row.oldest_pull_at {
             check_timestamp("oldestPullAt", time).map_err(at_coverage)?;

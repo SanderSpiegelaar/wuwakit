@@ -1347,7 +1347,8 @@
         "RateLv": [0],
         "CureBaseValue": [100],
         "WeaknessLvl": [0],
-        "WeaknessRatio": []
+        "WeaknessRatio": [],
+        "SubType": []
       },
       {
         "Id": 20000401,
@@ -1362,7 +1363,8 @@
         "RateLv": [0],
         "CureBaseValue": [100],
         "WeaknessLvl": [0],
-        "WeaknessRatio": []
+        "WeaknessRatio": [],
+        "SubType": []
       },
       {
         "Id": 20001701,
@@ -1377,7 +1379,8 @@
         "RateLv": [18000, 20700, 23400, 26100, 28800],
         "CureBaseValue": [100],
         "WeaknessLvl": [0],
-        "WeaknessRatio": []
+        "WeaknessRatio": [],
+        "SubType": []
       },
       {
         "Id": 20002301,
@@ -1392,7 +1395,8 @@
         "RateLv": [17100, 19665, 22230, 24795, 27360],
         "CureBaseValue": [100],
         "WeaknessLvl": [0],
-        "WeaknessRatio": []
+        "WeaknessRatio": [],
+        "SubType": []
       },
       {
         "Id": 20002302,
@@ -1407,7 +1411,8 @@
         "RateLv": [0],
         "CureBaseValue": [100],
         "WeaknessLvl": [0],
-        "WeaknessRatio": []
+        "WeaknessRatio": [],
+        "SubType": []
       },
       {
         "Id": 20002303,
@@ -1422,7 +1427,8 @@
         "RateLv": [0],
         "CureBaseValue": [0],
         "WeaknessLvl": [0],
-        "WeaknessRatio": []
+        "WeaknessRatio": [],
+        "SubType": []
       },
       {
         "Id": 28000901,
@@ -1437,7 +1443,8 @@
         "RateLv": [3040, 3496, 3952, 4408, 4864],
         "CureBaseValue": [100],
         "WeaknessLvl": [0],
-        "WeaknessRatio": []
+        "WeaknessRatio": [],
+        "SubType": []
       },
       {
         "Id": 28000902,
@@ -1452,7 +1459,8 @@
         "RateLv": [20000, 23000, 26000, 29000, 32000],
         "CureBaseValue": [100],
         "WeaknessLvl": [0],
-        "WeaknessRatio": []
+        "WeaknessRatio": [],
+        "SubType": []
       },
       {
         "Id": 28000903,
@@ -1467,7 +1475,8 @@
         "RateLv": [10000, 11500, 13000, 14500, 16000],
         "CureBaseValue": [100],
         "WeaknessLvl": [0],
-        "WeaknessRatio": []
+        "WeaknessRatio": [],
+        "SubType": []
       },
       {
         "Id": 28003101,
@@ -1482,7 +1491,8 @@
         "RateLv": [3075, 3690, 4305, 4920, 5535],
         "CureBaseValue": [100],
         "WeaknessLvl": [0],
-        "WeaknessRatio": []
+        "WeaknessRatio": [],
+        "SubType": []
       },
       {
         "Id": 28003102,
@@ -1497,7 +1507,8 @@
         "RateLv": [22500, 27000, 31500, 36000, 40500],
         "CureBaseValue": [100],
         "WeaknessLvl": [0],
-        "WeaknessRatio": []
+        "WeaknessRatio": [],
+        "SubType": []
       },
       {
         "Id": 20014502,
@@ -1512,7 +1523,8 @@
         "RateLv": [10700, 12840, 14980, 17120, 19260],
         "CureBaseValue": [100],
         "WeaknessLvl": [0],
-        "WeaknessRatio": []
+        "WeaknessRatio": [],
+        "SubType": []
       }
     ]
   },

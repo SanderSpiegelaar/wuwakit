@@ -56,10 +56,11 @@ const levelsFor = Effect.fnUntraced(function* (row: Config, raw: WeaponTables) {
       message: `Invalid secondary property ${prop.Id} IsRatio=${prop.IsRatio}`,
     });
   }
-  // Ratio stats are fractions. Intrinsic percentages (crit and ER) are basis points.
+  // Ratio stats are float32 fractions, so round to the raw precision of basis points.
+  // Intrinsic percentages (crit and ER) are basis points already.
   let base = prop.Value;
   if (prop.IsRatio) {
-    base *= 100;
+    base = Math.round(base * 10_000) / 100;
   } else if (!key.endsWith("_flat")) {
     base /= 100;
   }

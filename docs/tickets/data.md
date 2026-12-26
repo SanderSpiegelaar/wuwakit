@@ -257,11 +257,9 @@ Checked on December 26, 2026. "Datamine" is `Arikatsu/WutheringWaves_Data`, bran
 
 | Resonator | Weapon | Sonatas | Main slot |
 | --- | --- | --- | --- |
-| Augusta | Thunderflare Dominion (21010046) | 3 Crown of Valor, 2 Void Thunder | The False Sovereign (6000121) |
-| Mortefi | Relativistic Jet (21030084) | Empyrean Anthem | Hecate (6000085) |
+| Augusta | Thunderflare Dominion (21010046), rank 1 | 3 Crown of Valor, 2 Void Thunder | The False Sovereign (6000121) |
+| Mortefi | Relativistic Jet (21030084), rank 2 | Empyrean Anthem | Hecate (6000085) |
 | Verina | Variation (21050024), rank 5 | Rejuvenating Glow | Fallacy of No Return (6000060) |
-
-The ranks of Thunderflare Dominion and Relativistic Jet are not given yet.
 
 ## DATA-10 · Write the Phase 1 scenarios and defaults
 

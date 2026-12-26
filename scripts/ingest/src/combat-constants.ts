@@ -4,6 +4,7 @@
 import { Data, Effect } from "effect";
 import type { CombatConstants } from "../../../packages/shared-types/src/generated/CombatConstants";
 import type { CombatTable } from "../../../packages/shared-types/src/generated/CombatTable";
+import type { EnemyClass } from "../../../packages/shared-types/src/generated/EnemyClass";
 import type { tables } from "./tables";
 
 type Inputs = {
@@ -21,6 +22,14 @@ class CombatDataError extends Data.TaggedError("CombatDataError")<{
 // Curve 0 alone matches HP 63330, ATK 2872 and DEF 1352 together at level 70.
 // Add a monster/property pair only after matching those stats and all six resistances.
 const fixtures = [{ monster: 310_000_560, property: 700_080_366, level: 70 }];
+
+// Named examples: Crownless and Feilian Beringal are 3, Jué and Dreamless are 4.
+const classes: Record<number, EnemyClass> = {
+  1: "common",
+  2: "elite",
+  3: "overlord",
+  4: "calamity",
+};
 
 // No individual ID is identifiable. All six columns agree at every level in 4.0.
 // WT getNegativeStatusLevelConstant is shared by the six mechanics below and
@@ -101,7 +110,14 @@ export const combatConstants = Effect.fnUntraced(function* (input: Inputs) {
         message: `Missing monster ${monster} or base property ${property}`,
       });
     }
+    const enemyClass = classes[info.RarityId];
+    if (!enemyClass) {
+      return yield* new CombatDataError({
+        message: `Monster ${monster}: unknown RarityId ${info.RarityId}`,
+      });
+    }
     result.enemies.push({
+      class: enemyClass,
       id: String(info.Id),
       level,
       enemyBaseDef: base.Def,
@@ -115,6 +131,12 @@ export const combatConstants = Effect.fnUntraced(function* (input: Inputs) {
       },
     });
   }
+  // Without one shared, verified constant, no status table can be emitted.
+  const dropped = {
+    combatConstants: result,
+    unsupportedColumns: columns,
+    droppedMechanics: Object.keys(stacks),
+  };
   const damageByLevel: CombatTable["damageByLevel"] = {};
   for (const row of input["AbnormalDamage/abnormaldamageconfig"]) {
     const level = row.Level;
@@ -129,7 +151,7 @@ export const combatConstants = Effect.fnUntraced(function* (input: Inputs) {
       });
     }
     if (columns.some((column) => row[column] !== row.Abnormal1001)) {
-      return { combatConstants: result, unsupportedColumns: columns };
+      return dropped;
     }
     damageByLevel[level] = row.Abnormal1001;
   }
@@ -138,7 +160,7 @@ export const combatConstants = Effect.fnUntraced(function* (input: Inputs) {
       ([level, value]) => damageByLevel[Number(level)] !== value
     )
   ) {
-    return { combatConstants: result, unsupportedColumns: columns };
+    return dropped;
   }
   for (const mechanic of Object.keys(stacks) as (keyof typeof stacks)[]) {
     result.tables.push({
@@ -149,5 +171,5 @@ export const combatConstants = Effect.fnUntraced(function* (input: Inputs) {
       ),
     });
   }
-  return { combatConstants: result, unsupportedColumns: columns };
+  return { ...dropped, droppedMechanics: [] as string[] };
 });

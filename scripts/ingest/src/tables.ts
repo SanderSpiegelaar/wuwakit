@@ -93,6 +93,7 @@ export const tables = {
     Type: number,
     CalculateType: number,
     FormulaType: number,
+    SubType: numbers,
     FormulaParam7: numbers,
     FormulaParam8: numbers,
     FormulaParam10: numbers,
@@ -175,6 +176,7 @@ export const tables = {
   "monster_Info/monsterinfo": row({
     Name: string,
     MonsterEntityID: string,
+    RarityId: number,
     ElementIdArray: numbers,
   }),
   "property/monsterpropertygrowth": row({

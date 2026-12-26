@@ -11,6 +11,7 @@ test("Electro Drake matches Encore season 43 instance 20013 on curve 0", () => {
   expect(enemies).toEqual([
     {
       id: "310000560",
+      class: "common",
       level: 70,
       enemyBaseDef: 800,
       resistancesPct: {
@@ -47,10 +48,13 @@ test.each([0, 1600])("preserves base DEF %i", (Def) => {
 });
 
 test("shared level constants, percent per stack and sparse Tune Break levels", () => {
-  const { combatConstants: result, unsupportedColumns } = Effect.runSync(
-    combatConstants(rows)
-  );
+  const {
+    combatConstants: result,
+    unsupportedColumns,
+    droppedMechanics,
+  } = Effect.runSync(combatConstants(rows));
   expect(unsupportedColumns).toHaveLength(6);
+  expect(droppedMechanics).toEqual([]);
   expect(result.tuneBreakMultipliers).toEqual({
     common: 1,
     elite: 3,
@@ -87,10 +91,32 @@ test("a divergent column cannot identify any status", () => {
     [abnormal]: rows[abnormal].map((row) => ({ ...row, Abnormal1006: 0 })),
   };
   const result = Effect.runSync(combatConstants(input));
-  expect(result.unsupportedColumns).toContain("Abnormal1006");
+  expect(result.droppedMechanics).toHaveLength(6);
   expect(result.combatConstants.tables.map((t) => t.mechanic)).toEqual([
     "tune_break",
   ]);
+});
+
+test("a changed checkpoint reports the dropped statuses", () => {
+  const input = {
+    ...rows,
+    [abnormal]: rows[abnormal].map((row) =>
+      row.Level === 90
+        ? {
+            Level: 90,
+            Abnormal1001: 3675,
+            Abnormal1002: 3675,
+            Abnormal1003: 3675,
+            Abnormal1004: 3675,
+            Abnormal1005: 3675,
+            Abnormal1006: 3675,
+          }
+        : row
+    ),
+  };
+  expect(Effect.runSync(combatConstants(input)).droppedMechanics).toHaveLength(
+    6
+  );
 });
 
 test("rejects missing enemy properties and duplicate levels", () => {

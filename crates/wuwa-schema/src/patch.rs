@@ -1,8 +1,8 @@
 //! Patch checks follow structural validation. Unknown observations need no defaults.
 //! MissingPatchData means the bundle lacks a required table or row. Callers can
 //! retry with fuller data without labelling the observation as an illegal roll.
-//! Main values require a known rarity and level. Without a level only the key
-//! is checked. Substat tiers require rarity. Fixed stats are never recorded.
+//! Without a rarity, a stat is legal when any rarity allows it. Without a level
+//! only the main stat key is checked. Fixed stats are never recorded.
 //! Progression tables define the legal range. An interior gap is missing data.
 
 use crate::{
@@ -127,22 +127,21 @@ impl EchoItem {
             }
         }
         errors.owner(self.equipped_by, bundle);
-        let Some(rarity) = self.rarity else {
-            return errors.finish();
-        };
         let tables = &bundle.echo_tables;
         if let (Some(cost), Some(main)) = (echo.map(|e| e.cost).or(self.cost), self.main_stat) {
-            let mut rows = tables.main_stats.iter().filter(|row| {
+            let rows = tables.main_stats.iter().filter(|row| {
                 row.cost == cost
-                    && row.rarity_stars == rarity
+                    && self.rarity.is_none_or(|r| r == row.rarity_stars)
                     && self.level.is_none_or(|level| row.level == level)
             });
+            let mut rolls = rows
+                .clone()
+                .filter_map(|row| row.variable.iter().find(|roll| roll.key == main.key))
+                .peekable();
             if rows.clone().next().is_none() {
                 errors.missing("mainStat");
-            } else if let Some(roll) =
-                rows.find_map(|row| row.variable.iter().find(|roll| roll.key == main.key))
-            {
-                if self.level.is_some() && !shows(main.key, roll.value, main.value) {
+            } else if rolls.peek().is_some() {
+                if self.level.is_some() && !rolls.any(|r| shows(main.key, r.value, main.value)) {
                     errors.add(
                         "mainStat.value",
                         InvalidStatValue,
@@ -159,16 +158,15 @@ impl EchoItem {
         }
         for (i, roll) in self.substats.iter().flatten().enumerate() {
             let path = format!("substats[{i}].value");
-            match tables
+            let mut tiers = tables
                 .substats
                 .iter()
-                .find(|t| t.rarity_stars == rarity && t.key == roll.key)
-            {
-                None => errors.missing(&path),
-                Some(t) if !t.values.iter().any(|&v| shows(roll.key, v, roll.value)) => {
-                    errors.add(&path, InvalidStatValue, "Value absent from legal tiers")
-                }
-                Some(_) => (),
+                .filter(|t| t.key == roll.key && self.rarity.is_none_or(|r| r == t.rarity_stars))
+                .peekable();
+            if tiers.peek().is_none() {
+                errors.missing(&path);
+            } else if !tiers.any(|t| t.values.iter().any(|&v| shows(roll.key, v, roll.value))) {
+                errors.add(&path, InvalidStatValue, "Value absent from legal tiers");
             }
         }
         errors.finish()

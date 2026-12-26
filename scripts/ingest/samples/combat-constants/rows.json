@@ -24,7 +24,8 @@
       "Id": 310000560,
       "Name": "MonsterInfo_310000560_Name",
       "MonsterEntityID": "Monster_Branch2.2_007",
-      "ElementIdArray": [3]
+      "ElementIdArray": [3],
+      "RarityId": 1
     }
   ],
   "property/monsterpropertygrowth": [

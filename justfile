@@ -17,8 +17,10 @@ verify-win-compile:
 
 # Regenerate TypeScript types from wuwakit-schema and fail if uncommitted drift exists
 verify-schema:
+    cargo test -p wuwakit-schema --no-run
+    rm -f packages/shared-types/src/generated/*.ts
     cargo test -p wuwakit-schema export_bindings
-    git add --intent-to-add packages/shared-types
+    git add --intent-to-add --ignore-removal packages/shared-types
     git diff --exit-code packages/shared-types
 
 # Build WASM package for apps/web Web Worker

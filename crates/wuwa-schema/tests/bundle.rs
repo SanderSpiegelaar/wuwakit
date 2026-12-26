@@ -595,6 +595,37 @@ fn rejects_invalid_buff_providers_and_stacks() {
 }
 
 #[test]
+fn self_buff_on_a_teammates_hit_needs_the_providers_extra_hit() {
+    let mut v: Value = serde_json::from_str(golden!("valid")).unwrap();
+    let hit = &mut v["scenarios"][1]["hits"][0];
+    hit["resonatorId"] = json!(1204);
+    hit["hit"] = json!({"kind":"main_echo","index":0});
+    let crown = json!({"effectId":"crown","providerResonatorId":1306,"stacks":1});
+    for (extra_hit_stacks, ok) in [(None, false), (Some(0), false), (Some(1), true)] {
+        let mut buffs = vec![crown.clone()];
+        if let Some(stacks) = extra_hit_stacks {
+            buffs.push(json!({"effectId":"summon","providerResonatorId":1306,"stacks":stacks}));
+        }
+        v["scenarios"][1]["hits"][0]["activeBuffs"] = json!(buffs);
+        let error = parse_bundle(&v.to_string()).err();
+        assert_eq!(error, (!ok).then_some(Invalid("activeBuffs.self")));
+    }
+}
+
+#[test]
+fn echo_effect_hits_must_exist_at_every_rarity() {
+    let mut v: Value = serde_json::from_str(golden!("valid")).unwrap();
+    let rarities = &mut v["entities"]["echoes"][1]["hitsByRarity"];
+    rarities["4"] = rarities["5"].clone();
+    parse_bundle(&v.to_string()).unwrap();
+    for rarity in ["4", "5"] {
+        let mut v = v.clone();
+        v["entities"]["echoes"][1]["hitsByRarity"][rarity][1]["id"] = json!(1);
+        assert!(parse_bundle(&v.to_string()).is_err(), "{rarity}");
+    }
+}
+
+#[test]
 fn effects_reject_unknown_fields() {
     let mut v: Value = serde_json::from_str(golden!("valid")).unwrap();
     for path in [
