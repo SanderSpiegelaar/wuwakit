@@ -5,7 +5,7 @@ use wuwakit_schema::bundle::{
     scenarios::HitReference,
 };
 
-fn used_stats(run: &Run<'_>, default: &ResonatorDefault) -> Vec<StatKey> {
+pub(super) fn used_stats(run: &Run<'_>, default: &ResonatorDefault) -> Vec<StatKey> {
     let mut keys = vec![EnergyRegen, CritRate];
     let mut add = |key| {
         if !keys.contains(&key) {

@@ -147,7 +147,7 @@ fn shortlist_quality() {
 
 // Measured with the 19c1cbe selector, parallel(..., Some(96)), same bag generator.
 // Keep the baseline fixed so later changes to the selector cannot move it.
-const CAP96: [f64; 15] = [
+const CAP96: [f64; 45] = [
     5803.631512124903,
     5235.737075577095,
     6127.082492500235,
@@ -163,6 +163,37 @@ const CAP96: [f64; 15] = [
     7045.908294084407,
     6047.887529120298,
     8329.862986402652,
+    // Hold-out, 500 then 3000 Echoes.
+    4805.762556141562,
+    5898.960786830139,
+    6888.865002959879,
+    6412.2475869331465,
+    5471.558327538199,
+    5830.315564672607,
+    5409.873422469503,
+    5302.707358729074,
+    5560.101829403252,
+    5967.708298813366,
+    5768.532653360949,
+    5768.671432780497,
+    5555.1915139505,
+    6089.87290183967,
+    6260.720912258879,
+    5326.835738031057,
+    6412.198609927629,
+    5302.673137260567,
+    5306.881185141678,
+    5910.764607119088,
+    6534.451766007372,
+    6835.493706773928,
+    6633.007750879428,
+    7294.579766621147,
+    6072.687221415783,
+    7009.463311760973,
+    6314.72766995349,
+    6901.511538697507,
+    6505.932855821954,
+    7726.760032277505,
 ];
 
 fn random_starts(b: &GameDataBundle, s: &SolverSnapshot, mut seed: u64) -> f64 {
@@ -233,11 +264,17 @@ fn random_starts(b: &GameDataBundle, s: &SolverSnapshot, mut seed: u64) -> f64 {
 }
 
 #[test]
-#[ignore = "WUWA_PROBE_BUNDLE plus CASE=0..14 for one release run"]
+#[ignore = "WUWA_PROBE_BUNDLE plus CASE=0..44 for one release run"]
 fn full_quality() {
     let i: usize = std::env::var("CASE").unwrap().parse().unwrap();
-    let size = if i < 10 { 500 } else { 3000 };
-    let seed = 10 + (i % 10) as u64;
+    let (size, seed) = match i {
+        0..=9 => (500, 10 + i),
+        10..=14 => (3000, i),
+        15..=34 => (500, 30 + i - 15),
+        35..=44 => (3000, 30 + i - 35),
+        _ => panic!("CASE must be 0..44"),
+    };
+    let seed = seed as u64;
     let b = bundle();
     let s = bag(&b, size, seed);
     let req = Search::default();

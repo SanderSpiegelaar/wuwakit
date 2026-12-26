@@ -196,7 +196,7 @@ impl<'a> Candidate<'a> {
             let (old, new) = (rank_score(b.score), rank_score(self.score));
             old > new || (old == new && b.tie_break() < self.tie_break())
         });
-        if index < top {
+        if index < top && best.get(index).is_none_or(|b| b.loadout != self.loadout) {
             if best.len() == top {
                 best.pop();
             }

@@ -370,6 +370,7 @@ pub fn parallel(
     use rayon::prelude::*;
     let mut search = FastSearch::new(bundle, snapshot, id, request, shortlist)?;
     while search.improve.is_some() {
+        search.improve.as_mut().unwrap().parallel(&mut search.run)?;
         search.step(1)?;
     }
     let tasks = search.tasks();
