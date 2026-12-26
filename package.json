@@ -1,0 +1,31 @@
+{
+  "name": "wuwakit",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*",
+    "scripts/*"
+  ],
+  "scripts": {
+    "build": "turbo build",
+    "check": "ultracite check",
+    "dev": "turbo dev",
+    "fix": "ultracite fix",
+    "test": "vitest run",
+    "typecheck": "turbo typecheck"
+  },
+  "dependencies": {
+    "convex": "^1.52.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12",
+    "@edge-runtime/vm": "^5.0.0",
+    "convex-test": "^0.0.76",
+    "turbo": "^2.11.17",
+    "typescript": "^7.1.2",
+    "ultracite": "8.4.2",
+    "vitest": "^5.1.2"
+  },
+  "packageManager": "bun@1.5.0"
+}

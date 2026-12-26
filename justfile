@@ -31,7 +31,7 @@ verify-vision:
 
 # Lint, typecheck, and test Next.js + Convex
 verify-web: verify-wasm
-    bunx biome check
+    bunx ultracite check
     bun run typecheck
     bun run test
 

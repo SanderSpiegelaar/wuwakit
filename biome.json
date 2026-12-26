@@ -1,0 +1,30 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "extends": [
+    "ultracite/biome/core",
+    "ultracite/biome/react",
+    "ultracite/biome/vitest",
+    "ultracite/biome/turborepo"
+  ],
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "files": {
+    "includes": [
+      "*.json",
+      "*.ts",
+      "apps/**",
+      "convex/**",
+      "packages/**",
+      "scripts/**",
+      "!!docs",
+      "!!fixtures",
+      "!!.agents",
+      "!!.claude/skills",
+      "!!crates",
+      "!**/*.svg",
+      "!convex/_generated",
+      "!packages/shared-types/src/generated"
+    ]
+  },
+  "formatter": { "indentStyle": "space" },
+  "css": { "parser": { "tailwindDirectives": true } }
+}

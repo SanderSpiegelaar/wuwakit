@@ -35,4 +35,8 @@ WuWaKit (`wuwakit.com`) is a local-first Wuthering Waves Account Optimizer & AI 
 - `just verify-schema` — Regenerate `ts-rs` bindings and check `packages/shared-types` diff
 - `just verify-win-compile` — Cross-check Windows targets from macOS via `cargo xwin check`
 - `just verify-vision` — Golden PNG/EXR regression suite + annotated debug PNGs
-- `just verify-web` — WASM build + Biome check + typecheck + Vitest (including `convex-test`)
+- `just verify-web` — WASM build + `bunx ultracite check` (Biome) + typecheck + Vitest (including `convex-test`)
+
+<!-- BEGIN:ultracite-agent-rules -->
+- Run `bunx ultracite fix` on changed files, then `bunx ultracite check`.
+<!-- END:ultracite-agent-rules -->

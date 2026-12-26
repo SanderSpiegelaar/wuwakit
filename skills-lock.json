@@ -294,6 +294,13 @@
       "source": "shadcn-ui/ui",
       "sourceType": "github"
     },
+    "ultracite": {
+      "commit": "441da41523437539d36cdeab2f5d678e2c88bf66",
+      "computedHash": "73849d6ea4c3b4d79d409b4a7a4240e23d0e3127dec2bdbeae9862ebf52fd93e",
+      "skillPath": "skills/ultracite/SKILL.md",
+      "source": "haydenbleasel/ultracite",
+      "sourceType": "github"
+    },
     "wasm-rust": {
       "commit": "4d01956b5ec70242fb831275a6d58500cb991c43",
       "computedHash": "3db81c16fbc293873ac3165074e2fa9de3ba1b86f8a3ccba5fdf640ca5ae1039",

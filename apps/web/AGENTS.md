@@ -19,7 +19,7 @@
 
 ## Verification
 
-- Static gate: `bunx biome check apps/web packages` and `bun run --cwd apps/web typecheck`.
+- Static gate: `bunx ultracite check apps/web packages` and `bun run --cwd apps/web typecheck`.
 - Runtime gate: Verify touched routes with `next-dev-loop` (`agent-browser`) for zero console/hydration errors and clean WASM Worker startup. For BYOK changes, verify in network logs/Playwright that the API key never appears in any request to Convex or Next.js routes.
 
 <!-- BEGIN:nextjs-agent-rules -->
