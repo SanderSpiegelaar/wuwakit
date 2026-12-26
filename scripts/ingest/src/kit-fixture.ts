@@ -1,38 +1,17 @@
 // bun scripts/ingest/src/kit-fixture.ts (from repository root)
 // @effect-diagnostics unstableApiUsage:off
 import * as NodeFileSystem from "@effect/platform-node-shared/NodeFileSystem";
-import { Effect, FileSystem, Schema } from "effect";
-import patch from "../patch.json";
+import { Effect, FileSystem } from "effect";
+import { loadTables } from "./cache";
 import { normalizeEchoes } from "./echoes";
 import { normalizeKits } from "./effects";
 import { normalizeEquipmentEffects } from "./equipment";
 import { normalizeResonators } from "./resonators";
-import { tables } from "./tables";
-import { decodeTable } from "./upstream";
 import { normalizeWeapons } from "./weapons";
 
 await Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem;
-  function read<T>(path: string, schema: Schema.ConstraintDecoder<T>) {
-    return fs
-      .readFileString(`scripts/ingest/.cache/${patch.arikatsu}/${path}.json`)
-      .pipe(Effect.flatMap((body) => decodeTable(path, schema, body)));
-  }
-  const english = yield* read(
-    "Textmaps/en/multi_text/MultiText",
-    Schema.Struct({ Id: Schema.String, Content: Schema.String })
-  );
-  const texts = new Map(english.map((r) => [r.Id, r.Content]));
-  const decoded = yield* Effect.forEach(
-    Object.entries(tables),
-    ([name, schema]) =>
-      read<unknown>(`BinData/${name}`, schema).pipe(
-        Effect.map((data) => [name, data] as const)
-      )
-  );
-  const rows = Object.fromEntries(decoded) as {
-    [K in keyof typeof tables]: (typeof tables)[K]["Type"][];
-  };
+  const { rows, texts } = yield* loadTables;
   const { resonators } = yield* normalizeResonators(rows, texts);
   const kits = yield* normalizeKits(resonators, rows, texts);
   const { weapons } = yield* normalizeWeapons(rows, texts);
