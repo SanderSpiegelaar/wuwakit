@@ -13,7 +13,7 @@
 
 ## Etiquette & Safety
 
-- Confirm redistribution permission before publishing assets or data from repositories without a licence.
+- The owner has permission to publish the data and artwork of the sources in `docs/backend/game-data.md`. Publish only from sources with a credit line in `sources.json`, and ask before adding a new one.
 - Never expose raw datamine repo URLs in public-facing strings or UI metadata.
 - WuwaLAB frame data may be used, with credit in the app. Take it from the pinned Wuthering Tools `frames.ts` files. Do not call WuwaLAB's API, which answers only its own site.
 - Target the dev Convex deployment (`CONVEX_SITE_URL`) by default; require an explicit `--prod` flag for production pushes.

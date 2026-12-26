@@ -74,12 +74,13 @@ These facts affect several tickets.
 - Move the clips to `fixtures/heavy/clips/`, which Git ignores. They exist only on the owner's computer, so ask for a backup first.
 - Move each PNG with its `.expected.json` to `fixtures/golden/3840x2160_16x9_sdr/`.
 - Rename: `echo_3c_lv10` to `echo_3c_lv11`, `clip_bag_spam_10s` to `clip_bag_spam_24s`, `clip_bag_steady_20s` to `clip_bag_steady_24s`, `char_augusta_overview` to `char_augusta_attributes`. Leave `echo_unequipped` and `echo_sonata_40_thorns_1` out of the golden set as duplicates.
-- **Owner action: choose the storage.** Recommended: Git LFS for new files in `fixtures/golden/**/*.png`. The existing ones stay in the Git history. The set is about four times the suggested 40 MB, and better PNG compression saved only 4% on a sample. GitHub Free [includes 10 GiB of LFS storage and 10 GiB of bandwidth a month](https://docs.github.com/en/billing/concepts/product-billing/git-lfs), about 60 uncached downloads of this set, so CI must cache it. Git LFS is not installed on the Mac yet. Without LFS, commit about seven stills and keep the rest in `fixtures/heavy/`.
+- Install Git LFS and track `fixtures/golden/**/*.png` in `.gitattributes` before moving any still, so that the moved files go to LFS. The older copies stay in the Git history. The owner confirmed this on December 26, 2026.
+- GitHub Free [includes 10 GiB of LFS storage and 10 GiB of bandwidth a month](https://docs.github.com/en/billing/concepts/product-billing/git-lfs), about 60 uncached downloads of this set. In CI, fetch LFS files only in the vision job, and cache them.
 
 **Done when.**
 - `git status --porcelain fixtures` lists no MKV.
 - Every golden PNG has a label with the same stem. Echo Bag labels name the Sonata, which only four do now, and Forte and Chain labels name the Resonator.
-- A fresh clone gets readable PNGs.
+- A fresh clone with Git LFS gets readable PNGs, and `git lfs ls-files` lists every golden PNG.
 
 **Not included.** Uploading the clips anywhere.
 
@@ -218,7 +219,7 @@ These facts affect several tickets.
 - Map Phantom art to the base Echo ID.
 - Read lock and discard from the panel buttons. A red heart means discarded.
 - Rover: identify the owner by portrait and attribute badge. Never use the nickname.
-- DATA-16 publishes the manifest later. Until then, build it locally with VIS-09 from the DATA-15 icons. The right to redistribute the icons is [unconfirmed](../backend/game-data.md#verification-references), so commit hashes and IDs only.
+- DATA-16 publishes the manifest later. Until then, build it locally with VIS-09 from the DATA-15 icons. Commit hashes and IDs only, because the icons live in R2.
 
 **Done when.**
 - All golden Echo Bag stills give the labelled Sonata, owner, lock, and discard.

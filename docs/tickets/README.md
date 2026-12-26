@@ -1,6 +1,6 @@
 # Tickets and build order
 
-[Project guide](../README.md) · 169 tickets, planned on December 26, 2026
+[Project guide](../README.md) · 170 tickets, planned on December 26, 2026
 
 The guides say what to build. The tickets split that work and never override a guide. "Needs" lists the tickets that must be finished first. A size is S, M, or L.
 
@@ -12,7 +12,7 @@ The guides say what to build. The tickets split that work and never override a g
 | Capture and recognition | [VIS](vision.md) | | 2 | 19 | 4 | | 25 |
 | Desktop app, sync client, HUD | [DESK](desktop.md) | | | 15 | 5 | | 20 |
 | Convex | [BACK](backend.md) | | 4 | 5 | | 3 | 12 |
-| Dashboard, imports, planner | [WEB](web.md) | | | 4 | | 25 | 29 |
+| Dashboard, imports, planner | [WEB](web.md) | | | 4 | 1 | 25 | 30 |
 | CI, exit checks, releases | [PLAT](platform.md) | 4 | 1 | 3 | 6 | 3 | 17 |
 
 DESK-12 was merged into DESK-11. SOLV-26 is blocked until a source for Tacet Field drop rates exists.
@@ -22,9 +22,9 @@ DESK-12 was merged into DESK-11. SOLV-26 is blocked until a source for Tacet Fie
 These need no other ticket. Start with the first two.
 
 1. **PLAT-01**, then **PLAT-02**: can the HUD sit over the real game on Windows? This is the largest unknown.
-2. **CORE-01**: 136 other tickets depend on it.
-3. **DATA-01** and **DESK-01**: both wait for answers from people outside the project.
-4. **DATA-02**, **SOLV-01**, and **BACK-01**: the other starting points of Phase 1.
+2. **CORE-01**: 138 other tickets depend on it.
+3. **DESK-01**: check the Convene history request early, because Kuro can change it.
+4. **DATA-01**, **DATA-02**, **SOLV-01**, and **BACK-01**: the other starting points of Phase 1.
 5. **VIS-01** and **DESK-02**: small preparation work.
 
 ## Longest chain per phase
@@ -54,16 +54,13 @@ Each row blocks the tickets named in it. The tickets describe the steps.
 - [ ] Approve the rotation, floors, and weights (DATA-10). Then record the listed single hits with the enemy's name and Defense Level (VIS-02).
 - [ ] Create the R2 bucket and connect `cdn.wuwakit.com` (DATA-13).
 
-### Permissions, start early
+### Terms
 
-- [ ] Save the wording and date of the WuwaLAB permission, and check that it covers publishing the numbers in a public GPL repository (DATA-01).
-- [ ] Approve and send the requests to Kuro Games and the data and guide sources. Kuro's fan-work rules exclude software, and Tethys forbids copying without permission (DATA-01).
 - [ ] Accept Kuro's terms for reading Convene history, and run one real query (DESK-01).
 
 ### Phase 2
 
 - [ ] Copy the three clips to a second place. They exist only on one computer and are not in Git (VIS-01).
-- [ ] Choose where new screenshots are stored. Recommended: Git LFS (VIS-01).
 - [ ] Record the missing stills, and record the three clips again without quality loss (VIS-04).
 - [ ] Test capture on Windows, Linux, and macOS (VIS-06, VIS-20, VIS-21), and pairing on Windows (DESK-11).
 - [ ] Say whether the Windows publisher is a person or an organization, and in which country. Azure signs for organizations in the EU, but for individuals [only in the United States and Canada](https://learn.microsoft.com/azure/artifact-signing/quickstart) (PLAT-07).
@@ -85,11 +82,8 @@ Each row blocks the tickets named in it. The tickets describe the steps.
 
 ## Proposals waiting for the owner
 
-The tickets use the proposal. None of these blocks Phase 0 or 1.
+This does not block Phase 0, 1, or 2.
 
 | Proposal | Where |
 | --- | --- |
 | Pay for Cloudflare Workers if server rendering exceeds the free 10 ms of CPU time | PLAT-09 |
-| Refuse history from a second game account and explain why | DESK-15 |
-| Let players delete their login and synced data. No ticket exists yet. Add one before the first release. | [Pairing and isolation](../backend/sync.md#pairing-and-isolation) |
-| Without permission, publish numbers, names, and icon hashes, but no game text or artwork | DATA-01 |

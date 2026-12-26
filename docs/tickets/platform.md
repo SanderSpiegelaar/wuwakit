@@ -17,7 +17,7 @@ Scope: the workspace, CI, the two feasibility checks, one end-to-end check per p
 | PLAT-11 | Offer the source and ship licence notices | 3 | M | PLAT-09, PLAT-10 |
 | PLAT-12 | Release from one tag and rehearse rollback | 3 | M | PLAT-09, PLAT-10, PLAT-11 |
 | PLAT-13 | Check the Phase 3 exit | 3 | M | PLAT-08, PLAT-10, SOLV-16, SOLV-24 |
-| PLAT-14 | Publish the first release | 3 | S | PLAT-11, PLAT-12, PLAT-13, DATA-01, DATA-16, VIS-24, VIS-25 |
+| PLAT-14 | Publish the first release | 3 | S | PLAT-11, PLAT-12, PLAT-13, DATA-01, DATA-16, VIS-24, VIS-25, WEB-30 |
 | PLAT-15 | Check the Phase 4 exit | 4 | M | PLAT-05, WEB-24, WEB-29 |
 | PLAT-16 | Package the Linux app | 4 | M | PLAT-12, DESK-21 |
 | PLAT-17 | Package and notarize the macOS app | 4 | L | PLAT-12, DESK-20 |
@@ -190,7 +190,7 @@ Scope: the workspace, CI, the two feasibility checks, one end-to-end check per p
 - Deploy with `opennextjs-cloudflare build` and `opennextjs-cloudflare deploy` from GitHub Actions, where Rust and `wasm-pack` are already set up. Turn off Cloudflare's own Git builds.
 - Run the web build inside `convex deploy --cmd`. It builds first and pushes functions after, so a failed web build changes nothing. Upload the web app last.
 - Put [Cloudflare Access](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/self-hosted-public-app/) in front of `wuwakit.com` and allow only the owner. Turn off the `workers.dev` address and preview URLs, because Access on the domain does not cover them. Opening the site to others is distribution of the WASM, which needs the [source offer](../backend/game-data.md#reusing-gpl-code) first.
-- Keep `cdn.wuwakit.com` outside Access, because the desktop app downloads from it. Upload only data that [DATA-01](data.md) allows.
+- Keep `cdn.wuwakit.com` outside Access, because the desktop app downloads from it. Upload only data from sources that [DATA-01](data.md) lists.
 - Measure CPU time per request. The free plan stops at [10 ms](https://developers.cloudflare.com/workers/platform/limits/), which server rendering can exceed. If it does, ask the owner to approve Workers Paid.
 - Put secrets in a GitHub `production` environment that needs the owner's approval. Convex server secrets go into the Convex deployment. No LLM key belongs in either place.
 - Set production `SITE_URL`, the OAuth callbacks, and the public variables from `apps/web/.env.example`. Allow the web origin in the R2 CORS rule.
@@ -246,7 +246,7 @@ Scope: the workspace, CI, the two feasibility checks, one end-to-end check per p
 - CI fails when a new Rust dependency has a licence outside the allowed list.
 - The history scan result is in the pull request.
 
-**Not included.** Permission to publish game data and artwork. The GPL does not cover it, and DATA owns it.
+**Not included.** Credits for game data and artwork, which DATA-01 records.
 
 ## PLAT-12 · Release from one tag and rehearse rollback
 
@@ -293,12 +293,12 @@ Scope: the workspace, CI, the two feasibility checks, one end-to-end check per p
 
 ## PLAT-14 · Publish the first release
 
-**Phase** 3 · **Size** S · **Needs** PLAT-11, PLAT-12, PLAT-13, DATA-01, DATA-16, VIS-24, VIS-25
+**Phase** 3 · **Size** S · **Needs** PLAT-11, PLAT-12, PLAT-13, DATA-01, DATA-16, VIS-24, VIS-25, WEB-30
 
 **Goal.** Players can download the app and open the site.
 
 **Do.**
-- Stop if a published asset or data source has no [confirmed permission](../backend/game-data.md#verification-references). Remove it or get permission.
+- Check that every published asset and data source has a row and a credit line in `docs/data-sources.md`.
 - Write the README and release notes: what the app reads, that it makes no promise about anti-cheat enforcement, English game text only, and only the platforms and modes that were tested.
 - In this order, each step after the owner confirms it: make the repository public, publish the draft release, and remove the protection from the production site.
 

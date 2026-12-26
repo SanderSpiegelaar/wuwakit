@@ -92,7 +92,7 @@ For the Phase 1 team, capture the Attributes, Forte, Echoes, and weapon screens 
 
 ## Label and replay
 
-Keep small, approved PNGs under `fixtures/golden/<resolution>_<ratio>_sdr/` and negative frames under `fixtures/golden/negative/`. The thread suggests 30 to 50 stills under 40 MB, but 31 stills at 3840×2160 already take 169 MB. Record new ones at 2560×1440 and settle [their storage](../tickets/vision.md) before adding the next batch. Keep clips in `fixtures/heavy/clips/` and pairs in `fixtures/heavy/hdr_exr/`. Exclude heavy media from Git before copying it into the workspace.
+Keep small, approved PNGs under `fixtures/golden/<resolution>_<ratio>_sdr/` and negative frames under `fixtures/golden/negative/`. The thread suggests 30 to 50 stills under 40 MB, but 31 stills at 3840×2160 already take 169 MB. Record new ones at 2560×1440 and store them in [Git LFS](../tickets/vision.md). Keep clips in `fixtures/heavy/clips/` and pairs in `fixtures/heavy/hdr_exr/`. Exclude heavy media from Git before copying it into the workspace.
 
 For each golden PNG, read the screen by hand and save a sibling with the same stem and `.expected.json`. This example illustrates the PDF's label format. Replace every value with the observed value. Labels use visible names before lookup of numeric WOS IDs. They are a test format with snake case keys, separate from WOS JSON. For Rover the game shows the player's nickname, so write `"Rover"`. Order `minor_nodes` by [Forte column](../core/account.md#proposed-records).
 

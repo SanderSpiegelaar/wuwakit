@@ -74,9 +74,11 @@ The manifest holds the game version, an optional template bundle URL with its SH
 | Convene history | [WuWa local tracker](https://github.com/dyar7474/WuWa_local_tracker), [pull tracker local](https://github.com/Ikram001/wuwa-pull-tracker-local), and [shenghen analysis](https://github.com/hyjing/shenghen-wuwa-analysis) |
 | Product comparisons | [Wuthering Tools scanners](https://www.wutheringtools.com/scanners), [The Wuwa Calculator](https://thewuwacalculator.com/optimizer), [Slyraf](https://slyraf.com/en/wuthering-waves), and [WuWaTracker](https://wuwatracker.com/) |
 
-Treat WaveScan and Tacet Lab as behavioral references and copy no code from them. Wuthering Tools may be [reused](#reusing-gpl-code). GitHub shows no licence for `Arikatsu/WutheringWaves_Data`, `alt3ri/WW_Asset_Webp`, `ryanbenson/wuthering-waves-assets`, or `FahriAdison/wuwa_api`, so permission to redistribute their content is unconfirmed. Credit guide and cycle sources where displayed. Keep raw datamine links out of player-facing copy.
+Treat WaveScan and Tacet Lab as behavioral references and copy no code from them. Wuthering Tools may be [reused](#reusing-gpl-code). GitHub shows no licence for `Arikatsu/WutheringWaves_Data`, `alt3ri/WW_Asset_Webp`, `ryanbenson/wuthering-waves-assets`, or `FahriAdison/wuwa_api`. The owner's permission below covers them. Credit guide and cycle sources where displayed. Keep raw datamine links out of player-facing copy.
 
-**Confirmed · WuwaLAB.** The owner has permission to use [WuwaLAB](https://wuwalab.com) data, stated on December 26, 2026. Use its frame data for scenario timing and credit WuwaLAB in the app. Wuthering Tools already carries it for all three Phase 1 Resonators in `src/characters/*/frames.ts`. Its [API answers only its own site](https://github.com/ryanbenson/wuthering-waves-optimizer/blob/master/.claude/skills/import-frames/SKILL.md), so take the pinned files and do not work around that.
+**Confirmed · Permissions.** The owner has all permissions the project needs to publish game data, text, and artwork from these sources, stated on December 26, 2026. Credit every source.
+
+**Confirmed · WuwaLAB.** The same permission covers [WuwaLAB](https://wuwalab.com) data. Use its frame data for scenario timing and credit WuwaLAB in the app. Wuthering Tools already carries it for all three Phase 1 Resonators in `src/characters/*/frames.ts`. Its [API answers only its own site](https://github.com/ryanbenson/wuthering-waves-optimizer/blob/master/.claude/skills/import-frames/SKILL.md), so take the pinned files and do not work around that.
 
 ### Reusing GPL code
 
@@ -84,7 +86,7 @@ wuwakit is GPL-3.0. That allows reuse of code and fixtures from [Wuthering Tools
 
 - Keep the original copyright and licence notices. At the top of a copied or ported file, name the source file, its commit, and the date and nature of the change.
 - Offer the matching source to everyone who gets the desktop app or loads the web app, because the browser receives the WASM and JavaScript. Do this before the first public release. The repository may stay private until then.
-- This covers code, not game data or artwork.
+- The GPL covers code. Game data and artwork rest on the [owner's permissions](#verification-references).
 
 **Open · Banners.** The opening Shorekeeper and Augusta discussion contains predictions. The thread supplies no authoritative banner feed. Never turn its dates, patch numbers, or pity assumptions into live planner data.
 

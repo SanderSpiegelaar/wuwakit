@@ -4,7 +4,7 @@ Covers `scripts/ingest`: fetching and normalizing patch data, hand-written conte
 
 | ID | Title | Phase | Size (S/M/L) | Needs |
 | --- | --- | --- | --- | --- |
-| DATA-01 | Research: settle what we may redistribute | 1 | M | none |
+| DATA-01 | Record every source and its credit line | 1 | S | none |
 | DATA-02 | Fetch pinned upstream files | 1 | M | none |
 | DATA-03 | Normalize Resonators and their hits | 1 | L | DATA-02, CORE-03 |
 | DATA-04 | Normalize weapons and materials | 1 | M | DATA-02, CORE-03 |
@@ -29,7 +29,7 @@ Covers `scripts/ingest`: fetching and normalizing patch data, hand-written conte
 | DATA-23 | Maintain confirmed banners | 4 | M | DATA-14, CORE-13, BACK-12 |
 | DATA-24 | Schedule the cycle and guide refresh | 4 | S | DATA-17, DATA-21, DATA-22 |
 
-The Phase 1 path is DATA-02, 03, 08, 10, 12, 13. Start DATA-01 on the first day, because other people have to answer. BACK can start before DATA-13: the row samples come from DATA-03 and DATA-04.
+The Phase 1 path is DATA-02, 03, 08, 10, 12, 13. BACK can start before DATA-13: the row samples come from DATA-03 and DATA-04.
 
 ## What the sources contain
 
@@ -51,43 +51,22 @@ Checked on December 26, 2026. "Datamine" is `Arikatsu/WutheringWaves_Data`, bran
 | Doubled Pawns Matrix | Encore API | Level and resistances. **No start or end date**, only an end version |
 | Pool numbers, pity, guarantee, banner dates | Official notices | **By hand** |
 
-## DATA-01 · Research: settle what we may redistribute
+## DATA-01 · Record every source and its credit line
 
-**Phase** 1 · **Size** M · **Needs** none
+**Phase** 1 · **Size** S · **Needs** none
 
-**Goal.** Every source has a recorded answer on what we may publish, and the pipeline enforces it.
+**Goal.** Every source has one row that says what we take from it and how we credit it. The owner has the permissions this project needs, [confirmed](../backend/game-data.md#verification-references) on December 26, 2026. Numbers, names, game text, and artwork may all be published.
 
-**Question.** For each source, may we publish its numbers, its names and text, and its artwork, in a public R2 bucket and a public GPL repository?
+**Do.**
 
-**Known so far.**
-
-| Source | Finding |
-| --- | --- |
-| Datamine, `alt3ri/WW_Asset_Webp`, `ryanbenson/wuthering-waves-assets`, `FahriAdison/wuwa_api` | GitHub shows no licence. The assets repository fills itself from Encore, so it is not an independent fallback for rights |
-| Kuro Games | The [derivative works guidelines](https://wutheringwaves.kurogames.com/p/en/produce.html) exclude games, software, and commercial works. They give this app no clear permission. The general terms still need to be read |
-| `wuwa-character-build-db` | MIT, but generated from Prydwen. That licence cannot cover Prydwen's own text |
-| Prydwen | Answers scripts with a 403 page. `robots.txt` asks for ten seconds between requests |
-| Tethys | Its [terms](https://tethys.gg/legal/terms) forbid copying any part without written permission |
-| WuwaLAB frame data | **Allowed.** The owner has permission, stated on December 26, 2026. Record its wording, date, and credit line, and whether it covers publishing the numbers in a public GPL repository |
-| wiki.gg | CC BY-SA 4.0 text, but it blocks scripts. Read by hand only |
-
-**Method.**
-
-- Write `docs/data-sources.md`: source, what we use, licence or permission with a link and date, the credit line, and the allowed uses (process locally, publish numbers, publish text, publish artwork).
-- Mirror it in `scripts/ingest/sources.json`, which DATA-13 and DATA-15 read before publishing.
-- Draft one short request each for Kuro Games, Arikatsu, alt3ri (assets and Encore), Prydwen, and Tethys. State the exact use and the GPL-3.0 licence.
-- A datamine maintainer can only speak for their own work. Record that separately from Kuro's rights.
-- List the game data that the Git repository itself holds, because it becomes public with the first release.
-
-**Owner action.** Approve and send the requests. Decide what ships if there is no answer. Proposed default: publish numbers, names, and icon hashes. Publish no game text or artwork, and show initials instead of icons.
+- Write `docs/data-sources.md`: source, what we use, licence or "owner's permission, December 26, 2026", and the credit line.
+- Keep the credit lines in `scripts/ingest/sources.json` too, which DATA-13 and DATA-15 read before publishing. A source without a row is not published.
+- Keep the terms of open licences: attribution for MIT, and share-alike for wiki.gg text under CC BY-SA 4.0.
+- Permission does not remove technical limits. Prydwen answers scripts with a 403 page, wiki.gg blocks scripts, and WuwaLAB's API answers only its own site. Read those by hand or use files the source provides.
 
 **Done when.**
 
-- Every source in [the guide](../backend/game-data.md#ingestion-schedule) has a row with a status, also when the answer is "none yet".
-- The owner's fallback decision is recorded with a date.
-- Each source used in public has an approved credit line. None of them contains a link to a datamine repository.
-
-**Unblocks.** DATA-15, DATA-16, DATA-21, DATA-22, every `--prod` upload, and PLAT's first release. It does not block local development.
+- Every source in [the guide](../backend/game-data.md#ingestion-schedule) has a row with a credit line. No credit line links to a datamine repository.
 
 ## DATA-02 · Fetch pinned upstream files
 
@@ -237,7 +216,7 @@ Checked on December 26, 2026. "Datamine" is `Arikatsu/WutheringWaves_Data`, bran
 - Give each effect its source, condition, target, stack limit, and default state, as SOLV's types require.
 - Start from the English game text. Use the Wuthering Tools kit files to find missing entries, not as the authority for values.
 - Set `unsupported` with a reason for a mechanic that the types cannot express. Never approximate it silently.
-- The bundle carries our own short label per effect. Leave out the full game text until DATA-01 allows it.
+- The bundle carries our own short label per effect. Full game text may be added when a view needs it.
 
 **Done when.**
 
@@ -350,7 +329,7 @@ Checked on December 26, 2026. "Datamine" is `Arikatsu/WutheringWaves_Data`, bran
 - Give every publication its own version, such as `4.0.8-1`. The datamine changed within patch 4.0, so `4.0` alone cannot be rolled back.
 - Add `ingest:activate <version>` for rollback. Never delete an older bundle.
 - Set the bucket's CORS rule to `GET` and `HEAD` from localhost and the web origins. Keep it as a file in the repository.
-- Until DATA-01 allows more, serve `dist/` over local HTTP and keep the dev bucket closed to the public.
+- During development, serve `dist/` over local HTTP and keep the dev bucket closed to the public.
 
 **Done when.**
 
@@ -392,15 +371,15 @@ Checked on December 26, 2026. "Datamine" is `Arikatsu/WutheringWaves_Data`, bran
 
 - Turn a game path such as `/Game/Aki/UI/UIResources/.../T_X.T_X` into its WebP path in `alt3ri/WW_Asset_Webp`, at a pinned commit. Two sample paths resolved during planning.
 - Fetch only referenced Echo, Phantom, Resonator, weapon, Sonata, and material icons. GitHub cuts off the full file list of this repository, so request files by path.
-- Report a missing icon. Use the fallback source only if its row in `sources.json` allows it.
+- Report a missing icon. Then try the fallback source, if it has a row in `sources.json`.
 - Save under an asset key that names neither the source nor the game's path.
-- Publish artwork only if DATA-01 allows it. Otherwise keep the files local for hashing, and leave the asset URL out of each entity.
+- Upload the icons to R2 and set the asset URL of each entity.
 - Tell VIS which icon sizes exist. Echo, weapon, and Resonator icons come in several.
 
 **Done when.**
 
 - Every entity has an icon or appears in the report.
-- A test with a forbidden source still hands its icons to the hash tool and uploads none of them.
+- A test with a source that has no row in `sources.json` uploads none of its icons.
 
 ## DATA-16 · Publish the scanner manifest
 
@@ -414,7 +393,7 @@ Checked on December 26, 2026. "Datamine" is `Arikatsu/WutheringWaves_Data`, bran
 - Write `scanner-manifest.json` with the [documented fields](../backend/game-data.md#scanner-manifest). Take legal rolls from the bundle.
 - Link each Phantom icon to its base `echo_id`.
 - Upload the OCR model that VIS chose, with its licence text. PaddleOCR's repository is Apache-2.0. Confirm the licence of the exact converted file.
-- Leave out the template bundle URL when artwork may not be published. The hashes are enough to match.
+- Include the template bundle URL only if VIS-10 needs templates besides the hashes.
 - VIS-10 works with a manifest made from the local DATA-15 files. This ticket publishes it.
 - Publish through DATA-13. Send the `gameVersions` row again with its bundle fields, because an upsert replaces the row.
 
@@ -537,7 +516,7 @@ Checked on December 26, 2026. "Datamine" is `Arikatsu/WutheringWaves_Data`, bran
 
 - Start with `build_db`. It is structured JSON with weapons, Sonatas, stat targets, teams, three separate ratings, and a review patch.
 - Credit both the database and Prydwen. The two count as one opinion.
-- Add `prydwen` and `tethys` only with permission from DATA-01. Prydwen blocks scripts, so it also needs an agreed way of access. Never work around a block.
+- Add `tethys` and `prydwen` after `build_db`. Prydwen blocks scripts, so enter its data by hand or agree on another way of access. Never work around a block.
 - Map names to our slugs. Reject an unknown Resonator, weapon, or Sonata.
 - Use the guide's own review patch as `patchVersion`. Augusta's was last reviewed for 3.6.
 - Write `summaryNotes` in our own words, or leave it out. Treat source text as untrusted input for the planner.
@@ -547,7 +526,7 @@ Checked on December 26, 2026. "Datamine" is `Arikatsu/WutheringWaves_Data`, bran
 - The three Phase 1 Resonators have a `build_db` guide below 400 tokens. The test names the tokenizer or estimate it uses.
 - Tower, Whimpering Wastes, and value ratings stay separate.
 - Tests cover an unknown weapon, HTML in a text field, a guide that is too long, and an old patch.
-- A source without permission is skipped and reported.
+- A source without a row in `sources.json` is skipped and reported.
 
 ## DATA-23 · Maintain confirmed banners
 

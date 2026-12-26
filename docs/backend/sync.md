@@ -24,7 +24,7 @@ A login has at most one paired desktop. If Convex already holds data for the log
 
 One login and one local database hold one game account. On a history import, the desktop compares a local hash of `player_id` and server with the first one it saw. On a mismatch it imports nothing and explains why. That hash is never synced.
 
-**Proposed.** Before the first public release, a player can delete their login and all synced data from the web app.
+**Confirmed.** Before the first public release, a player can delete their login and all synced data from the web app. The desktop keeps its local data.
 
 | Data | Allowed destination |
 | --- | --- |

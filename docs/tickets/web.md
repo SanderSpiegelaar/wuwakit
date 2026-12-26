@@ -1,6 +1,6 @@
 # Web tickets
 
-These tickets cover `apps/web` and `packages/ui`: sign-in, Devices, the dashboard views, the solver worker, browser imports, and the AI planner. Guides: [dashboard](../web/dashboard.md) and [planner](../web/planner.md). Phases 1 and 3 have no web tickets, because the worker feasibility check belongs to PLAT and the Rust bindings to SOLV.
+These tickets cover `apps/web` and `packages/ui`: sign-in, Devices, the dashboard views, the solver worker, browser imports, and the AI planner. Guides: [dashboard](../web/dashboard.md) and [planner](../web/planner.md). Phase 1 has no web tickets, because the worker feasibility check belongs to PLAT and the Rust bindings to SOLV.
 
 | ID | Title | Phase | Size | Needs |
 | --- | --- | --- | --- | --- |
@@ -33,6 +33,7 @@ These tickets cover `apps/web` and `packages/ui`: sign-in, Devices, the dashboar
 | [WEB-27](#web-27--add-the-planner-with-farming-and-cleanup-actions) | Add the planner with farming and cleanup actions | 4 | M | WEB-10, WEB-15, WEB-25, WEB-26 |
 | [WEB-28](#web-28--add-the-endgame-and-pull-advisors) | Add the endgame and pull advisors | 4 | M | WEB-14, WEB-16, WEB-21, WEB-27 |
 | [WEB-29](#web-29--prove-the-planner-acceptance-checks-end-to-end) | Prove the planner acceptance checks end to end | 4 | M | WEB-18, WEB-19, WEB-28 |
+| [WEB-30](#web-30--let-a-player-delete-their-account) | Let a player delete their account | 3 | M | WEB-03, BACK-08 |
 
 WEB-05, WEB-22, and WEB-23 do not depend on the dashboard. Start them early, because they hold the largest unknowns.
 
@@ -529,3 +530,22 @@ WEB-05, WEB-22, and WEB-23 do not depend on the dashboard. Start them early, bec
 - Key A reaches only provider A, and key B only provider B. Neither appears in requests to Next.js or Convex, WebSocket frames, server logs, the console, or a URL.
 - All four actions pass against the fixed diagnostic, and unsupported numbers are replaced by a notice.
 - With no key and with the provider offline, the Echo bag, build, team, farming, history, and import specs still pass.
+
+## WEB-30 · Let a player delete their account
+**Phase** 3 · **Size** M · **Needs** WEB-03, BACK-08
+
+**Goal.** A player removes their login and all synced data without asking anyone. The [first release](platform.md) waits for this.
+
+**Do.**
+- Add a "Delete account" page to the user menu. Say what goes (login, device, inventory, history) and what stays (the desktop's local data). Ask the player to type a confirmation.
+- Add a `deleteAccount` action that takes the user only from the session. In this order: delete the device token so that sync stops, clear the player's rows with the chunked clearing step of [BACK-06](backend.md), and delete the Better Auth user with its sessions and linked providers last. Check the current way to do that in the Better Auth component.
+- If it stops halfway, the login still works and running it again finishes the job.
+- Sign out afterwards and show a page that confirms the deletion.
+
+**Done when.**
+- A `convex-test` run leaves no row for the player and every row of a second player. It walks through every table in the schema with a `userId`, so a table added later cannot be forgotten.
+- A stop after the first clearing step, followed by a second run, leaves nothing.
+- `e2e/delete-account.spec.ts` covers cancelling, deleting, and signing in again to an empty account.
+- The old device token gets a 401.
+
+**Not included.** Removing data from Convex backups, which expire on their own schedule. Say so on the page.
