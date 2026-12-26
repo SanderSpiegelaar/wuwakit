@@ -8,12 +8,13 @@
  * @module
  */
 
+import type * as gameData from "../gameData.js";
+
 import type {
   ApiFromModules,
   FilterApi,
   FunctionReference,
 } from "convex/server";
-import type * as gameData from "../gameData.js";
 
 declare const fullApi: ApiFromModules<{
   gameData: typeof gameData;

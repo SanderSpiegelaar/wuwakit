@@ -49,7 +49,8 @@ Each row blocks the tickets named in it. The tickets describe the steps.
 ### Before or during Phase 1
 
 - [ ] Run the overlay check on a Windows PC with the game, about 30 minutes (PLAT-02).
-- [ ] Create a Convex dev deployment and its deploy key (BACK-01), and the Discord, Google, and GitHub sign-in apps (BACK-02).
+- [x] Create a Convex dev deployment and its deploy key (BACK-01).
+- [ ] Create the Discord, Google, and GitHub sign-in apps (BACK-02).
 - [ ] List the weapon, Sonata, and main-slot Echo of the Augusta, Mortefi, and Verina builds (DATA-09).
 - [ ] Approve the rotation, floors, and weights (DATA-10). Then record the listed single hits with the enemy's name and Defense Level (VIS-02).
 - [ ] Create the R2 bucket and connect `cdn.wuwakit.com` (DATA-13).
@@ -60,7 +61,7 @@ Each row blocks the tickets named in it. The tickets describe the steps.
 
 ### Phase 2
 
-- [ ] Copy the three clips to a second place. They exist only on one computer and are not in Git (VIS-01).
+- [x] Copy the three clips to a second place. They are not in Git (VIS-01).
 - [ ] Record the missing stills, and record the three clips again without quality loss (VIS-04).
 - [ ] Test capture on Windows, Linux, and macOS (VIS-06, VIS-20, VIS-21), and pairing on Windows (DESK-11).
 - [ ] Say whether the Windows publisher is a person or an organization, and in which country. Azure signs for organizations in the EU, but for individuals [only in the United States and Canada](https://learn.microsoft.com/azure/artifact-signing/quickstart) (PLAT-07).
