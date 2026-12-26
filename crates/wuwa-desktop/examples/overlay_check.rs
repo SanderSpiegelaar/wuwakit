@@ -153,23 +153,23 @@ mod check {
                 |_, cx| cx.new(|_| Hud),
             )
             .await?;
-        hud.update(cx, |_, window, _| -> Result<()> {
+        let handle = hud.update(cx, |_, window, _| {
             enable_passthrough(window)?;
-            let handle = hwnd(window)?;
-            // SAFETY: the live GPUI popup is moved on its own UI thread without activation.
-            unsafe {
-                SetWindowPos(
-                    handle,
-                    Some(HWND_TOPMOST),
-                    point.x - 48,
-                    point.y - 32,
-                    96,
-                    64,
-                    SWP_NOACTIVATE | SWP_SHOWWINDOW,
-                )?;
-            }
-            Ok(())
+            hwnd(window)
         })??;
+        // Outside update: GPUI drops the resize and first draw while the app is borrowed.
+        // SAFETY: the live GPUI popup is moved on its own UI thread without activation.
+        unsafe {
+            SetWindowPos(
+                handle,
+                Some(HWND_TOPMOST),
+                point.x - 48,
+                point.y - 32,
+                96,
+                64,
+                SWP_NOACTIVATE | SWP_SHOWWINDOW,
+            )?;
+        }
         cx.background_executor().timer(Duration::from_secs(6)).await;
         let rect = hud.update(cx, |_, window, _| -> Result<RECT> {
             let handle = hwnd(window)?;
@@ -258,7 +258,7 @@ mod check {
             "Use a normal PowerShell session and check system information"
         );
         let path = format!(
-            "overlay-{mode}-{}.png",
+            "target/overlay-{mode}-{}.png",
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)?
                 .as_secs()

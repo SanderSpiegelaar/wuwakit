@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "patch": "3.1",
+  "echoes": [],
+  "weapons": [],
+  "resonators": [
+    {
+      "resonatorId": 1306,
+      "level": 90
+    },
+    {
+      "resonatorId": 1306,
+      "level": 1
+    }
+  ]
+}

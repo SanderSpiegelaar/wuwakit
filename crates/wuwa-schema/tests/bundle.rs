@@ -214,9 +214,40 @@ fn rejects_incomplete_bundle_data() {
             Invalid("enemy resistances"),
         ),
         (
-            "/combatConstants/tuneBreakMultipliers",
-            json!({"common":1}),
-            Invalid("Tune Break classes"),
+            "/entities/items/0/entity/slug",
+            json!("spark"),
+            Duplicate("slug"),
+        ),
+        ("/entities/items/0/entity/slug", json!(" "), Invalid("slug")),
+        (
+            "/entities/sonatas/0/pieceThresholds",
+            json!([]),
+            Invalid("piece threshold"),
+        ),
+        (
+            "/upgradeCosts/expItems/0/expPerItem",
+            json!(0),
+            Invalid("EXP per item"),
+        ),
+        (
+            "/upgradeCosts/synthesis/0/inputCountPerOutput",
+            json!(0),
+            Invalid("synthesis input count"),
+        ),
+        (
+            "/yields/0/waveplatesPerRun",
+            json!(0),
+            Invalid("activity cost"),
+        ),
+        (
+            "/echoTables/mainStats/0/level",
+            json!(26),
+            Invalid("main stat level"),
+        ),
+        (
+            "/echoTables/substats/0/values/0",
+            json!(0.0),
+            Invalid("tier values"),
         ),
         (
             "/echoTables/substats/0/key",

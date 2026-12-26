@@ -8,6 +8,7 @@ use ts_rs::TS;
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[ts(export)]
 pub struct CombatConstants {
+    /// Holds only classes with a source. Tune Break against any other class is unsupported.
     pub tune_break_multipliers: HashMap<EnemyClass, f64>,
     pub tables: Vec<CombatTable>,
     pub enemies: Vec<Enemy>,

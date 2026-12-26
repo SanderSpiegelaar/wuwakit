@@ -3,4 +3,8 @@ import type { CombatTable } from "./CombatTable";
 import type { Enemy } from "./Enemy";
 import type { EnemyClass } from "./EnemyClass";
 
-export type CombatConstants = { tuneBreakMultipliers: { [key in EnemyClass]?: number }, tables: Array<CombatTable>, enemies: Array<Enemy>, };
+export type CombatConstants = { 
+/**
+ * Holds only classes with a source. Tune Break against any other class is unsupported.
+ */
+tuneBreakMultipliers: { [key in EnemyClass]?: number }, tables: Array<CombatTable>, enemies: Array<Enemy>, };

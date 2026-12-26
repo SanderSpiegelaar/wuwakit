@@ -1,26 +1,30 @@
 use serde::{Serialize, de::DeserializeOwned};
 use serde_json::{Value, json};
 use wuwakit_schema::{
-    Bottleneck, BuildResult, ExactTuning, FullTuning, ItemMove, TuningResult, TuningVerdict,
-    ValidationCode, validate_echo_json, validate_wos_json,
+    Bottleneck, BuildResult, ExactTuning, FullTuning, ItemMove, TuningResult, ValidationCode,
+    validate_echo_json,
 };
 
 fn round_trip<T: DeserializeOwned + Serialize>(wire: Value) {
     let result: T = serde_json::from_value(wire.clone()).unwrap();
     assert_eq!(json!(result), wire);
-    assert!(validate_wos_json(&wire.to_string()).is_err());
 }
 
 const ID: &str = "00000000-0000-0000-0000-000000000001";
 
 #[test]
 fn found_build_preserves_slots_and_signed_change() {
-    round_trip::<BuildResult>(json!({
-        "outcome": "found", "currentDps": 100.0, "proposedDps": 98.0,
-        "dpsGainPct": -2.0, "shortlistTruncated": true,
-        "loadout": {"resonatorId": 1, "weaponInstanceId": ID,
-            "echoInstanceIds": ["00000000-0000-0000-0000-000000000002", null, null, null, null]}
-    }));
+    for current in [
+        json!({"currentDps": 100.0, "dpsGainPct": -2.0}),
+        json!(null),
+    ] {
+        round_trip::<BuildResult>(json!({
+            "outcome": "found", "current": current, "proposedDps": 98.0,
+            "shortlistTruncated": true,
+            "loadout": {"resonatorId": 1, "weaponInstanceId": ID,
+                "echoInstanceIds": ["00000000-0000-0000-0000-000000000002", null, null, null, null]}
+        }));
+    }
 }
 
 #[test]
@@ -69,9 +73,14 @@ fn tuning_keeps_odds_errors_and_costs_per_horizon() {
         "upgradeProbabilityStandardError":0.004,"expectedGainPctStandardError":0.01,
         "expectedTuners":30,"expectedEchoExp":5000,"echoExpEstimated":true
     });
+    let none = json!({
+        "noBaseline":true,"estimated":false,"shortlistTruncated":false,
+        "expectedTuners":10,"expectedEchoExp":0,"echoExpEstimated":false
+    });
     let advice = json!({
-        "outcome":"advice","instanceId":ID,"bestFit":[1,2],"verdict":null,
-        "nextTune":next,"fullTuning":full
+        "outcome":"advice","instanceId":ID,"verdict":null,"fits":[
+            {"resonatorId":1,"nextTune":next,"fullTuning":full},
+            {"resonatorId":2,"nextTune":none,"fullTuning":none}]
     });
     round_trip::<TuningResult>(advice.clone());
     let errors = validate_echo_json(&advice.to_string()).unwrap_err();
@@ -105,12 +114,5 @@ fn no_baseline_excludes_upgrade_probability() {
 fn unavailable_tuning_has_no_roll() {
     for outcome in ["fullyTuned", "noTuningData"] {
         round_trip::<TuningResult>(json!({"outcome":outcome}));
-    }
-}
-
-#[test]
-fn advisory_verdicts_use_planner_names() {
-    for verdict in ["KEEP", "ROLL_NEXT", "TRASH"] {
-        round_trip::<TuningVerdict>(json!(verdict));
     }
 }

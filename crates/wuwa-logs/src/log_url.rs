@@ -160,16 +160,15 @@ fn last_match(bytes: &[u8], limit: usize) -> Option<(usize, HistoryUrl)> {
             return None;
         }
         let tail = &bytes[i..];
-        let end = tail
-            .iter()
-            .take(MAX_URL + 1)
-            .position(|b| {
-                b.is_ascii_whitespace() || matches!(b, b'"' | b'\'' | b'<' | b'>') || *b == 0
-            })
-            .unwrap_or(tail.len());
-        if end > MAX_URL {
-            return None;
-        }
+        // A URL without a terminator may still be half written, so skip it.
+        let end = tail.iter().take(MAX_URL + 1).position(|b| {
+            b.is_ascii_whitespace()
+                || b.is_ascii_control()
+                || matches!(
+                    b,
+                    b'"' | b'\'' | b'<' | b'>' | b'\\' | b',' | b'}' | b']' | b')'
+                )
+        })?;
         Some((i, HistoryUrl::parse(&tail[..end])?))
     })
 }

@@ -6,7 +6,7 @@ use super::{
     scenarios::HitReference,
     upgrade_costs::UpgradeTarget,
 };
-use crate::{StatKey, WOS_SCHEMA_VERSION};
+use crate::{StatKey, WOS_SCHEMA_VERSION, validation::echo_limits};
 use std::{
     collections::{BTreeMap, HashMap, HashSet},
     hash::Hash,
@@ -70,9 +70,13 @@ fn validate_names(names: &BTreeMap<String, String>) -> Result<(), BundleError> {
     Ok(())
 }
 
+// Convex looks up entities by slug alone, so slugs are unique across kinds.
 fn validate_entities<'a>(entities: impl Iterator<Item = &'a Entity>) -> Result<(), BundleError> {
     let mut slugs = HashSet::new();
     for entity in entities {
+        if entity.slug.trim().is_empty() {
+            return Err(Invalid("slug"));
+        }
         if !slugs.insert(&entity.slug) {
             return Err(Duplicate("slug"));
         }
@@ -110,11 +114,13 @@ pub fn validate_bundle(bundle: &GameDataBundle) -> Result<(), BundleError> {
     let sonatas = unique("sonata", e.sonatas.iter().map(|s| s.id))?;
     let items = unique("item", e.items.iter().map(|i| i.id))?;
     unique("echo", e.echoes.iter().map(|e| e.id))?;
-    validate_entities(e.resonators.iter().map(|r| &r.entity))?;
-    validate_entities(e.weapons.iter().map(|w| &w.entity))?;
-    validate_entities(e.echoes.iter().map(|e| &e.entity))?;
-    validate_entities(e.sonatas.iter().map(|s| &s.entity))?;
-    validate_entities(e.items.iter().map(|i| &i.entity))?;
+    validate_entities(
+        (e.resonators.iter().map(|r| &r.entity))
+            .chain(e.weapons.iter().map(|w| &w.entity))
+            .chain(e.echoes.iter().map(|e| &e.entity))
+            .chain(e.sonatas.iter().map(|s| &s.entity))
+            .chain(e.items.iter().map(|i| &i.entity)),
+    )?;
     for r in &e.resonators {
         validate_hits(&r.hits)?;
         if r.levels.is_empty() {
@@ -157,10 +163,11 @@ pub fn validate_bundle(bundle: &GameDataBundle) -> Result<(), BundleError> {
     }
     for sonata in &e.sonatas {
         unique("piece threshold", &sonata.piece_thresholds)?;
-        if sonata
-            .piece_thresholds
-            .iter()
-            .any(|n| !matches!(n, 1 | 2 | 3 | 5))
+        if sonata.piece_thresholds.is_empty()
+            || sonata
+                .piece_thresholds
+                .iter()
+                .any(|n| !matches!(n, 1 | 2 | 3 | 5))
         {
             return Err(Invalid("piece threshold"));
         }
@@ -198,8 +205,14 @@ pub fn validate_bundle(bundle: &GameDataBundle) -> Result<(), BundleError> {
     for id in unique("EXP item", costs.exp_items.iter().map(|i| i.item_id))? {
         require(items.contains(&id), "EXP item")?;
     }
+    if costs.exp_items.iter().any(|i| i.exp_per_item == 0) {
+        return Err(Invalid("EXP per item"));
+    }
     let mut recipes = HashMap::new();
     for r in &costs.synthesis {
+        if r.input_count_per_output == 0 {
+            return Err(Invalid("synthesis input count"));
+        }
         if recipes.insert(r.input_item_id, r.output_item_id).is_some() {
             return Err(Duplicate("synthesis input"));
         }
@@ -222,6 +235,9 @@ pub fn validate_bundle(bundle: &GameDataBundle) -> Result<(), BundleError> {
     unique("activity", bundle.yields.iter().map(|y| y.activity_id))?;
     for activity in &bundle.yields {
         unique("drop", activity.drops.iter().map(|d| d.item_id))?;
+        if activity.waveplates_per_run == 0 {
+            return Err(Invalid("activity cost"));
+        }
         if activity.drops.is_empty() {
             return Err(Invalid("activity drops"));
         }
@@ -270,6 +286,9 @@ fn validate_echo_tables(t: &super::echo_tables::EchoTables) -> Result<(), Bundle
             3 | 4 => StatKey::AtkFlat,
             _ => return Err(Invalid("main stat cost")),
         };
+        if echo_limits(m.rarity_stars).is_none_or(|(cap, _)| m.level > cap) {
+            return Err(Invalid("main stat level"));
+        }
         if m.fixed.key != fixed {
             return Err(Invalid("fixed main stat"));
         }
@@ -284,7 +303,7 @@ fn validate_echo_tables(t: &super::echo_tables::EchoTables) -> Result<(), Bundle
             return Err(Invalid("substat key"));
         }
         if s.values.is_empty()
-            || s.values.iter().any(|v| !v.is_finite())
+            || s.values.iter().any(|v| !v.is_finite() || *v <= 0.0)
             || s.values.windows(2).any(|p| p[0] >= p[1])
         {
             return Err(Invalid("tier values"));
@@ -315,9 +334,6 @@ fn validate_scenarios(
     let combat = &bundle.combat_constants;
     unique("combat table", combat.tables.iter().map(|t| t.mechanic))?;
     let enemies = unique("enemy", combat.enemies.iter().map(|e| &e.id))?;
-    if combat.tune_break_multipliers.len() != 4 {
-        return Err(Invalid("Tune Break classes"));
-    }
     if combat.enemies.iter().any(|e| e.resistances_pct.len() != 6) {
         return Err(Invalid("enemy resistances"));
     }

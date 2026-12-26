@@ -57,9 +57,12 @@ fn uninstall_folder() -> Option<PathBuf> {
                     continue;
                 };
                 if name.to_ascii_lowercase().contains("wuthering waves")
-                    && let Ok(path) = entry.get_value::<String, _>("InstallLocation")
-                    && !path.is_empty()
-                    && let Ok(folder) = game_folder(Path::new(&path))
+                    // The standalone launcher writes InstallPath.
+                    && let Some(folder) = ["InstallPath", "InstallLocation"]
+                        .into_iter()
+                        .filter_map(|value| entry.get_value::<String, _>(value).ok())
+                        .filter(|path| !path.is_empty())
+                        .find_map(|path| game_folder(Path::new(&path)).ok())
                 {
                     return Some(folder);
                 }

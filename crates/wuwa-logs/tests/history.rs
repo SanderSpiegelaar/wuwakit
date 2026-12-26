@@ -46,7 +46,11 @@ fn launcher_and_open_logs_use_modification_time_then_client_priority() {
     let dir = tempdir().unwrap();
     let root = dir.path().join("Wuthering Waves Game");
     let client = write(&root, CLIENT, ENCODED);
-    let web = write(&root, WEB, PLAIN.split('"').nth(1).unwrap());
+    let web = write(
+        &root,
+        WEB,
+        format!("{}\n", PLAIN.split('"').nth(1).unwrap()),
+    );
     let time = SystemTime::UNIX_EPOCH + Duration::from_secs(1_000_000_000);
     client.set_modified(time + Duration::from_secs(10)).unwrap();
     for (offset, expected) in [(20, "2"), (10, "4"), (0, "4")] {
@@ -69,6 +73,22 @@ fn truncated_tail_and_invalid_utf8_across_blocks() {
     file.write_all(&vec![b' '; 65536 - 150]).unwrap();
     file.write_all(b"\nhttps://aki-gm-resources-oversea.aki-game.net/aki/gacha/index.html#/record?player_id=fake").unwrap();
     assert!(latest(dir.path()).unwrap().params().record_id == "2".repeat(32));
+}
+
+#[test]
+fn half_written_url_falls_back_to_the_last_complete_one() {
+    let cut = PLAIN.rfind("&resources_id=3").unwrap() + "&resources_id=3".len();
+    let dir = game(&PLAIN[..cut]);
+    assert!(latest(dir.path()).unwrap().params().record_id == "2".repeat(32));
+}
+
+#[test]
+fn log_punctuation_is_not_part_of_the_url() {
+    let url = PLAIN.split('"').nth(1).unwrap().replace("&platform=PC", "");
+    for end in ["\\\"", ",", "}", "]", ")"] {
+        let dir = game(format!("{url}{end}\n"));
+        assert!(latest(dir.path()).unwrap().params().resources_id == "3".repeat(32));
+    }
 }
 
 #[test]

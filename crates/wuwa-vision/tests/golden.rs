@@ -99,16 +99,12 @@ fn matches_fields(expected: &Value, actual: &Value) -> bool {
     }
 }
 
-fn labels(dir: &Path, paths: &mut Vec<PathBuf>) -> Result<()> {
+fn files(dir: &Path, suffix: &str, paths: &mut Vec<PathBuf>) -> Result<()> {
     for entry in fs::read_dir(dir)? {
         let entry = entry?;
         if entry.file_type()?.is_dir() {
-            labels(&entry.path(), paths)?;
-        } else if entry
-            .file_name()
-            .to_string_lossy()
-            .ends_with(".expected.json")
-        {
+            files(&entry.path(), suffix, paths)?;
+        } else if entry.file_name().to_string_lossy().ends_with(suffix) {
             paths.push(entry.path());
         }
     }
@@ -189,10 +185,17 @@ fn replay() -> Result<()> {
     let fixtures = root.join("fixtures");
     let heavy = fixtures.join("heavy");
     let mut paths = Vec::new();
-    labels(&fixtures.join("golden"), &mut paths)?;
+    let golden = fixtures.join("golden");
+    files(&golden, ".expected.json", &mut paths)?;
+    let mut images = Vec::new();
+    files(&golden, ".png", &mut images)?;
+    for png in images {
+        let label = png.with_extension("expected.json");
+        assert!(label.is_file(), "{} has no label", png.display());
+    }
     assert!(!paths.is_empty(), "no golden labels");
     if heavy.try_exists()? {
-        labels(&heavy, &mut paths)?;
+        files(&heavy, ".expected.json", &mut paths)?;
     }
     paths.sort();
     let mut pending = 0;
@@ -223,6 +226,11 @@ fn replay() -> Result<()> {
         }
         let label: Label = parse(&path, &bytes)?;
         let png = case.with_extension("png");
+        assert!(
+            png.is_file() || !png.starts_with(&golden),
+            "{} is missing",
+            png.display()
+        );
         let Some(reader) = media(&png)? else {
             println!("missing PNG {} (absent or Git LFS pointer)", png.display());
             missing += 1;
@@ -240,7 +248,7 @@ fn replay() -> Result<()> {
         annotate(
             &root
                 .join("target/vision-debug")
-                .join(png.file_name().unwrap()),
+                .join(png.strip_prefix(&fixtures)?),
             &frame,
             &label.screen,
         )?;

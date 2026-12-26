@@ -45,6 +45,7 @@ pub enum ValidationCode {
     DuplicateInstanceId,
     DuplicateEchoSlot,
     DuplicateWeaponOwner,
+    DuplicateResonator,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -53,6 +54,17 @@ pub struct ValidationError {
     pub code: ValidationCode,
     pub path: String,
     pub message: String,
+}
+
+/// Maximum level and substat slots of an Echo by rarity.
+pub(crate) fn echo_limits(rarity: u8) -> Option<(u8, u8)> {
+    match rarity {
+        2 => Some((10, 0)),
+        3 => Some((15, 3)),
+        4 => Some((20, 4)),
+        5 => Some((25, 5)),
+        _ => None,
+    }
 }
 
 type Validated<T> = Result<T, Vec<ValidationError>>;
@@ -94,6 +106,7 @@ struct Account {
     ids: HashSet<Uuid>,
     slots: HashSet<(u32, u8)>,
     weapon_owners: HashSet<u32>,
+    resonators: HashSet<u32>,
 }
 
 fn validate<T: DeserializeOwned>(json: &str, check: impl FnOnce(&mut Object)) -> Validated<T> {
@@ -221,16 +234,11 @@ impl Object<'_> {
         {
             self.error("cost", InvalidCost, "Expected cost 1, 3 or 4");
         }
-        let (cap, slots) = match self.optional::<u8>("rarity") {
-            Some(2) => (10, 0),
-            Some(3) => (15, 3),
-            Some(4) => (20, 4),
-            Some(5) | None => (25, 5),
-            Some(_) => {
+        let (cap, slots) =
+            echo_limits(self.optional::<u8>("rarity").unwrap_or(5)).unwrap_or_else(|| {
                 self.error("rarity", InvalidRarity, "Expected rarity 2 to 5");
                 (25, 5)
-            }
-        };
+            });
         let level = self.optional::<u8>("level");
         if level.is_some_and(|l| l > cap) {
             self.error("level", InvalidLevel, format!("Maximum level is {cap}"));
@@ -280,7 +288,11 @@ impl Object<'_> {
     }
 
     fn roll(&mut self, substats: Option<&mut HashSet<StatKey>>) {
-        if let (Some(key), Some(keys)) = (self.required::<StatKey>("key"), substats) {
+        // Serde also reads {"crit_rate": null} as an enum. Accept only the string form.
+        if self.fields.get("key").is_some_and(|key| !key.is_string()) {
+            self.fields.remove("key");
+            self.error("key", InvalidField, "Expected a stat name");
+        } else if let (Some(key), Some(keys)) = (self.required::<StatKey>("key"), substats) {
             if !keys.insert(key) {
                 self.error("key", DuplicateSubstat, "Duplicate substat type");
             }
@@ -323,7 +335,15 @@ impl Object<'_> {
     }
 
     fn resonator(&mut self) {
-        self.required::<u32>("resonatorId");
+        if let Some(id) = self.required::<u32>("resonatorId")
+            && !self.account.resonators.insert(id)
+        {
+            self.error(
+                "resonatorId",
+                DuplicateResonator,
+                "Resonator already listed",
+            );
+        }
         self.optional::<u8>("level");
         self.optional::<u8>("ascension");
         self.optional::<[bool; 2]>("inherentSkills");

@@ -23,14 +23,22 @@ pub struct Loadout {
 pub enum BuildResult {
     Found {
         loadout: Loadout,
-        current_dps: f64,
         proposed_dps: f64,
-        dps_gain_pct: f64,
+        // Null without a complete current build or when its DPS is zero.
+        current: Option<CurrentBuild>,
         shortlist_truncated: bool,
     },
     NothingFoundWithinShortlist {},
     Infeasible {},
     UnsupportedResonator {},
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(export)]
+pub struct CurrentBuild {
+    pub current_dps: f64,
+    pub dps_gain_pct: f64,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -158,6 +166,15 @@ pub enum FullTuning {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(export)]
+pub struct ResonatorTuning {
+    pub resonator_id: u32,
+    pub next_tune: ExactTuning,
+    pub full_tuning: FullTuning,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
 #[serde(
     tag = "outcome",
     rename_all = "camelCase",
@@ -168,10 +185,8 @@ pub enum FullTuning {
 pub enum TuningResult {
     Advice {
         instance_id: Uuid,
-        // Supported Resonator IDs, best first.
-        best_fit: Vec<u32>,
-        next_tune: ExactTuning,
-        full_tuning: FullTuning,
+        // Supported Resonators only, best first.
+        fits: Vec<ResonatorTuning>,
         verdict: Option<TuningVerdict>,
     },
     FullyTuned {},
