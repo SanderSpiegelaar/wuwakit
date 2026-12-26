@@ -92,6 +92,10 @@ export const tables = {
     RelatedProperty: number,
     Type: number,
     CalculateType: number,
+    FormulaType: number,
+    FormulaParam7: numbers,
+    FormulaParam8: numbers,
+    FormulaParam10: numbers,
     RateLv: numbers,
     CureBaseValue: numbers,
     WeaknessLvl: numbers,
@@ -228,6 +232,7 @@ export const tables = {
   "phantom/phantomrarity": Schema.Struct({ Rare: number, Cost: number }),
   "phantom/phantomskill": row({
     PhantomSkillId: number,
+    SettleIds: numbers,
     DescriptionEx: string,
     LevelDescStrArray: Schema.Array(Schema.Struct({ ArrayString: strings })),
   }),

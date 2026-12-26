@@ -1,0 +1,1539 @@
+{
+  "rows": {
+    "phantom/phantomitem": [
+      {
+        "ItemId": 60000015,
+        "MonsterId": 390070051,
+        "ParentMonsterId": 0,
+        "MonsterName": "MonsterInfo_310000010_Name",
+        "Rarity": 0,
+        "PhantomType": 1,
+        "FetterGroup": [7, 3, 9],
+        "QualityId": 5,
+        "SkillId": 200002,
+        "LevelUpGroupId": 4,
+        "MainProp": {
+          "RandGroupId": 503
+        }
+      },
+      {
+        "ItemId": 60000065,
+        "MonsterId": 390070066,
+        "ParentMonsterId": 0,
+        "MonsterName": "MonsterInfo_310000080_Name",
+        "Rarity": 0,
+        "PhantomType": 1,
+        "FetterGroup": [9, 7, 2],
+        "QualityId": 5,
+        "SkillId": 200004,
+        "LevelUpGroupId": 4,
+        "MainProp": {
+          "RandGroupId": 503
+        }
+      },
+      {
+        "ItemId": 60000125,
+        "MonsterId": 390077004,
+        "ParentMonsterId": 0,
+        "MonsterName": "MonsterInfo_320000020_Name",
+        "Rarity": 1,
+        "PhantomType": 1,
+        "FetterGroup": [2, 3],
+        "QualityId": 5,
+        "SkillId": 200017,
+        "LevelUpGroupId": 4,
+        "MainProp": {
+          "RandGroupId": 502
+        }
+      },
+      {
+        "ItemId": 60000215,
+        "MonsterId": 390077025,
+        "ParentMonsterId": 0,
+        "MonsterName": "MonsterInfo_320000070_Name",
+        "Rarity": 1,
+        "PhantomType": 1,
+        "FetterGroup": [9, 7],
+        "QualityId": 5,
+        "SkillId": 200023,
+        "LevelUpGroupId": 4,
+        "MainProp": {
+          "RandGroupId": 502
+        }
+      },
+      {
+        "ItemId": 60000485,
+        "MonsterId": 6000048,
+        "ParentMonsterId": 0,
+        "MonsterName": "MonsterInfo_340000060_Name",
+        "Rarity": 2,
+        "PhantomType": 1,
+        "FetterGroup": [9],
+        "QualityId": 5,
+        "SkillId": 280009,
+        "LevelUpGroupId": 4,
+        "MainProp": {
+          "RandGroupId": 501
+        }
+      },
+      {
+        "ItemId": 60001214,
+        "MonsterId": 6000121,
+        "ParentMonsterId": 0,
+        "MonsterName": "MonsterInfo_340000170_Name",
+        "Rarity": 2,
+        "PhantomType": 1,
+        "FetterGroup": [20],
+        "QualityId": 4,
+        "SkillId": 280031,
+        "LevelUpGroupId": 3,
+        "MainProp": {
+          "RandGroupId": 401
+        }
+      },
+      {
+        "ItemId": 60001215,
+        "MonsterId": 6000121,
+        "ParentMonsterId": 0,
+        "MonsterName": "MonsterInfo_340000170_Name",
+        "Rarity": 2,
+        "PhantomType": 1,
+        "FetterGroup": [20],
+        "QualityId": 5,
+        "SkillId": 280031,
+        "LevelUpGroupId": 4,
+        "MainProp": {
+          "RandGroupId": 501
+        }
+      },
+      {
+        "ItemId": 60101215,
+        "MonsterId": 6010121,
+        "ParentMonsterId": 6000121,
+        "MonsterName": "MonsterInfo_350000310_Name",
+        "Rarity": 2,
+        "PhantomType": 1,
+        "FetterGroup": [20],
+        "QualityId": 5,
+        "SkillId": 280031,
+        "LevelUpGroupId": 4,
+        "MainProp": {
+          "RandGroupId": 501
+        }
+      },
+      {
+        "ItemId": 60200301,
+        "MonsterId": 6030010,
+        "ParentMonsterId": 0,
+        "MonsterName": "MonsterInfo_360000010_Name",
+        "Rarity": 2,
+        "PhantomType": 2,
+        "FetterGroup": [10],
+        "QualityId": 2,
+        "SkillId": 289001,
+        "LevelUpGroupId": 1,
+        "MainProp": {
+          "RandGroupId": 201
+        }
+      },
+      {
+        "ItemId": 60002125,
+        "MonsterId": 6000212,
+        "ParentMonsterId": 0,
+        "MonsterName": "MonsterInfo_310001000_Name",
+        "Rarity": 0,
+        "PhantomType": 1,
+        "FetterGroup": [33, 36],
+        "QualityId": 5,
+        "SkillId": 200145,
+        "LevelUpGroupId": 4,
+        "MainProp": {
+          "RandGroupId": 503
+        }
+      }
+    ],
+    "phantom/phantomskill": [
+      {
+        "Id": 201,
+        "PhantomSkillId": 200002,
+        "SettleIds": [20000201],
+        "DescriptionEx": "PhantomSkill_200002_DescriptionEx",
+        "LevelDescStrArray": [
+          {
+            "ArrayString": ["20.00%+40", "8"]
+          },
+          {
+            "ArrayString": ["23.00%+46", "8"]
+          },
+          {
+            "ArrayString": ["26.00%+52", "8"]
+          },
+          {
+            "ArrayString": ["29.00%+58", "8"]
+          },
+          {
+            "ArrayString": ["32.00%+64", "8"]
+          }
+        ]
+      },
+      {
+        "Id": 341,
+        "PhantomSkillId": 200004,
+        "SettleIds": [20000401],
+        "DescriptionEx": "PhantomSkill_200004_DescriptionEx",
+        "LevelDescStrArray": [
+          {
+            "ArrayString": ["20.00%+40", "8"]
+          },
+          {
+            "ArrayString": ["23.00%+46", "8"]
+          },
+          {
+            "ArrayString": ["26.00%+52", "8"]
+          },
+          {
+            "ArrayString": ["29.00%+58", "8"]
+          },
+          {
+            "ArrayString": ["32.00%+64", "8"]
+          }
+        ]
+      },
+      {
+        "Id": 22,
+        "PhantomSkillId": 200017,
+        "SettleIds": [20001701],
+        "DescriptionEx": "PhantomSkill_200017_DescriptionEx",
+        "LevelDescStrArray": [
+          {
+            "ArrayString": ["180.00%", "5", "15"]
+          },
+          {
+            "ArrayString": ["207.00%", "5", "15"]
+          },
+          {
+            "ArrayString": ["234.00%", "5", "15"]
+          },
+          {
+            "ArrayString": ["261.00%", "5", "15"]
+          },
+          {
+            "ArrayString": ["288.00%", "5", "15"]
+          }
+        ]
+      },
+      {
+        "Id": 441,
+        "PhantomSkillId": 200023,
+        "SettleIds": [20002301, 20002302, 20002303],
+        "DescriptionEx": "PhantomSkill_200023_DescriptionEx",
+        "LevelDescStrArray": [
+          {
+            "ArrayString": ["171.00%", "10.00%", "5", "10.00%", "15"]
+          },
+          {
+            "ArrayString": ["196.65%", "10.00%", "5", "10.00%", "15"]
+          },
+          {
+            "ArrayString": ["222.30%", "10.00%", "5", "10.00%", "15"]
+          },
+          {
+            "ArrayString": ["247.95%", "10.00%", "5", "10.00%", "15"]
+          },
+          {
+            "ArrayString": ["273.60%", "10.00%", "5", "10.00%", "15"]
+          }
+        ]
+      },
+      {
+        "Id": 280009,
+        "PhantomSkillId": 280009,
+        "SettleIds": [28000901, 28000902, 28000903],
+        "DescriptionEx": "PhantomSkill_280009_DescriptionEx",
+        "LevelDescStrArray": [
+          {
+            "ArrayString": [
+              "30.40%",
+              "200.00%",
+              "100.00%",
+              "12.00%",
+              "15",
+              "20"
+            ]
+          },
+          {
+            "ArrayString": [
+              "34.96%",
+              "230.00%",
+              "115.00%",
+              "12.00%",
+              "15",
+              "20"
+            ]
+          },
+          {
+            "ArrayString": [
+              "39.52%",
+              "260.00%",
+              "130.00%",
+              "12.00%",
+              "15",
+              "20"
+            ]
+          },
+          {
+            "ArrayString": [
+              "44.08%",
+              "290.00%",
+              "145.00%",
+              "12.00%",
+              "15",
+              "20"
+            ]
+          },
+          {
+            "ArrayString": [
+              "48.64%",
+              "320.00%",
+              "160.00%",
+              "12.00%",
+              "15",
+              "20"
+            ]
+          }
+        ]
+      },
+      {
+        "Id": 280031,
+        "PhantomSkillId": 280031,
+        "SettleIds": [28003101, 28003102],
+        "DescriptionEx": "PhantomSkill_280031_DescriptionEx",
+        "LevelDescStrArray": [
+          {
+            "ArrayString": [
+              "30.75%",
+              "12.00%",
+              "12.00%",
+              "225.00%",
+              "2",
+              "8",
+              "2",
+              "8"
+            ]
+          },
+          {
+            "ArrayString": [
+              "36.90%",
+              "12.00%",
+              "12.00%",
+              "270.00%",
+              "2",
+              "8",
+              "2",
+              "8"
+            ]
+          },
+          {
+            "ArrayString": [
+              "43.05%",
+              "12.00%",
+              "12.00%",
+              "315.00%",
+              "2",
+              "8",
+              "2",
+              "8"
+            ]
+          },
+          {
+            "ArrayString": [
+              "49.20%",
+              "12.00%",
+              "12.00%",
+              "360.00%",
+              "2",
+              "8",
+              "2",
+              "8"
+            ]
+          },
+          {
+            "ArrayString": [
+              "55.35%",
+              "12.00%",
+              "12.00%",
+              "405.00%",
+              "2",
+              "8",
+              "2",
+              "8"
+            ]
+          }
+        ]
+      },
+      {
+        "Id": 200145,
+        "PhantomSkillId": 200145,
+        "SettleIds": [20014502],
+        "DescriptionEx": "PhantomSkill_200145_DescriptionEx",
+        "LevelDescStrArray": [
+          {
+            "ArrayString": ["107.00%", "15"]
+          },
+          {
+            "ArrayString": ["128.40%", "15"]
+          },
+          {
+            "ArrayString": ["149.80%", "15"]
+          },
+          {
+            "ArrayString": ["171.20%", "15"]
+          },
+          {
+            "ArrayString": ["192.60%", "15"]
+          }
+        ]
+      }
+    ],
+    "phantom/phantomlevel": [
+      {
+        "Id": 1,
+        "GroupId": 4,
+        "Level": 0,
+        "Exp": 0
+      },
+      {
+        "Id": 2,
+        "GroupId": 4,
+        "Level": 1,
+        "Exp": 400
+      },
+      {
+        "Id": 3,
+        "GroupId": 4,
+        "Level": 2,
+        "Exp": 600
+      },
+      {
+        "Id": 4,
+        "GroupId": 4,
+        "Level": 3,
+        "Exp": 900
+      },
+      {
+        "Id": 5,
+        "GroupId": 4,
+        "Level": 4,
+        "Exp": 1100
+      },
+      {
+        "Id": 6,
+        "GroupId": 4,
+        "Level": 5,
+        "Exp": 1400
+      },
+      {
+        "Id": 7,
+        "GroupId": 4,
+        "Level": 6,
+        "Exp": 1700
+      },
+      {
+        "Id": 8,
+        "GroupId": 4,
+        "Level": 7,
+        "Exp": 2000
+      },
+      {
+        "Id": 9,
+        "GroupId": 4,
+        "Level": 8,
+        "Exp": 2400
+      },
+      {
+        "Id": 10,
+        "GroupId": 4,
+        "Level": 9,
+        "Exp": 2800
+      },
+      {
+        "Id": 11,
+        "GroupId": 4,
+        "Level": 10,
+        "Exp": 3200
+      },
+      {
+        "Id": 12,
+        "GroupId": 4,
+        "Level": 11,
+        "Exp": 3600
+      },
+      {
+        "Id": 13,
+        "GroupId": 4,
+        "Level": 12,
+        "Exp": 4100
+      },
+      {
+        "Id": 14,
+        "GroupId": 4,
+        "Level": 13,
+        "Exp": 4600
+      },
+      {
+        "Id": 15,
+        "GroupId": 4,
+        "Level": 14,
+        "Exp": 5100
+      },
+      {
+        "Id": 16,
+        "GroupId": 4,
+        "Level": 15,
+        "Exp": 5700
+      },
+      {
+        "Id": 17,
+        "GroupId": 4,
+        "Level": 16,
+        "Exp": 6400
+      },
+      {
+        "Id": 18,
+        "GroupId": 4,
+        "Level": 17,
+        "Exp": 7100
+      },
+      {
+        "Id": 19,
+        "GroupId": 4,
+        "Level": 18,
+        "Exp": 7800
+      },
+      {
+        "Id": 20,
+        "GroupId": 4,
+        "Level": 19,
+        "Exp": 8700
+      },
+      {
+        "Id": 21,
+        "GroupId": 4,
+        "Level": 20,
+        "Exp": 9500
+      },
+      {
+        "Id": 22,
+        "GroupId": 4,
+        "Level": 21,
+        "Exp": 10500
+      },
+      {
+        "Id": 23,
+        "GroupId": 4,
+        "Level": 22,
+        "Exp": 11500
+      },
+      {
+        "Id": 24,
+        "GroupId": 4,
+        "Level": 23,
+        "Exp": 12600
+      },
+      {
+        "Id": 25,
+        "GroupId": 4,
+        "Level": 24,
+        "Exp": 13800
+      },
+      {
+        "Id": 26,
+        "GroupId": 4,
+        "Level": 25,
+        "Exp": 15100
+      },
+      {
+        "Id": 27,
+        "GroupId": 3,
+        "Level": 0,
+        "Exp": 0
+      },
+      {
+        "Id": 28,
+        "GroupId": 3,
+        "Level": 1,
+        "Exp": 320
+      },
+      {
+        "Id": 29,
+        "GroupId": 3,
+        "Level": 2,
+        "Exp": 480
+      },
+      {
+        "Id": 30,
+        "GroupId": 3,
+        "Level": 3,
+        "Exp": 720
+      },
+      {
+        "Id": 31,
+        "GroupId": 3,
+        "Level": 4,
+        "Exp": 880
+      },
+      {
+        "Id": 32,
+        "GroupId": 3,
+        "Level": 5,
+        "Exp": 1120
+      },
+      {
+        "Id": 33,
+        "GroupId": 3,
+        "Level": 6,
+        "Exp": 1360
+      },
+      {
+        "Id": 34,
+        "GroupId": 3,
+        "Level": 7,
+        "Exp": 1600
+      },
+      {
+        "Id": 35,
+        "GroupId": 3,
+        "Level": 8,
+        "Exp": 1920
+      },
+      {
+        "Id": 36,
+        "GroupId": 3,
+        "Level": 9,
+        "Exp": 2240
+      },
+      {
+        "Id": 37,
+        "GroupId": 3,
+        "Level": 10,
+        "Exp": 2560
+      },
+      {
+        "Id": 38,
+        "GroupId": 3,
+        "Level": 11,
+        "Exp": 2880
+      },
+      {
+        "Id": 39,
+        "GroupId": 3,
+        "Level": 12,
+        "Exp": 3280
+      },
+      {
+        "Id": 40,
+        "GroupId": 3,
+        "Level": 13,
+        "Exp": 3680
+      },
+      {
+        "Id": 41,
+        "GroupId": 3,
+        "Level": 14,
+        "Exp": 4080
+      },
+      {
+        "Id": 42,
+        "GroupId": 3,
+        "Level": 15,
+        "Exp": 4560
+      },
+      {
+        "Id": 43,
+        "GroupId": 3,
+        "Level": 16,
+        "Exp": 5120
+      },
+      {
+        "Id": 44,
+        "GroupId": 3,
+        "Level": 17,
+        "Exp": 5680
+      },
+      {
+        "Id": 45,
+        "GroupId": 3,
+        "Level": 18,
+        "Exp": 6240
+      },
+      {
+        "Id": 46,
+        "GroupId": 3,
+        "Level": 19,
+        "Exp": 6960
+      },
+      {
+        "Id": 47,
+        "GroupId": 3,
+        "Level": 20,
+        "Exp": 7600
+      }
+    ],
+    "phantom/phantomquality": [
+      {
+        "Quality": 4,
+        "LevelLimit": 20,
+        "SlotUnlockLevel": [5, 10, 15, 20],
+        "IdentifyCost": [
+          {
+            "Key": 36000013,
+            "Value": 10
+          }
+        ],
+        "IdentifyCoin": 1000
+      },
+      {
+        "Quality": 5,
+        "LevelLimit": 25,
+        "SlotUnlockLevel": [5, 10, 15, 20, 25],
+        "IdentifyCost": [
+          {
+            "Key": 36000014,
+            "Value": 10
+          }
+        ],
+        "IdentifyCoin": 2000
+      }
+    ],
+    "phantom/phantomrarity": [
+      {
+        "Rare": 0,
+        "Cost": 1
+      },
+      {
+        "Rare": 1,
+        "Cost": 3
+      },
+      {
+        "Rare": 2,
+        "Cost": 4
+      },
+      {
+        "Rare": 3,
+        "Cost": 4
+      }
+    ],
+    "phantom/phantommainpropitem": [
+      {
+        "Id": 50001,
+        "PropId": 10007,
+        "AddType": 1,
+        "StandardProperty": 30,
+        "GrowthId": 1
+      },
+      {
+        "Id": 50002,
+        "PropId": 10002,
+        "AddType": 1,
+        "StandardProperty": 456,
+        "GrowthId": 1
+      },
+      {
+        "Id": 5001,
+        "PropId": 8,
+        "AddType": 1,
+        "StandardProperty": 440,
+        "GrowthId": 1
+      },
+      {
+        "Id": 5002,
+        "PropId": 9,
+        "AddType": 1,
+        "StandardProperty": 880,
+        "GrowthId": 1
+      },
+      {
+        "Id": 5003,
+        "PropId": 10007,
+        "AddType": 2,
+        "StandardProperty": 660,
+        "GrowthId": 1
+      },
+      {
+        "Id": 5004,
+        "PropId": 10002,
+        "AddType": 2,
+        "StandardProperty": 660,
+        "GrowthId": 1
+      },
+      {
+        "Id": 5005,
+        "PropId": 10010,
+        "AddType": 2,
+        "StandardProperty": 836,
+        "GrowthId": 1
+      },
+      {
+        "Id": 5006,
+        "PropId": 35,
+        "AddType": 1,
+        "StandardProperty": 528,
+        "GrowthId": 1
+      },
+      {
+        "Id": 5007,
+        "PropId": 22,
+        "AddType": 1,
+        "StandardProperty": 600,
+        "GrowthId": 1
+      },
+      {
+        "Id": 5008,
+        "PropId": 23,
+        "AddType": 1,
+        "StandardProperty": 600,
+        "GrowthId": 1
+      },
+      {
+        "Id": 5009,
+        "PropId": 24,
+        "AddType": 1,
+        "StandardProperty": 600,
+        "GrowthId": 1
+      },
+      {
+        "Id": 5010,
+        "PropId": 25,
+        "AddType": 1,
+        "StandardProperty": 600,
+        "GrowthId": 1
+      },
+      {
+        "Id": 5011,
+        "PropId": 26,
+        "AddType": 1,
+        "StandardProperty": 600,
+        "GrowthId": 1
+      },
+      {
+        "Id": 5012,
+        "PropId": 27,
+        "AddType": 1,
+        "StandardProperty": 600,
+        "GrowthId": 1
+      },
+      {
+        "Id": 5013,
+        "PropId": 10007,
+        "AddType": 2,
+        "StandardProperty": 600,
+        "GrowthId": 1
+      },
+      {
+        "Id": 5014,
+        "PropId": 10002,
+        "AddType": 2,
+        "StandardProperty": 600,
+        "GrowthId": 1
+      },
+      {
+        "Id": 5015,
+        "PropId": 10010,
+        "AddType": 2,
+        "StandardProperty": 760,
+        "GrowthId": 1
+      },
+      {
+        "Id": 5016,
+        "PropId": 11,
+        "AddType": 1,
+        "StandardProperty": 640,
+        "GrowthId": 1
+      },
+      {
+        "Id": 5017,
+        "PropId": 10007,
+        "AddType": 2,
+        "StandardProperty": 360,
+        "GrowthId": 1
+      },
+      {
+        "Id": 5018,
+        "PropId": 10002,
+        "AddType": 2,
+        "StandardProperty": 456,
+        "GrowthId": 1
+      },
+      {
+        "Id": 5019,
+        "PropId": 10010,
+        "AddType": 2,
+        "StandardProperty": 360,
+        "GrowthId": 1
+      },
+      {
+        "Id": 40001,
+        "PropId": 10007,
+        "AddType": 1,
+        "StandardProperty": 22,
+        "GrowthId": 1
+      },
+      {
+        "Id": 4001,
+        "PropId": 8,
+        "AddType": 1,
+        "StandardProperty": 330,
+        "GrowthId": 1
+      },
+      {
+        "Id": 4002,
+        "PropId": 9,
+        "AddType": 1,
+        "StandardProperty": 660,
+        "GrowthId": 1
+      },
+      {
+        "Id": 4003,
+        "PropId": 10007,
+        "AddType": 2,
+        "StandardProperty": 495,
+        "GrowthId": 1
+      },
+      {
+        "Id": 4004,
+        "PropId": 10002,
+        "AddType": 2,
+        "StandardProperty": 495,
+        "GrowthId": 1
+      },
+      {
+        "Id": 4005,
+        "PropId": 10010,
+        "AddType": 2,
+        "StandardProperty": 627,
+        "GrowthId": 1
+      },
+      {
+        "Id": 4006,
+        "PropId": 35,
+        "AddType": 1,
+        "StandardProperty": 396,
+        "GrowthId": 1
+      },
+      {
+        "Id": 50003,
+        "PropId": 10007,
+        "AddType": 1,
+        "StandardProperty": 20,
+        "GrowthId": 1
+      }
+    ],
+    "phantom/phantomgrowth": [
+      {
+        "Id": 1,
+        "GrowthId": 1,
+        "Level": 0,
+        "Value": 10000
+      },
+      {
+        "Id": 2,
+        "GrowthId": 1,
+        "Level": 1,
+        "Value": 11600
+      },
+      {
+        "Id": 3,
+        "GrowthId": 1,
+        "Level": 2,
+        "Value": 13200
+      },
+      {
+        "Id": 4,
+        "GrowthId": 1,
+        "Level": 3,
+        "Value": 14800
+      },
+      {
+        "Id": 5,
+        "GrowthId": 1,
+        "Level": 4,
+        "Value": 16400
+      },
+      {
+        "Id": 6,
+        "GrowthId": 1,
+        "Level": 5,
+        "Value": 18000
+      },
+      {
+        "Id": 7,
+        "GrowthId": 1,
+        "Level": 6,
+        "Value": 19600
+      },
+      {
+        "Id": 8,
+        "GrowthId": 1,
+        "Level": 7,
+        "Value": 21200
+      },
+      {
+        "Id": 9,
+        "GrowthId": 1,
+        "Level": 8,
+        "Value": 22800
+      },
+      {
+        "Id": 10,
+        "GrowthId": 1,
+        "Level": 9,
+        "Value": 24400
+      },
+      {
+        "Id": 11,
+        "GrowthId": 1,
+        "Level": 10,
+        "Value": 26000
+      },
+      {
+        "Id": 12,
+        "GrowthId": 1,
+        "Level": 11,
+        "Value": 27600
+      },
+      {
+        "Id": 13,
+        "GrowthId": 1,
+        "Level": 12,
+        "Value": 29200
+      },
+      {
+        "Id": 14,
+        "GrowthId": 1,
+        "Level": 13,
+        "Value": 30800
+      },
+      {
+        "Id": 15,
+        "GrowthId": 1,
+        "Level": 14,
+        "Value": 32400
+      },
+      {
+        "Id": 16,
+        "GrowthId": 1,
+        "Level": 15,
+        "Value": 34000
+      },
+      {
+        "Id": 17,
+        "GrowthId": 1,
+        "Level": 16,
+        "Value": 35600
+      },
+      {
+        "Id": 18,
+        "GrowthId": 1,
+        "Level": 17,
+        "Value": 37200
+      },
+      {
+        "Id": 19,
+        "GrowthId": 1,
+        "Level": 18,
+        "Value": 38800
+      },
+      {
+        "Id": 20,
+        "GrowthId": 1,
+        "Level": 19,
+        "Value": 40400
+      },
+      {
+        "Id": 21,
+        "GrowthId": 1,
+        "Level": 20,
+        "Value": 42000
+      },
+      {
+        "Id": 22,
+        "GrowthId": 1,
+        "Level": 21,
+        "Value": 43600
+      },
+      {
+        "Id": 23,
+        "GrowthId": 1,
+        "Level": 22,
+        "Value": 45200
+      },
+      {
+        "Id": 24,
+        "GrowthId": 1,
+        "Level": 23,
+        "Value": 46800
+      },
+      {
+        "Id": 25,
+        "GrowthId": 1,
+        "Level": 24,
+        "Value": 48400
+      },
+      {
+        "Id": 26,
+        "GrowthId": 1,
+        "Level": 25,
+        "Value": 50000
+      }
+    ],
+    "phantom/phantommainproperty": [
+      {
+        "Id": 2,
+        "RandGroupId": 501,
+        "PropGroup": [5001, 50001]
+      },
+      {
+        "Id": 3,
+        "RandGroupId": 501,
+        "PropGroup": [5002, 50001]
+      },
+      {
+        "Id": 4,
+        "RandGroupId": 501,
+        "PropGroup": [5003, 50001]
+      },
+      {
+        "Id": 5,
+        "RandGroupId": 501,
+        "PropGroup": [5004, 50001]
+      },
+      {
+        "Id": 6,
+        "RandGroupId": 501,
+        "PropGroup": [5005, 50001]
+      },
+      {
+        "Id": 7,
+        "RandGroupId": 501,
+        "PropGroup": [5006, 50001]
+      },
+      {
+        "Id": 9,
+        "RandGroupId": 502,
+        "PropGroup": [5007, 50003]
+      },
+      {
+        "Id": 10,
+        "RandGroupId": 502,
+        "PropGroup": [5008, 50003]
+      },
+      {
+        "Id": 11,
+        "RandGroupId": 502,
+        "PropGroup": [5009, 50003]
+      },
+      {
+        "Id": 12,
+        "RandGroupId": 502,
+        "PropGroup": [5010, 50003]
+      },
+      {
+        "Id": 13,
+        "RandGroupId": 502,
+        "PropGroup": [5011, 50003]
+      },
+      {
+        "Id": 14,
+        "RandGroupId": 502,
+        "PropGroup": [5012, 50003]
+      },
+      {
+        "Id": 15,
+        "RandGroupId": 502,
+        "PropGroup": [5013, 50003]
+      },
+      {
+        "Id": 16,
+        "RandGroupId": 502,
+        "PropGroup": [5014, 50003]
+      },
+      {
+        "Id": 17,
+        "RandGroupId": 502,
+        "PropGroup": [5015, 50003]
+      },
+      {
+        "Id": 18,
+        "RandGroupId": 502,
+        "PropGroup": [5016, 50003]
+      },
+      {
+        "Id": 20,
+        "RandGroupId": 503,
+        "PropGroup": [5017, 50002]
+      },
+      {
+        "Id": 21,
+        "RandGroupId": 503,
+        "PropGroup": [5018, 50002]
+      },
+      {
+        "Id": 22,
+        "RandGroupId": 503,
+        "PropGroup": [5019, 50002]
+      },
+      {
+        "Id": 24,
+        "RandGroupId": 401,
+        "PropGroup": [4001, 40001]
+      },
+      {
+        "Id": 25,
+        "RandGroupId": 401,
+        "PropGroup": [4002, 40001]
+      },
+      {
+        "Id": 26,
+        "RandGroupId": 401,
+        "PropGroup": [4003, 40001]
+      },
+      {
+        "Id": 27,
+        "RandGroupId": 401,
+        "PropGroup": [4004, 40001]
+      },
+      {
+        "Id": 28,
+        "RandGroupId": 401,
+        "PropGroup": [4005, 40001]
+      },
+      {
+        "Id": 29,
+        "RandGroupId": 401,
+        "PropGroup": [4006, 40001]
+      }
+    ],
+    "phantom/phantomfettergroup": [
+      {
+        "Id": 2,
+        "FetterGroupName": "PhantomFetter_2_Name",
+        "FetterMap": [
+          {
+            "Key": 2,
+            "Value": 3
+          },
+          {
+            "Key": 5,
+            "Value": 4
+          }
+        ]
+      },
+      {
+        "Id": 3,
+        "FetterGroupName": "PhantomFetter_3_Name",
+        "FetterMap": [
+          {
+            "Key": 2,
+            "Value": 5
+          },
+          {
+            "Key": 5,
+            "Value": 6
+          }
+        ]
+      },
+      {
+        "Id": 7,
+        "FetterGroupName": "PhantomFetter_7_Name",
+        "FetterMap": [
+          {
+            "Key": 2,
+            "Value": 13
+          },
+          {
+            "Key": 5,
+            "Value": 14
+          }
+        ]
+      },
+      {
+        "Id": 9,
+        "FetterGroupName": "PhantomFetter_9_Name",
+        "FetterMap": [
+          {
+            "Key": 2,
+            "Value": 17
+          },
+          {
+            "Key": 5,
+            "Value": 18
+          }
+        ]
+      },
+      {
+        "Id": 10,
+        "FetterGroupName": "PhantomFetter_10_Name",
+        "FetterMap": [
+          {
+            "Key": 2,
+            "Value": 102
+          },
+          {
+            "Key": 5,
+            "Value": 105
+          }
+        ]
+      },
+      {
+        "Id": 20,
+        "FetterGroupName": "PhantomFetter_20_Name",
+        "FetterMap": [
+          {
+            "Key": 3,
+            "Value": 203
+          }
+        ]
+      },
+      {
+        "Id": 32,
+        "FetterGroupName": "PhantomFetter_32_Name",
+        "FetterMap": [
+          {
+            "Key": 1,
+            "Value": 321
+          }
+        ]
+      },
+      {
+        "Id": 33,
+        "FetterGroupName": "PhantomFetter_33_Name",
+        "FetterMap": [
+          {
+            "Key": 2,
+            "Value": 332
+          },
+          {
+            "Key": 5,
+            "Value": 335
+          }
+        ]
+      },
+      {
+        "Id": 36,
+        "FetterGroupName": "PhantomFetter_36_Name",
+        "FetterMap": [
+          {
+            "Key": 2,
+            "Value": 362
+          },
+          {
+            "Key": 5,
+            "Value": 365
+          }
+        ]
+      }
+    ],
+    "damage/damage": [
+      {
+        "Id": 20000201,
+        "Element": 0,
+        "RelatedProperty": 7,
+        "Type": 5,
+        "CalculateType": 0,
+        "FormulaType": 1,
+        "FormulaParam7": [2000, 2300, 2600, 2900, 3200],
+        "FormulaParam8": [7],
+        "FormulaParam10": [40, 46, 52, 58, 64],
+        "RateLv": [0],
+        "CureBaseValue": [100],
+        "WeaknessLvl": [0],
+        "WeaknessRatio": []
+      },
+      {
+        "Id": 20000401,
+        "Element": 2,
+        "RelatedProperty": 7,
+        "Type": 5,
+        "CalculateType": 0,
+        "FormulaType": 1,
+        "FormulaParam7": [2000, 2300, 2600, 2900, 3200],
+        "FormulaParam8": [7],
+        "FormulaParam10": [40, 46, 52, 58, 64],
+        "RateLv": [0],
+        "CureBaseValue": [100],
+        "WeaknessLvl": [0],
+        "WeaknessRatio": []
+      },
+      {
+        "Id": 20001701,
+        "Element": 3,
+        "RelatedProperty": 7,
+        "Type": 5,
+        "CalculateType": 0,
+        "FormulaType": 0,
+        "FormulaParam7": [0],
+        "FormulaParam8": [0],
+        "FormulaParam10": [0],
+        "RateLv": [18000, 20700, 23400, 26100, 28800],
+        "CureBaseValue": [100],
+        "WeaknessLvl": [0],
+        "WeaknessRatio": []
+      },
+      {
+        "Id": 20002301,
+        "Element": 6,
+        "RelatedProperty": 7,
+        "Type": 5,
+        "CalculateType": 0,
+        "FormulaType": 0,
+        "FormulaParam7": [0],
+        "FormulaParam8": [0],
+        "FormulaParam10": [0],
+        "RateLv": [17100, 19665, 22230, 24795, 27360],
+        "CureBaseValue": [100],
+        "WeaknessLvl": [0],
+        "WeaknessRatio": []
+      },
+      {
+        "Id": 20002302,
+        "Element": 6,
+        "RelatedProperty": 7,
+        "Type": 0,
+        "CalculateType": 2,
+        "FormulaType": 7,
+        "FormulaParam7": [0],
+        "FormulaParam8": [0],
+        "FormulaParam10": [0],
+        "RateLv": [0],
+        "CureBaseValue": [100],
+        "WeaknessLvl": [0],
+        "WeaknessRatio": []
+      },
+      {
+        "Id": 20002303,
+        "Element": 0,
+        "RelatedProperty": 7,
+        "Type": 0,
+        "CalculateType": 1,
+        "FormulaType": 3,
+        "FormulaParam7": [0],
+        "FormulaParam8": [0],
+        "FormulaParam10": [0],
+        "RateLv": [0],
+        "CureBaseValue": [0],
+        "WeaknessLvl": [0],
+        "WeaknessRatio": []
+      },
+      {
+        "Id": 28000901,
+        "Element": 3,
+        "RelatedProperty": 7,
+        "Type": 5,
+        "CalculateType": 0,
+        "FormulaType": 0,
+        "FormulaParam7": [0],
+        "FormulaParam8": [0],
+        "FormulaParam10": [0],
+        "RateLv": [3040, 3496, 3952, 4408, 4864],
+        "CureBaseValue": [100],
+        "WeaknessLvl": [0],
+        "WeaknessRatio": []
+      },
+      {
+        "Id": 28000902,
+        "Element": 3,
+        "RelatedProperty": 7,
+        "Type": 7,
+        "CalculateType": 0,
+        "FormulaType": 0,
+        "FormulaParam7": [0],
+        "FormulaParam8": [0],
+        "FormulaParam10": [0],
+        "RateLv": [20000, 23000, 26000, 29000, 32000],
+        "CureBaseValue": [100],
+        "WeaknessLvl": [0],
+        "WeaknessRatio": []
+      },
+      {
+        "Id": 28000903,
+        "Element": 3,
+        "RelatedProperty": 7,
+        "Type": 7,
+        "CalculateType": 0,
+        "FormulaType": 0,
+        "FormulaParam7": [0],
+        "FormulaParam8": [0],
+        "FormulaParam10": [0],
+        "RateLv": [10000, 11500, 13000, 14500, 16000],
+        "CureBaseValue": [100],
+        "WeaknessLvl": [0],
+        "WeaknessRatio": []
+      },
+      {
+        "Id": 28003101,
+        "Element": 3,
+        "RelatedProperty": 7,
+        "Type": 5,
+        "CalculateType": 0,
+        "FormulaType": 0,
+        "FormulaParam7": [0],
+        "FormulaParam8": [0],
+        "FormulaParam10": [0],
+        "RateLv": [3075, 3690, 4305, 4920, 5535],
+        "CureBaseValue": [100],
+        "WeaknessLvl": [0],
+        "WeaknessRatio": []
+      },
+      {
+        "Id": 28003102,
+        "Element": 3,
+        "RelatedProperty": 7,
+        "Type": 5,
+        "CalculateType": 0,
+        "FormulaType": 0,
+        "FormulaParam7": [0],
+        "FormulaParam8": [0],
+        "FormulaParam10": [0],
+        "RateLv": [22500, 27000, 31500, 36000, 40500],
+        "CureBaseValue": [100],
+        "WeaknessLvl": [0],
+        "WeaknessRatio": []
+      },
+      {
+        "Id": 20014502,
+        "Element": 2,
+        "RelatedProperty": 7,
+        "Type": 5,
+        "CalculateType": 0,
+        "FormulaType": 0,
+        "FormulaParam7": [0],
+        "FormulaParam8": [0],
+        "FormulaParam10": [0],
+        "RateLv": [10700, 12840, 14980, 17120, 19260],
+        "CureBaseValue": [100],
+        "WeaknessLvl": [0],
+        "WeaknessRatio": []
+      }
+    ]
+  },
+  "texts": {
+    "MonsterInfo_310000010_Name": "Vanguard Junrock",
+    "MonsterInfo_310000080_Name": "Snip Snap",
+    "MonsterInfo_320000020_Name": "Violet-Feathered Heron",
+    "MonsterInfo_320000070_Name": "Chasm Guardian",
+    "MonsterInfo_340000060_Name": "Mech Abomination",
+    "MonsterInfo_340000170_Name": "The False Sovereign",
+    "MonsterInfo_350000310_Name": "Phantom: The False Sovereign",
+    "MonsterInfo_360000010_Name": "Jinhsi",
+    "MonsterInfo_310001000_Name": "Fog Lionarch: Body",
+    "PhantomFetter_2_Name": "Molten Rift",
+    "PhantomFetter_3_Name": "Void Thunder",
+    "PhantomFetter_7_Name": "Rejuvenating Glow",
+    "PhantomFetter_9_Name": "Lingering Tunes",
+    "PhantomFetter_10_Name": "Frosty Resolve",
+    "PhantomFetter_20_Name": "Crown of Valor",
+    "PhantomFetter_32_Name": "Shadow of Shattered Dreams",
+    "PhantomFetter_33_Name": "Song of Feathered Trace",
+    "PhantomFetter_36_Name": "Heart of Sworn Vigil"
+  }
+}
