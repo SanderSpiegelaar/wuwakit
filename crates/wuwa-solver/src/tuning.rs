@@ -42,8 +42,9 @@ pub struct Tuning {
     pub tuners: u32,
     /// Assumes zero progress towards the next level.
     pub estimated_exp: u64,
-    /// Includes the estimated cost of levelling.
-    pub shell_credits: u64,
+    /// Includes the estimated cost of levelling. `None` when the patch has no
+    /// consistent price for Echo EXP.
+    pub shell_credits: Option<u64>,
 }
 
 #[derive(Debug, PartialEq)]
@@ -112,28 +113,8 @@ pub fn tune(
         .iter()
         .map(|&x| u64::from(x))
         .sum::<u64>();
-    let mut shell_credits = u64::from(costs.shell_credits_per_tune) * slots as u64;
-    if estimated_exp > 0 {
-        let mut rates = exp_items
-            .iter()
-            .filter(|item| item.kind == ExpKind::Echo && item.exp_per_item > 0)
-            .filter_map(|item| {
-                Some((
-                    u64::from(item.shell_credits_per_item?),
-                    u64::from(item.exp_per_item),
-                ))
-            });
-        let (price, exp) = rates.next().ok_or(NoTuningData)?;
-        if rates.any(|(p, e)| p * exp != price * e) {
-            return Err(NoTuningData);
-        }
-        let fee = u128::from(estimated_exp) * u128::from(price);
-        if !fee.is_multiple_of(u128::from(exp)) {
-            return Err(NoTuningData);
-        }
-        let fee = u64::try_from(fee / u128::from(exp)).map_err(|_| NoTuningData)?;
-        shell_credits = shell_credits.checked_add(fee).ok_or(NoTuningData)?;
-    }
+    let tuning_credits = u64::from(costs.shell_credits_per_tune) * slots as u64;
+    let shell_credits = levelling_credits(exp_items, estimated_exp).map(|c| c + tuning_credits);
     let pool = available(tables, rarity, existing)?;
     let (method, outcomes) = if slots <= 2 {
         (Method::Exact, enumerate(&pool, slots))
@@ -151,6 +132,27 @@ pub fn tune(
         estimated_exp,
         shell_credits,
     })
+}
+
+fn levelling_credits(exp_items: &[ExpItem], needed: u64) -> Option<u64> {
+    if needed == 0 {
+        return Some(0);
+    }
+    let mut rates = exp_items
+        .iter()
+        .filter(|item| item.kind == ExpKind::Echo && item.exp_per_item > 0)
+        .filter_map(|item| {
+            Some((
+                u64::from(item.shell_credits_per_item?),
+                u64::from(item.exp_per_item),
+            ))
+        });
+    let (price, exp) = rates.next()?;
+    if rates.any(|(p, e)| p * exp != price * e) {
+        return None;
+    }
+    let fee = needed.checked_mul(price)?;
+    fee.is_multiple_of(exp).then(|| fee / exp)
 }
 
 type Distribution = Vec<(StatRoll, f64)>;

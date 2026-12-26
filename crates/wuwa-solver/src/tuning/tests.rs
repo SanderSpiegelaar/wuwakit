@@ -218,15 +218,15 @@ fn levels_and_remaining_costs() {
     {
         let next = tune(&e, &t, &[TUBE], Plan::Next).unwrap();
         total += next.estimated_exp;
-        credits += next.shell_credits;
+        credits += next.shell_credits.unwrap();
         assert_eq!((total, credits, next.tuners), (exp, cost, 10));
         assert_eq!(next.level, 5 * (i as u8 + 1));
         let full = tune(&e, &t, &[TUBE], Plan::Full).unwrap();
         assert_eq!(
-            (full.estimated_exp, full.shell_credits, full.tuners),
+            (full.estimated_exp, full.shell_credits.unwrap(), full.tuners),
             (
                 142600 - exp + next.estimated_exp,
-                24260 - cost + next.shell_credits,
+                24260 - cost + next.shell_credits.unwrap(),
                 50 - i as u32 * 10
             )
         );
@@ -253,7 +253,7 @@ fn levels_and_remaining_costs() {
             full.shell_credits,
             full.tuners
         ),
-        (25, 0, 4000, 20)
+        (25, 0, Some(4000), 20)
     );
     e.level = Some(19);
     assert_eq!(
@@ -292,7 +292,7 @@ fn values_without_odds_are_only_for_quality() {
 }
 
 #[test]
-fn levelling_needs_a_consistent_echo_price() {
+fn unknown_echo_price_hides_only_the_credits() {
     let t = tables();
     let fresh = echo(0, vec![]);
     let unpriced = ExpItem {
@@ -308,14 +308,13 @@ fn levelling_needs_a_consistent_echo_price() {
         ..TUBE
     };
     for items in [[unpriced, other], [TUBE, conflicting]] {
-        assert_eq!(
-            tune(&fresh, &t, &items, Plan::Next).unwrap_err(),
-            TuningError::NoTuningData
-        );
+        let next = tune(&fresh, &t, &items, Plan::Next).unwrap();
+        assert_eq!((next.estimated_exp, next.shell_credits), (4400, None));
+        assert_eq!(next.outcomes.len(), 96);
     }
     let open = tune(&echo(8, vec![]), &t, &[], Plan::Next).unwrap();
     assert_eq!(
         (open.level, open.estimated_exp, open.shell_credits),
-        (8, 0, 2000)
+        (8, 0, Some(2000))
     );
 }
