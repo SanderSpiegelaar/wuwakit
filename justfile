@@ -31,7 +31,7 @@ verify-e2e: verify-wasm
 
 # Run golden PNG/EXR OCR suite and dump annotated debug overlays on failure
 verify-vision:
-    cargo nextest run -p wuwakit-vision --features debug-artifacts
+    cargo nextest run --release -p wuwakit-vision --features debug-artifacts --success-output immediate
 
 # Lint, typecheck, and test Next.js + Convex
 verify-web: verify-wasm

@@ -1,0 +1,279 @@
+use serde::Deserialize;
+use serde_json::Value;
+use std::{
+    error::Error,
+    fs,
+    io::BufReader,
+    path::{Path, PathBuf},
+    time::Instant,
+};
+use wuwakit_vision::frame::{ColorEncoding, Frame, PixelFormat};
+
+type Result<T> = std::result::Result<T, Box<dyn Error>>;
+
+#[derive(Debug, Deserialize)]
+enum ScreenState {
+    EchoBag,
+    EchoUpgrade,
+    EchoTune,
+    TuneResult,
+    ResonatorAttributes,
+    ResonatorForte,
+    ResonatorChain,
+    ResonatorEchoes,
+    WeaponInventory,
+    Unknown,
+}
+
+// Validation only. Compare the original JSON to distinguish an omitted owner from null.
+#[allow(dead_code)]
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Label {
+    screen: ScreenState,
+    commit: Option<bool>,
+    echo_name: Option<String>,
+    sonata: Option<String>,
+    cost: Option<u8>,
+    rarity: Option<u8>,
+    level: Option<u8>,
+    locked: Option<bool>,
+    discarded: Option<bool>,
+    equipped_by: Option<String>,
+    main_stat: Option<Stat>,
+    substats: Option<Vec<Stat>>,
+    resonator: Option<String>,
+    ascension: Option<u8>,
+    stats: Option<Vec<Stat>>,
+    sequence: Option<u8>,
+    forte: Option<Forte>,
+    inherent_skills: Option<[bool; 2]>,
+    minor_nodes: Option<[bool; 8]>,
+    slot: Option<u8>,
+    weapon_name: Option<String>,
+    rank: Option<u8>,
+}
+
+#[allow(dead_code)]
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Stat {
+    key: String,
+    value: f64,
+}
+
+#[allow(dead_code)]
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Forte {
+    normal: Option<u8>,
+    skill: Option<u8>,
+    circuit: Option<u8>,
+    liberation: Option<u8>,
+    intro: Option<u8>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Clip {
+    commits: Vec<Label>,
+    unique_count: usize,
+}
+
+fn parse<T: serde::de::DeserializeOwned>(path: &Path, bytes: &[u8]) -> Result<T> {
+    serde_json::from_slice(bytes).map_err(|e| format!("{}: {e}", path.display()).into())
+}
+
+fn matches_fields(expected: &Value, actual: &Value) -> bool {
+    match (expected, actual) {
+        (Value::Object(fields), Value::Object(values)) => fields
+            .iter()
+            .all(|(k, v)| values.get(k).is_some_and(|a| matches_fields(v, a))),
+        (Value::Array(items), Value::Array(values)) => {
+            items.len() == values.len()
+                && items.iter().zip(values).all(|(e, a)| matches_fields(e, a))
+        }
+        _ => expected == actual,
+    }
+}
+
+fn labels(dir: &Path, paths: &mut Vec<PathBuf>) -> Result<()> {
+    for entry in fs::read_dir(dir)? {
+        let entry = entry?;
+        if entry.file_type()?.is_dir() {
+            labels(&entry.path(), paths)?;
+        } else if entry
+            .file_name()
+            .to_string_lossy()
+            .ends_with(".expected.json")
+        {
+            paths.push(entry.path());
+        }
+    }
+    Ok(())
+}
+
+fn media(path: &Path) -> Result<Option<BufReader<fs::File>>> {
+    use std::io::{BufRead, ErrorKind};
+    let mut reader = match fs::File::open(path) {
+        Ok(file) => BufReader::new(file),
+        Err(e) if e.kind() == ErrorKind::NotFound => return Ok(None),
+        Err(e) => return Err(e.into()),
+    };
+    if reader
+        .fill_buf()?
+        .starts_with(b"version https://git-lfs.github.com/spec/v1")
+    {
+        return Ok(None);
+    }
+    Ok(Some(reader))
+}
+
+fn decode(reader: BufReader<fs::File>) -> Result<Frame> {
+    let mut reader = png::Decoder::new(reader).read_info()?;
+    let mut pixels = vec![0; reader.output_buffer_size().ok_or("PNG too large")?];
+    let info = reader.next_frame(&mut pixels)?;
+    let format = match (info.color_type, info.bit_depth) {
+        (png::ColorType::Rgb, png::BitDepth::Eight) => PixelFormat::Rgb8,
+        (png::ColorType::Rgba, png::BitDepth::Eight) => PixelFormat::Rgba8,
+        _ => return Err("expected RGB8 or RGBA8 PNG".into()),
+    };
+    Ok(Frame::new(
+        info.width as usize,
+        info.height as usize,
+        info.line_size,
+        format,
+        ColorEncoding::Srgb,
+        Instant::now(),
+        pixels,
+    )?)
+}
+
+#[cfg(feature = "debug-artifacts")]
+fn annotate(path: &Path, frame: &Frame, screen: &ScreenState) -> Result<()> {
+    let (width, height) = frame.size();
+    let mut rgb = frame.rgb8().into_owned();
+    // Amber pause badge marks pending cases until there are recognition regions to draw.
+    for row in rgb.chunks_exact_mut(width * 3).take(48) {
+        for (x, pixel) in row.as_chunks_mut::<3>().0.iter_mut().take(48).enumerate() {
+            pixel.copy_from_slice(if (12..20).contains(&x) || (28..36).contains(&x) {
+                &[255, 191, 0]
+            } else {
+                &[24, 24, 24]
+            });
+        }
+    }
+    fs::create_dir_all(path.parent().unwrap())?;
+    let mut encoder = png::Encoder::new(
+        fs::File::create(path)?,
+        width.try_into()?,
+        height.try_into()?,
+    );
+    encoder.set_color(png::ColorType::Rgb);
+    encoder.set_compression(png::Compression::Fastest);
+    encoder.add_text_chunk(
+        "Description".into(),
+        format!("Pending recognition: {screen:?}"),
+    )?;
+    let mut writer = encoder.write_header()?;
+    writer.write_image_data(&rgb)?;
+    writer.finish()?;
+    Ok(())
+}
+
+#[test]
+fn replay() -> Result<()> {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let fixtures = root.join("fixtures");
+    let heavy = fixtures.join("heavy");
+    let mut paths = Vec::new();
+    labels(&fixtures.join("golden"), &mut paths)?;
+    assert!(!paths.is_empty(), "no golden labels");
+    if heavy.try_exists()? {
+        labels(&heavy, &mut paths)?;
+    }
+    paths.sort();
+    let mut pending = 0;
+    let mut missing = 0;
+    for path in paths {
+        let bytes = fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+        let case = path.with_extension("");
+        if path.starts_with(heavy.join("clips")) {
+            let clip: Clip = parse(&path, &bytes)?;
+            if media(&case.with_extension("mkv"))?.is_none()
+                && media(&case.with_extension("avi"))?.is_none()
+            {
+                println!(
+                    "missing heavy clip {}",
+                    case.with_extension("mkv").display()
+                );
+                missing += 1;
+            } else {
+                println!(
+                    "pending clip {} ({} commits, {} unique)",
+                    case.display(),
+                    clip.commits.len(),
+                    clip.unique_count
+                );
+                pending += 1;
+            }
+            continue;
+        }
+        let label: Label = parse(&path, &bytes)?;
+        let png = case.with_extension("png");
+        let Some(reader) = media(&png)? else {
+            println!("missing PNG {} (absent or Git LFS pointer)", png.display());
+            missing += 1;
+            continue;
+        };
+        let frame = decode(reader).map_err(|e| format!("{}: {e}", png.display()))?;
+        println!(
+            "pending {:?} {} {:?}",
+            label.screen,
+            png.display(),
+            frame.size()
+        );
+        pending += 1;
+        #[cfg(feature = "debug-artifacts")]
+        annotate(
+            &root
+                .join("target/vision-debug")
+                .join(png.file_name().unwrap()),
+            &frame,
+            &label.screen,
+        )?;
+    }
+    println!(
+        "Recognition: 0 passed, {pending} pending, {missing} missing (no recognizers implemented)"
+    );
+    Ok(())
+}
+
+#[test]
+fn invalid_labels_name_the_file() {
+    let path = Path::new("bad.expected.json");
+    for bytes in [
+        r#"{"screen":"EchoBag","typo":1}"#,
+        r#"{"screen":"Bag"}"#,
+        r#"{"screen":"EchoBag","main_stat":{"key":"atk","value":1,"typo":2}}"#,
+    ] {
+        let error = parse::<Label>(path, bytes.as_bytes()).err().unwrap();
+        assert!(error.to_string().contains("bad.expected.json"));
+    }
+}
+
+#[test]
+fn omitted_fields_are_unconstrained_but_null_and_empty_are_explicit() {
+    use serde_json::json;
+    let actual = json!({"screen":"EchoBag","equipped_by":"Rover","substats":[]});
+    assert!(matches_fields(
+        &json!({"screen":"EchoBag","substats":[]}),
+        &actual
+    ));
+    assert!(!matches_fields(&json!({"equipped_by":null}), &actual));
+    assert!(!matches_fields(&json!({"locked":null}), &actual));
+    assert!(!matches_fields(
+        &json!({"substats":[{"key":"atk_flat"}]}),
+        &actual
+    ));
+}
