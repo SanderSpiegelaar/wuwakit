@@ -1,0 +1,16 @@
+{
+  "screen": "EchoBag",
+  "echo_name": "Thousand-Puppet Pavilion",
+  "sonata": "Flower of Tinged Yearning",
+  "cost": 4,
+  "rarity": 4,
+  "level": 0,
+  "locked": false,
+  "discarded": true,
+  "equipped_by": null,
+  "main_stat": {
+    "key": "healing_bonus",
+    "value": 3.9
+  },
+  "substats": []
+}

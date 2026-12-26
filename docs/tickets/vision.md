@@ -34,11 +34,11 @@ The crate has only a doc comment in `src/lib.rs` and an empty `debug-artifacts` 
 
 ## Recordings on December 26, 2026
 
-31 PNGs (3840×2160, 8-bit RGB, no alpha, 169 MB) and three MKVs (104 MB) are in `fixtures/`. The PNGs and all 34 labels are on `main`. The clips are not in Git.
+31 PNGs (3840×2160, 8-bit RGB, no alpha, 176 MB) and three MKVs (104 MB) are in `fixtures/`. The PNGs and all 34 labels are on `main`. The clips are not in Git.
 
 | Item | Present | Still missing or wrong |
 | --- | --- | --- |
-| 1 Costs and levels | All six files | `echo_3c_lv10.png` shows +11. No purple border. |
+| 1 Costs and levels | All six files, and `echo_4star_lv0.png` with a purple border, a scrolled tab bar and stacked tiles | `echo_3c_lv10.png` shows +11 |
 | 2 Owners and flags | Several owners, locked, discarded | Nothing |
 | 3 Difficult text | Four +25 pieces | Nothing |
 | 4 Art and Sonata | Four +0 or +5 pieces of one Sonata | Phantom variants, one monster with two Sonatas. `echo_sonata_40_thorns_1.png` selects the piece in `echo_3c_lv5.png`, but its grid is filtered to one Sonata, partly empty, and has "New" badges. |
