@@ -1,0 +1,29 @@
+{
+  "screen": "EchoBag",
+  "echo_name": "Fallacy of No Return",
+  "sonata": "Rejuvenating Glow",
+  "cost": 4,
+  "rarity": 5,
+  "level": 15,
+  "locked": true,
+  "discarded": false,
+  "equipped_by": "Baizhi",
+  "main_stat": {
+    "key": "hp_pct",
+    "value": 22.4
+  },
+  "substats": [
+    {
+      "key": "atk_flat",
+      "value": 60
+    },
+    {
+      "key": "crit_rate",
+      "value": 8.1
+    },
+    {
+      "key": "heavy_dmg",
+      "value": 8.6
+    }
+  ]
+}

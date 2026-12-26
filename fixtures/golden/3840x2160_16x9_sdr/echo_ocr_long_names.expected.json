@@ -1,0 +1,37 @@
+{
+  "screen": "EchoBag",
+  "echo_name": "Chop Chop",
+  "sonata": "Empyrean Anthem",
+  "cost": 3,
+  "rarity": 5,
+  "level": 25,
+  "locked": true,
+  "discarded": false,
+  "equipped_by": "Mortefi",
+  "main_stat": {
+    "key": "fusion_dmg",
+    "value": 30.0
+  },
+  "substats": [
+    {
+      "key": "energy_regen",
+      "value": 10.0
+    },
+    {
+      "key": "liberation_dmg",
+      "value": 7.9
+    },
+    {
+      "key": "crit_rate",
+      "value": 7.5
+    },
+    {
+      "key": "def_flat",
+      "value": 40
+    },
+    {
+      "key": "skill_dmg",
+      "value": 7.9
+    }
+  ]
+}
