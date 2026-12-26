@@ -1,0 +1,93 @@
+"use client";
+
+import { ConvexBetterAuthProvider } from "@convex-dev/better-auth/react";
+import { Button, buttonVariants } from "@workspace/ui/components/button";
+import { Authenticated, ConvexReactClient } from "convex/react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import type { ReactNode } from "react";
+import { useEffect, useState } from "react";
+import { authClient, useAuthAction } from "@/lib/auth-client";
+
+function SignInLink() {
+  const path = usePathname();
+  return (
+    <Link
+      className={buttonVariants({ variant: "outline" })}
+      href={
+        path === "/sign-in"
+          ? path
+          : `/sign-in?returnTo=${encodeURIComponent(path)}`
+      }
+    >
+      Sign in
+    </Link>
+  );
+}
+
+export function UserMenu() {
+  const { data } = authClient.useSession();
+  const { signOut, status } = useAuthAction();
+  return (
+    <div className="sm:ml-auto">
+      {data ? (
+        <details className="relative">
+          <summary className="max-w-44 cursor-pointer truncate py-2 text-sm">
+            {data.user.name || data.user.email}
+          </summary>
+          <div className="bg-card absolute z-10 rounded-lg border p-2 shadow-lg sm:right-0">
+            <Button disabled={status === "pending"} onClick={signOut}>
+              Sign out
+            </Button>
+            {status === "failed" && (
+              <p role="alert">Sign-out failed. Try again.</p>
+            )}
+          </div>
+        </details>
+      ) : (
+        <SignInLink />
+      )}
+    </div>
+  );
+}
+
+function PrivateClient({ children }: { children: ReactNode }) {
+  const [client, setClient] = useState<ConvexReactClient>();
+  const url = process.env.NEXT_PUBLIC_CONVEX_URL;
+  useEffect(() => {
+    if (!url) {
+      return;
+    }
+    const convex = new ConvexReactClient(url);
+    setClient(convex);
+    return () => {
+      void convex.close();
+    };
+  }, [url]);
+  if (!url) {
+    return <p>Account sync is unavailable.</p>;
+  }
+  return (
+    client && (
+      <ConvexBetterAuthProvider authClient={authClient} client={client}>
+        <Authenticated>{children}</Authenticated>
+      </ConvexBetterAuthProvider>
+    )
+  );
+}
+
+export function PersonalView({ children }: { children: ReactNode }) {
+  const { data, isPending } = authClient.useSession();
+  if (isPending) {
+    return <p role="status">Checking session…</p>;
+  }
+  if (!data) {
+    return (
+      <div className="mt-5 space-y-3">
+        <p>Sign in to view your account.</p>
+        <SignInLink />
+      </div>
+    );
+  }
+  return <PrivateClient key={data.session.id}>{children}</PrivateClient>;
+}

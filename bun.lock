@@ -25,9 +25,12 @@
     "apps/web": {
       "name": "web",
       "dependencies": {
+        "@convex-dev/better-auth": "0.13.1",
         "@effect/atom-react": "4.2.2",
         "@workspace/ui": "workspace:*",
+        "better-auth": ">=1.7.25 <1.8.0",
         "comlink": "^4.4.2",
+        "convex": "^1.52.0",
         "effect": "4.2.2",
         "lucide-react": "^1.96.0",
         "next": "16.5.3",
