@@ -217,3 +217,6 @@ fn damage_uses_the_row_element_and_rejects_healing() {
         }
     }
 }
+
+#[path = "kits/scoring.rs"]
+mod scoring;

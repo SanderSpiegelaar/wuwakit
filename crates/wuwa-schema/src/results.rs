@@ -193,3 +193,85 @@ pub enum TuningResult {
     FullyTuned {},
     NoTuningData {},
 }
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(export)]
+pub struct ScenarioResult {
+    pub resonator_id: u32,
+    pub score: f64,
+    pub team_dps: f64,
+    pub hits: Vec<ScenarioDamage>,
+    pub skills: Vec<SkillDamage>,
+    pub resonators: Vec<ResonatorDamage>,
+    pub missing_builds: Vec<u32>,
+    pub skipped_effects: Vec<SkippedEffect>,
+    pub stage_buffs_not_calculated: bool,
+    pub used_default_enemy_base_def: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(export)]
+pub struct ScenarioDamage {
+    pub entry_index: usize,
+    pub resonator_id: u32,
+    #[ts(type = "number")]
+    pub hit_id: u64,
+    pub count: u32,
+    // Expected damage of one occurrence.
+    pub expected: f64,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(export)]
+pub struct SkillDamage {
+    pub resonator_id: u32,
+    pub skill: ScenarioSkill,
+    pub damage: f64,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(export)]
+pub struct ResonatorDamage {
+    pub resonator_id: u32,
+    pub damage: f64,
+    pub dps: f64,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(export)]
+pub struct SkippedEffect {
+    pub entry_index: usize,
+    pub provider: u32,
+    pub effect_id: String,
+    pub reason: EffectSkip,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum EffectSkip {
+    MissingSource,
+    Inactive,
+    WrongTarget,
+    WrongScope,
+    Unsupported,
+    MissingProviderBuild,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "kind",
+    content = "value",
+    rename_all = "snake_case",
+    deny_unknown_fields
+)]
+#[ts(export)]
+pub enum ScenarioSkill {
+    Forte(crate::bundle::entities::Forte),
+    Category(crate::bundle::entities::DamageCategory),
+}
