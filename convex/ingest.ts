@@ -1,6 +1,7 @@
 import type { Infer } from "convex/values";
 import { v } from "convex/values";
 import { internalMutation } from "./_generated/server";
+import { activeRow } from "./gameData";
 import { entityRow, versionRow } from "./schema";
 
 export const batch = v.union(
@@ -66,5 +67,30 @@ export const upsert = internalMutation({
       }
     }
     return null;
+  },
+});
+
+export const activation = v.object({ version: v.string() });
+
+export const activate = internalMutation({
+  args: activation,
+  returns: v.boolean(),
+  handler: async (ctx, { version }) => {
+    const target = await ctx.db
+      .query("gameVersions")
+      .withIndex("by_version", (q) => q.eq("version", version))
+      .unique();
+    if (!target) {
+      return false;
+    }
+    if (target.isActive) {
+      return true;
+    }
+    const current = await activeRow(ctx);
+    if (current) {
+      await ctx.db.patch("gameVersions", current._id, { isActive: false });
+    }
+    await ctx.db.patch("gameVersions", target._id, { isActive: true });
+    return true;
   },
 });
