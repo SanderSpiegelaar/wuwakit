@@ -1,5 +1,4 @@
 * text=auto eol=lf
 *.png binary
-.DS_Store binary
 
 fixtures/golden/**/*.png filter=lfs diff=lfs merge=lfs -text
