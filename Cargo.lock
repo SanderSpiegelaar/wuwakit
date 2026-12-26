@@ -8836,6 +8836,14 @@ version = "0.1.0"
 [[package]]
 name = "wuwakit-logs"
 version = "0.1.0"
+dependencies = [
+ "tempfile",
+ "thiserror 2.0.24",
+ "tracing",
+ "tracing-subscriber",
+ "url",
+ "winreg",
+]
 
 [[package]]
 name = "wuwakit-schema"
