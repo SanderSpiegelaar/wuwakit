@@ -1,0 +1,77 @@
+{
+  "status": "Proposal of 2026-12-26. The owner has not approved it.",
+  "defaults": [
+    {
+      "resonatorId": 1306,
+      "scenarioId": "augusta-mortefi-verina",
+      "energyRegenFloorPct": {
+        "value": 125,
+        "date": "2026-12-26",
+        "why": "One loop gives her about 101 Energy at 100% and her Liberation costs 125, so she needs 123%."
+      },
+      "critRateFloorPct": {
+        "value": 60,
+        "date": "2026-12-26",
+        "why": "Keeps damage steady without excluding the owner’s build at 62.2%. The DPS score decides anything above it."
+      },
+      "score": {
+        "kind": "own_dps",
+        "date": "2026-12-26",
+        "why": "She is the main damage dealer."
+      }
+    },
+    {
+      "resonatorId": 1204,
+      "scenarioId": "augusta-mortefi-verina",
+      "energyRegenFloorPct": {
+        "value": 120,
+        "date": "2026-12-26",
+        "why": "One loop gives him about 99 Energy at 100% plus 7 from Relativistic Jet and his Liberation costs 125, so he needs 119%."
+      },
+      "critRateFloorPct": {
+        "value": 50,
+        "date": "2026-12-26",
+        "why": "Empyrean Anthem gives Augusta ATK only after a critical Marcato. At 50%, four Marcato include a critical hit 94% of the time."
+      },
+      "score": {
+        "kind": "own_dps",
+        "date": "2026-12-26",
+        "why": "His buffs do not depend on his stats, so only his damage can improve."
+      }
+    },
+    {
+      "resonatorId": 1503,
+      "scenarioId": "augusta-mortefi-verina",
+      "energyRegenFloorPct": {
+        "value": 200,
+        "date": "2026-12-26",
+        "why": "One loop gives her about 88 Energy at 100% and her Liberation costs 175, so she needs 198%."
+      },
+      "critRateFloorPct": {
+        "value": 0,
+        "date": "2026-12-26",
+        "why": "Neither her score nor her buffs depend on Crit. Rate."
+      },
+      "score": {
+        "kind": "stat_weights",
+        "weights": {
+          "healing_bonus": {
+            "value": 1,
+            "date": "2026-12-26",
+            "why": "The unit of the score: 1% more healing."
+          },
+          "atk_flat": {
+            "value": 0.035,
+            "date": "2026-12-26",
+            "why": "At 1,500 ATK, 35% Healing Bonus and Forte level 10, 1% Healing Bonus heals as much per loop as 29 ATK."
+          }
+        }
+      },
+      "requiredSonata": {
+        "value": 7,
+        "date": "2026-12-26",
+        "why": "The scenario counts on the 15% team ATK of Rejuvenating Glow."
+      }
+    }
+  ]
+}

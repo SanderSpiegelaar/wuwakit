@@ -1,0 +1,167 @@
+{
+  "scenarioId": "augusta-mortefi-verina",
+  "setup": "One enemy of known name, level and Defense Level. No food or other buffs. Record each row until it shows one normal and one critical number. Before each row, stay out of combat until all buffs have ended.",
+  "hits": [
+    {
+      "resonatorId": 1306,
+      "category": "skill",
+      "hitId": 1306301001,
+      "action": "Warrior’s Blade, first number",
+      "state": "Out of combat for over 4s, so Crown of Wills has one stack. No shield stacks."
+    },
+    {
+      "resonatorId": 1306,
+      "category": "skill",
+      "hitId": 1306301003,
+      "action": "Warrior’s Blade, third number",
+      "state": "Same cast. One shield stack of Crown of Valor. This is the partial stack."
+    },
+    {
+      "resonatorId": 1306,
+      "category": "heavy",
+      "hitId": 1306050001,
+      "action": "Steelclash, first number",
+      "state": "Opening attack. Crown of Wills one stack, no shield stacks, no weapon bonus from Intro or Skill."
+    },
+    {
+      "resonatorId": 1306,
+      "category": "heavy",
+      "hitId": 1306640004,
+      "action": "Sword of Eternal Oath, last number",
+      "state": "Opening attack. Count the shield stacks shown at that moment."
+    },
+    {
+      "resonatorId": 1306,
+      "category": "heavy",
+      "hitId": 1306690103,
+      "action": "Everbright Protector, largest number",
+      "state": "Alone, after Warrior’s Blade, with five shield stacks."
+    },
+    {
+      "resonatorId": 1306,
+      "category": "heavy",
+      "hitId": 1306690103,
+      "action": "Everbright Protector, largest number",
+      "state": "At the end of the full team loop, with the Outros of Mortefi and Verina."
+    },
+    {
+      "resonatorId": 1306,
+      "category": "intro",
+      "hitId": 1306800001,
+      "action": "Stride of Goldenflare, first number",
+      "state": "Swap in with full Concerto. Note who left the field."
+    },
+    {
+      "resonatorId": 1306,
+      "category": "echo",
+      "mainEcho": 1,
+      "action": "The False Sovereign that appears on Intro",
+      "state": "Same swap."
+    },
+    {
+      "resonatorId": 1306,
+      "category": "echo",
+      "mainEcho": 0,
+      "action": "The False Sovereign cast by hand, first number",
+      "state": "Opening attack. Crown of Wills one stack."
+    },
+    {
+      "resonatorId": 1204,
+      "category": "basic",
+      "hitId": 1204001001,
+      "action": "Basic Attack 1",
+      "state": "No buffs."
+    },
+    {
+      "resonatorId": 1204,
+      "category": "skill",
+      "hitId": 1204006010,
+      "action": "Passionate Variation",
+      "state": "Relativistic Jet’s ATK bonus is active."
+    },
+    {
+      "resonatorId": 1204,
+      "category": "skill",
+      "hitId": 1204006020,
+      "action": "Fury Fugue",
+      "state": "Within 8s of Passionate Variation. Relativistic Jet active."
+    },
+    {
+      "resonatorId": 1204,
+      "category": "liberation",
+      "hitId": 1204030015,
+      "action": "Violent Finale",
+      "state": "No buffs."
+    },
+    {
+      "resonatorId": 1204,
+      "category": "liberation",
+      "hitId": 1204020010,
+      "action": "Marcato, first one after Violent Finale",
+      "state": "Trigger it with one Basic Attack. No earlier Marcato in this window."
+    },
+    {
+      "resonatorId": 1204,
+      "category": "intro",
+      "hitId": 1204010001,
+      "action": "Dissonance",
+      "state": "Swap in with full Concerto. Note who left the field."
+    },
+    {
+      "resonatorId": 1204,
+      "category": "echo",
+      "mainEcho": 0,
+      "action": "Hecate, one number",
+      "state": "No buffs. Also count how many numbers one cast shows."
+    },
+    {
+      "resonatorId": 1503,
+      "category": "basic",
+      "hitId": 1503011111,
+      "action": "Mid-air Starflower Blooms, first number",
+      "state": "Gift of Nature and Rejuvenating Glow start on this cast. Note both icons."
+    },
+    {
+      "resonatorId": 1503,
+      "category": "heavy",
+      "hitId": 1503608014,
+      "action": "Heavy Attack Starflower Blooms, first number",
+      "state": "Gift of Nature and Rejuvenating Glow start on this cast. Note both icons."
+    },
+    {
+      "resonatorId": 1503,
+      "category": "skill",
+      "hitId": 1503021002,
+      "action": "Botany Experiment, first number",
+      "state": "No buffs."
+    },
+    {
+      "resonatorId": 1503,
+      "category": "liberation",
+      "hitId": 1503031101,
+      "action": "Arboreal Flourish",
+      "state": "Gift of Nature starts on this cast. Note the icons."
+    },
+    {
+      "resonatorId": 1503,
+      "category": "liberation",
+      "hitId": 1503031013,
+      "action": "Photosynthesis Mark, one number",
+      "state": "Trigger it with a Basic Attack after Arboreal Flourish. Note the icons."
+    },
+    {
+      "resonatorId": 1503,
+      "category": "intro",
+      "hitId": 1503401011,
+      "action": "Verdant Growth",
+      "state": "Swap in with full Concerto. Note who left the field."
+    },
+    {
+      "resonatorId": 1503,
+      "category": "echo",
+      "mainEcho": 0,
+      "action": "Fallacy of No Return, tapped once",
+      "state": "No buffs. This number depends on Max HP."
+    }
+  ]
+}

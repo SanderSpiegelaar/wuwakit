@@ -1,0 +1,585 @@
+{
+  "id": "augusta-mortefi-verina",
+  "status": "Proposal of 2026-12-26. The owner has not approved it.",
+  "enemyId": "310000560",
+  "resonatorIds": [1306, 1204, 1503],
+  "heavyDamageTriggersMarcato": false,
+  "waitFrames": 104,
+  "actions": [
+    {
+      "name": "Verina: Intro, Verdant Growth",
+      "resonatorId": 1503,
+      "timing": "VerdantGrowthDMG",
+      "totalFrames": 98,
+      "timeStopFrames": 0,
+      "hits": [{ "hitId": 1503401011, "at": [62] }]
+    },
+    {
+      "name": "Verina: Resonance Skill, Botany Experiment",
+      "resonatorId": 1503,
+      "timing": "BotanyExperimentDMG",
+      "totalFrames": 65,
+      "timeStopFrames": 0,
+      "hits": [
+        { "hitId": 1503021002, "at": [24, 27, 30] },
+        { "hitId": 1503021003, "at": [45] }
+      ]
+    },
+    {
+      "name": "Verina: Liberation, Arboreal Flourish",
+      "resonatorId": 1503,
+      "timing": "ArborealFlourishDMG",
+      "totalFrames": 150,
+      "timeStopFrames": 106,
+      "hits": [{ "hitId": 1503031101, "at": [58] }]
+    },
+    {
+      "name": "Verina: Echo, Fallacy of No Return",
+      "resonatorId": 1503,
+      "timing": "FallacyOfNoReturnDiffraction",
+      "totalFrames": 0,
+      "timeStopFrames": 0,
+      "hits": [{ "mainEcho": 0, "at": [42] }]
+    },
+    {
+      "name": "Verina: Heavy Attack, Starflower Blooms",
+      "resonatorId": 1503,
+      "timing": "HeavyAttackStarflowerBloomsDMG",
+      "totalFrames": 48,
+      "timeStopFrames": 0,
+      "hits": [
+        {
+          "hitId": 1503608014,
+          "at": [9],
+          "triggers": { "verina-mark": 1, "verina-harvest": 1 }
+        },
+        { "hitId": 1503608015, "at": [20] }
+      ]
+    },
+    {
+      "name": "Verina: Mid-air Attack, Starflower Blooms 1, then Outro",
+      "resonatorId": 1503,
+      "timing": "MidAirAttackStarflowerBloomsStage1DMG",
+      "totalFrames": 21,
+      "timeStopFrames": 0,
+      "hits": [
+        {
+          "hitId": 1503011111,
+          "at": [15],
+          "triggers": { "verina-harvest": 1 }
+        }
+      ]
+    },
+    {
+      "name": "Mortefi: Intro, Dissonance",
+      "resonatorId": 1204,
+      "timing": "DissonanceSkillDMG",
+      "totalFrames": 90,
+      "timeStopFrames": 0,
+      "hits": [
+        { "hitId": 1204010001, "at": [44], "triggers": { "verina-mark": 1 } }
+      ]
+    },
+    {
+      "name": "Mortefi: Resonance Skill, Passionate Variation",
+      "resonatorId": 1204,
+      "timing": "PassionateVariation",
+      "totalFrames": 46,
+      "timeStopFrames": 0,
+      "hits": [
+        {
+          "hitId": 1204006010,
+          "at": [16],
+          "triggers": { "verina-mark": 1, "mortefi-quartet": 1 }
+        }
+      ]
+    },
+    {
+      "name": "Mortefi: Resonance Skill, Fury Fugue",
+      "resonatorId": 1204,
+      "timing": "FuryFugueDamage",
+      "totalFrames": 67,
+      "timeStopFrames": 0,
+      "hits": [
+        {
+          "hitId": 1204006020,
+          "at": [20],
+          "triggers": { "mortefi-quartet": 1 }
+        }
+      ]
+    },
+    {
+      "name": "Mortefi: Liberation, Violent Finale",
+      "resonatorId": 1204,
+      "timing": "ViolentFinaleDamage",
+      "totalFrames": 120,
+      "timeStopFrames": 120,
+      "hits": [
+        { "hitId": 1204030015, "at": [62], "triggers": { "verina-mark": 1 } }
+      ]
+    },
+    {
+      "name": "Mortefi: Basic Attack 1",
+      "resonatorId": 1204,
+      "timing": "ImpromptuShowStage1DMG",
+      "totalFrames": 21,
+      "timeStopFrames": 0,
+      "hits": [
+        {
+          "hitId": 1204001001,
+          "at": [12],
+          "triggers": { "mortefi-rhapsody": 1 }
+        }
+      ]
+    },
+    {
+      "name": "Mortefi: Basic Attack 2",
+      "resonatorId": 1204,
+      "timing": "ImpromptuShowStage2DMG",
+      "totalFrames": 35,
+      "timeStopFrames": 0,
+      "hits": [
+        { "hitId": 1204002001, "at": [10] },
+        {
+          "hitId": 1204002002,
+          "at": [18],
+          "triggers": { "mortefi-rhapsody": 1 }
+        }
+      ]
+    },
+    {
+      "name": "Mortefi: Basic Attack 3",
+      "resonatorId": 1204,
+      "timing": "ImpromptuShowStage3DMG",
+      "totalFrames": 40,
+      "timeStopFrames": 0,
+      "hits": [
+        {
+          "hitId": 1204003001,
+          "at": [24],
+          "triggers": { "mortefi-rhapsody": 1, "verina-mark": 1 }
+        }
+      ]
+    },
+    {
+      "name": "Mortefi: Basic Attack 4",
+      "resonatorId": 1204,
+      "timing": "ImpromptuShowStage4DMG",
+      "totalFrames": 91,
+      "timeStopFrames": 0,
+      "hits": [
+        {
+          "hitId": 1204004001,
+          "at": [18],
+          "triggers": { "mortefi-rhapsody": 1 }
+        },
+        { "hitId": 1204004002, "at": [24] },
+        { "hitId": 1204004003, "at": [30] },
+        { "hitId": 1204004004, "at": [36] },
+        {
+          "hitId": 1204004005,
+          "at": [54],
+          "triggers": { "mortefi-rhapsody": 1, "verina-mark": 1 }
+        }
+      ]
+    },
+    {
+      "name": "Mortefi: Echo, Hecate",
+      "resonatorId": 1204,
+      "timing": "CrescentServantsDMG",
+      "totalFrames": 0,
+      "timeStopFrames": 0,
+      "hits": [{ "mainEcho": 0, "at": [0, 0, 0, 30, 30, 30, 60, 60, 60] }]
+    },
+    {
+      "name": "Mortefi: Resonance Skill, Fury Fugue, then Outro",
+      "resonatorId": 1204,
+      "timing": "FuryFugueDamage",
+      "totalFrames": 67,
+      "timeStopFrames": 0,
+      "hits": [
+        {
+          "hitId": 1204006020,
+          "at": [20],
+          "triggers": { "mortefi-skill-marcato": 1, "mortefi-quartet": 1 }
+        }
+      ]
+    },
+    {
+      "name": "Augusta: Intro, Stride of Goldenflare",
+      "resonatorId": 1306,
+      "timing": "StrideofGoldenflareDMG",
+      "totalFrames": 73,
+      "timeStopFrames": 0,
+      "hits": [
+        {
+          "hitId": 1306800001,
+          "at": [46],
+          "triggers": { "main_slot-6000121-extra_hits": 1, "verina-mark": 1 }
+        },
+        { "hitId": 1306800001, "at": [63] }
+      ]
+    },
+    {
+      "name": "Augusta: Heavy Attack, Thunderoar: Backstep",
+      "resonatorId": 1306,
+      "timing": "HeavyAttackThunderoarBackstepDMG",
+      "totalFrames": 34,
+      "timeStopFrames": 0,
+      "hits": [
+        {
+          "hitId": 1306210101,
+          "at": [16],
+          "triggers": { "mortefi-rhapsody": 2 }
+        }
+      ]
+    },
+    {
+      "name": "Augusta: Heavy Attack, Thunderoar: Spinslash",
+      "resonatorId": 1306,
+      "timing": "HeavyAttackThunderoarSpinslashDMG",
+      "totalFrames": 67,
+      "timeStopFrames": 0,
+      "hits": [
+        {
+          "hitId": 1306211101,
+          "at": [24],
+          "triggers": {
+            "mortefi-rhapsody": 2,
+            "verina-mark": 1,
+            "augusta-thunder-rage": 1
+          }
+        },
+        {
+          "hitId": 1306211102,
+          "at": [45],
+          "triggers": { "mortefi-rhapsody": 2 }
+        },
+        { "hitId": 1306211102, "at": [53] }
+      ]
+    },
+    {
+      "name": "Augusta: Resonance Skill, Warrior’s Blade",
+      "resonatorId": 1306,
+      "timing": "WarriorsBladeDMG",
+      "totalFrames": 43,
+      "timeStopFrames": 0,
+      "hits": [
+        {
+          "hitId": 1306301001,
+          "at": [24],
+          "triggers": { "mortefi-skill-marcato": 1 }
+        },
+        { "hitId": 1306301002, "at": [31] },
+        { "hitId": 1306301003, "at": [43] }
+      ]
+    },
+    {
+      "name": "Augusta: Heavy Attack, Steelclash",
+      "resonatorId": 1306,
+      "timing": "HeavyAttackSteelclashDMG",
+      "totalFrames": 45,
+      "timeStopFrames": 0,
+      "hits": [
+        {
+          "hitId": 1306050001,
+          "at": [22],
+          "triggers": { "mortefi-rhapsody": 2 }
+        },
+        { "hitId": 1306050001, "at": [31, 36] }
+      ]
+    },
+    {
+      "name": "Augusta: Heavy Attack, Thunderoar: Uppercut",
+      "resonatorId": 1306,
+      "timing": "HeavyAttackThunderoarUppercutDMG",
+      "totalFrames": 46,
+      "timeStopFrames": 0,
+      "hits": [
+        {
+          "hitId": 1306311101,
+          "at": [6],
+          "triggers": { "mortefi-rhapsody": 2, "augusta-thunder-rage": 1 }
+        },
+        {
+          "hitId": 1306311102,
+          "at": [30],
+          "triggers": { "mortefi-rhapsody": 2 }
+        }
+      ]
+    },
+    {
+      "name": "Augusta: Liberation, Sword of Eternal Oath",
+      "resonatorId": 1306,
+      "timing": "SwordofEternalOathDMG",
+      "totalFrames": 106,
+      "timeStopFrames": 0,
+      "hits": [
+        { "hitId": 1306640001, "at": [4] },
+        {
+          "hitId": 1306640001,
+          "at": [10],
+          "ifHeavyDamage": { "mortefi-rhapsody": 2 }
+        },
+        { "hitId": 1306640002, "at": [22, 28] },
+        {
+          "hitId": 1306640002,
+          "at": [34],
+          "ifHeavyDamage": { "mortefi-rhapsody": 2 }
+        },
+        {
+          "hitId": 1306640001,
+          "at": [62],
+          "ifHeavyDamage": { "mortefi-extension-marcato": 2 }
+        },
+        { "hitId": 1306640001, "at": [68] },
+        {
+          "hitId": 1306640004,
+          "at": [85],
+          "ifHeavyDamage": { "mortefi-extension-marcato": 2 }
+        }
+      ]
+    },
+    {
+      "name": "Augusta: Resonance Skill, Undying Sunlight: Strike",
+      "resonatorId": 1306,
+      "timing": "ResonanceSkillUndyingSunlightStrikeDMG",
+      "totalFrames": 48,
+      "timeStopFrames": 0,
+      "hits": [
+        {
+          "hitId": 1306410001,
+          "at": [27],
+          "triggers": { "mortefi-extension-marcato": 2 }
+        },
+        { "hitId": 1306410002, "at": [39] }
+      ]
+    },
+    {
+      "name": "Augusta: Resonance Skill, Undying Sunlight: Leap",
+      "resonatorId": 1306,
+      "timing": "ResonanceSkillUndyingSunlightLeapDMG",
+      "totalFrames": 66,
+      "timeStopFrames": 0,
+      "hits": [
+        {
+          "hitId": 1306411001,
+          "at": [6],
+          "triggers": { "mortefi-extension-marcato": 2 }
+        },
+        { "hitId": 1306411002, "at": [17] },
+        { "hitId": 1306411003, "at": [58] }
+      ]
+    },
+    {
+      "name": "Augusta: Resonance Skill, Undying Sunlight: Plunge",
+      "resonatorId": 1306,
+      "timing": "ResonanceSkillUndyingSunlightPlungeDMG",
+      "totalFrames": 80,
+      "timeStopFrames": 0,
+      "hits": [
+        {
+          "hitId": 1306420102,
+          "at": [38],
+          "triggers": { "mortefi-extension-marcato": 2 }
+        },
+        { "hitId": 1306420103, "at": [69] }
+      ]
+    },
+    {
+      "name": "Augusta: Liberation, Sublime is the Sun: nine Sunborne and Everbright Protector",
+      "resonatorId": 1306,
+      "timing": "SublimeistheSunSunborneDMG",
+      "totalFrames": 503,
+      "timeStopFrames": 503,
+      "hits": [
+        { "hitId": 1306610101, "at": [100, 161, 225] },
+        { "hitId": 1306620101, "at": [116, 178, 241] },
+        { "hitId": 1306630101, "at": [141, 204, 268] },
+        { "hitId": 1306690101, "at": [389] },
+        { "hitId": 1306690103, "at": [425] },
+        {
+          "hitId": 1306690102,
+          "at": [435, 440, 444, 449, 454, 458, 463, 468, 472, 477]
+        }
+      ]
+    },
+    {
+      "name": "Augusta: Echo, The False Sovereign, then Outro",
+      "resonatorId": 1306,
+      "timing": "TheFalseSovereignSpinning",
+      "totalFrames": 55,
+      "timeStopFrames": 0,
+      "hits": [{ "mainEcho": 0, "at": [25, 31, 40, 48] }]
+    }
+  ],
+  "windows": [
+    {
+      "effectId": "augusta-outro",
+      "providerResonatorId": 1306,
+      "stacksFrom": [[0, 1]],
+      "until": 276,
+      "why": "Verina is the incoming Resonator until she is switched out."
+    },
+    {
+      "effectId": "augusta-crown",
+      "providerResonatorId": 1306,
+      "stacksFrom": [[276, 1], [733, 2], [840, 4]],
+      "until": 1342,
+      "why": "Verina’s Outro gives one. Intro gives one from S1 and Spinslash two from S6. The solver cuts the stacks to the unlocked limit. Everbright Protector removes them when it ends."
+    },
+    {
+      "effectId": "augusta-crown-crit-dmg",
+      "providerResonatorId": 1306,
+      "stacksFrom": [[276, 1], [733, 2], [840, 4]],
+      "until": 1342,
+      "why": "Follows Crown of Wills."
+    },
+    {
+      "effectId": "augusta-crown-crit-rate",
+      "providerResonatorId": 1306,
+      "stacksFrom": [[276, 1], [733, 2], [840, 4]],
+      "until": 1342,
+      "why": "Follows Crown of Wills."
+    },
+    {
+      "effectId": "augusta-intro-atk",
+      "providerResonatorId": 1306,
+      "stacksFrom": [[733, 1]],
+      "until": 2533,
+      "why": "30s from casting Intro, so it lasts into the next loop."
+    },
+    {
+      "effectId": "weapon-21010046-heavy_dmg",
+      "providerResonatorId": 1306,
+      "stacksFrom": [[733, 1]],
+      "until": 1500,
+      "why": "15s from casting Intro, renewed by each Resonance Skill."
+    },
+    {
+      "effectId": "weapon-21010046-def_ignore-heavy",
+      "providerResonatorId": 1306,
+      "stacksFrom": [[733, 1], [780, 2], [823, 3], [865, 4], [932, 5]],
+      "until": 1500,
+      "why": "One stack per shield, 0.5s apart: Ruler’s Realm on Intro, then Glory’s Favor on her hits at 779, 822, 864 and 931. A stack counts from the frame after the hit."
+    },
+    {
+      "effectId": "sonata-203-atk_pct",
+      "providerResonatorId": 1306,
+      "stacksFrom": [[733, 1], [780, 2], [823, 3], [865, 4], [932, 5]],
+      "until": 1500,
+      "why": "Same shields as the weapon. Her hits are never 4s apart."
+    },
+    {
+      "effectId": "sonata-203-crit_dmg",
+      "providerResonatorId": 1306,
+      "stacksFrom": [[733, 1], [780, 2], [823, 3], [865, 4], [932, 5]],
+      "until": 1500,
+      "why": "Same shields as the weapon. Her hits are never 4s apart."
+    },
+    {
+      "effectId": "mortefi-outro",
+      "providerResonatorId": 1204,
+      "stacksFrom": [[733, 1]],
+      "until": 1500,
+      "why": "14s would last until 1573, but it ends when Augusta is switched out."
+    },
+    {
+      "effectId": "mortefi-harmonic",
+      "providerResonatorId": 1204,
+      "stacksFrom": [[366, 1]],
+      "until": 846,
+      "why": "8s from casting Passionate Variation. Covers both Fury Fugues."
+    },
+    {
+      "effectId": "mortefi-vibrato",
+      "providerResonatorId": 1204,
+      "stacksFrom": [
+        [492, 1],
+        [519, 2],
+        [560, 3],
+        [594, 4],
+        [630, 5],
+        [823, 6],
+        [865, 7],
+        [886, 8],
+        [973, 9],
+        [1002, 10],
+        [1026, 11]
+      ],
+      "until": 1499,
+      "why": "One stack per earlier Burning Rhapsody trigger. Extra Marcato from chain nodes add none, which is the cautious count. After 1079 Marcato exist only from S4."
+    },
+    {
+      "effectId": "mortefi-marcato-crit",
+      "providerResonatorId": 1204,
+      "stacksFrom": [[479, 1]],
+      "until": 1499,
+      "why": "During Burning Rhapsody: 10s, and 7s more from S4. After 1079 Marcato exist only from S4."
+    },
+    {
+      "effectId": "mortefi-finale",
+      "providerResonatorId": 1204,
+      "stacksFrom": [[479, 1]],
+      "until": 1679,
+      "why": "20s from casting Violent Finale."
+    },
+    {
+      "effectId": "weapon-21030084-atk_pct",
+      "providerResonatorId": 1204,
+      "providerWeaponRank": 2,
+      "stacksFrom": [[366, 1]],
+      "until": 1326,
+      "why": "16s from casting Passionate Variation."
+    },
+    {
+      "effectId": "sonata-135-atk_pct",
+      "providerResonatorId": 1204,
+      "stacksFrom": [[626, 1]],
+      "until": 733,
+      "why": "Needs a critical Marcato, so it counts only after four have landed (32 frames after the trigger) while Mortefi is on the field."
+    },
+    {
+      "effectId": "sonata-135-atk_pct",
+      "providerResonatorId": 1204,
+      "stacksFrom": [[897, 1]],
+      "until": 1297,
+      "why": "Same rule for Augusta. The last Marcato lands at 1057 and the bonus lasts 4s. It is over before Plunge and Sublime is the Sun."
+    },
+    {
+      "effectId": "verina-outro",
+      "providerResonatorId": 1503,
+      "stacksFrom": [[276, 1]],
+      "until": 2076,
+      "why": "30s from Outro, longer than one loop."
+    },
+    {
+      "effectId": "verina-gift",
+      "providerResonatorId": 1503,
+      "stacksFrom": [[163, 1]],
+      "until": 1476,
+      "why": "20s, renewed by Liberation, Starflower Blooms and last by Outro at 276."
+    },
+    {
+      "effectId": "verina-spectro",
+      "providerResonatorId": 1503,
+      "stacksFrom": [[163, 1]],
+      "until": 1716,
+      "why": "24s, renewed by the same skills as Gift of Nature."
+    },
+    {
+      "effectId": "sonata-14-atk_pct",
+      "providerResonatorId": 1503,
+      "stacksFrom": [[164, 1]],
+      "until": 2070,
+      "why": "30s from each heal: Liberation at 163 and Starflower Blooms last at 270."
+    },
+    {
+      "effectId": "main_slot-6000060-atk_pct",
+      "providerResonatorId": 1503,
+      "stacksFrom": [[250, 1]],
+      "until": 1449,
+      "why": "20s after the Echo Skill blast at 249."
+    }
+  ]
+}
