@@ -129,7 +129,12 @@ test("selects each curve and charges at the right side of the level boundary", (
     { target: { toAscension: 1 }, shellCredits: 8000 }
   );
   expect(expItems).toEqual([
-    { kind: "resonator", itemId: 43_010_001, expPerItem: 1000 },
+    {
+      kind: "resonator",
+      itemId: 43_010_001,
+      expPerItem: 1000,
+      shellCreditsPerItem: 350,
+    },
     {
       kind: "weapon",
       itemId: 43_020_001,

@@ -274,13 +274,15 @@ export const normalizeUpgradeCosts = Effect.fnUntraced(function* (
 ) {
   const synthesis = yield* synthesisCosts(raw);
   const expItems: UpgradeCosts["expItems"] = [];
-  // The tables price weapon items only. Echo EXP costs 1 Shell Credit per 10,
-  // seen in game on 2026-12-26: 5,000 EXP for 500. The Resonator price is unknown.
+  // The tables price weapon items only. Seen in game on 2026-12-26: Echo EXP
+  // costs 500 Shell Credits per 5,000, Resonator EXP 11,655 for the 33,300 to
+  // level 20. The game does not charge for Resonator EXP above the level cap.
   for (const row of raw["role/roleexpitem"]) {
     expItems.push({
       kind: "resonator",
       itemId: row.Id,
       expPerItem: row.BasicExp,
+      shellCreditsPerItem: (row.BasicExp * 35) / 100,
     });
   }
   for (const row of raw["weapon/weaponexpitem"]) {
