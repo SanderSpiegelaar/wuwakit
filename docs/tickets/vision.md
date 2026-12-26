@@ -39,9 +39,9 @@ The crate has only a doc comment in `src/lib.rs` and an empty `debug-artifacts` 
 | Item | Present | Still missing or wrong |
 | --- | --- | --- |
 | 1 Costs and levels | All six files | `echo_3c_lv10.png` shows +11. No purple border. |
-| 2 Owners and flags | Several owners, locked, discarded | `echo_unequipped.png` shows the same discarded piece as `echo_discarded.png` |
+| 2 Owners and flags | Several owners, locked, discarded | Nothing |
 | 3 Difficult text | Four +25 pieces | Nothing |
-| 4 Art and Sonata | Four +0 or +5 pieces of one Sonata | Phantom variants, one monster with two Sonatas. `echo_sonata_40_thorns_1.png` repeats the piece in `echo_3c_lv5.png`. |
+| 4 Art and Sonata | Four +0 or +5 pieces of one Sonata | Phantom variants, one monster with two Sonatas. `echo_sonata_40_thorns_1.png` selects the piece in `echo_3c_lv5.png`, but its grid is filtered to one Sonata, partly empty, and has "New" badges. |
 | 5 Tuning stills | Upgrade at +0, at +10 before and after tuning, tuning result | Echo Tuning tab, level-up result |
 | 6 Tuning clip | +0 to +25 with all five tunes | Lossy, see below |
 | 7 Resonators | One S0 Overview, Forte, and Chain. One Forte with every node locked. One S6 Chain. | Echoes view, a full set for one Resonator at S1 or above, a mixed Forte tree, a Chain between S1 and S5 |
@@ -73,7 +73,7 @@ These facts affect several tickets.
 **Do.**
 - Move the clips to `fixtures/heavy/clips/`, which Git ignores. They exist only on the owner's computer, so ask for a backup first.
 - Move each PNG with its `.expected.json` to `fixtures/golden/3840x2160_16x9_sdr/`.
-- Rename: `echo_3c_lv10` to `echo_3c_lv11`, `clip_bag_spam_10s` to `clip_bag_spam_24s`, `clip_bag_steady_20s` to `clip_bag_steady_24s`, `char_augusta_overview` to `char_augusta_attributes`. Leave `echo_unequipped` and `echo_sonata_40_thorns_1` out of the golden set as duplicates.
+- Rename: `echo_3c_lv10` to `echo_3c_lv11`, `clip_bag_spam_10s` to `clip_bag_spam_24s`, `clip_bag_steady_20s` to `clip_bag_steady_24s`, `char_augusta_overview` to `char_augusta_attributes`. `echo_unequipped` was deleted as a duplicate of `echo_discarded`. Keep `echo_sonata_40_thorns_1`: its grid differs.
 - Install Git LFS and track `fixtures/golden/**/*.png` in `.gitattributes` before moving any still, so that the moved files go to LFS. The older copies stay in the Git history. The owner confirmed this on December 26, 2026.
 - GitHub Free [includes 10 GiB of LFS storage and 10 GiB of bandwidth a month](https://docs.github.com/en/billing/concepts/product-billing/git-lfs), about 60 uncached downloads of this set. In CI, fetch LFS files only in the vision job, and cache them.
 
