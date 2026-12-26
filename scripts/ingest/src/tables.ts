@@ -61,6 +61,7 @@ export const tables = {
     SkillName: string,
     SkillLevelGroupId: number,
     SkillDescribe: string,
+    SkillDetailNum: strings,
     DamageList: numbers,
   }),
   "skill/skilllevel": row({

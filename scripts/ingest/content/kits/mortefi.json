@@ -1,0 +1,319 @@
+[
+  {
+    "id": "mortefi-outro",
+    "label": "Rage Transposition",
+    "source": {
+      "kind": "outro"
+    },
+    "target": "incoming",
+    "maxStacks": 1,
+    "activation": {
+      "kind": "conditional",
+      "condition": "After Outro for 14s or until switched out.",
+      "defaultStacks": 0
+    },
+    "effect": {
+      "kind": "deepen",
+      "scope": {
+        "kind": "category",
+        "category": "heavy"
+      },
+      "amountPct": {
+        "kind": "fixed",
+        "value": {
+          "table": "skill/skill",
+          "row": 1001209,
+          "index": 0,
+          "expected": ["38%", "14"]
+        }
+      }
+    }
+  },
+  {
+    "id": "mortefi-harmonic",
+    "label": "Harmonic Control",
+    "source": {
+      "kind": "inherent_skill",
+      "node": 1
+    },
+    "target": "self",
+    "maxStacks": 1,
+    "activation": {
+      "kind": "conditional",
+      "condition": "For 8s after Passionate Variation.",
+      "defaultStacks": 0
+    },
+    "effect": {
+      "kind": "damage_bonus",
+      "scope": {
+        "kind": "hits",
+        "hitIds": [1204006020]
+      },
+      "amountPct": {
+        "kind": "fixed",
+        "value": {
+          "table": "skill/skill",
+          "row": 1001204,
+          "index": 1,
+          "expected": ["8", "25%"]
+        }
+      }
+    }
+  },
+  {
+    "id": "mortefi-annoyance",
+    "label": "Annoyance",
+    "source": {
+      "kind": "outro"
+    },
+    "target": "self",
+    "maxStacks": 1,
+    "activation": {
+      "kind": "conditional",
+      "condition": "On building Annoyance.",
+      "defaultStacks": 0
+    },
+    "effect": {
+      "kind": "unsupported",
+      "text": "At 100 Annoyance, Fury Fugue replaces the skill and consumes all Annoyance. Normal hits gain extra Annoyance for 5s after Passionate Variation.",
+      "reason": "No Forte source or resource meter exists. This state is independent of Harmonic Control."
+    },
+    "requires": [
+      {
+        "table": "skill/skill",
+        "row": 1001207,
+        "index": 0,
+        "expected": ["100", "100", "5"]
+      }
+    ]
+  },
+  {
+    "id": "mortefi-vibrato",
+    "label": "Rhythmic Vibrato",
+    "source": {
+      "kind": "inherent_skill",
+      "node": 2
+    },
+    "target": "self",
+    "maxStacks": {
+      "table": "skill/skill",
+      "row": 1001205,
+      "index": 2,
+      "expected": ["1.5%", "0.35", "50"]
+    },
+    "activation": {
+      "kind": "conditional",
+      "condition": "Prior Marcato hits during this Burning Rhapsody, at most one stack every 0.35s.",
+      "defaultStacks": 0
+    },
+    "effect": {
+      "kind": "damage_bonus",
+      "scope": {
+        "kind": "hits",
+        "hitIds": [1204020010]
+      },
+      "amountPct": {
+        "kind": "fixed",
+        "value": {
+          "table": "skill/skill",
+          "row": 1001205,
+          "index": 0,
+          "expected": ["1.5%", "0.35", "50"]
+        }
+      }
+    }
+  },
+  {
+    "id": "mortefi-rhapsody",
+    "label": "Burning Rhapsody",
+    "source": {
+      "kind": "outro"
+    },
+    "target": "active",
+    "maxStacks": 1,
+    "activation": {
+      "kind": "conditional",
+      "condition": "On Basic or Heavy hits.",
+      "defaultStacks": 0
+    },
+    "effect": {
+      "kind": "unsupported",
+      "text": "During Burning Rhapsody, Basic hits trigger one Marcato and Heavy hits two, once per 0.35s.",
+      "reason": "No Liberation source exists. Schedule base Marcato hits separately even without Rhythmic Vibrato."
+    },
+    "requires": [
+      {
+        "table": "skill/skill",
+        "row": 1001203,
+        "index": 0,
+        "expected": ["1", "2", "0.35"]
+      }
+    ]
+  },
+  {
+    "id": "mortefi-skill-marcato",
+    "label": "Skill Marcato",
+    "source": {
+      "kind": "resonance_chain",
+      "node": 1
+    },
+    "target": "active",
+    "maxStacks": 1,
+    "activation": {
+      "kind": "conditional",
+      "condition": "When the active Resonator casts a Resonance Skill during Burning Rhapsody.",
+      "defaultStacks": 0
+    },
+    "effect": {
+      "kind": "extra_hits",
+      "hitId": 1204020010,
+      "count": {
+        "table": "resonate_chain/resonantchain",
+        "row": 55,
+        "index": 0,
+        "expected": ["2"]
+      },
+      "damageReductionPct": 0
+    }
+  },
+  {
+    "id": "mortefi-energy",
+    "label": "Echo energy",
+    "source": {
+      "kind": "resonance_chain",
+      "node": 2
+    },
+    "target": "self",
+    "maxStacks": 1,
+    "activation": {
+      "kind": "conditional",
+      "condition": "On Echo Skill use.",
+      "defaultStacks": 0
+    },
+    "effect": {
+      "kind": "unsupported",
+      "text": "Echo Skill restores 10 Resonance Energy once every 20s.",
+      "reason": "Energy restoration is not Energy Regen."
+    },
+    "requires": [
+      {
+        "table": "resonate_chain/resonantchain",
+        "row": 56,
+        "index": 0,
+        "expected": ["10", "20"]
+      }
+    ]
+  },
+  {
+    "id": "mortefi-marcato-crit",
+    "label": "Marcato Crit DMG",
+    "source": {
+      "kind": "resonance_chain",
+      "node": 3
+    },
+    "target": "self",
+    "maxStacks": 1,
+    "activation": {
+      "kind": "conditional",
+      "condition": "During Burning Rhapsody.",
+      "defaultStacks": 0
+    },
+    "effect": {
+      "kind": "crit_dmg",
+      "hitIds": [1204020010],
+      "amountPct": {
+        "table": "resonate_chain/resonantchain",
+        "row": 57,
+        "index": 0,
+        "expected": ["30%"]
+      }
+    }
+  },
+  {
+    "id": "mortefi-extension",
+    "label": "Longer Burning Rhapsody",
+    "source": {
+      "kind": "resonance_chain",
+      "node": 4
+    },
+    "target": "self",
+    "maxStacks": 1,
+    "activation": {
+      "kind": "conditional",
+      "condition": "On casting Violent Finale.",
+      "defaultStacks": 0
+    },
+    "effect": {
+      "kind": "unsupported",
+      "text": "Burning Rhapsody lasts 7s longer.",
+      "reason": "Only scenarios control duration."
+    },
+    "requires": [
+      {
+        "table": "resonate_chain/resonantchain",
+        "row": 58,
+        "index": 0,
+        "expected": ["7"]
+      }
+    ]
+  },
+  {
+    "id": "mortefi-quartet",
+    "label": "Funerary Quartet",
+    "source": {
+      "kind": "resonance_chain",
+      "node": 5
+    },
+    "target": "self",
+    "maxStacks": 1,
+    "activation": {
+      "kind": "conditional",
+      "condition": "When Passionate Variation or Fury Fugue hits.",
+      "defaultStacks": 0
+    },
+    "effect": {
+      "kind": "extra_hits",
+      "hitId": 1204020010,
+      "count": {
+        "table": "resonate_chain/resonantchain",
+        "row": 59,
+        "index": 0,
+        "expected": ["4", "50%"]
+      },
+      "damageReductionPct": {
+        "table": "resonate_chain/resonantchain",
+        "row": 59,
+        "index": 1,
+        "expected": ["4", "50%"]
+      }
+    }
+  },
+  {
+    "id": "mortefi-finale",
+    "label": "Violent Finale ATK",
+    "source": {
+      "kind": "resonance_chain",
+      "node": 6
+    },
+    "target": "team",
+    "maxStacks": 1,
+    "activation": {
+      "kind": "conditional",
+      "condition": "For 20s after casting Violent Finale.",
+      "defaultStacks": 0
+    },
+    "effect": {
+      "kind": "stat_bonus",
+      "stat": "atk_pct",
+      "amount": {
+        "kind": "fixed",
+        "value": {
+          "table": "resonate_chain/resonantchain",
+          "row": 60,
+          "index": 0,
+          "expected": ["20%", "20"]
+        }
+      }
+    }
+  }
+]

@@ -136,6 +136,7 @@
       "SkillName": "Skill_1000301_SkillName",
       "SkillLevelGroupId": 1000301,
       "SkillDescribe": "Skill_1000301_SkillDescribe",
+      "SkillDetailNum": [],
       "DamageList": [
         1503001002, 1503002002, 1503003002, 1503004002, 1503005002, 1503007002,
         1503011101, 1503012101, 1503013101, 1503103001, 1503608011
@@ -148,6 +149,7 @@
       "SkillName": "Skill_1000302_SkillName",
       "SkillLevelGroupId": 1000302,
       "SkillDescribe": "Skill_1000302_SkillDescribe",
+      "SkillDetailNum": [],
       "DamageList": [1503021002, 1503021003]
     },
     {
@@ -157,6 +159,7 @@
       "SkillName": "Skill_1000303_SkillName",
       "SkillLevelGroupId": 1000303,
       "SkillDescribe": "Skill_1000303_SkillDescribe",
+      "SkillDetailNum": [],
       "DamageList": [1503031101, 1503031014, 1503031004, 1503031013, 1503031006]
     },
     {
@@ -166,6 +169,7 @@
       "SkillName": "Skill_1000306_SkillName",
       "SkillLevelGroupId": 1000306,
       "SkillDescribe": "Skill_1000306_SkillDescribe",
+      "SkillDetailNum": [],
       "DamageList": [1503401011]
     },
     {
@@ -175,6 +179,7 @@
       "SkillName": "Skill_1000307_SkillName",
       "SkillLevelGroupId": 1000307,
       "SkillDescribe": "Skill_1000307_SkillDescribe",
+      "SkillDetailNum": ["1", "4", "1", "1", "1"],
       "DamageList": [
         1503608014, 1503608015, 1503608003, 1503011111, 1503012111, 1503013111
       ]
@@ -186,6 +191,7 @@
       "SkillName": "Skill_1001201_SkillName",
       "SkillLevelGroupId": 1001201,
       "SkillDescribe": "Skill_1001201_SkillDescribe",
+      "SkillDetailNum": [],
       "DamageList": [
         1204001001, 1204002001, 1204002002, 1204003001, 1204004001, 1204004002,
         1204004003, 1204004004, 1204004005, 1204005001, 1204005002, 1204008023,
@@ -199,6 +205,7 @@
       "SkillName": "Skill_1001202_SkillName",
       "SkillLevelGroupId": 1001202,
       "SkillDescribe": "Skill_1001202_SkillDescribe",
+      "SkillDetailNum": [],
       "DamageList": [1204006010]
     },
     {
@@ -208,6 +215,7 @@
       "SkillName": "Skill_1001203_SkillName",
       "SkillLevelGroupId": 1001203,
       "SkillDescribe": "Skill_1001203_SkillDescribe",
+      "SkillDetailNum": ["1", "2", "0.35"],
       "DamageList": [1204030015, 1204020010]
     },
     {
@@ -217,6 +225,7 @@
       "SkillName": "Skill_1001206_SkillName",
       "SkillLevelGroupId": 1001206,
       "SkillDescribe": "Skill_1001206_SkillDescribe",
+      "SkillDetailNum": [],
       "DamageList": [1204010001]
     },
     {
@@ -226,6 +235,7 @@
       "SkillName": "Skill_1001207_SkillName",
       "SkillLevelGroupId": 1001207,
       "SkillDescribe": "Skill_1001207_SkillDescribe",
+      "SkillDetailNum": ["100", "100", "5"],
       "DamageList": [1204006020]
     },
     {
@@ -235,6 +245,7 @@
       "SkillName": "Skill_1003901_SkillName",
       "SkillLevelGroupId": 1003901,
       "SkillDescribe": "Skill_1003901_SkillDescribe",
+      "SkillDetailNum": ["100"],
       "DamageList": [
         1306001001, 1306002001, 1306002002, 1306003001, 1306003002, 1306003003,
         1306004001, 1306004002, 1306004003, 1306050001, 1306210101, 1306211101,
@@ -250,6 +261,7 @@
       "SkillName": "Skill_1003902_SkillName",
       "SkillLevelGroupId": 1003902,
       "SkillDescribe": "Skill_1003902_SkillDescribe",
+      "SkillDetailNum": [],
       "DamageList": [1306301001, 1306301002, 1306301003]
     },
     {
@@ -259,6 +271,7 @@
       "SkillName": "Skill_1003903_SkillName",
       "SkillLevelGroupId": 1003903,
       "SkillDescribe": "Skill_1003903_SkillDescribe",
+      "SkillDetailNum": ["2", "7", "9", "30", "5%", "650", "10"],
       "DamageList": [
         1306610101, 1306620101, 1306630101, 1306610201, 1306620201, 1306630201,
         1306690101, 1306690102, 1306690103, 1306690201, 1306690202, 1306690203,
@@ -272,6 +285,7 @@
       "SkillName": "Skill_1003906_SkillName",
       "SkillLevelGroupId": 1003906,
       "SkillDescribe": "Skill_1003906_SkillDescribe",
+      "SkillDetailNum": [],
       "DamageList": [1306800001]
     },
     {
@@ -281,6 +295,7 @@
       "SkillName": "Skill_1003907_SkillName",
       "SkillLevelGroupId": 1003907,
       "SkillDescribe": "Skill_1003907_SkillDescribe",
+      "SkillDetailNum": ["100", "20%", "10%", "40%"],
       "DamageList": [
         1306410001, 1306410002, 1306411001, 1306411002, 1306411003, 1306420101,
         1306420102, 1306420103, 1306420201, 1306420202, 1306420203, 1306740001,

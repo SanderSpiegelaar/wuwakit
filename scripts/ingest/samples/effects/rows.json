@@ -1,0 +1,166 @@
+{
+  "skill/skill": [
+    {
+      "Id": 1000304,
+      "SkillDetailNum": ["120%", "10", "10"]
+    },
+    {
+      "Id": 1000305,
+      "SkillDetailNum": ["20%", "20"]
+    },
+    {
+      "Id": 1000307,
+      "SkillDetailNum": ["1", "4", "1", "1", "1"]
+    },
+    {
+      "Id": 1001203,
+      "SkillDetailNum": ["1", "2", "0.35"]
+    },
+    {
+      "Id": 1001204,
+      "SkillDetailNum": ["8", "25%"]
+    },
+    {
+      "Id": 1001205,
+      "SkillDetailNum": ["1.5%", "0.35", "50"]
+    },
+    {
+      "Id": 1001207,
+      "SkillDetailNum": ["100", "100", "5"]
+    },
+    {
+      "Id": 1000309,
+      "SkillDetailNum": ["19%", "6", "15%", "30"]
+    },
+    {
+      "Id": 1001209,
+      "SkillDetailNum": ["38%", "14"]
+    },
+    {
+      "Id": 1003901,
+      "SkillDetailNum": ["100"]
+    },
+    {
+      "Id": 1003903,
+      "SkillDetailNum": ["2", "7", "9", "30", "5%", "650", "10"]
+    },
+    {
+      "Id": 1003904,
+      "SkillDetailNum": ["2.5%", "350", "5", "0.5"]
+    },
+    {
+      "Id": 1003905,
+      "SkillDetailNum": ["4", "4"]
+    },
+    {
+      "Id": 1003907,
+      "SkillDetailNum": ["100", "20%", "10%", "40%"]
+    },
+    {
+      "Id": 1003909,
+      "SkillDetailNum": ["14", "15%", "1", "1", "15%", "1"]
+    }
+  ],
+  "resonate_chain/resonantchain": [
+    {
+      "Id": 13,
+      "AttributesDescriptionParams": ["5", "20%", "30"]
+    },
+    {
+      "Id": 14,
+      "AttributesDescriptionParams": ["1", "10"]
+    },
+    {
+      "Id": 15,
+      "AttributesDescriptionParams": ["12%"]
+    },
+    {
+      "Id": 16,
+      "AttributesDescriptionParams": ["15%", "24"]
+    },
+    {
+      "Id": 17,
+      "AttributesDescriptionParams": ["50%", "20%"]
+    },
+    {
+      "Id": 18,
+      "AttributesDescriptionParams": ["20%", "1"]
+    },
+    {
+      "Id": 55,
+      "AttributesDescriptionParams": ["2"]
+    },
+    {
+      "Id": 56,
+      "AttributesDescriptionParams": ["10", "20"]
+    },
+    {
+      "Id": 57,
+      "AttributesDescriptionParams": ["30%"]
+    },
+    {
+      "Id": 58,
+      "AttributesDescriptionParams": ["7"]
+    },
+    {
+      "Id": 59,
+      "AttributesDescriptionParams": ["4", "50%"]
+    },
+    {
+      "Id": 60,
+      "AttributesDescriptionParams": ["20%", "20"]
+    },
+    {
+      "Id": 229,
+      "AttributesDescriptionParams": ["15%", "2", "1"]
+    },
+    {
+      "Id": 230,
+      "AttributesDescriptionParams": ["20%", "100%", "1%", "2%", "100%"]
+    },
+    {
+      "Id": 231,
+      "AttributesDescriptionParams": ["25%"]
+    },
+    {
+      "Id": 232,
+      "AttributesDescriptionParams": ["20%", "30"]
+    },
+    {
+      "Id": 233,
+      "AttributesDescriptionParams": ["50%"]
+    },
+    {
+      "Id": 234,
+      "AttributesDescriptionParams": [
+        "4",
+        "150%",
+        "1%",
+        "2%",
+        "50%",
+        "2",
+        "1",
+        "100%",
+        "2"
+      ]
+    }
+  ],
+  "damage/damage": [
+    {
+      "Id": 1306900003,
+      "Element": 3,
+      "RelatedProperty": 7,
+      "Type": 1,
+      "CalculateType": 0,
+      "RateLv": [10000],
+      "CureBaseValue": [100],
+      "WeaknessLvl": [0],
+      "WeaknessRatio": [],
+      "FormulaType": 0,
+      "FormulaParam7": [0],
+      "FormulaParam8": [0],
+      "FormulaParam10": [0],
+      "SubType": []
+    }
+  ]
+}
