@@ -24,6 +24,7 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@ai-sdk/openai": "^4.0.144",
     "@e2e-dev/core": "^0.26.1",
     "@e2e-dev/web": "^0.17.2",
     "@effect/vitest": "4.2.2",

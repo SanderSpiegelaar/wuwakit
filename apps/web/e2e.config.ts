@@ -1,7 +1,9 @@
 import { web } from "@e2e-dev/web";
 import type { E2EConfig } from "e2e";
+import { chatgpt } from "e2e/oauth/chatgpt";
 
 export default {
+  agents: { default: { model: chatgpt("gpt-6-luna") } },
   targets: [
     {
       engine: web(),
