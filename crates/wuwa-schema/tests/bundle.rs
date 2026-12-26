@@ -363,3 +363,123 @@ fn rejects_synthesis_cycles() {
     recipes.push(reverse);
     assert_eq!(validate_bundle(&b), Err(Invalid("synthesis cycle")));
 }
+
+#[test]
+fn effect_references_and_limits() {
+    let raw: Value = serde_json::from_str(golden!("valid")).unwrap();
+    let cases = [
+        (
+            "/entities/weapons/0/entity/effects/0/id",
+            json!("spark-fury"),
+            Duplicate("effects.id"),
+        ),
+        (
+            "/entities/resonators/0/entity/effects/1/source/node",
+            json!(7),
+            Invalid("resonators.effects.source"),
+        ),
+        (
+            "/entities/sonatas/0/entity/effects/0/source/pieces",
+            json!(3),
+            Invalid("sonatas.effects.source.pieces"),
+        ),
+        (
+            "/entities/echoes/0/entity/effects/0/source/rarity",
+            json!(4),
+            Invalid("echoes.effects.source.rarity"),
+        ),
+        (
+            "/entities/resonators/0/entity/effects/0/effect/scope/hitIds",
+            json!([]),
+            Invalid("effects.hitIds"),
+        ),
+        (
+            "/entities/resonators/0/entity/effects/5/effect/hitId",
+            json!(777),
+            MissingReference("effects.damage hit"),
+        ),
+        (
+            "/entities/resonators/0/hits/1/kind",
+            json!({"kind":"healing"}),
+            MissingReference("effects.damage hit"),
+        ),
+        (
+            "/entities/resonators/0/entity/effects/4/effect/stepPct",
+            json!(0),
+            Invalid("effects.crit_overflow"),
+        ),
+        (
+            "/entities/resonators/0/entity/effects/5/effect/count",
+            json!(0),
+            Invalid("effects.extra_hits"),
+        ),
+        (
+            "/entities/resonators/0/entity/effects/6/effect/reason",
+            json!(" "),
+            Invalid("effects.unsupported"),
+        ),
+        (
+            "/entities/weapons/0/passiveValuesByRank/4",
+            json!([]),
+            MissingReference("effects.passive.index"),
+        ),
+        (
+            "/entities/weapons/0/passiveValuesByRank/4/0/unit",
+            json!("number"),
+            Invalid("effects.passive.value or unit"),
+        ),
+        (
+            "/entities/weapons/0/entity/effects/0/activation/defaultStacks",
+            json!(3),
+            Invalid("effects.activation.defaultStacks"),
+        ),
+        (
+            "/scenarios/0/hits/0/activeBuffs/0/effectId",
+            json!("missing"),
+            MissingReference("activeBuffs.effectId"),
+        ),
+        (
+            "/scenarios/0/hits/0/activeBuffs/0/providerResonatorId",
+            json!(5),
+            MissingReference("activeBuffs.providerResonatorId"),
+        ),
+        (
+            "/scenarios/0/hits/0/activeBuffs/0/stacks",
+            json!(3),
+            Invalid("activeBuffs.stacks"),
+        ),
+        (
+            "/scenarios/0/hits/0/activeBuffs/1/effectId",
+            json!("wind-boost"),
+            Duplicate("activeBuffs.effectId and providerResonatorId"),
+        ),
+    ];
+    for (path, value, error) in cases {
+        let mut v = raw.clone();
+        *v.pointer_mut(path).unwrap() = value;
+        assert_eq!(parse_bundle(&v.to_string()), Err(error), "{path}");
+    }
+}
+
+#[test]
+fn effects_reject_unknown_fields() {
+    let mut v: Value = serde_json::from_str(golden!("valid")).unwrap();
+    for path in [
+        "/entities/resonators/0/entity/effects/2/source",
+        "/entities/resonators/0/entity/effects/1/activation",
+        "/entities/resonators/0/entity/effects/5/effect",
+        "/scenarios/0/hits/0/activeBuffs/0",
+    ] {
+        v.pointer_mut(path).unwrap()["unknown"] = json!(1);
+        assert_eq!(
+            parse_bundle(&v.to_string()),
+            Err(Invalid("bundle JSON")),
+            "{path}"
+        );
+        v.pointer_mut(path)
+            .unwrap()
+            .as_object_mut()
+            .unwrap()
+            .remove("unknown");
+    }
+}

@@ -1,3 +1,4 @@
+use super::effects::CombatEffect;
 use crate::StatRoll;
 use std::collections::BTreeMap;
 
@@ -23,8 +24,7 @@ pub struct Entity {
     /// Localized display names by locale.
     pub names: BTreeMap<String, String>,
     pub asset_keys: Vec<String>,
-    /// SOLV-02 defines the entries. Reject unrecognized effects until then.
-    pub effects: [(); 0],
+    pub effects: Vec<CombatEffect>,
 }
 
 #[derive(Clone, Debug, PartialEq, Copy, Eq, Hash, Serialize, Deserialize, TS)]
@@ -110,6 +110,9 @@ pub struct Hit {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub forte: Option<Forte>,
     pub kind: HitKind,
+    /// Coordinated attacks retain their own damage category (e.g. Liberation).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub coordinated: Option<bool>,
     pub scaling_stat: ScalingStat,
     /// Index zero is Forte level one, or the single value for an unlevelled hit.
     pub levels: Vec<HitScaling>,

@@ -2,6 +2,7 @@
 pub mod combat_constants;
 pub mod convene;
 pub mod echo_tables;
+pub mod effects;
 pub mod entities;
 pub mod resonator_defaults;
 pub mod scenarios;

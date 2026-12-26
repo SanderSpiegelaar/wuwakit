@@ -9,7 +9,154 @@
           "slug": "spark",
           "names": { "en": "Spark" },
           "assetKeys": ["spark.webp"],
-          "effects": []
+          "effects": [
+            {
+              "id": "spark-fury",
+              "label": "Spark Fury",
+              "source": {
+                "kind": "inherent_skill",
+                "node": 1
+              },
+              "target": "self",
+              "maxStacks": 1,
+              "activation": {
+                "kind": "conditional",
+                "condition": "After skill",
+                "defaultStacks": 0
+              },
+              "effect": {
+                "kind": "damage_bonus",
+                "scope": {
+                  "kind": "hits",
+                  "hitIds": [1208016019601]
+                },
+                "amountPct": {
+                  "kind": "fixed",
+                  "value": 25.0
+                }
+              }
+            },
+            {
+              "id": "spark-strike",
+              "label": "Spark Strike",
+              "source": {
+                "kind": "resonance_chain",
+                "node": 3
+              },
+              "target": "self",
+              "maxStacks": 1,
+              "activation": {
+                "kind": "always"
+              },
+              "effect": {
+                "kind": "multiplier_increase",
+                "hitIds": [1208016019601],
+                "amountPct": 25.0
+              }
+            },
+            {
+              "id": "spark-outro",
+              "label": "Spark Outro",
+              "source": {
+                "kind": "outro"
+              },
+              "target": "incoming",
+              "maxStacks": 1,
+              "activation": {
+                "kind": "conditional",
+                "condition": "After Outro",
+                "defaultStacks": 0
+              },
+              "effect": {
+                "kind": "deepen",
+                "scope": {
+                  "kind": "category",
+                  "category": "heavy"
+                },
+                "amountPct": {
+                  "kind": "fixed",
+                  "value": 38.0
+                }
+              }
+            },
+            {
+              "id": "spark-crit",
+              "label": "Spark Crit",
+              "source": {
+                "kind": "resonance_chain",
+                "node": 3
+              },
+              "target": "self",
+              "maxStacks": 1,
+              "activation": {
+                "kind": "always"
+              },
+              "effect": {
+                "kind": "crit_dmg",
+                "hitIds": [121],
+                "amountPct": 30.0
+              }
+            },
+            {
+              "id": "spark-overflow",
+              "label": "Spark Overflow",
+              "source": {
+                "kind": "resonance_chain",
+                "node": 2
+              },
+              "target": "self",
+              "maxStacks": 1,
+              "activation": {
+                "kind": "always"
+              },
+              "effect": {
+                "kind": "crit_overflow",
+                "thresholdPct": 100.0,
+                "stepPct": 1.0,
+                "critDmgPerStepPct": 2.0,
+                "capPct": 40.0
+              }
+            },
+            {
+              "id": "spark-volley",
+              "label": "Spark Volley",
+              "source": {
+                "kind": "resonance_chain",
+                "node": 5
+              },
+              "target": "self",
+              "maxStacks": 1,
+              "activation": {
+                "kind": "conditional",
+                "condition": "When the skill hits",
+                "defaultStacks": 0
+              },
+              "effect": {
+                "kind": "extra_hits",
+                "hitId": 121,
+                "count": 2,
+                "damageReductionPct": 50.0
+              }
+            },
+            {
+              "id": "spark-shield",
+              "label": "Spark Shield",
+              "source": {
+                "kind": "inherent_skill",
+                "node": 2
+              },
+              "target": "self",
+              "maxStacks": 1,
+              "activation": {
+                "kind": "always"
+              },
+              "effect": {
+                "kind": "unsupported",
+                "text": "Gain a shield on hit.",
+                "reason": "Shield duration is not simulated."
+              }
+            }
+          ]
         },
         "weaponType": "sword",
         "element": "fusion",
@@ -46,6 +193,18 @@
             },
             "scalingStat": "atk",
             "levels": [{ "multiplierPct": 110.0, "flatPoints": 0.0 }]
+          },
+          {
+            "id": 121,
+            "forte": "liberation",
+            "kind": {
+              "kind": "damage",
+              "category": "liberation",
+              "element": "fusion"
+            },
+            "coordinated": true,
+            "scalingStat": "atk",
+            "levels": [{ "multiplierPct": 22.5, "flatPoints": 0.0 }]
           }
         ]
       }
@@ -57,7 +216,33 @@
           "slug": "blade",
           "names": { "en": "Blade" },
           "assetKeys": ["blade.webp"],
-          "effects": []
+          "effects": [
+            {
+              "id": "blade-pierce",
+              "label": "Blade Pierce",
+              "source": {
+                "kind": "weapon"
+              },
+              "target": "self",
+              "maxStacks": 2,
+              "activation": {
+                "kind": "conditional",
+                "condition": "On shield gain",
+                "defaultStacks": 1
+              },
+              "effect": {
+                "kind": "def_ignore",
+                "scope": {
+                  "kind": "category",
+                  "category": "heavy"
+                },
+                "amountPct": {
+                  "kind": "passive",
+                  "index": 0
+                }
+              }
+            }
+          ]
         },
         "weaponType": "sword",
         "rarityStars": 5,
@@ -88,7 +273,29 @@
           "slug": "bird",
           "names": { "en": "Bird" },
           "assetKeys": ["bird.webp"],
-          "effects": []
+          "effects": [
+            {
+              "id": "bird-boost",
+              "label": "Bird Boost",
+              "source": {
+                "kind": "main_slot",
+                "rarity": 5
+              },
+              "target": "self",
+              "maxStacks": 1,
+              "activation": {
+                "kind": "always"
+              },
+              "effect": {
+                "kind": "stat_bonus",
+                "stat": "heavy_dmg",
+                "amount": {
+                  "kind": "fixed",
+                  "value": 12.0
+                }
+              }
+            }
+          ]
         },
         "cost": 1,
         "sonataIds": [5],
@@ -131,7 +338,31 @@
           "slug": "wind",
           "names": { "en": "Wind" },
           "assetKeys": ["wind.webp"],
-          "effects": []
+          "effects": [
+            {
+              "id": "wind-boost",
+              "label": "Wind Boost",
+              "source": {
+                "kind": "sonata",
+                "pieces": 5
+              },
+              "target": "team",
+              "maxStacks": 2,
+              "activation": {
+                "kind": "conditional",
+                "condition": "On healing",
+                "defaultStacks": 0
+              },
+              "effect": {
+                "kind": "stat_bonus",
+                "stat": "atk_pct",
+                "amount": {
+                  "kind": "fixed",
+                  "value": 15.0
+                }
+              }
+            }
+          ]
         },
         "pieceThresholds": [2, 5]
       }
@@ -295,7 +526,14 @@
           "resonatorId": 1,
           "hit": { "kind": "resonator", "hitId": 1208016019601 },
           "count": 3,
-          "activeBuffs": []
+          "activeBuffs": [
+            { "effectId": "wind-boost", "providerResonatorId": 1, "stacks": 2 },
+            {
+              "effectId": "blade-pierce",
+              "providerResonatorId": 1,
+              "stacks": 0
+            }
+          ]
         },
         {
           "resonatorId": 1,

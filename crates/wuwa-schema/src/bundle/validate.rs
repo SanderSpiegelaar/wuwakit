@@ -1,7 +1,10 @@
 use super::{
     GameDataBundle,
     convene::PoolItem,
-    entities::{Acquisition, Entity, Hit},
+    effects::{
+        Activation, CombatEffect, DamageScope, EffectKind, EffectSource, EffectTarget, EffectValue,
+    },
+    entities::{Acquisition, Entities, Entity, Hit, HitKind, PassiveUnit, Weapon},
     resonator_defaults::DefaultScore,
     scenarios::HitReference,
     upgrade_costs::UpgradeTarget,
@@ -358,6 +361,7 @@ fn validate_scenarios(
     resonators: &HashSet<u32>,
     sonatas: &HashSet<u16>,
 ) -> Result<(), BundleError> {
+    let effects = validate_effects(&bundle.entities)?;
     let combat = &bundle.combat_constants;
     unique("combat table", combat.tables.iter().map(|t| t.mechanic))?;
     let enemies = unique("enemy", combat.enemies.iter().map(|e| &e.id))?;
@@ -400,6 +404,25 @@ fn validate_scenarios(
                     HitReference::MainEcho { index } => (index as usize) < max_echo_hits,
                 };
             require(exists, "scenario hit")?;
+            let mut seen = HashSet::new();
+            for buff in &hit.active_buffs {
+                let (effect, owner) = effects
+                    .get(buff.effect_id.as_str())
+                    .ok_or(MissingReference("activeBuffs.effectId"))?;
+                require(
+                    s.resonator_ids.contains(&buff.provider_resonator_id)
+                        && owner.is_none_or(|id| id == buff.provider_resonator_id),
+                    "activeBuffs.providerResonatorId",
+                )?;
+                if !seen.insert((&buff.effect_id, buff.provider_resonator_id)) {
+                    return Err(Duplicate("activeBuffs.effectId and providerResonatorId"));
+                }
+                if matches!(effect.activation, Activation::Always {})
+                    || buff.stacks > effect.max_stacks
+                {
+                    return Err(Invalid("activeBuffs.stacks"));
+                }
+            }
             if hit.count == 0 {
                 return Err(Invalid("hit count"));
             }
@@ -426,6 +449,178 @@ fn validate_scenarios(
         }
         if let Some(id) = d.required_sonata_id {
             require(sonatas.contains(&id), "default sonata")?;
+        }
+    }
+    Ok(())
+}
+
+type EffectIndex<'a> = HashMap<&'a str, (&'a CombatEffect, Option<u32>)>;
+
+fn validate_effects<'a>(e: &'a Entities) -> Result<EffectIndex<'a>, BundleError> {
+    use EffectSource::{InherentSkill, MainSlot, Outro, ResonanceChain, Sonata};
+    let mut index = HashMap::new();
+    let mut register =
+        |effect: &'a CombatEffect, owner: Option<u32>, hits: &[Hit], weapon: Option<&Weapon>| {
+            validate_effect(effect, hits, weapon)?;
+            if index.insert(effect.id.as_str(), (effect, owner)).is_some() {
+                return Err(Duplicate("effects.id"));
+            }
+            Ok(())
+        };
+    for r in &e.resonators {
+        for effect in &r.entity.effects {
+            if !matches!(
+                effect.source,
+                ResonanceChain { node: 1..=6 } | InherentSkill { node: 1..=2 } | Outro {}
+            ) {
+                return Err(Invalid("resonators.effects.source"));
+            }
+            register(effect, Some(r.id), &r.hits, None)?;
+        }
+    }
+    for w in &e.weapons {
+        for effect in &w.entity.effects {
+            if !matches!(effect.source, EffectSource::Weapon {}) {
+                return Err(Invalid("weapons.effects.source"));
+            }
+            register(effect, None, &[], Some(w))?;
+        }
+    }
+    for s in &e.sonatas {
+        for effect in &s.entity.effects {
+            if !matches!(effect.source, Sonata { pieces } if s.piece_thresholds.contains(&pieces)) {
+                return Err(Invalid("sonatas.effects.source.pieces"));
+            }
+            register(effect, None, &[], None)?;
+        }
+    }
+    for echo in &e.echoes {
+        for effect in &echo.entity.effects {
+            if !matches!(effect.source, MainSlot { rarity } if echo.hits_by_rarity.contains_key(&rarity))
+            {
+                return Err(Invalid("echoes.effects.source.rarity"));
+            }
+            register(effect, None, &[], None)?;
+        }
+    }
+    if e.items.iter().any(|i| !i.entity.effects.is_empty()) {
+        return Err(Invalid("items.effects"));
+    }
+    Ok(index)
+}
+
+fn validate_effect(
+    effect: &CombatEffect,
+    hits: &[Hit],
+    weapon: Option<&Weapon>,
+) -> Result<(), BundleError> {
+    use EffectKind::*;
+    if effect.id.trim().is_empty() || effect.label.trim().is_empty() {
+        return Err(Invalid("effects.id or label"));
+    }
+    if effect.max_stacks == 0 {
+        return Err(Invalid("effects.maxStacks"));
+    }
+    if let Activation::Conditional {
+        condition,
+        default_stacks,
+    } = &effect.activation
+    {
+        if condition.trim().is_empty() {
+            return Err(Invalid("effects.activation.condition"));
+        }
+        if *default_stacks > effect.max_stacks {
+            return Err(Invalid("effects.activation.defaultStacks"));
+        }
+    }
+    let check_hits = |ids: &[u64]| {
+        if ids.is_empty() || effect.target != EffectTarget::Wearer {
+            return Err(Invalid("effects.hitIds"));
+        }
+        for id in unique("effects.hitIds", ids)? {
+            validate_hit_id(*id)?;
+            require(
+                hits.iter()
+                    .any(|h| h.id == *id && matches!(h.kind, HitKind::Damage { .. })),
+                "effects.damage hit",
+            )?;
+        }
+        Ok(())
+    };
+    let check_value = |amount: &EffectValue, unit| match (amount, weapon) {
+        (EffectValue::Fixed { value }, None) if value.is_finite() => Ok(()),
+        (EffectValue::Passive { index }, Some(w)) => {
+            for rank in &w.passive_values_by_rank {
+                let value = rank
+                    .get(usize::from(*index))
+                    .ok_or(MissingReference("effects.passive.index"))?;
+                if value.unit != unit || !value.value.is_finite() {
+                    return Err(Invalid("effects.passive.value or unit"));
+                }
+            }
+            Ok(())
+        }
+        _ => Err(Invalid("effects.amount")),
+    };
+    match &effect.effect {
+        StatBonus { stat, amount } => {
+            let unit = match stat {
+                StatKey::AtkFlat | StatKey::HpFlat | StatKey::DefFlat => PassiveUnit::Number,
+                _ => PassiveUnit::Pct,
+            };
+            check_value(amount, unit)?;
+        }
+        DamageBonus { scope, amount_pct }
+        | Deepen { scope, amount_pct }
+        | DefIgnore { scope, amount_pct } => {
+            if let DamageScope::Hits { hit_ids } = scope {
+                check_hits(hit_ids)?;
+            }
+            check_value(amount_pct, PassiveUnit::Pct)?;
+        }
+        MultiplierIncrease {
+            hit_ids,
+            amount_pct,
+        }
+        | CritDmg {
+            hit_ids,
+            amount_pct,
+        } => {
+            check_hits(hit_ids)?;
+            if !amount_pct.is_finite() {
+                return Err(Invalid("effects.amountPct"));
+            }
+        }
+        CritOverflow {
+            threshold_pct,
+            step_pct,
+            crit_dmg_per_step_pct,
+            cap_pct,
+        } => {
+            if weapon.is_some()
+                || !threshold_pct.is_finite()
+                || *threshold_pct < 0.0
+                || [step_pct, crit_dmg_per_step_pct, cap_pct]
+                    .iter()
+                    .any(|v| !v.is_finite() || **v <= 0.0)
+            {
+                return Err(Invalid("effects.crit_overflow"));
+            }
+        }
+        ExtraHits {
+            hit_id,
+            count,
+            damage_reduction_pct,
+        } => {
+            check_hits(&[*hit_id])?;
+            if *count == 0 || !(0.0..=100.0).contains(damage_reduction_pct) {
+                return Err(Invalid("effects.extra_hits"));
+            }
+        }
+        Unsupported { text, reason } => {
+            if text.trim().is_empty() || reason.trim().is_empty() {
+                return Err(Invalid("effects.unsupported"));
+            }
         }
     }
     Ok(())
