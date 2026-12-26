@@ -391,3 +391,20 @@ fn supported_effects_are_monotone_in_each_roll() {
 #[cfg(not(target_arch = "wasm32"))]
 #[path = "probe.rs"]
 mod probe;
+
+#[test]
+fn cancel_during_replacements_keeps_a_legal_result() {
+    let (mut b, mut s) = fixture();
+    b.resonator_defaults[0].required_sonata_id = None;
+    for i in 0..10 {
+        s.echoes.push(copy(&s.echoes[i % 5], i as u128 + 1));
+    }
+    let req = Search::default();
+    let mut run = FastSearch::new(&b, &s, AUGUSTA, &req, Some(6)).unwrap();
+    // Initial search visits at most 6 * (1 + 6 + 15 + 20 + 15) layouts plus bounds.
+    assert!(!run.step(800).unwrap());
+    assert_eq!(run.evaluations(), 800);
+    let partial = run.cancel().unwrap();
+    assert!(!partial.full_search);
+    assert!(partial.builds[0].score > 0.);
+}

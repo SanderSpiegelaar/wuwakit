@@ -144,3 +144,117 @@ fn shortlist_quality() {
     assert_eq!(feasible, 50);
     assert_eq!(misses, 0);
 }
+
+// Measured with the 19c1cbe selector, parallel(..., Some(96)), same bag generator.
+// Keep the baseline fixed so later changes to the selector cannot move it.
+const CAP96: [f64; 15] = [
+    5803.631512124903,
+    5235.737075577095,
+    6127.082492500235,
+    5740.951819386587,
+    6040.830190383123,
+    5553.377720111647,
+    5799.676708001207,
+    5788.66284703529,
+    5975.627327942597,
+    4845.596351748671,
+    5741.75089381238,
+    6984.70453136383,
+    7045.908294084407,
+    6047.887529120298,
+    8329.862986402652,
+];
+
+fn random_starts(b: &GameDataBundle, s: &SolverSnapshot, mut seed: u64) -> f64 {
+    let d = b
+        .resonator_defaults
+        .iter()
+        .find(|r| r.resonator_id == AUGUSTA)
+        .unwrap();
+    let plan = ScenarioPlan::new(b, AUGUSTA, &d.scenario_id, None).unwrap();
+    let mut draw = |n: usize| {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        (seed >> 32) as usize % n
+    };
+    let mut best = 0_f64;
+    let score = |items: [&SolverEcho; 5]| {
+        let build = Build::new(b, &s.resonators[0], &s.weapons[0], &items).unwrap();
+        let stats = build.final_stats().unwrap().stats;
+        let deficit = (d.energy_regen_floor_pct / 100. - stats[EnergyRegen] - 1e-9).max(0.)
+            + (d.crit_rate_floor_pct / 100. - stats[CritRate] - 1e-9).max(0.);
+        if deficit > 0. {
+            -deficit
+        } else {
+            plan.score(&[build]).unwrap()
+        }
+    };
+    for _ in 0..200 {
+        let mut slots = [&s.echoes[0]; 5];
+        let mut cost = 0;
+        for i in 0..5 {
+            loop {
+                let item = &s.echoes[draw(s.echoes.len())];
+                if !slots[..i].contains(&item) && cost + item.cost + 4 - i as u8 <= 12 {
+                    slots[i] = item;
+                    cost += item.cost;
+                    break;
+                }
+            }
+        }
+        let mut current = score(slots);
+        for sweep in 0..6 {
+            for i in 0..5 {
+                for _ in 0..48 {
+                    let mut trial = slots;
+                    trial[i] = &s.echoes[draw(s.echoes.len())];
+                    if sweep % 2 == 1 {
+                        trial[(i + 1 + draw(4)) % 5] = &s.echoes[draw(s.echoes.len())];
+                    }
+                    if trial.iter().map(|e| e.cost).sum::<u8>() > 12
+                        || trial
+                            .iter()
+                            .enumerate()
+                            .any(|(i, e)| trial[..i].contains(e))
+                    {
+                        continue;
+                    }
+                    trial[1..].sort_unstable_by_key(|e| e.instance_id);
+                    let value = score(trial);
+                    if value > current {
+                        slots = trial;
+                        current = value;
+                    }
+                }
+            }
+        }
+        best = best.max(current);
+    }
+    best
+}
+
+#[test]
+#[ignore = "WUWA_PROBE_BUNDLE plus CASE=0..14 for one release run"]
+fn full_quality() {
+    let i: usize = std::env::var("CASE").unwrap().parse().unwrap();
+    let size = if i < 10 { 500 } else { 3000 };
+    let seed = 10 + (i % 10) as u64;
+    let b = bundle();
+    let s = bag(&b, size, seed);
+    let req = Search::default();
+    let reference = CAP96[i].max(random_starts(&b, &s, seed));
+    let start = Instant::now();
+    let single = FastSearch::new(&b, &s, AUGUSTA, &req, Some(LIMIT))
+        .unwrap()
+        .finish()
+        .unwrap();
+    let serial = start.elapsed().as_secs_f64();
+    let start = Instant::now();
+    let native = parallel(&b, &s, AUGUSTA, &req, Some(LIMIT)).unwrap();
+    let threaded = start.elapsed().as_secs_f64();
+    assert_eq!(native, single);
+    assert!(!native.full_search);
+    let score = native.builds.first().map_or(0., |b| b.score);
+    let gap = (1. - score / reference) * 100.;
+    eprintln!("RESULT {size} {seed} {score:.2} {reference:.2} {gap:.3}% {threaded:.3} {serial:.3}");
+    assert!(gap <= 0.5 && (size < 3000 || (threaded < 5. && serial < 30.)));
+}

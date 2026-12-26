@@ -290,7 +290,7 @@ pub fn exhaustive(
     let mut chosen = Vec::with_capacity(5);
     for &weapon in &run.weapons {
         subsets(&run.pool, request.cost_limit, &mut chosen, &mut |echoes| {
-            run.scorer.visit(weapon, echoes)
+            run.scorer.visit(weapon, echoes).map(|_| ())
         })?;
     }
     run.scorer.finish(true)
@@ -432,17 +432,21 @@ impl<'a> Scorer<'a> {
         Ok((build, score?))
     }
 
-    fn visit(&mut self, weapon: &SolverWeapon, echoes: &[&SolverEcho]) -> Result<(), ScoreError> {
+    fn visit(
+        &mut self,
+        weapon: &SolverWeapon,
+        echoes: &[&SolverEcho],
+    ) -> Result<Option<f64>, ScoreError> {
         let request = self.request;
         if !request
             .include
             .iter()
             .all(|&item| item == weapon.instance_id || echoes.iter().any(|e| e.instance_id == item))
         {
-            return Ok(());
+            return Ok(None);
         }
         let Some((build, score)) = self.score(weapon, echoes)? else {
-            return Ok(());
+            return Ok(None);
         };
         let id = self.state.resonator_id;
         let owner = EquipmentOwner::Equipped(id);
@@ -467,7 +471,7 @@ impl<'a> Scorer<'a> {
             },
         };
         candidate.retain(&mut self.best, request.top);
-        Ok(())
+        Ok(Some(score))
     }
 
     fn finish(self, complete: bool) -> Result<SearchResult, ScoreError> {

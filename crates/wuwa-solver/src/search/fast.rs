@@ -238,6 +238,9 @@ impl Cursor {
 pub struct FastSearch<'a> {
     run: Run<'a>,
     bounds: Bounds,
+    improve: Option<shortlist::Improve<'a>>,
+    seed: Option<Candidate<'a>>,
+    monotone: bool,
     cursor: Cursor,
     truncated: bool,
     evaluations: u64,
@@ -269,20 +272,18 @@ impl<'a> FastSearch<'a> {
         if monotone {
             dominance::prune(&mut run, default);
         }
-        let before = run.pool.len();
-        if let Some(limit) = shortlist.filter(|&n| n < before) {
-            shortlist::select(&mut run, limit)?;
-        } else {
-            run.pool.sort_by_key(|e| e.instance_id);
-        }
-        let truncated = run.pool.len() < before;
-        let mut bounds = Bounds::new(&run, monotone);
-        if monotone && run.pool.len() >= 8 {
-            bounds.seed = shortlist::seed(&mut run)?;
-        }
+        run.pool.sort_by_key(|e| e.instance_id);
+        let improve = shortlist
+            .filter(|&n| n < run.pool.len())
+            .map(|limit| shortlist::Improve::new(&run.pool, limit));
+        let truncated = improve.is_some();
+        let bounds = Bounds::new(&run, monotone && !truncated);
         Ok(Self {
             run,
             bounds,
+            improve,
+            seed: None,
+            monotone,
             cursor: Cursor::new(0),
             truncated,
             evaluations: 0,
@@ -301,6 +302,25 @@ impl<'a> FastSearch<'a> {
     /// Returns true once all shortlisted layouts have been visited.
     pub fn step(&mut self, budget: usize) -> Result<bool, ScoreError> {
         for _ in 0..budget {
+            if let Some(improve) = &mut self.improve {
+                if improve.tick(
+                    &mut self.run,
+                    &mut self.cursor,
+                    &mut self.bounds,
+                    self.monotone,
+                )? {
+                    self.truncated = self.run.pool.len() < improve.len();
+                    self.improve = None;
+                    self.cursor = Cursor::new(0);
+                    self.bounds = Bounds::new(&self.run, self.monotone);
+                    self.seed = self.run.scorer.best.drain(..).next();
+                    if self.run.scorer.request.top == 1 {
+                        self.bounds.seed = self.seed.as_ref().map(|b| rank_score(b.score));
+                    }
+                }
+                self.evaluations += 1;
+                continue;
+            }
             if self.cursor.task == self.tasks() {
                 break;
             }
@@ -312,11 +332,23 @@ impl<'a> FastSearch<'a> {
             )?;
             self.evaluations += 1;
         }
-        Ok(self.cursor.task == self.tasks())
+        Ok(self.improve.is_none() && self.cursor.task == self.tasks())
     }
 
-    pub fn cancel(self) -> Result<SearchResult, ScoreError> {
-        let complete = !self.truncated && self.cursor.task == self.tasks();
+    pub fn cancel(mut self) -> Result<SearchResult, ScoreError> {
+        let done = self.improve.is_none() && self.cursor.task == self.tasks();
+        if !done
+            && let Some(seed) = self.seed
+            && !self
+                .run
+                .scorer
+                .best
+                .iter()
+                .any(|b| b.loadout == seed.loadout)
+        {
+            seed.retain(&mut self.run.scorer.best, self.run.scorer.request.top);
+        }
+        let complete = !self.truncated && done;
         self.run.scorer.finish(complete)
     }
 
@@ -337,6 +369,9 @@ pub fn parallel(
 ) -> Result<SearchResult, ScoreError> {
     use rayon::prelude::*;
     let mut search = FastSearch::new(bundle, snapshot, id, request, shortlist)?;
+    while search.improve.is_some() {
+        search.step(1)?;
+    }
     let tasks = search.tasks();
     let workers = rayon::current_num_threads().min(tasks);
     let next = std::sync::atomic::AtomicUsize::new(0);
