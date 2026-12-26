@@ -124,6 +124,7 @@ fn displayed_values_are_truncated_without_changing_the_observation() {
     for (key, exact, shown, wrong) in [
         (StatKey::HavocDmg, 16.56, 16.5, 16.6),
         (StatKey::CritRate, 12.15, 12.1, 12.2),
+        (StatKey::AtkPct, 8.6, 8.600000001, 8.5),
         (StatKey::DefPct, 41.8_f64.next_down(), 41.8, 41.7),
         (StatKey::HpFlat, 1185.6, 1185.0, 1186.0),
     ] {

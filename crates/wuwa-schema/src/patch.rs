@@ -7,7 +7,7 @@
 
 use crate::{
     EchoItem, GameDataBundle, MaterialBalance, ResonatorState, StatKey, ValidationCode,
-    ValidationCode::*, ValidationError, WeaponItem, bundle::entities::Forte,
+    ValidationCode::*, ValidationError, WeaponItem, bundle::entities::Forte, fingerprint::tenths,
 };
 
 type Check = Result<(), Vec<ValidationError>>;
@@ -89,6 +89,11 @@ impl Errors {
     }
 }
 
+// Records may carry the float noise that the structural validator accepts.
+fn shows(key: StatKey, exact: f64, observed: f64) -> bool {
+    tenths(displayed(key, exact)) == tenths(observed)
+}
+
 fn displayed(key: StatKey, exact: f64) -> f64 {
     let scale = match key {
         StatKey::HpFlat | StatKey::AtkFlat | StatKey::DefFlat => 1.0,
@@ -137,7 +142,7 @@ impl EchoItem {
             } else if let Some(roll) =
                 rows.find_map(|row| row.variable.iter().find(|roll| roll.key == main.key))
             {
-                if self.level.is_some() && displayed(main.key, roll.value) != main.value {
+                if self.level.is_some() && !shows(main.key, roll.value, main.value) {
                     errors.add(
                         "mainStat.value",
                         InvalidStatValue,
@@ -160,12 +165,7 @@ impl EchoItem {
                 .find(|t| t.rarity_stars == rarity && t.key == roll.key)
             {
                 None => errors.missing(&path),
-                Some(t)
-                    if !t
-                        .values
-                        .iter()
-                        .any(|&v| displayed(roll.key, v) == roll.value) =>
-                {
+                Some(t) if !t.values.iter().any(|&v| shows(roll.key, v, roll.value)) => {
                     errors.add(&path, InvalidStatValue, "Value absent from legal tiers")
                 }
                 Some(_) => (),
