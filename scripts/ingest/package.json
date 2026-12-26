@@ -6,7 +6,7 @@
     "typecheck": "tsc"
   },
   "dependencies": {
-    "zod": "^4.6.7"
+    "effect": "4.2.2"
   },
   "devDependencies": {
     "typescript": "^7.1.2",

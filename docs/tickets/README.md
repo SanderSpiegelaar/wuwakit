@@ -73,7 +73,7 @@ Each row blocks the tickets named in it. The tickets describe the steps.
 - [ ] Name the second team, approve its scenario, and record its hits (DATA-19, SOLV-16).
 - [ ] Record the aspect ratios and HDR pairs (VIS-23).
 - [ ] Label about 60 Echoes as keep, roll, or trash without seeing the calculated values (SOLV-23).
-- [ ] Set up Vercel, the DNS, production sign-in apps, and the signing certificate (PLAT-09, PLAT-10).
+- [ ] Set up the Cloudflare production Worker, Access, the DNS, production sign-in apps, and the signing certificate (PLAT-09, PLAT-10).
 - [ ] Give the final go for the first public release (PLAT-14).
 
 ### Phase 4
@@ -89,7 +89,7 @@ The tickets use the proposal. None of these blocks Phase 0 or 1.
 
 | Proposal | Where |
 | --- | --- |
-| Host the web app on Vercel | PLAT-09 |
+| Pay for Cloudflare Workers if server rendering exceeds the free 10 ms of CPU time | PLAT-09 |
 | Refuse history from a second game account and explain why | DESK-15 |
 | Let players delete their login and synced data. No ticket exists yet. Add one before the first release. | [Pairing and isolation](../backend/sync.md#pairing-and-isolation) |
 | Without permission, publish numbers, names, and icon hashes, but no game text or artwork | DATA-01 |

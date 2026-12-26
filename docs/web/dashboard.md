@@ -18,7 +18,7 @@ Use client components with `convex/react` for personal views. Restrict shared ca
 
 Proposed UI tools are shadcn/ui, Tailwind, and Lucide. Use TanStack Table and Virtual for the target of 2,000 to 3,000 rows at 60 FPS. Test this target with a populated bag. Pair `@dnd-kit/core` team moves with a keyboard-accessible alternative. Proposed Recharts views cover roll quality, DPS contributions, Waveplate returns, and pull timelines.
 
-Keep shareable filters, squad selections, and ER floors in URL state with `nuqs` when appropriate. Keep solver progress in local UI state such as Zustand. Exclude credentials and private inventory payloads from URLs.
+Keep shareable filters, squad selections, and ER floors in URL state with `nuqs` when appropriate. Keep solver progress in [Effect atoms](../architecture.md#effect). Exclude credentials and private inventory payloads from URLs.
 
 ## Solver worker
 

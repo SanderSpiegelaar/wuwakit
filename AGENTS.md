@@ -26,6 +26,7 @@ WuWaKit (`wuwakit.com`) is a local-first Wuthering Waves Account Optimizer & AI 
 ## Live Lookup Discipline
 
 - Before writing `gpui`, `gpui-kit`, `ort`, or `pinray` code, query `rust-docs-mcp` for exact signatures and trait bounds.
+- TypeScript in `apps/web` and `scripts/ingest` uses Effect 4. See `docs/architecture.md` "Effect". Check exact names in the installed package or Context7 (`/websites/effect_website_v4`): Effect 3 examples do not compile.
 - Before writing Next.js 16, Better Auth, Convex, or Vercel AI SDK code, consult installed skills or Context7—do not rely on pre-2026 patterns.
 - Use `bun` (never `npm`/`yarn`) for JS/TS scripts and `just` for verification targets.
 

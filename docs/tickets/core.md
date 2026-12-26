@@ -62,14 +62,14 @@ CORE-12 has no technical blocker after CORE-01. Start it early, because it settl
 - Check a whole document for duplicate instance IDs, two Echoes in one owner and slot, and two weapons on one Resonator.
 - Return typed errors with a stable code, a path such as `echoes[3].substats[1].key`, and a message. Return all errors, not only the first.
 - Expose entry points that take JSON text. `serde-wasm-bindgen` 0.6.5 reads a struct by its known field names, so it hides unknown fields. It also reads a key set to `undefined` as present, which would turn an unknown owner into "unequipped". JSON text avoids both.
-- Put golden files in `crates/wuwa-schema/tests/golden/account/valid/` and `invalid/`. Each invalid file has a sibling that names the expected error code. Add a short README saying that Convex and Zod tests must read these same files.
+- Put golden files in `crates/wuwa-schema/tests/golden/account/valid/` and `invalid/`. Each invalid file has a sibling that names the expected error code. Add a short README saying that Convex and Effect Schema tests must read these same files.
 
 **Done when.**
 - `golden_account_files` checks every file in both folders.
 - Invalid cases include a +10 Echo with three substats, a rarity 2 Echo with a substat, an unknown key, a `null` level, a duplicate substat, and two Echoes in one slot.
 - Valid cases include a required-fields-only Echo, a +25 Echo with untuned slots, and two identical Echoes with different IDs.
 
-**Not included.** The Convex and Zod validators (BACK, DATA, WEB) and the WASM binding (SOLV).
+**Not included.** The Convex and Effect Schema validators (BACK, DATA, WEB) and the WASM binding (SOLV).
 
 ## CORE-03 · Define the game-data bundle types
 **Phase** 1 · **Size** L · **Needs** CORE-01
@@ -164,7 +164,7 @@ CORE-12 has no technical blocker after CORE-01. Start it early, because it settl
 
 **Done when.**
 - Table tests cover each check against the handmade bundle from CORE-03.
-- `golden/patch/` holds valid and invalid files, kept apart from the files that Convex and Zod must match.
+- `golden/patch/` holds valid and invalid files, kept apart from the files that Convex and Effect Schema must match.
 
 **Not included.** Loading a bundle from disk or network.
 

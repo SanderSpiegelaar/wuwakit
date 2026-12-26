@@ -6,7 +6,7 @@
 
 ## Proposed records
 
-Rust fields are snake case. WOS JSON, generated TypeScript, WASM payloads, and Convex fields are camel case through `serde` and `ts-rs` renames. `ts-rs` emits types only, so `wuwa-schema` owns runtime validation and exposes it to the browser through `wuwa-wasm`. Convex and Zod validators are handwritten and must accept and reject the same golden JSON files in CI.
+Rust fields are snake case. WOS JSON, generated TypeScript, WASM payloads, and Convex fields are camel case through `serde` and `ts-rs` renames. `ts-rs` emits types only, so `wuwa-schema` owns runtime validation and exposes it to the browser through `wuwa-wasm`. Convex and Effect Schema validators are handwritten and must accept and reject the same golden JSON files in CI.
 
 | Record | Fields and constraints |
 | --- | --- |

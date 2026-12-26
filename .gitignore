@@ -26,7 +26,8 @@ out/
 *.log
 
 # Deployment and system files
-.vercel/
+.open-next/
+.wrangler/
 .DS_Store
 
 # Large local recordings

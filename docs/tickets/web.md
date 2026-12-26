@@ -43,6 +43,7 @@ WEB-05, WEB-22, and WEB-23 do not depend on the dashboard. Start them early, bec
 
 **Do.**
 - Add a layout with navigation, a skip link, and loading, empty, and error states in `apps/web/src/app/`. Add primitives to `packages/ui` through the `shadcn` MCP. The scaffold has only `button.tsx`.
+- Add `effect`, `@effect/atom-react`, and `@effect/vitest` at one exact version, and one `ManagedRuntime` in `src/lib/runtime.ts`, by the [Effect rules](../architecture.md#effect). Record how much they add to the first page load.
 - Keep the dark theme. Match the desktop controls and icons as the [workspace map](../architecture.md#workspace-map) asks.
 - Extend the Playwright setup and the `verify-e2e` recipe from PLAT-03. Put specs in `apps/web/e2e/*.spec.ts`.
 - Fail a spec on any console error or hydration error.
@@ -156,7 +157,7 @@ WEB-05, WEB-22, and WEB-23 do not depend on the dashboard. Start them early, bec
 - Extend `src/workers/solver.worker.ts`. Keep Comlink and the explicit `.wasm` URL that already work. See the [solver worker steps](../web/dashboard.md#solver-worker).
 - Send the bundle once per version and bulk inputs once per request. Run long searches in bounded chunks, so progress and cancellation get through. Use one thread.
 - Give each request a sequence number per calculation. Drop a result when a newer request for the same calculation exists, also when the older one finishes last.
-- Keep progress in a `zustand` store. Restart the worker after a crash and report the failed request.
+- Wrap the worker in an Effect service. Interrupting the effect cancels the request. Keep progress in an atom. Restart the worker after a crash and report the failed request.
 - Remove `SolverCheck` and `add`, together with SOLV.
 
 **Done when.**
@@ -393,11 +394,11 @@ WEB-05, WEB-22, and WEB-23 do not depend on the dashboard. Start them early, bec
 **Goal.** A player can choose a provider, enter a key, and clear it. The key exists only in `localStorage` on that device.
 
 **Do.**
-- Add `src/ai/config.ts` as the only code that reads or writes `wuwakit_byok_v1`. Validate it with Zod on read. Follow the [key boundary](../web/planner.md#key-boundary).
+- Add `src/ai/config.ts` as the only code that reads or writes `wuwakit_byok_v1`. Validate it with Effect `Schema` on read. Follow the [key boundary](../web/planner.md#key-boundary).
 - Store the key together with its provider and exact destination. Changing either clears the key field and asks for a new key.
 - Accept `https` for a custom base URL, and `http` only for loopback addresses. Refuse URLs that contain credentials, a query, or a fragment. The key is optional for a custom endpoint.
 - Before saving, explain that scripts on this page can read the key and list what account data will be sent, and to which host.
-- Keep the key out of `zustand` persistence, URLs, error messages, and logs. Use a password input with autocomplete off, outside any form that submits to the server.
+- Keep the key out of persisted atoms, URLs, error messages, and logs. Use a password input with autocomplete off, outside any form that submits to the server.
 - Add the shared browser helper `e2e/support/key-leak.ts`. Give it a synthetic key and allowed destinations. It checks request URLs, headers, and bodies, WebSocket frames, console output, the page URL, `sessionStorage`, cookies, and IndexedDB, also for URL-encoded and Base64 forms. WebSocket frames matter because Convex uses them.
 
 **Done when.**
@@ -467,7 +468,7 @@ WEB-05, WEB-22, and WEB-23 do not depend on the dashboard. Start them early, bec
 **Goal.** An answer can show only numbers that Rust or a cited source supplied, each with its real owner.
 
 **Do.**
-- Define the section schema in `src/ai/answer.ts`: text parts and reference parts, where a reference is a diagnostic field path. See the [confirmed output rule](../web/planner.md#guided-actions).
+- Define the section schema in `src/ai/answer.ts` with Effect `Schema`. Prove first that the AI SDK can turn it into the JSON Schema that providers need. If not, generate that with Effect and pass it through `jsonSchema()`. The schema has text parts and reference parts, where a reference is a diagnostic field path. See the [confirmed output rule](../web/planner.md#guided-actions).
 - Stream sections with `Output.array` and `elementStream`, which gives complete, validated elements. Show a section only after it passes the checks.
 - Resolve a path against the exact diagnostic that was sent. Fill in value, unit, and the Resonator or squad it belongs to. Show an estimate or lower bound as such.
 - Replace the section with a notice when a path does not exist, points to an object, or its text or heading contains a literal percentage, DPS, or probability. Cover forms such as "12 %", "12 percent", "12k DPS", and "1 in 4".

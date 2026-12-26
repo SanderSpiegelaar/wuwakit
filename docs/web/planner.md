@@ -19,7 +19,7 @@ The proposed browser configuration lives under `wuwakit_byok_v1` in `localStorag
 | Anthropic | `@ai-sdk/anthropic`. The PDF suggests the `anthropic-dangerous-direct-browser-access` opt-in. Verify current requirements before enabling it. |
 | Custom OpenAI-compatible endpoint | Player-selected base URL, including local Ollama or LM Studio. Check browser origin support. |
 
-The thread proposes the Vercel AI SDK, Zod, and streaming text or structured output. On December 26, 2026, OpenRouter, OpenAI, Gemini, and Anthropic all accepted browser preflight requests from another origin. Confirm each adapter with a real call. Treat provider output and imported guide text as untrusted content.
+Use the Vercel AI SDK, which runs in the browser and does not need Vercel hosting, with [Effect `Schema`](../architecture.md#effect) and streaming text or structured output. On December 26, 2026, OpenRouter, OpenAI, Gemini, and Anthropic all accepted browser preflight requests from another origin. Confirm each adapter with a real call. Treat provider output and imported guide text as untrusted content.
 
 ## Diagnostic fields
 

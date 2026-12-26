@@ -100,10 +100,10 @@ Checked on December 26, 2026. "Datamine" is `Arikatsu/WutheringWaves_Data`, bran
 - Add `src/upstream.ts` and a `patch.json` with the game patch, resource version, and full commit SHA per source. Never read from a branch name at run time.
 - Fetch single files from the raw URL. The repositories are about 3 GB and 17 GB, so do not clone them. The first bundle needs about 33 tables (42 MB) and the English text map (57 MB).
 - Cache by commit SHA in `scripts/ingest/.cache/` and add that folder to `.gitignore`. Use `GITHUB_TOKEN` only when it is set.
-- Parse each table with a Zod schema for the fields we use. Ignore unknown fields, and fail on a missing or renamed one with table, row ID, and field.
+- Parse each table with an Effect `Schema` for the fields we use. Ignore unknown fields, and fail on a missing or renamed one with table, row ID, and field.
 - Resolve text through `Textmaps/en/multi_text/MultiText.json`. The smaller text files use other keys.
 - Check the README's game version against `patch.json`.
-- Split `envSchema` so that a fetch or dry run needs no secrets.
+- Split `ingestConfig` so that a fetch or dry run needs no secrets.
 
 **Done when.**
 
@@ -321,7 +321,7 @@ Checked on December 26, 2026. "Datamine" is `Arikatsu/WutheringWaves_Data`, bran
 **Do.**
 
 - Write `dist/<version>/game-data.json` with sorted keys and arrays, so equal input gives an equal SHA-256. Ignore `dist/` in Git.
-- Check rows with Zod. Check the whole file with CORE's Rust `validate_bundle`, through a small example program in `wuwa-schema`. Zod must accept and reject CORE's golden bundle files in the same way.
+- Check rows with Effect `Schema`. Check the whole file with CORE's Rust `validate_bundle`, through a small example program in `wuwa-schema`. It must accept and reject CORE's golden bundle files in the same way.
 - Leave yields and Convene pools empty until DATA-14 and DATA-18 fill them.
 - Compare with the previous version: added, removed, and changed entities, multipliers, and costs. Fail when an entity disappears, unless `patch.json` names it.
 - Scan the output for repository names and URLs, and fail when one is found.
@@ -510,7 +510,7 @@ Checked on December 26, 2026. "Datamine" is `Arikatsu/WutheringWaves_Data`, bran
 
 **Do.**
 
-- Read `/en/toa`, `/en/whiwa`, and `/en/dpmatrix` with their season pages from `https://api-v2.encore.moe/api`. Parse with Zod, and strip the HTML from buff text.
+- Read `/en/toa`, `/en/whiwa`, and `/en/dpmatrix` with their season pages from `https://api-v2.encore.moe/api`. Parse with Effect `Schema`, and strip the HTML from buff text.
 - **Tower of Adversity:** level, DEF, HP, and resistances are in each enemy's `whiteGreenProps`. Derive base DEF from DEF and level.
 - **Whimpering Wastes:** the season page has no level or resistances, and neither do the two `ShipTower` tables checked. `/en/monster/{id}` has base properties. Look for the level in `instance_dungeon/instancedungeon`. If it is not found, publish the stage without it. The solver then cannot use that stage.
 - **Doubled Pawns Matrix:** level and resistances are present, dates are not. Enter the dates by hand from the game in `content/cycle-dates.json`. Do not guess them from the end version.

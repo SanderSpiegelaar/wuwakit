@@ -38,6 +38,17 @@ These are intended paths, relative to the repository root. Start a change in the
 | Native app | `gpui-kit`, which pins GPUI and includes the `gpui-component` widgets. Use platform APIs for input passthrough. |
 | Rust workspace | Root `Cargo.toml`, Cargo, cargo-nextest, rustfmt, Clippy, and a `justfile` for cross-workspace tasks |
 | Web workspace | Bun workspaces, Turborepo, Biome, Next.js 16, React 19, Tailwind CSS 4, shadcn/ui, Lucide |
-| Delivery | GitHub Actions for builds and scheduled ingestion. Cloudflare R2 behind a CDN for assets and model downloads. **Proposed:** Vercel hosts the web app, deployed from GitHub Actions and kept behind a login until the [source offer](backend/game-data.md#reusing-gpl-code) is in place. |
+| Delivery | GitHub Actions for builds and scheduled ingestion. Cloudflare R2 behind a CDN for assets and model downloads. Cloudflare Workers host the web app through [OpenNext](https://opennext.js.org/cloudflare), not vinext. GitHub Actions deploys it, and Cloudflare Access keeps it behind a login until the [source offer](backend/game-data.md#reusing-gpl-code) is in place. |
+| TypeScript logic | [Effect 4](https://effect.website) in `apps/web` and `scripts/ingest` |
 
 Pages 18 and 19 suggest `gpui-kit` v1, `ort` 2.0.0-rc.15 with ONNX Runtime 1.31, `wasm-pack` 0.15.2, Next.js 16.5.x, and React 19.2. The `gpui-kit`, `ort`, `wasm-pack`, and Next.js versions are published. Whether they work together is untested. Check compatibility before pinning them. The [first two checks](plan.md#before-game-math) exercise the worker and overlay.
+
+### Effect
+
+**Confirmed.** `apps/web` and `scripts/ingest` use Effect 4 for async work, typed errors, services, configuration, and validation.
+
+- `Schema` replaces Zod. The AI SDK still installs Zod for itself. [WEB-26](tickets/web.md) proves that it accepts our Effect schemas.
+- `@effect/atom-react` replaces Zustand. Its hooks are marked unstable in 4.2, so pin the exact version and keep them out of `packages/ui`.
+- React components stay plain. Each app has one `ManagedRuntime`, and services such as the solver client, bundle loader, and AI provider are layers in it.
+- Convex functions keep Convex validators and plain `async` handlers, because Convex generates its types from them.
+- Generated types in `packages/shared-types` stay as they are. A test checks that each schema matches its generated type.

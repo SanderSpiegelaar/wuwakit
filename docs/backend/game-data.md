@@ -6,7 +6,7 @@ The links below are research leads from the Gemini thread. Verify availability, 
 
 ## Ingestion schedule
 
-The proposed pipeline runs Bun and TypeScript in `scripts/ingest/` via GitHub Actions. Validate normalized records with Zod against [shared types](../core/account.md). Use Cheerio only for permitted HTML extraction. Keep privileged writes in the ingestion environment, through the [ingestion route](#ingestion-route).
+The proposed pipeline runs Bun and TypeScript in `scripts/ingest/` via GitHub Actions. Validate normalized records with [Effect `Schema`](../architecture.md#effect) against [shared types](../core/account.md). Use Cheerio only for permitted HTML extraction. Keep privileged writes in the ingestion environment, through the [ingestion route](#ingestion-route).
 
 | When | Candidate source | Extract |
 | --- | --- | --- |

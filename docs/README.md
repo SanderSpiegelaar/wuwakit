@@ -45,6 +45,8 @@ The project owner confirmed these on December 26, 2026. The guides mark them **C
 | 7 | [Farming inputs](core/optimizer.md#waveplate-ranking) | Upgrades with sourced yields first, balances entered by hand, Tacet Fields later | Confirmed | Phase 3 farming |
 | 8 | [Saving browser imports](web/dashboard.md#browser-imports) | Local without sign-in. Saved to the account only when no desktop is paired. | Confirmed | Phase 4 imports |
 | 9 | [Banner source](backend/game-data.md#verification-references) and [checked planner output](web/planner.md#guided-actions) | Table maintained by hand. The model points to values and the client shows them. | Confirmed | Phase 4 planner |
+| 10 | [TypeScript library](architecture.md#effect) | Effect 4 in the web app and ingestion. Convex functions keep Convex validators. | Confirmed | Web and data tickets |
+| 11 | [Web hosting](architecture.md#tooling-proposed-in-the-thread) | Cloudflare Workers through OpenNext, not vinext | Confirmed | PLAT-03, PLAT-09, PLAT-12 |
 
 Still **Open**, needing evidence rather than a choice: [tuning verdict limits](core/optimizer.md#echo-tuning), Tacet Field drop rates, and [external JSON samples](core/account.md#interchange).
 

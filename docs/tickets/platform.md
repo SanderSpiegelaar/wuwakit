@@ -71,12 +71,14 @@ Scope: the workspace, CI, the two feasibility checks, one end-to-end check per p
 **Do.**
 - `add`, `solver.worker.ts`, and the "Check solver" button exist. Run them first and fix what fails. If the bundler cannot resolve the `.wasm` file, use the [`public/wasm/` route](../web/dashboard.md#solver-worker).
 - Add Playwright with `apps/web/e2e/solver.spec.ts`. The `.spec.ts` name keeps it out of the Vitest projects, which match `*.test.ts`.
-- Add a `verify-e2e` recipe that builds the WASM package, then runs the test against `next dev` and against `next build` with `next start`.
+- Add `@opennextjs/cloudflare` 1.21.2 or newer with `wrangler`, an `open-next.config.ts`, and a `wrangler.jsonc` with `nodejs_compat`. The [adapter](https://opennext.js.org/cloudflare) supports Next.js 16 and Turbopack. Add no cache bindings until a page uses `"use cache"`.
+- Add a `verify-e2e` recipe that builds the WASM package, then runs the test against `next dev` and against `opennextjs-cloudflare preview`, which runs the production build in the Workers runtime.
+- Record the uncompressed Worker size. The [limit](https://developers.cloudflare.com/workers/platform/limits/) is 64 MiB, and startup must stay under one second.
 - Record browser, build mode, and result in `docs/checks.md`.
 
 **Done when.**
 - `just verify-e2e` passes. The test reads `2 + 3 = 5` in both modes and fails on any console error.
-- The production run requests the `.wasm` file with status 200.
+- The run in the Workers runtime requests the `.wasm` file with status 200.
 
 ## PLAT-04 · Run CI on Linux, Windows, and macOS
 
@@ -185,9 +187,11 @@ Scope: the workspace, CI, the two feasibility checks, one end-to-end check per p
 **Goal.** `wuwakit.com` runs on production services, and only the owner can open it until PLAT-14.
 
 **Do.**
-- Use Vercel for the web app, if the owner confirms that [proposal](../architecture.md#tooling-proposed-in-the-thread). Build in GitHub Actions, where Rust and `wasm-pack` are already set up, and upload with [`vercel deploy --prebuilt --prod`](https://vercel.com/docs/git/external-pipelines). Turn off Vercel's own Git builds.
-- Run the web build through [`convex deploy --cmd`](https://docs.convex.dev/production/hosting/vercel). It builds first and pushes functions after, so a failed web build changes nothing. Upload the web app last.
-- Set Deployment Protection to [All Deployments](https://vercel.com/docs/deployment-protection). The default scope leaves production domains public. Opening the site to others is distribution of the WASM, which needs the [source offer](../backend/game-data.md#reusing-gpl-code) first.
+- Deploy with `opennextjs-cloudflare build` and `opennextjs-cloudflare deploy` from GitHub Actions, where Rust and `wasm-pack` are already set up. Turn off Cloudflare's own Git builds.
+- Run the web build inside `convex deploy --cmd`. It builds first and pushes functions after, so a failed web build changes nothing. Upload the web app last.
+- Put [Cloudflare Access](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/self-hosted-public-app/) in front of `wuwakit.com` and allow only the owner. Turn off the `workers.dev` address and preview URLs, because Access on the domain does not cover them. Opening the site to others is distribution of the WASM, which needs the [source offer](../backend/game-data.md#reusing-gpl-code) first.
+- Keep `cdn.wuwakit.com` outside Access, because the desktop app downloads from it. Upload only data that [DATA-01](data.md) allows.
+- Measure CPU time per request. The free plan stops at [10 ms](https://developers.cloudflare.com/workers/platform/limits/), which server rendering can exceed. If it does, ask the owner to approve Workers Paid.
 - Put secrets in a GitHub `production` environment that needs the owner's approval. Convex server secrets go into the Convex deployment. No LLM key belongs in either place.
 - Set production `SITE_URL`, the OAuth callbacks, and the public variables from `apps/web/.env.example`. Allow the web origin in the R2 CORS rule.
 - Load the active game data with DATA's `--prod` run.
@@ -195,10 +199,10 @@ Scope: the workspace, CI, the two feasibility checks, one end-to-end check per p
 **Done when.**
 - A deployment from CI succeeds, and signing in works with each provider on `https://wuwakit.com`.
 - The worker returns a result there, using the bundle from `cdn.wuwakit.com`.
-- A signed-out visitor from outside gets the Vercel login page.
+- A signed-out visitor from outside gets the Cloudflare Access login page, and the `workers.dev` address does not answer.
 - The deployed JavaScript names the production Convex URL and no development URL.
 
-**Owner action.** Vercel and Convex production accounts, DNS for `wuwakit.com` and `cdn.wuwakit.com`, three production OAuth apps, and entry of all secrets.
+**Owner action.** Cloudflare and Convex production accounts, a Cloudflare API token limited to this Worker, `wuwakit.com` as a Cloudflare zone, DNS for `wuwakit.com` and `cdn.wuwakit.com`, three production OAuth apps, and entry of all secrets.
 
 ## PLAT-10 · Package and sign the Windows app
 
@@ -257,7 +261,7 @@ Scope: the workspace, CI, the two feasibility checks, one end-to-end check per p
 
 | Part | Roll back by | Limit |
 | --- | --- | --- |
-| Web | [`vercel rollback`](https://vercel.com/docs/cli/rollback) | The Hobby plan reaches only the previous deployment |
+| Web | [`wrangler rollback`](https://developers.cloudflare.com/workers/configuration/versions-and-deployments/rollbacks/) | Reaches the last 100 versions. Open pages may ask for files that the older version lacks. |
 | Convex | Deploy the previous tag | The old schema must [accept the stored data](https://docs.convex.dev/production/overview), so add fields as optional and remove them one release later |
 | Desktop | Mark the older release as latest | Installed copies stay. The backend must keep accepting the previous release's `schemaVersion`. |
 | Game data | `POST /api/ingest/activate` with the earlier version | Needs the earlier bundle and manifest to stay in R2 |

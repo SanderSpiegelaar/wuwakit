@@ -2,7 +2,7 @@
 
 ## Pipeline Rules
 
-- Run with **Bun** (`bun run ...`) and validate every ingested entity with **Zod** schemas matching `packages/shared-types` before uploading to Convex or R2.
+- Run with **Bun** (`bun run ...`) and validate every ingested entity with **Effect `Schema`** definitions matching `packages/shared-types` before uploading to Convex or R2.
 - Send idempotent writes through `POST /api/ingest/batch`, one table per batch. Key `gameVersions` by `version`, `gameEntities` by `(version, kind, gameId)`, `metaGuides` by `(resonatorSlug, source)`, `endgameCycles` by `(mode, cycleId)`, and `banners` by `(cardPoolType, startsAt)`.
 - Publish the versioned game-data JSON bundle beside the scanner manifest in R2. Call `POST /api/ingest/activate` only after uploading all assets and rows.
 - **Sources:**
@@ -20,4 +20,4 @@
 
 ## Verification
 
-- Dry-run locally with `bun run ingest:dry-run` and assert zero Zod validation errors and token-budget compliance (<400 tokens per character guide) before pushing to Convex.
+- Dry-run locally with `bun run ingest:dry-run` and assert zero schema validation errors and token-budget compliance (<400 tokens per character guide) before pushing to Convex.

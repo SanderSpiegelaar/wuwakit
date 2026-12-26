@@ -4,7 +4,12 @@
 
 - **Next.js 16 + React 19 + Tailwind v4:** Use Server Components and explicit `"use cache"` only for public/shared game metadata pages. Keep reactive user dashboards as Client Components subscribed to Convex.
 - **shadcn/ui:** Use the `shadcn` MCP to inspect/add primitives into `packages/ui`. Virtualize any Echo table rendering >50 rows (`@tanstack/react-table` + `@tanstack/react-virtual`).
-- **State split:** Shareable optimizer filters/squads live in URL state (`nuqs`); ephemeral solver state and BYOK settings live in `zustand`. Never persist BYOK keys in a `zustand` store outside `localStorage` key `wuwakit_byok_v1`.
+- **State split:** Shareable optimizer filters/squads live in URL state (`nuqs`); ephemeral solver state and BYOK settings live in `@effect/atom-react` atoms. BYOK keys persist only in `localStorage` key `wuwakit_byok_v1`.
+
+## Effect & Cloudflare Workers
+
+- Use Effect 4 for async work, typed errors, services, and `Schema` validation. Keep React components plain: they read atoms or call a hook, and never build a runtime themselves.
+- The app deploys to Cloudflare Workers through `@opennextjs/cloudflare`. Do not use vinext or `@cloudflare/next-on-pages`. Stay on the Node.js runtime: never export `runtime = "edge"`. Avoid `proxy.ts`, because the adapter supports it only experimentally.
 
 ## WASM Web Worker & Turbopack
 
