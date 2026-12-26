@@ -540,3 +540,84 @@ impl ResolvedHit<'_> {
         Ok(None)
     }
 }
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct UnsupportedResonator(pub u32);
+
+/// Call before planning a scenario. Missing references within a supported
+/// scenario remain validation errors.
+pub fn resonator_default(
+    bundle: &GameDataBundle,
+    id: u32,
+) -> Result<&wuwakit_schema::bundle::resonator_defaults::ResonatorDefault, UnsupportedResonator> {
+    bundle
+        .resonator_defaults
+        .iter()
+        .find(|d| d.resonator_id == id)
+        .ok_or(UnsupportedResonator(id))
+}
+
+impl ResolvedHit<'_> {
+    /// Damage for one occurrence. The scenario sums `count` occurrences separately.
+    pub fn damage(
+        &self,
+        enemy: &wuwakit_schema::bundle::combat_constants::Enemy,
+    ) -> Result<crate::HitDamage, crate::HitError> {
+        use StatKey::*;
+        use wuwakit_schema::bundle::entities::{DamageCategory as Category, Element, ScalingStat};
+        let HitKind::Damage { category, element } = self.row.kind else {
+            return Err(crate::HitError::NotDamage);
+        };
+        let stats = self.stats.stats;
+        let stat = match self.row.scaling_stat {
+            ScalingStat::Atk => self.stats.atk(),
+            ScalingStat::Def => self.stats.def(),
+            ScalingStat::Hp => self.stats.hp(),
+            ScalingStat::EnergyRegen => stats[EnergyRegen],
+        };
+        let skill_bonus = match category {
+            Category::Basic => stats[BasicDmg],
+            Category::Heavy => stats[HeavyDmg],
+            Category::Skill => stats[SkillDmg],
+            Category::Liberation => stats[LiberationDmg],
+            Category::Intro | Category::Outro | Category::Echo | Category::Hack => 0.,
+            Category::TuneRupture | Category::TuneConcord => {
+                return Err(crate::HitError::RequiresMechanic);
+            }
+        };
+        let elemental_bonus = stats[match element {
+            Element::Glacio => GlacioDmg,
+            Element::Fusion => FusionDmg,
+            Element::Electro => ElectroDmg,
+            Element::Aero => AeroDmg,
+            Element::Spectro => SpectroDmg,
+            Element::Havoc => HavocDmg,
+        }];
+        let multiplier = self.scaling.multiplier_pct / 100. * (1. + self.multiplier_increase);
+        crate::hit(&crate::HitInput {
+            character_level: self.character_level.into(),
+            enemy_level: enemy.level,
+            enemy_base_def: enemy.enemy_base_def,
+            scaling_stat: stat * multiplier + self.scaling.flat_points,
+            skill_multiplier: 1. - self.damage_reduction,
+            skill_bonus,
+            specific_skill_bonus: self.damage_bonus,
+            elemental_bonus,
+            deepen: self.deepen,
+            special_multiplier: 0.,
+            total_damage: 0.,
+            endgame_total_damage: 0.,
+            def_ignore: self.def_ignore,
+            def_reduction: 0.,
+            enemy_resistance: enemy
+                .resistances_pct
+                .get(&element)
+                .ok_or(crate::HitError::MissingResistance)?
+                / 100.,
+            resistance_reduction: 0.,
+            resistance_ignore: 0.,
+            crit_rate: stats[CritRate],
+            crit_damage: stats[CritDmg],
+        })
+    }
+}
