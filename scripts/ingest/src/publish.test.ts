@@ -1,0 +1,295 @@
+import { spawnSync } from "node:child_process";
+import { once } from "node:events";
+import { createServer } from "node:http";
+import { validate } from "convex-helpers/validators";
+import { Effect } from "effect";
+import { expect, test, vi } from "vitest";
+import { activation, batch, wellFormed } from "../../../convex/ingest";
+import type { GameDataBundle } from "../../../packages/shared-types/src/generated/GameDataBundle";
+import golden from "../../../tests/golden/bundle/valid.json";
+import patch from "../patch.json";
+import entities from "../samples/gameEntities.json";
+import versions from "../samples/gameVersions.json";
+import {
+  activate,
+  approved,
+  batches,
+  entityRows,
+  poster,
+  publish,
+  sha256,
+  snapshot,
+  storage,
+} from "./publish";
+
+const bundle = golden as unknown as GameDataBundle;
+const [sample] = entities;
+const [metadata] = versions;
+if (!(sample && metadata)) {
+  throw new Error("Missing ingest samples");
+}
+const { version } = sample;
+const { releasedAt } = metadata;
+const bytes = Buffer.from(JSON.stringify(bundle));
+const hash = sha256(bytes);
+const rows = entityRows(bundle, version);
+const release = { bytes, hash, version, bodies: batches(rows) };
+
+test("committed entity sample round trips and an unsettled source blocks prod", () => {
+  const resonators = [JSON.parse(sample.payloadJson)];
+  expect(
+    entityRows(
+      { ...bundle, entities: { ...bundle.entities, resonators } },
+      version
+    )[0]
+  ).toEqual(sample);
+  expect(approved(bundle, false)).toBe(true);
+  expect(approved(bundle, true)).toBe(false);
+});
+
+test("counts UTF-8 bytes including escaped payloads and the envelope", () => {
+  const [row] = rows;
+  if (!row) {
+    throw new Error("Missing fixture");
+  }
+  expect(
+    batches(new Array(501).fill(row)).map((b) => JSON.parse(b).rows.length)
+  ).toEqual([500, 1]);
+  const large = { ...row, payloadJson: JSON.stringify('漢"'.repeat(430_000)) };
+  const bodies = batches([large, large]);
+  expect(bodies).toHaveLength(2);
+  expect(bodies.every((b) => Buffer.byteLength(b) <= 4_194_304)).toBe(true);
+  expect(() =>
+    batches([{ ...large, payloadJson: large.payloadJson.repeat(2) }])
+  ).toThrow();
+});
+
+async function mock(fault: string) {
+  const objects = new Map<string, Buffer>();
+  const writes: string[] = [];
+  const state = {
+    active: "4.0.7-1",
+    attempts: 0,
+    entityRows: [] as unknown[],
+    versions: [] as unknown[],
+  };
+  const server = createServer(async (req, res) => {
+    const path = req.url ?? "";
+    const chunks: Buffer[] = [];
+    for await (const chunk of req) {
+      chunks.push(chunk);
+    }
+    const body = Buffer.concat(chunks);
+    if (req.method === "PUT") {
+      if (req.headers["if-none-match"] !== "*") {
+        res.writeHead(400).end();
+      } else if (fault === "upload") {
+        state.attempts += 1;
+        res.writeHead(503).end();
+      } else if (objects.has(path)) {
+        res.writeHead(412).end();
+      } else {
+        objects.set(path, body);
+        res.end();
+      }
+      return;
+    }
+    if (req.method === "GET") {
+      res.setHeader("Last-Modified", new Date(releasedAt).toUTCString());
+      const stored = path.startsWith("/private/")
+        ? objects.get(path)
+        : objects.get(`/private${path}`);
+      res.end(
+        fault === "hash" && path.startsWith("/game-data/") ? "wrong" : stored
+      );
+      return;
+    }
+    if (req.headers.authorization !== "Bearer mock") {
+      res.writeHead(401).end();
+      return;
+    }
+    const data: unknown = JSON.parse(body.toString());
+    if (
+      path === "/api/ingest/batch" &&
+      validate(batch, data) &&
+      wellFormed(data)
+    ) {
+      writes.push(data.table);
+      if (fault === "batch") {
+        res.writeHead(400).end();
+        return;
+      }
+      if (data.table === "gameVersions") {
+        state.versions = data.rows;
+      } else {
+        state.entityRows = data.rows;
+        if (fault === "lost" || (fault === "once" && state.attempts === 0)) {
+          state.attempts += 1;
+          req.socket.destroy();
+          return;
+        }
+      }
+      res.end();
+      return;
+    }
+    if (path === "/api/ingest/activate" && validate(activation, data)) {
+      writes.push("activate");
+      if (fault === "activation") {
+        res.writeHead(404).end();
+        return;
+      }
+      state.active = data.version;
+      res.end();
+      return;
+    }
+    res.writeHead(400).end();
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const addr = server.address();
+  if (!addr || typeof addr === "string") {
+    throw new Error("Missing port");
+  }
+  const publicUrl = new URL(`http://127.0.0.1:${addr.port}/`);
+  const target = {
+    dev: true,
+    publicUrl,
+    post: poster(publicUrl, "mock"),
+    object: storage((key) => new URL(`private/${key}`, publicUrl).href),
+  };
+  return {
+    objects,
+    writes,
+    state,
+    target,
+    run: () => Effect.runPromise(publish(release, target)),
+    close: () => {
+      server.close();
+      server.closeAllConnections();
+    },
+  };
+}
+
+const order = ["gameEntities", "gameVersions", "activate"];
+test.each([
+  ["upload", 3, []],
+  ["hash", 0, []],
+  ["batch", 0, ["gameEntities"]],
+  ["activation", 0, order],
+  ["lost", 3, new Array(3).fill("gameEntities")],
+] as const)(
+  "failed %s preserves the active version",
+  async (fault, attempts, writes) => {
+    const server = await mock(fault);
+    try {
+      await expect(server.run()).rejects.toThrow();
+      expect(server.state.active).toBe("4.0.7-1");
+      expect(server.state.attempts).toBe(attempts);
+      expect(server.writes).toEqual(writes);
+    } finally {
+      server.close();
+    }
+  }
+);
+
+test("replay preserves bytes and release time, rollback only activates", async () => {
+  const server = await mock("success");
+  const { state, target, writes, objects } = server;
+  try {
+    await server.run();
+    await server.run();
+    expect(objects.size).toBe(2);
+    expect(objects.get(`/private/game-data/${version}/${hash}.json`)).toEqual(
+      bytes
+    );
+    expect(state.active).toBe(version);
+    expect(state.entityRows).toEqual(rows);
+    expect(state.versions).toEqual([
+      {
+        version,
+        gameDataHash: hash,
+        gameDataUrl: `${target.publicUrl.href}game-data/${version}/${hash}.json`,
+        releasedAt,
+      },
+    ]);
+    expect(writes).toEqual([...order, ...order]);
+    await Effect.runPromise(activate(target, "4.0.7-1"));
+    expect(state.active).toBe("4.0.7-1");
+    objects.set(`/private/versions/${version}.sha256`, Buffer.from("other"));
+    await expect(server.run()).rejects.toThrow("reserved");
+    expect(writes).toEqual([...order, ...order, "activate"]);
+  } finally {
+    server.close();
+  }
+});
+
+const read = vi.hoisted(() => vi.fn());
+vi.mock("node:fs/promises", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("node:fs/promises")>()),
+  readFile: read,
+}));
+
+test("rejects missing dist, edited report and changed bytes of the same size", async () => {
+  const report = Buffer.from(
+    JSON.stringify({
+      version: patch.version,
+      sha256: hash,
+      bytes: bytes.length,
+    })
+  );
+  const run = () => Effect.runPromise(snapshot(patch.version, false));
+  read.mockRejectedValue(new Error("missing"));
+  await expect(run()).rejects.toThrow("Missing dist");
+  read
+    .mockResolvedValueOnce(bytes)
+    .mockResolvedValueOnce(report)
+    .mockResolvedValueOnce(Buffer.from("bad"));
+  await expect(run()).rejects.toThrow("Changed dry-run report");
+  read
+    .mockResolvedValueOnce(Buffer.alloc(bytes.length))
+    .mockResolvedValueOnce(report)
+    .mockResolvedValueOnce(Buffer.from(sha256(report)));
+  await expect(run()).rejects.toThrow("Dist does not match");
+});
+
+test.each([
+  ["--prod"],
+  ["--prod", "--confirm-production=4.0.1-9"],
+  ["--confirm-production=4.0.8-1"],
+])("production arguments fail closed %s", (...args) => {
+  const result = spawnSync(
+    "bun",
+    ["--no-env-file", "scripts/ingest/src/release.ts", "publish", ...args],
+    { encoding: "utf8", env: { PATH: process.env.PATH } }
+  );
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain("Production requires");
+});
+
+test("a lost response replays the batch before advancing", async () => {
+  const server = await mock("once");
+  try {
+    await server.run();
+    expect(server.writes).toEqual(["gameEntities", ...order]);
+    expect(server.state.active).toBe(version);
+  } finally {
+    server.close();
+  }
+});
+
+test("configuration errors never echo raw values", () => {
+  const result = spawnSync(
+    "bun",
+    ["--no-env-file", "scripts/ingest/src/release.ts", "activate", version],
+    {
+      encoding: "utf8",
+      env: {
+        PATH: process.env.PATH,
+        CONVEX_SITE_URL: "invalid-mock-canary",
+        INGEST_API_SECRET: "mock-canary",
+      },
+    }
+  );
+  expect(result.status).toBe(1);
+  expect(result.stdout + result.stderr).not.toContain("mock-canary");
+});

@@ -1,0 +1,272 @@
+import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { Data, Effect, Schema } from "effect";
+import type { GameDataBundle } from "../../../packages/shared-types/src/generated/GameDataBundle";
+import patch from "../patch.json";
+import sources from "../sources.json";
+import { checkRows, validate } from "./bundle-check";
+
+export class PublishError extends Data.TaggedError("PublishError")<{
+  message: string;
+  retry?: boolean;
+}> {}
+
+const fail = (message: string) => new PublishError({ message });
+export const sha256 = (bytes: Uint8Array) =>
+  createHash("sha256").update(bytes).digest("hex");
+export const versionPattern = /^\d+\.\d+\.\d+-[1-9]\d*$/u;
+
+const reportSchema = Schema.fromJsonString(
+  Schema.Struct({
+    version: Schema.String,
+    sha256: Schema.String,
+    bytes: Schema.Int,
+  })
+);
+
+const kinds = {
+  resonators: "resonator",
+  weapons: "weapon",
+  echoes: "echo",
+  sonatas: "sonata",
+  items: "item",
+} as const satisfies Record<keyof GameDataBundle["entities"], string>;
+
+export function entityRows(bundle: GameDataBundle, version: string) {
+  return (Object.keys(kinds) as (keyof typeof kinds)[]).flatMap((key) =>
+    bundle.entities[key].map((row) => ({
+      version,
+      kind: kinds[key],
+      gameId: row.id,
+      slug: row.entity.slug,
+      payloadJson: JSON.stringify(row),
+    }))
+  );
+}
+
+export function batches(rows: ReturnType<typeof entityRows>) {
+  const bodies: string[] = [];
+  const prefix = '{"table":"gameEntities","rows":[';
+  let group: string[] = [];
+  const overhead = prefix.length + 2;
+  let size = overhead;
+  for (const row of rows) {
+    const json = JSON.stringify(row);
+    const bytes = Buffer.byteLength(json);
+    if (bytes + overhead > 4 * 1024 * 1024) {
+      throw fail("Entity exceeds batch limit");
+    }
+    if (group.length === 500 || size + bytes + 1 > 4 * 1024 * 1024) {
+      bodies.push(`${prefix}${group.join(",")}]}`);
+      group = [];
+      size = overhead;
+    }
+    size += bytes + Number(group.length > 0);
+    group.push(json);
+  }
+  if (group.length) {
+    bodies.push(`${prefix}${group.join(",")}]}`);
+  }
+  return bodies;
+}
+
+export function approved(bundle: GameDataBundle, prod: boolean) {
+  const used = [
+    "arikatsu",
+    "wuthering_tools",
+    "wuwalab",
+    "kuro",
+    ...bundle.echoTables.substats.flatMap((t) =>
+      t.odds ? [t.odds.source] : []
+    ),
+    ...bundle.yields.flatMap((y) => y.drops.map((d) => d.source)),
+  ];
+  return used.every((id) => {
+    const credit = sources[id as keyof typeof sources];
+    return (
+      Object.hasOwn(sources, id) &&
+      typeof credit === "string" &&
+      credit.trim() &&
+      (!prod ||
+        (Array.isArray(sources.allowed) && sources.allowed.includes(id)))
+    );
+  });
+}
+
+export const snapshot = Effect.fnUntraced(function* (
+  version: string,
+  prod: boolean
+) {
+  if (
+    !versionPattern.test(version) ||
+    version !== patch.version ||
+    !version.startsWith(`${patch.resourceVersion}-`)
+  ) {
+    return yield* fail(
+      "Expected the current resource version and publication number"
+    );
+  }
+  const [bytes, reportBytes, checksum] = yield* Effect.tryPromise({
+    try: () =>
+      Promise.all(
+        ["game-data.json", "report.json", "report.sha256"].map((name) =>
+          readFile(`dist/${version}/${name}`)
+        )
+      ),
+    catch: () => fail("Missing dist files. Run ingest:dry-run"),
+  });
+  if (
+    !(bytes && reportBytes && checksum) ||
+    sha256(reportBytes) !== checksum.toString()
+  ) {
+    return yield* fail("Changed dry-run report");
+  }
+  const report = yield* Schema.decodeUnknownEffect(reportSchema)(
+    reportBytes.toString()
+  );
+  if (
+    report.version !== version ||
+    report.bytes !== bytes.length ||
+    report.sha256 !== sha256(bytes)
+  ) {
+    return yield* fail("Dist does not match dry-run report");
+  }
+  const json = bytes.toString();
+  if (!bytes.equals(Buffer.from(json))) {
+    return yield* fail("Invalid UTF-8");
+  }
+  yield* validate(json);
+  const bundle = JSON.parse(json) as GameDataBundle;
+  yield* checkRows(bundle, json);
+  if (bundle.patch !== patch.patch || !approved(bundle, prod)) {
+    return yield* fail("Unexpected patch or unapproved source");
+  }
+  const bodies = yield* Effect.try({
+    try: () => batches(entityRows(bundle, version)),
+    catch: () => fail("Invalid entity batch"),
+  });
+  return { version, bytes, hash: report.sha256, bodies };
+});
+
+export const poster =
+  (convexSiteUrl: URL, secret: string) => (path: string, body: string) =>
+    new Request(new URL(`api/ingest/${path}`, convexSiteUrl), {
+      method: "POST",
+      body,
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${secret}`,
+      },
+    });
+
+export const storage =
+  (sign: (key: string, method: "GET" | "PUT") => string) =>
+  (key: string, body?: Buffer<ArrayBuffer>) => {
+    const method = body ? "PUT" : "GET";
+    const url = sign(key, method);
+    return new Request(url, {
+      method,
+      body,
+      headers: body
+        ? {
+            "If-None-Match": "*",
+            "Content-Type": key.endsWith(".json")
+              ? "application/json"
+              : "text/plain",
+          }
+        : undefined,
+    });
+  };
+
+interface Target {
+  post: ReturnType<typeof poster>;
+}
+
+const send = Effect.fnUntraced(
+  function* (make: () => Request) {
+    const request = yield* Effect.try({
+      try: make,
+      catch: () => fail("Invalid request"),
+    });
+    const response = yield* Effect.tryPromise({
+      try: async () => {
+        const result = await fetch(request, {
+          redirect: "manual",
+          signal: AbortSignal.timeout(60_000),
+        });
+        return {
+          status: result.status,
+          bytes:
+            result.status === 200
+              ? Buffer.from(await result.arrayBuffer())
+              : Buffer.alloc(0),
+          modified: result.headers.get("last-modified"),
+        };
+      },
+      catch: () =>
+        new PublishError({ message: "Network failure", retry: true }),
+    });
+    if (response.status >= 500) {
+      return yield* new PublishError({
+        message: `HTTP ${response.status}`,
+        retry: true,
+      });
+    }
+    if (
+      response.status !== 200 &&
+      !(request.method === "PUT" && response.status === 412)
+    ) {
+      return yield* fail(`HTTP ${response.status}`);
+    }
+    return response;
+  },
+  Effect.retry({
+    times: 2,
+    while: (error: PublishError) => error.retry === true,
+  })
+);
+
+export const activate = (target: Target, version: string) =>
+  send(() => target.post("activate", JSON.stringify({ version })));
+
+export const publish = Effect.fnUntraced(function* (
+  release: Effect.Success<ReturnType<typeof snapshot>>,
+  target: Target & {
+    publicUrl: URL;
+    object: ReturnType<typeof storage>;
+    dev: boolean;
+  }
+) {
+  const { version, bytes, hash, bodies } = release;
+  const key = `game-data/${version}/${hash}.json`;
+  const gameDataUrl = new URL(key, target.publicUrl).href;
+  yield* send(() => target.object(key, bytes));
+  if (target.dev) {
+    const stored = yield* send(() => target.object(key));
+    if (sha256(stored.bytes) !== hash) {
+      return yield* fail("Private bucket hash mismatch");
+    }
+  }
+  const downloaded = yield* send(() => new Request(gameDataUrl));
+  if (sha256(downloaded.bytes) !== hash) {
+    return yield* fail("Download hash mismatch");
+  }
+  // Convex upserts replace rows. Reserve the version before any row can change.
+  const marker = `versions/${version}.sha256`;
+  yield* send(() => target.object(marker, Buffer.from(hash)));
+  const saved = yield* send(() => target.object(marker));
+  const releasedAt = Date.parse(saved.modified ?? "");
+  if (saved.bytes.toString() !== hash || !Number.isFinite(releasedAt)) {
+    return yield* fail("Version already reserved or invalid release metadata");
+  }
+  yield* Effect.forEach(
+    bodies,
+    (body) => send(() => target.post("batch", body)),
+    { discard: true, concurrency: 1 }
+  );
+  const row = { version, gameDataHash: hash, gameDataUrl, releasedAt };
+  yield* send(() =>
+    target.post("batch", JSON.stringify({ table: "gameVersions", rows: [row] }))
+  );
+  yield* activate(target, version);
+});

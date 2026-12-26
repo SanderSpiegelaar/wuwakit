@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { Effect, Schema } from "effect";
 import type { GameDataBundle } from "../../../packages/shared-types/src/generated/GameDataBundle";
 import sources from "../sources.json";
@@ -86,7 +87,7 @@ export const checkRows = Effect.fnUntraced(function* (
     ),
     ...bundle.yields.flatMap((y) => y.drops.map((d) => d.source)),
   ]) {
-    if (!Object.hasOwn(sources, source)) {
+    if (!Object.hasOwn(sources, source) || source === "allowed") {
       return yield* new BundleError({ message: `Unknown source: ${source}` });
     }
   }
@@ -218,3 +219,14 @@ export const compareBundles = Effect.fnUntraced(function* (
     costs: changes(before.costs, after.costs),
   };
 });
+
+export const validate = (input: string) =>
+  Effect.try({
+    try: () =>
+      execFileSync(
+        "cargo",
+        ["run", "--quiet", "-p", "wuwakit-schema", "--example", "check_bundle"],
+        { input, stdio: "pipe" }
+      ),
+    catch: (error) => new BundleError({ message: String(error) }),
+  });

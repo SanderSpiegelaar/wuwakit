@@ -12,9 +12,12 @@
     "check": "ultracite check",
     "dev": "turbo dev",
     "fix": "ultracite fix",
+    "ingest:activate": "bun --env-file=scripts/ingest/.env scripts/ingest/src/release.ts activate",
     "ingest:coverage": "bun scripts/ingest/src/coverage.ts",
     "ingest:dry-run": "bun --no-env-file scripts/ingest/src/dry-run.ts",
     "ingest:fetch": "bun --env-file=scripts/ingest/.env scripts/ingest/src/fetch.ts",
+    "ingest:publish": "bun --env-file=scripts/ingest/.env scripts/ingest/src/release.ts publish",
+    "ingest:serve": "bun --no-env-file scripts/ingest/src/serve.ts",
     "prepare": "effect-tsgo patch",
     "test": "vitest run",
     "typecheck": "tsc -p convex && turbo typecheck"
