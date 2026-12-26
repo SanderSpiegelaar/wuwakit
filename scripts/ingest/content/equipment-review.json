@@ -1,0 +1,634 @@
+{
+  "weapon-21010074": {
+    "hash": 366286274,
+    "parameters": -520762126
+  },
+  "weapon-21030074": {
+    "hash": -711633239,
+    "parameters": -412875672
+  },
+  "weapon-21050074": {
+    "hash": -964734085,
+    "parameters": -97662639
+  },
+  "weapon-21010024": {
+    "hash": 520773492,
+    "parameters": -790209906
+  },
+  "weapon-21030024": {
+    "hash": 653931445,
+    "parameters": -790209906
+  },
+  "weapon-21050024": {
+    "hash": 653931445,
+    "parameters": -790209906
+  },
+  "weapon-21010034": {
+    "hash": 335213676,
+    "parameters": -363256098
+  },
+  "weapon-21030034": {
+    "hash": -25125528,
+    "parameters": 514286504
+  },
+  "weapon-21050034": {
+    "hash": 442244750,
+    "parameters": 146615733
+  },
+  "weapon-21010044": {
+    "hash": 721902445,
+    "parameters": -109457459
+  },
+  "weapon-21030044": {
+    "hash": 578761536,
+    "parameters": 463295498
+  },
+  "weapon-21050044": {
+    "hash": -181276487,
+    "parameters": 256744955
+  },
+  "weapon-21010064": {
+    "hash": -887583327,
+    "parameters": -1020283018
+  },
+  "weapon-21030064": {
+    "hash": 365870238,
+    "parameters": -662545773
+  },
+  "weapon-21050064": {
+    "hash": -422758875,
+    "parameters": 896189947
+  },
+  "weapon-21010015": {
+    "hash": 827205013,
+    "parameters": 281774794
+  },
+  "weapon-21030015": {
+    "hash": 461220126,
+    "parameters": 134927034
+  },
+  "weapon-21050015": {
+    "hash": -606120567,
+    "parameters": 879322531
+  },
+  "weapon-21010016": {
+    "hash": 237899647,
+    "parameters": -285131495
+  },
+  "weapon-21050016": {
+    "hash": 930242628,
+    "parameters": 135191916
+  },
+  "weapon-21010026": {
+    "hash": -684738387,
+    "parameters": 273348491
+  },
+  "weapon-21050026": {
+    "hash": -723986210,
+    "parameters": -50088347
+  },
+  "weapon-21050036": {
+    "hash": 675357042,
+    "parameters": 487389376
+  },
+  "weapon-21010084": {
+    "hash": -176432758,
+    "parameters": 960780524
+  },
+  "weapon-21030084": {
+    "hash": -176432758,
+    "parameters": 960780524
+  },
+  "weapon-21050084": {
+    "hash": -176432758,
+    "parameters": 960780524
+  },
+  "weapon-21050017": {
+    "hash": -637643377,
+    "parameters": -622385786
+  },
+  "weapon-21010094": {
+    "hash": -931260603,
+    "parameters": -897653363
+  },
+  "weapon-21030094": {
+    "hash": -931260603,
+    "parameters": -897653363
+  },
+  "weapon-21050094": {
+    "hash": -931260603,
+    "parameters": -897653363
+  },
+  "weapon-21030016": {
+    "hash": 1018193352,
+    "parameters": 787237911
+  },
+  "weapon-21050046": {
+    "hash": 952339606,
+    "parameters": -636930772
+  },
+  "weapon-21050027": {
+    "hash": 594232888,
+    "parameters": -958551039
+  },
+  "weapon-21050056": {
+    "hash": 741402712,
+    "parameters": 413163240
+  },
+  "weapon-21030026": {
+    "hash": -315734304,
+    "parameters": 42805507
+  },
+  "weapon-21010036": {
+    "hash": -48199741,
+    "parameters": 292065883
+  },
+  "weapon-21050066": {
+    "hash": -425770288,
+    "parameters": 1025552533
+  },
+  "weapon-21010046": {
+    "hash": -1018045217,
+    "parameters": -60132449
+  },
+  "weapon-21010104": {
+    "hash": 247155798,
+    "parameters": 1036813400
+  },
+  "weapon-21030104": {
+    "hash": -541063036,
+    "parameters": -289273192
+  },
+  "weapon-21050104": {
+    "hash": 397491409,
+    "parameters": -583165838
+  },
+  "weapon-21030036": {
+    "hash": -185830133,
+    "parameters": -582711111
+  },
+  "weapon-21010056": {
+    "hash": 972291925,
+    "parameters": -591418400
+  },
+  "weapon-21030046": {
+    "hash": -55811195,
+    "parameters": 670668952
+  },
+  "weapon-21010066": {
+    "hash": -522176704,
+    "parameters": -793418884
+  },
+  "weapon-21010045": {
+    "hash": -576848356,
+    "parameters": 980683960
+  },
+  "weapon-21030045": {
+    "hash": -985499261,
+    "parameters": -597518232
+  },
+  "weapon-21050045": {
+    "hash": 52887012,
+    "parameters": -176407644
+  },
+  "weapon-21050076": {
+    "hash": 844273512,
+    "parameters": -935063755
+  },
+  "weapon-21030056": {
+    "hash": -689909164,
+    "parameters": -345256616
+  },
+  "weapon-21030066": {
+    "hash": -672253238,
+    "parameters": 912120582
+  },
+  "weapon-21050086": {
+    "hash": -318329716,
+    "parameters": 150008422
+  },
+  "weapon-21050096": {
+    "hash": -495329775,
+    "parameters": 1005962098
+  },
+  "weapon-21010076": {
+    "hash": 210947717,
+    "parameters": 280332249
+  },
+  "weapon-21050116": {
+    "hash": 345491450,
+    "parameters": 984015344
+  },
+  "weapon-21030076": {
+    "hash": 379012082,
+    "parameters": 682646874
+  },
+  "weapon-21010114": {
+    "hash": 283713889,
+    "parameters": 509660027
+  },
+  "weapon-21030086": {
+    "hash": -372796744,
+    "parameters": -1033524292
+  },
+  "weapon-21050126": {
+    "hash": 258294589,
+    "parameters": -337691084
+  },
+  "sonata-1": {
+    "hash": -568718267,
+    "parameters": 501257558
+  },
+  "sonata-2": {
+    "hash": -673053213,
+    "parameters": -1032036703
+  },
+  "sonata-3": {
+    "hash": -532577790,
+    "parameters": -717697545
+  },
+  "sonata-4": {
+    "hash": 865619865,
+    "parameters": 92240777
+  },
+  "sonata-5": {
+    "hash": 1036335884,
+    "parameters": -908888816
+  },
+  "sonata-6": {
+    "hash": -988317407,
+    "parameters": -1023942362
+  },
+  "sonata-7": {
+    "hash": -947057709,
+    "parameters": -982717519
+  },
+  "sonata-8": {
+    "hash": -865100342,
+    "parameters": 92240777
+  },
+  "sonata-9": {
+    "hash": 1036336262,
+    "parameters": 722187218
+  },
+  "sonata-10": {
+    "hash": 21857151,
+    "parameters": 92240777
+  },
+  "sonata-11": {
+    "hash": 963420153,
+    "parameters": -496767885
+  },
+  "sonata-12": {
+    "hash": 611039093,
+    "parameters": 724105645
+  },
+  "sonata-13": {
+    "hash": 923138145,
+    "parameters": -705455440
+  },
+  "sonata-14": {
+    "hash": -94795851,
+    "parameters": 479206561
+  },
+  "sonata-15": {
+    "hash": 105539567,
+    "parameters": 367172662
+  },
+  "sonata-16": {
+    "hash": -783391644,
+    "parameters": -651871335
+  },
+  "sonata-17": {
+    "hash": 367706420,
+    "parameters": -1067819700
+  },
+  "sonata-18": {
+    "hash": 511151520,
+    "parameters": -371599747
+  },
+  "sonata-102": {
+    "hash": -1037575381,
+    "parameters": -677521517
+  },
+  "sonata-105": {
+    "hash": 583752980,
+    "parameters": 660152094
+  },
+  "sonata-112": {
+    "hash": 490760154,
+    "parameters": 722187218
+  },
+  "sonata-115": {
+    "hash": -666425985,
+    "parameters": 896431592
+  },
+  "sonata-122": {
+    "hash": 212358181,
+    "parameters": -496767885
+  },
+  "sonata-125": {
+    "hash": -757035649,
+    "parameters": 446217171
+  },
+  "sonata-132": {
+    "hash": -817624735,
+    "parameters": 367172662
+  },
+  "sonata-135": {
+    "hash": 195161146,
+    "parameters": -1022023791
+  },
+  "sonata-142": {
+    "hash": -817624735,
+    "parameters": 367172662
+  },
+  "sonata-145": {
+    "hash": -552549179,
+    "parameters": 6089242
+  },
+  "sonata-162": {
+    "hash": -611658481,
+    "parameters": -982717519
+  },
+  "sonata-165": {
+    "hash": 762041745,
+    "parameters": 564974029
+  },
+  "sonata-172": {
+    "hash": -611658481,
+    "parameters": -982717519
+  },
+  "sonata-175": {
+    "hash": -1008728175,
+    "parameters": 871428588
+  },
+  "sonata-182": {
+    "hash": -316848546,
+    "parameters": -717697545
+  },
+  "sonata-185": {
+    "hash": -749290500,
+    "parameters": -545515953
+  },
+  "sonata-192": {
+    "hash": 69566814,
+    "parameters": -114740101
+  },
+  "sonata-203": {
+    "hash": -352983215,
+    "parameters": 632305831
+  },
+  "sonata-213": {
+    "hash": -266334935,
+    "parameters": 1042222619
+  },
+  "sonata-223": {
+    "hash": -1027340409,
+    "parameters": -601954995
+  },
+  "sonata-233": {
+    "hash": 506427568,
+    "parameters": -1035008933
+  },
+  "sonata-242": {
+    "hash": 490760154,
+    "parameters": 722187218
+  },
+  "sonata-245": {
+    "hash": -505173199,
+    "parameters": -74558097
+  },
+  "sonata-252": {
+    "hash": 349291507,
+    "parameters": -705455440
+  },
+  "sonata-255": {
+    "hash": -511097412,
+    "parameters": -493694424
+  },
+  "sonata-262": {
+    "hash": 490760154,
+    "parameters": 722187218
+  },
+  "sonata-265": {
+    "hash": 747957389,
+    "parameters": 407741600
+  },
+  "sonata-272": {
+    "hash": -316848546,
+    "parameters": -717697545
+  },
+  "sonata-275": {
+    "hash": -541566675,
+    "parameters": -530713769
+  },
+  "sonata-282": {
+    "hash": -316848546,
+    "parameters": -717697545
+  },
+  "sonata-285": {
+    "hash": -1060123102,
+    "parameters": 499550245
+  },
+  "sonata-292": {
+    "hash": -611658481,
+    "parameters": -982717519
+  },
+  "sonata-295": {
+    "hash": 541668919,
+    "parameters": -203836900
+  },
+  "sonata-302": {
+    "hash": -363295591,
+    "parameters": 501257558
+  },
+  "sonata-305": {
+    "hash": 1061160584,
+    "parameters": -352297878
+  },
+  "sonata-312": {
+    "hash": 259195686,
+    "parameters": -1067819700
+  },
+  "sonata-315": {
+    "hash": 899138469,
+    "parameters": 414763906
+  },
+  "sonata-321": {
+    "hash": 716919929,
+    "parameters": -557989591
+  },
+  "sonata-332": {
+    "hash": -817624735,
+    "parameters": 367172662
+  },
+  "sonata-335": {
+    "hash": 462791542,
+    "parameters": -513369870
+  },
+  "sonata-342": {
+    "hash": -611658481,
+    "parameters": -982717519
+  },
+  "sonata-345": {
+    "hash": -992504,
+    "parameters": -290146422
+  },
+  "sonata-352": {
+    "hash": -740511456,
+    "parameters": -50208055
+  },
+  "sonata-355": {
+    "hash": 303772734,
+    "parameters": 42455764
+  },
+  "sonata-362": {
+    "hash": 490760528,
+    "parameters": -908888816
+  },
+  "sonata-365": {
+    "hash": 616811593,
+    "parameters": -573312365
+  },
+  "sonata-372": {
+    "hash": 490760528,
+    "parameters": -908888816
+  },
+  "sonata-375": {
+    "hash": -436854812,
+    "parameters": 499550245
+  },
+  "sonata-382": {
+    "hash": -534583272,
+    "parameters": -705455440
+  },
+  "sonata-385": {
+    "hash": 235367603,
+    "parameters": -296882551
+  },
+  "sonata-392": {
+    "hash": -316848546,
+    "parameters": -717697545
+  },
+  "sonata-395": {
+    "hash": 419255245,
+    "parameters": -243115482
+  },
+  "sonata-402": {
+    "hash": -534583272,
+    "parameters": -705455440
+  },
+  "sonata-405": {
+    "hash": -572397267,
+    "parameters": 612031885
+  },
+  "main_slot-6000085": {
+    "hash": -431722233,
+    "parameters": -451465944
+  },
+  "main_slot-6000121": {
+    "hash": 801142748,
+    "parameters": 915692476
+  },
+  "main_slot-6000080": {
+    "hash": 1013767607,
+    "parameters": 838803357
+  },
+  "main_slot-6000084": {
+    "hash": -324439881,
+    "parameters": 25528518
+  },
+  "main_slot-6000088": {
+    "hash": 705819883,
+    "parameters": -950880426
+  },
+  "main_slot-6000089": {
+    "hash": 583802365,
+    "parameters": -950880426
+  },
+  "main_slot-6000091": {
+    "hash": -643468271,
+    "parameters": -518304821
+  },
+  "main_slot-6000105": {
+    "hash": 693886606,
+    "parameters": 412386039
+  },
+  "main_slot-6000114": {
+    "hash": 19518399,
+    "parameters": 900787344
+  },
+  "main_slot-6000120": {
+    "hash": -528958788,
+    "parameters": -750028746
+  },
+  "main_slot-6000190": {
+    "hash": 338179222,
+    "parameters": -267406599
+  },
+  "main_slot-6000216": {
+    "hash": 106899057,
+    "parameters": -934388549
+  },
+  "main_slot-6000217": {
+    "hash": -206055239,
+    "parameters": 289438226
+  },
+  "main_slot-6000223": {
+    "hash": 485776328,
+    "parameters": -735065967
+  },
+  "main_slot-6000245": {
+    "hash": -1047212745,
+    "parameters": 623889190
+  },
+  "main_slot-6000060": {
+    "hash": 790203979,
+    "parameters": -870084056
+  },
+  "main_slot-6000052": {
+    "hash": 1016408008,
+    "parameters": -515677227
+  },
+  "main_slot-6000039": {
+    "hash": 760055150,
+    "parameters": 887816654
+  },
+  "main_slot-390080005": {
+    "hash": 802500519,
+    "parameters": -859232454
+  },
+  "main_slot-390080003": {
+    "hash": 1031878983,
+    "parameters": -516333468
+  },
+  "main_slot-390080007": {
+    "hash": 698117163,
+    "parameters": 373767357
+  },
+  "main_slot-6000198": {
+    "hash": -921485266,
+    "parameters": -692526115
+  },
+  "main_slot-6000189": {
+    "hash": 785531113,
+    "parameters": -346747999
+  },
+  "main_slot-6000224": {
+    "hash": -958849015,
+    "parameters": -992941304
+  },
+  "main_slot-6000244": {
+    "hash": -235704291,
+    "parameters": -323454087
+  },
+  "main_slot-6000200": {
+    "hash": -72960206,
+    "parameters": -240282989
+  },
+  "main_slot-6000225": {
+    "hash": -330551627,
+    "parameters": 1048656039
+  }
+}

@@ -1,0 +1,523 @@
+{
+  "4": [
+    {
+      "id": "sonata-4-fusion_dmg",
+      "label": "Fusion DMG",
+      "source": {
+        "kind": "sonata",
+        "pieces": 5
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "After Resonance Skill (15s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "fusion_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomfetter",
+            "row": 4,
+            "index": 0,
+            "expected": ["30%"]
+          }
+        }
+      }
+    }
+  ],
+  "6": [
+    {
+      "id": "sonata-6-electro_dmg",
+      "label": "Electro DMG",
+      "source": {
+        "kind": "sonata",
+        "pieces": 5
+      },
+      "target": "self",
+      "maxStacks": 2,
+      "activation": {
+        "kind": "conditional",
+        "condition": "After Heavy Attack or Resonance Skill (15s per stack)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "electro_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomfetter",
+            "row": 6,
+            "index": 0,
+            "expected": ["15%", "15"]
+          }
+        }
+      }
+    }
+  ],
+  "8": [
+    {
+      "id": "sonata-8-aero_dmg",
+      "label": "Aero DMG",
+      "source": {
+        "kind": "sonata",
+        "pieces": 5
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "After Intro Skill (15s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "aero_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomfetter",
+            "row": 8,
+            "index": 0,
+            "expected": ["30%"]
+          }
+        }
+      }
+    }
+  ],
+  "10": [
+    {
+      "id": "sonata-10-spectro_dmg",
+      "label": "Spectro DMG",
+      "source": {
+        "kind": "sonata",
+        "pieces": 5
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "After Intro Skill (15s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "spectro_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomfetter",
+            "row": 10,
+            "index": 0,
+            "expected": ["30%"]
+          }
+        }
+      }
+    }
+  ],
+  "12": [
+    {
+      "id": "sonata-12-unsupported",
+      "label": "Havoc DMG +7.5% on Basic or Heavy Attack, four stacks of 15s.",
+      "source": {
+        "kind": "sonata",
+        "pieces": 5
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "unsupported",
+        "text": "Havoc DMG +7.5% on Basic or Heavy Attack, four stacks of 15s.",
+        "reason": "Owner check required. Parameters say 6% and five stacks."
+      }
+    }
+  ],
+  "14": [
+    {
+      "id": "sonata-14-atk_pct",
+      "label": "ATK",
+      "source": {
+        "kind": "sonata",
+        "pieces": 5
+      },
+      "target": "team",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "After healing allies (30s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "atk_pct",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomfetter",
+            "row": 14,
+            "index": 0,
+            "expected": ["15%", "30"]
+          }
+        }
+      }
+    }
+  ],
+  "16": [
+    {
+      "id": "sonata-16-atk_pct",
+      "label": "ATK",
+      "source": {
+        "kind": "sonata",
+        "pieces": 5
+      },
+      "target": "incoming",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "After Outro Skill (15s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "atk_pct",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomfetter",
+            "row": 16,
+            "index": 0,
+            "expected": ["22.5%", "15"]
+          }
+        }
+      }
+    }
+  ],
+  "18": [
+    {
+      "id": "sonata-18-atk_pct",
+      "label": "ATK",
+      "source": {
+        "kind": "sonata",
+        "pieces": 5
+      },
+      "target": "self",
+      "maxStacks": 4,
+      "activation": {
+        "kind": "conditional",
+        "condition": "Every 1.5s on field",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "atk_pct",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomfetter",
+            "row": 18,
+            "index": 1,
+            "expected": ["1.5", "5%", "20%", "60%"]
+          }
+        }
+      }
+    },
+    {
+      "id": "sonata-18-damage_bonus-outro",
+      "label": "Outro Skill DMG",
+      "source": {
+        "kind": "sonata",
+        "pieces": 5
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "damage_bonus",
+        "scope": {
+          "kind": "category",
+          "category": "outro"
+        },
+        "amountPct": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomfetter",
+            "row": 18,
+            "index": 3,
+            "expected": ["1.5", "5%", "20%", "60%"]
+          }
+        }
+      }
+    }
+  ],
+  "135": [
+    {
+      "id": "sonata-135-damage_bonus-coordinated",
+      "label": "Coordinated Attack DMG",
+      "source": {
+        "kind": "sonata",
+        "pieces": 5
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "damage_bonus",
+        "scope": {
+          "kind": "coordinated"
+        },
+        "amountPct": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomfetter",
+            "row": 135,
+            "index": 0,
+            "expected": ["80%", "20%", "4"]
+          }
+        }
+      }
+    },
+    {
+      "id": "sonata-135-atk_pct",
+      "label": "ATK",
+      "source": {
+        "kind": "sonata",
+        "pieces": 5
+      },
+      "target": "active",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "Coordinated Attack critical hit (4s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "atk_pct",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomfetter",
+            "row": 135,
+            "index": 1,
+            "expected": ["80%", "20%", "4"]
+          }
+        }
+      }
+    }
+  ],
+  "145": [
+    {
+      "id": "sonata-145-atk_pct",
+      "label": "ATK",
+      "source": {
+        "kind": "sonata",
+        "pieces": 5
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "atk_pct",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomfetter",
+            "row": 145,
+            "index": 0,
+            "expected": ["15%", "250%", "30%"]
+          }
+        }
+      }
+    },
+    {
+      "id": "sonata-145-damage_bonus-all",
+      "label": "DMG Bonus",
+      "source": {
+        "kind": "sonata",
+        "pieces": 5
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "Reach 250% Energy Regen",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "damage_bonus",
+        "scope": {
+          "kind": "all"
+        },
+        "amountPct": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomfetter",
+            "row": 145,
+            "index": 2,
+            "expected": ["15%", "250%", "30%"]
+          }
+        }
+      }
+    }
+  ],
+  "185": [
+    {
+      "id": "sonata-185-fusion_dmg",
+      "label": "Fusion DMG",
+      "source": {
+        "kind": "sonata",
+        "pieces": 5
+      },
+      "target": "team",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "After Resonance Liberation (35s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "fusion_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomfetter",
+            "row": 185,
+            "index": 0,
+            "expected": ["15%", "20%", "35"]
+          }
+        }
+      }
+    },
+    {
+      "id": "sonata-185-liberation_dmg",
+      "label": "Resonance Liberation DMG",
+      "source": {
+        "kind": "sonata",
+        "pieces": 5
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "After Resonance Liberation (35s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "liberation_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomfetter",
+            "row": 185,
+            "index": 1,
+            "expected": ["15%", "20%", "35"]
+          }
+        }
+      }
+    }
+  ],
+  "203": [
+    {
+      "id": "sonata-203-atk_pct",
+      "label": "ATK",
+      "source": {
+        "kind": "sonata",
+        "pieces": 3
+      },
+      "target": "self",
+      "maxStacks": 5,
+      "activation": {
+        "kind": "conditional",
+        "condition": "Obtain a Shield (4s, once every 0.5s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "atk_pct",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomfetter",
+            "row": 203,
+            "index": 0,
+            "expected": ["6%", "4%", "5", "4", "0.5"]
+          }
+        }
+      }
+    },
+    {
+      "id": "sonata-203-crit_dmg",
+      "label": "Crit. DMG",
+      "source": {
+        "kind": "sonata",
+        "pieces": 3
+      },
+      "target": "self",
+      "maxStacks": 5,
+      "activation": {
+        "kind": "conditional",
+        "condition": "Obtain a Shield (4s, once every 0.5s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "crit_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomfetter",
+            "row": 203,
+            "index": 1,
+            "expected": ["6%", "4%", "5", "4", "0.5"]
+          }
+        }
+      }
+    }
+  ],
+  "255": [
+    {
+      "id": "sonata-255-atk_pct",
+      "label": "ATK",
+      "source": {
+        "kind": "sonata",
+        "pieces": 5
+      },
+      "target": "team",
+      "maxStacks": 125,
+      "activation": {
+        "kind": "conditional",
+        "condition": "Heal a teammate (4s). Supply one stack per 1% Off-Tune Buildup Rate, capped at 25% ATK. Same name does not stack.",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "atk_pct",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomfetter",
+            "row": 255,
+            "index": 1,
+            "expected": ["1%", "0.2%", "25%", "4"]
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,1275 @@
+{
+  "6000085": [
+    {
+      "id": "main_slot-6000085-damage_bonus-coordinated",
+      "label": "Coordinated Attack DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "damage_bonus",
+        "scope": {
+          "kind": "coordinated"
+        },
+        "amountPct": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 280016,
+            "index": 1,
+            "expected": ["25.33%", "40.00%", "20"]
+          }
+        }
+      }
+    },
+    {
+      "id": "main_slot-6000085-unsupported",
+      "label": "Crescent Servants",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "Counterattack with Echo attacks",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "unsupported",
+        "text": "Triggering a Counterattack with the Echo attacks resets the Crescent Servants' duration.",
+        "reason": "The scenario must supply attack counts. Effects cannot reset durations."
+      }
+    }
+  ],
+  "6000121": [
+    {
+      "id": "main_slot-6000121-electro_dmg",
+      "label": "Electro DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "electro_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 280031,
+            "index": 1,
+            "expected": [
+              "30.75%",
+              "12.00%",
+              "12.00%",
+              "225.00%",
+              "2",
+              "8",
+              "2",
+              "8"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "main_slot-6000121-heavy_dmg",
+      "label": "Heavy Attack DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "heavy_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 280031,
+            "index": 2,
+            "expected": [
+              "30.75%",
+              "12.00%",
+              "12.00%",
+              "225.00%",
+              "2",
+              "8",
+              "2",
+              "8"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "main_slot-6000121-extra_hits",
+      "label": "The False Sovereign",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "On casting Intro Skill",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "extra_hits",
+        "hitId": 28003102,
+        "count": 1,
+        "damageReductionPct": 0
+      }
+    }
+  ],
+  "6000080": [
+    {
+      "id": "main_slot-6000080-electro_dmg",
+      "label": "Electro DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "electro_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 200063,
+            "index": 1,
+            "expected": ["174.00%", "12.00%", "20"]
+          }
+        }
+      }
+    }
+  ],
+  "6000084": [
+    {
+      "id": "main_slot-6000084-fusion_dmg",
+      "label": "Fusion DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "fusion_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 280015,
+            "index": 1,
+            "expected": ["20.45%", "12.00%", "12.00%", "25"]
+          }
+        }
+      }
+    },
+    {
+      "id": "main_slot-6000084-basic_dmg",
+      "label": "Basic Attack DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "basic_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 280015,
+            "index": 2,
+            "expected": ["20.45%", "12.00%", "12.00%", "25"]
+          }
+        }
+      }
+    }
+  ],
+  "6000088": [
+    {
+      "id": "main_slot-6000088-electro_dmg",
+      "label": "Electro DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "electro_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 280020,
+            "index": 1,
+            "expected": ["225.00%", "12.00%", "12.00%", "25"]
+          }
+        }
+      }
+    },
+    {
+      "id": "main_slot-6000088-liberation_dmg",
+      "label": "Resonance Liberation DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "liberation_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 280020,
+            "index": 2,
+            "expected": ["225.00%", "12.00%", "12.00%", "25"]
+          }
+        }
+      }
+    }
+  ],
+  "6000089": [
+    {
+      "id": "main_slot-6000089-electro_dmg",
+      "label": "Electro DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "electro_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 280021,
+            "index": 1,
+            "expected": ["225.00%", "12.00%", "12.00%", "25"]
+          }
+        }
+      }
+    },
+    {
+      "id": "main_slot-6000089-skill_dmg",
+      "label": "Resonance Skill DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "skill_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 280021,
+            "index": 2,
+            "expected": ["225.00%", "12.00%", "12.00%", "25"]
+          }
+        }
+      }
+    }
+  ],
+  "6000091": [
+    {
+      "id": "main_slot-6000091-fusion_dmg",
+      "label": "Fusion DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "fusion_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 280023,
+            "index": 1,
+            "expected": ["225.00%", "12.00%", "12.00%", "157.50%", "25"]
+          }
+        }
+      }
+    },
+    {
+      "id": "main_slot-6000091-skill_dmg",
+      "label": "Resonance Skill DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "skill_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 280023,
+            "index": 2,
+            "expected": ["225.00%", "12.00%", "12.00%", "157.50%", "25"]
+          }
+        }
+      }
+    }
+  ],
+  "6000105": [
+    {
+      "id": "main_slot-6000105-glacio_dmg",
+      "label": "Glacio DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "glacio_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 280025,
+            "index": 1,
+            "expected": ["152.00%", "12.00%", "30.00%", "20"]
+          }
+        }
+      }
+    },
+    {
+      "id": "main_slot-6000105-damage_bonus-coordinated",
+      "label": "Coordinated Attack DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "damage_bonus",
+        "scope": {
+          "kind": "coordinated"
+        },
+        "amountPct": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 280025,
+            "index": 2,
+            "expected": ["152.00%", "12.00%", "30.00%", "20"]
+          }
+        }
+      }
+    }
+  ],
+  "6000114": [
+    {
+      "id": "main_slot-6000114-fusion_dmg",
+      "label": "Fusion DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "fusion_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 280028,
+            "index": 2,
+            "expected": ["45.60%", "106.40%", "12.00%", "12.00%", "20"]
+          }
+        }
+      }
+    },
+    {
+      "id": "main_slot-6000114-liberation_dmg",
+      "label": "Resonance Liberation DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "liberation_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 280028,
+            "index": 3,
+            "expected": ["45.60%", "106.40%", "12.00%", "12.00%", "20"]
+          }
+        }
+      }
+    }
+  ],
+  "6000120": [
+    {
+      "id": "main_slot-6000120-fusion_dmg",
+      "label": "Fusion DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "fusion_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 200098,
+            "index": 1,
+            "expected": ["152.00%", "12.00%", "20.00%", "20"]
+          }
+        }
+      }
+    },
+    {
+      "id": "main_slot-6000120-damage_bonus-echo",
+      "label": "Echo Skill DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "damage_bonus",
+        "scope": {
+          "kind": "category",
+          "category": "echo"
+        },
+        "amountPct": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 200098,
+            "index": 2,
+            "expected": ["152.00%", "12.00%", "20.00%", "20"]
+          }
+        }
+      }
+    }
+  ],
+  "6000190": [
+    {
+      "id": "main_slot-6000190-energy_regen",
+      "label": "Energy Regen",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "energy_regen",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 280034,
+            "index": 1,
+            "expected": ["195.00%", "10.00%", "10%", "20", "20"]
+          }
+        }
+      }
+    }
+  ],
+  "6000216": [
+    {
+      "id": "main_slot-6000216-healing_bonus",
+      "label": "Healing Bonus",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "healing_bonus",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 200149,
+            "index": 2,
+            "expected": ["132.00%", "20", "10.00%"]
+          }
+        }
+      }
+    }
+  ],
+  "6000217": [
+    {
+      "id": "main_slot-6000217-fusion_dmg",
+      "label": "Fusion DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "fusion_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 280042,
+            "index": 2,
+            "expected": ["5.67%", "0.20%", "12.00%", "12.00%", "20", "19"]
+          }
+        }
+      }
+    },
+    {
+      "id": "main_slot-6000217-heavy_dmg",
+      "label": "Heavy Attack DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "heavy_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 280042,
+            "index": 3,
+            "expected": ["5.67%", "0.20%", "12.00%", "12.00%", "20", "19"]
+          }
+        }
+      }
+    }
+  ],
+  "6000223": [
+    {
+      "id": "main_slot-6000223-energy_regen",
+      "label": "Energy Regen",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "energy_regen",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 200153,
+            "index": 1,
+            "expected": ["152.00%", "10.00%", "20"]
+          }
+        }
+      }
+    }
+  ],
+  "6000245": [
+    {
+      "id": "main_slot-6000245-energy_regen",
+      "label": "Energy Regen",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "energy_regen",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 280048,
+            "index": 2,
+            "expected": ["5.22%", "0.71%", "10.00%", "20"]
+          }
+        }
+      }
+    }
+  ],
+  "6000060": [
+    {
+      "id": "main_slot-6000060-energy_regen",
+      "label": "Energy Regen",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "After Echo Skill blast (20s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "energy_regen",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill/text",
+            "row": 280013,
+            "index": 0,
+            "expected": ["10%", "10%"]
+          }
+        }
+      }
+    },
+    {
+      "id": "main_slot-6000060-atk_pct",
+      "label": "ATK",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "team",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "After Echo Skill blast (20s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "atk_pct",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill/text",
+            "row": 280013,
+            "index": 1,
+            "expected": ["10%", "10%"]
+          }
+        }
+      }
+    }
+  ],
+  "6000052": [
+    {
+      "id": "main_slot-6000052-damage_bonus-all",
+      "label": "DMG Bonus",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "incoming",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "Outro Skill within 15s of initial hit (15s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "damage_bonus",
+        "scope": {
+          "kind": "all"
+        },
+        "amountPct": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill/text",
+            "row": 280010,
+            "index": 0,
+            "expected": ["12%"]
+          }
+        }
+      }
+    },
+    {
+      "id": "main_slot-6000052-unsupported",
+      "label": "Recover 10 Resonance Energy when the initial attack lands.",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "unsupported",
+        "text": "Recover 10 Resonance Energy when the initial attack lands.",
+        "reason": "Instant energy restoration is not Energy Regen and has no combat effect kind."
+      }
+    }
+  ],
+  "6000039": [
+    {
+      "id": "main_slot-6000039-electro_dmg",
+      "label": "Electro DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "After claw hit (15s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "electro_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 280004,
+            "index": 2,
+            "expected": ["64.05%", "109.80%", "12.00%", "12.00%", "15", "20"]
+          }
+        }
+      }
+    },
+    {
+      "id": "main_slot-6000039-heavy_dmg",
+      "label": "Heavy Attack DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "After claw hit (15s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "heavy_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 280004,
+            "index": 3,
+            "expected": ["64.05%", "109.80%", "12.00%", "12.00%", "15", "20"]
+          }
+        }
+      }
+    }
+  ],
+  "390080005": [
+    {
+      "id": "main_slot-390080005-damage_bonus-all",
+      "label": "DMG Bonus",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "team",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "Bell-Borne Shield active (15s or three hits)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "damage_bonus",
+        "scope": {
+          "kind": "all"
+        },
+        "amountPct": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 280003,
+            "index": 3,
+            "expected": ["91.20%", "15", "50.00%", "10.00%", "3", "20"]
+          }
+        }
+      }
+    },
+    {
+      "id": "main_slot-390080005-unsupported",
+      "label": "Bell-Borne Shield reduces incoming damage.",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "unsupported",
+        "text": "Bell-Borne Shield reduces incoming damage.",
+        "reason": "No damage reduction kind."
+      }
+    }
+  ],
+  "390080003": [
+    {
+      "id": "main_slot-390080003-electro_dmg",
+      "label": "Electro DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "After final hit (15s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "electro_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 280001,
+            "index": 3,
+            "expected": [
+              "82.88%",
+              "118.40%",
+              "19.73%",
+              "12.00%",
+              "12.00%",
+              "15",
+              "20"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "main_slot-390080003-liberation_dmg",
+      "label": "Resonance Liberation DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "After final hit (15s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "liberation_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 280001,
+            "index": 4,
+            "expected": [
+              "82.88%",
+              "118.40%",
+              "19.73%",
+              "12.00%",
+              "12.00%",
+              "15",
+              "20"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "390080007": [
+    {
+      "id": "main_slot-390080007-fusion_dmg",
+      "label": "Fusion DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "After final hit (15s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "fusion_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 280002,
+            "index": 3,
+            "expected": [
+              "151.50%",
+              "176.75%",
+              "176.75%",
+              "12.00%",
+              "12.00%",
+              "15",
+              "20"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "main_slot-390080007-basic_dmg",
+      "label": "Basic Attack DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "After final hit (15s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "basic_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 280002,
+            "index": 4,
+            "expected": [
+              "151.50%",
+              "176.75%",
+              "176.75%",
+              "12.00%",
+              "12.00%",
+              "15",
+              "20"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "6000198": [
+    {
+      "id": "main_slot-6000198-atk_pct",
+      "label": "ATK",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "incoming",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "Outro Skill within 15s of Echo Skill (15s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "atk_pct",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 200134,
+            "index": 3,
+            "expected": ["225.00%", "27.41%", "15", "12.00%", "15", "25"]
+          }
+        }
+      }
+    }
+  ],
+  "6000189": [
+    {
+      "id": "main_slot-6000189-damage_bonus-all",
+      "label": "DMG Bonus",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "incoming",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "Outro Skill within 15s of Echo Skill, incoming uses Intro Skill (15s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "damage_bonus",
+        "scope": {
+          "kind": "all"
+        },
+        "amountPct": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 280036,
+            "index": 2,
+            "expected": ["15.20%", "15", "10.00%", "15", "20"]
+          }
+        }
+      }
+    }
+  ],
+  "6000224": [
+    {
+      "id": "main_slot-6000224-electro_dmg",
+      "label": "Electro DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "incoming",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "Outro Skill within 15s of Echo Skill (15s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "electro_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 200154,
+            "index": 2,
+            "expected": ["50.66%", "15", "12.00%", "15", "20"]
+          }
+        }
+      }
+    }
+  ],
+  "6000244": [
+    {
+      "id": "main_slot-6000244-atk_pct",
+      "label": "ATK",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "incoming",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "Outro Skill within 15s of Echo Skill (15s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "atk_pct",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 280047,
+            "index": 4,
+            "expected": [
+              "22.80%",
+              "5.06%",
+              "98.80%",
+              "15",
+              "10.00%",
+              "15",
+              "20"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "6000200": [
+    {
+      "id": "main_slot-6000200-fusion_dmg",
+      "label": "Fusion DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "incoming",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "Outro Skill within 15s of Echo Skill (15s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "fusion_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 280040,
+            "index": 2,
+            "expected": ["152.00%", "15", "12.00%", "15", "20"]
+          }
+        }
+      }
+    }
+  ],
+  "6000225": [
+    {
+      "id": "main_slot-6000225-electro_dmg",
+      "label": "Electro DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "always"
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "electro_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 280045,
+            "index": 4,
+            "expected": [
+              "15.20%",
+              "91.20%",
+              "4.56%",
+              "129.20%",
+              "10.00%",
+              "10.00%",
+              "30",
+              "20"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "main_slot-6000225-electro_dmg-extra",
+      "label": "Electro DMG",
+      "source": {
+        "kind": "main_slot"
+      },
+      "target": "self",
+      "maxStacks": 1,
+      "activation": {
+        "kind": "conditional",
+        "condition": "Inflict Electro Flare, gain Unison, or trigger Unison Response (30s)",
+        "defaultStacks": 0
+      },
+      "effect": {
+        "kind": "stat_bonus",
+        "stat": "electro_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomskill",
+            "row": 280045,
+            "index": 5,
+            "expected": [
+              "15.20%",
+              "91.20%",
+              "4.56%",
+              "129.20%",
+              "10.00%",
+              "10.00%",
+              "30",
+              "20"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}
