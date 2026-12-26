@@ -5,5 +5,5 @@ use wasm_bindgen::prelude::wasm_bindgen;
 /// Proves that the browser worker can call Rust. Replace with the first solver binding.
 #[wasm_bindgen]
 pub fn add(a: u32, b: u32) -> u32 {
-    a + b
+    a + b + 0
 }
