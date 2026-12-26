@@ -46,6 +46,11 @@ pub enum ValidationCode {
     DuplicateEchoSlot,
     DuplicateWeaponOwner,
     DuplicateResonator,
+    UnknownPatchId,
+    MissingPatchData,
+    InvalidSonata,
+    InvalidMainStat,
+    InvalidAscension,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]

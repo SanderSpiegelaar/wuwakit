@@ -1,6 +1,7 @@
 //! Versioned Rust types shared by every client, exported to TypeScript with `ts-rs`.
 
 mod account;
+mod patch;
 mod stats;
 
 pub use account::{EchoItem, ForteLevels, MaterialBalance, ResonatorState, WeaponItem};
