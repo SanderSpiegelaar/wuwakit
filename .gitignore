@@ -11,6 +11,7 @@ crates/wuwa-wasm/pkg/
 # JavaScript and Next.js
 node_modules/
 .next/
+/apps/web/test-results/
 next-env.d.ts
 out/
 .turbo/
