@@ -52,6 +52,8 @@ const stats = new Map<string, StatKey>([
   ["27:1", "havoc_dmg"],
 ]);
 
+export const tunerItemId = (rarityStars: number) => 36_000_009 + rarityStars;
+
 function costsFor(
   rows: EchoRows,
   rarityStars: number,
@@ -84,7 +86,7 @@ function costsFor(
   const tuner = required(IdentifyCost[0], `IdentifyCost ${rarityStars}`);
   check(
     IdentifyCost.length === 1 &&
-      tuner.Key === 36_000_009 + rarityStars &&
+      tuner.Key === tunerItemId(rarityStars) &&
       Number.isInteger(tuner.Value) &&
       tuner.Value > 0 &&
       Number.isInteger(IdentifyCoin) &&

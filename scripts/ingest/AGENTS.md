@@ -21,3 +21,9 @@
 ## Verification
 
 - Dry-run locally with `bun run ingest:dry-run` and assert zero schema validation errors and token-budget compliance (<400 tokens per character guide) before pushing to Convex.
+
+### Bundle dry run (repository root)
+
+- Run `bun run ingest:dry-run`. Missing pinned files download anonymously. A populated cache works offline. The command checks rows, credits and leaks, then passes the exact JSON to Rust before writing `dist/<version>/game-data.json` and `report.json`. It never uploads.
+- Set `version` in `scripts/ingest/patch.json` to the resource version plus publication number, e.g. `4.0.8-1`. Only the first build uses `previousVersion: null`. For later builds set it to the last publication and keep that bundle under `dist/<previousVersion>/`. List approved removals in `removedEntities` as collection and game ID, e.g. `["items:88"]`. Review changes, coverage and owner approval before publication.
+- Run `bun run test scripts/ingest/src/bundle.test.ts` without a cache. Run `GAME_DATA_BUNDLE="$PWD/dist/4.0.8-1/game-data.json" cargo test -p wuwakit-schema --example check_bundle` with the current version to test the output and CORE golden files. Without the variable the native test uses the valid golden file.
