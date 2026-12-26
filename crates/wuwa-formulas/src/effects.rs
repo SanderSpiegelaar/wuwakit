@@ -96,6 +96,42 @@ impl<'a> Build<'a> {
         })
     }
 
+    pub fn resonator_id(&self) -> u32 {
+        self.kit.id
+    }
+
+    /// Character sheet with own default effects, independent of temporary hit windows.
+    pub fn final_stats(&self) -> Result<BuildStats<'a>, ValidationError> {
+        let mut stats = self.stats;
+        for (effect, enabled) in self.effects() {
+            let EffectKind::StatBonus { stat, amount } = effect.effect else {
+                continue;
+            };
+            if !enabled || effect.target == EffectTarget::Incoming {
+                continue;
+            }
+            let stacks = match effect.activation {
+                Activation::Always {} => 1,
+                Activation::Conditional { default_stacks, .. } => default_stacks,
+            };
+            if stacks > 0 {
+                let passive = self
+                    .rank
+                    .checked_sub(1)
+                    .and_then(|i| self.weapon.passive_values_by_rank.get(usize::from(i)));
+                stats.stats += StatRoll {
+                    key: stat,
+                    value: effect_amount(
+                        amount,
+                        passive.map(Vec::as_slice),
+                        clamp(effect, Some(self), stacks),
+                    )?,
+                };
+            }
+        }
+        Ok(stats)
+    }
+
     fn effects(&self) -> impl Iterator<Item = (&'a CombatEffect, bool)> + '_ {
         let kit = self.kit.entity.effects.iter().map(|e| {
             let unlocked = match e.source {
@@ -185,15 +221,7 @@ pub struct ResolvedHit<'a> {
     pub damage_reduction: f64,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Skip {
-    MissingSource,
-    Inactive,
-    WrongTarget,
-    WrongScope,
-    Unsupported,
-    MissingProviderBuild,
-}
+pub use wuwakit_schema::EffectSkip as Skip;
 
 #[derive(Debug)]
 pub enum Event<'a, 'h> {
@@ -224,6 +252,7 @@ pub struct EffectPlan<'a> {
     dealer: u32,
     hit: PlannedRow<'a>,
     count: u32,
+    listed_teammates: bool,
     buffs: Vec<Buff<'a>>,
 }
 
@@ -267,6 +296,7 @@ impl<'a> EffectPlan<'a> {
             });
         }
         Ok(Self {
+            listed_teammates: false,
             dealer: entry.resonator_id,
             hit: match entry.hit {
                 HitReference::Resonator { hit_id } => PlannedRow::Resonator(
@@ -290,25 +320,49 @@ impl<'a> EffectPlan<'a> {
         builds: &[Build<'a>],
         mut report: impl FnMut(Event<'a, '_>),
     ) -> Result<ResolvedHit<'a>, ValidationError> {
-        let dealer = builds
-            .iter()
-            .find(|p| p.kit.id == self.dealer)
-            .ok_or_else(|| missing("scenario.resonatorId"))?;
+        self.resolve_entry(builds, &mut report)?
+            .ok_or_else(|| missing("scenario.resonatorId"))
+    }
+
+    pub(crate) fn listed_teammates(mut self) -> Self {
+        self.listed_teammates = true;
+        self
+    }
+
+    pub(crate) fn resolve_entry(
+        &self,
+        builds: &[Build<'a>],
+        mut report: impl FnMut(Event<'a, '_>),
+    ) -> Result<Option<ResolvedHit<'a>>, ValidationError> {
+        let Some(dealer) = builds.iter().find(|p| p.kit.id == self.dealer) else {
+            // A missing dealer can still trigger another member's coordinated attack.
+            if self.listed_teammates {
+                self.apply(builds, None, true, &mut report)?;
+            }
+            return Ok(None);
+        };
         let row = match self.hit {
             PlannedRow::Resonator(row) => Some(row),
             PlannedRow::MainEcho(index) => dealer.main_hits.get(index),
         }
         .ok_or_else(|| missing("scenario.hit"))?;
         let mut main = dealer.hit(row, self.count, 0.)?;
-        self.apply(builds, &mut main, true, &mut report)?;
-        Ok(main)
+        self.apply(builds, Some(&mut main), true, &mut report)?;
+        Ok(Some(main))
     }
 
     fn effects<'b>(
         &'b self,
         builds: &'b [Build<'a>],
+        recipient: u32,
     ) -> impl Iterator<Item = (Buff<'a>, Option<&'b Build<'a>>, bool)> + 'b {
-        let explicit = self.buffs.iter().map(|b| {
+        let explicit = self.buffs.iter().map(move |b| {
+            if self.listed_teammates
+                && b.provider != recipient
+                && !matches!(b.effect.effect, EffectKind::ExtraHits { .. })
+            {
+                return (*b, None, true);
+            }
             let provider = builds.iter().find(|p| p.kit.id == b.provider);
             let present = provider.is_none_or(|p| {
                 p.effects()
@@ -316,50 +370,53 @@ impl<'a> EffectPlan<'a> {
             });
             (*b, provider, present)
         });
-        let defaults = builds.iter().flat_map(move |p| {
-            p.effects().filter_map(move |(effect, present)| {
-                let stacks = match effect.activation {
-                    Activation::Always {} => 1,
-                    Activation::Conditional { default_stacks, .. } => {
-                        if self
-                            .buffs
-                            .iter()
-                            .any(|b| b.provider == p.kit.id && b.effect.id == effect.id)
-                        {
-                            return None;
+        let defaults = builds
+            .iter()
+            .filter(move |p| !self.listed_teammates || p.kit.id == recipient)
+            .flat_map(move |p| {
+                p.effects().filter_map(move |(effect, present)| {
+                    let stacks = match effect.activation {
+                        Activation::Always {} => 1,
+                        Activation::Conditional { default_stacks, .. } => {
+                            if self
+                                .buffs
+                                .iter()
+                                .any(|b| b.provider == p.kit.id && b.effect.id == effect.id)
+                            {
+                                return None;
+                            }
+                            default_stacks
                         }
-                        default_stacks
-                    }
-                };
-                let buff = Buff {
-                    provider: p.kit.id,
-                    effect,
-                    stacks,
-                    weapon: Some(p.weapon),
-                    rank: Some(p.rank),
-                };
-                Some((buff, Some(p), present))
-            })
-        });
+                    };
+                    let buff = Buff {
+                        provider: p.kit.id,
+                        effect,
+                        stacks,
+                        weapon: Some(p.weapon),
+                        rank: Some(p.rank),
+                    };
+                    Some((buff, Some(p), present))
+                })
+            });
         explicit.chain(defaults)
     }
 
     fn apply(
         &self,
         builds: &[Build<'a>],
-        hit: &mut ResolvedHit<'a>,
+        mut hit: Option<&mut ResolvedHit<'a>>,
         primary: bool,
         report: &mut impl FnMut(Event<'a, '_>),
     ) -> Result<(), ValidationError> {
         let mut overflow = false;
-        let recipient = hit.resonator_id;
+        let recipient = hit.as_ref().map_or(self.dealer, |h| h.resonator_id);
         let targets = |b: Buff<'_>| match b.effect.target {
             EffectTarget::Wearer => b.provider == recipient,
             EffectTarget::Incoming => b.provider != self.dealer && self.dealer == recipient,
             EffectTarget::Team => true,
             EffectTarget::Active => self.dealer == recipient,
         };
-        for (buff, provider, present) in self.effects(builds) {
+        for (buff, provider, present) in self.effects(builds, recipient) {
             let Buff {
                 provider: id,
                 effect: e,
@@ -372,6 +429,9 @@ impl<'a> EffectPlan<'a> {
                 effect: e,
                 reason,
             };
+            if hit.is_none() && !matches!(e.effect, EffectKind::ExtraHits { .. }) {
+                continue;
+            }
             let target = targets(buff);
             if !present || !target || requested == 0 {
                 if primary {
@@ -423,22 +483,25 @@ impl<'a> EffectPlan<'a> {
                             message: "Extra hit count overflow".into(),
                         })?;
                 let mut extra = p.hit(row, count, damage_reduction_pct / 100.)?;
-                self.apply(builds, &mut extra, false, report)?;
+                self.apply(builds, Some(&mut extra), false, report)?;
                 report(Event::Extra(&extra));
                 continue;
             }
             let passive = weapon
                 .zip(provider.map(|p| p.rank).or(rank))
                 .and_then(|(w, r)| w.passive_values_by_rank.get(usize::from(r.checked_sub(1)?)));
-            if let Some(reason) = hit.modify(e, stacks, passive.map(Vec::as_slice))? {
+            if let Some(hit) = hit.as_deref_mut()
+                && let Some(reason) = hit.modify(e, stacks, passive.map(Vec::as_slice))?
+            {
                 report(skip(reason));
             }
         }
         // Overflow sees the final rate, even when the last source is a teammate.
+        let Some(hit) = hit else { return Ok(()) };
         if !overflow {
             return Ok(());
         }
-        for (buff, provider, present) in self.effects(builds) {
+        for (buff, provider, present) in self.effects(builds, recipient) {
             let e = buff.effect;
             if let EffectKind::CritOverflow {
                 threshold_pct,
@@ -477,6 +540,23 @@ fn clamp(e: &CombatEffect, provider: Option<&Build<'_>>, requested: u16) -> u16 
     requested.min(limit)
 }
 
+fn effect_amount(
+    value: EffectValue,
+    passive: Option<&[PassiveValue]>,
+    stacks: u16,
+) -> Result<f64, ValidationError> {
+    let value = match value {
+        EffectValue::Fixed { value } => value,
+        EffectValue::Passive { index } => {
+            passive
+                .and_then(|values| values.get(usize::from(index)))
+                .ok_or_else(|| missing("weapon.passiveValuesByRank"))?
+                .value
+        }
+    };
+    Ok(value * f64::from(stacks))
+}
+
 impl ResolvedHit<'_> {
     fn modify(
         &mut self,
@@ -484,19 +564,8 @@ impl ResolvedHit<'_> {
         stacks: u16,
         passive: Option<&[PassiveValue]>,
     ) -> Result<Option<Skip>, ValidationError> {
+        let amount = |value| effect_amount(value, passive, stacks);
         let stacks = f64::from(stacks);
-        let amount = |value: EffectValue| -> Result<f64, ValidationError> {
-            let value = match value {
-                EffectValue::Fixed { value } => value,
-                EffectValue::Passive { index } => {
-                    passive
-                        .and_then(|values| values.get(usize::from(index)))
-                        .ok_or_else(|| missing("weapon.passiveValuesByRank"))?
-                        .value
-                }
-            };
-            Ok(value * stacks)
-        };
         let applies = |scope: &DamageScope| match scope {
             DamageScope::All {} => matches!(self.row.kind, HitKind::Damage { .. }),
             DamageScope::Category { category } => {
