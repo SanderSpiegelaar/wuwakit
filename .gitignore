@@ -1,1 +1,29 @@
+# Local environment and secrets
 .env
+.env.*
+!.env.example
+!.env.*.example
+
+# Rust and WebAssembly
+/target/
+crates/wuwa-wasm/pkg/
+
+# JavaScript and Next.js
+node_modules/
+.next/
+out/
+.turbo/
+*.tsbuildinfo
+
+# Local databases and logs
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
+*.log
+
+# Deployment and system files
+.vercel/
+.DS_Store
