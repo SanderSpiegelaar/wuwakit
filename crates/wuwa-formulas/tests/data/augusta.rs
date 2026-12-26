@@ -161,6 +161,7 @@ pub fn fixture() -> (GameDataBundle, SolverSnapshot) {
                 owner: EquipmentOwner::Equipped(1204),
             }],
             echoes,
+            unlocks: vec![],
             unknown_fields: vec![],
         },
     )

@@ -130,6 +130,28 @@ fn second_main_stat_is_derived() {
 }
 
 #[test]
+fn unlocks_cover_incomplete_records_that_were_not_requested() {
+    let (mut doc, mut b) = fixture();
+    let mut other = b.entities.resonators[0].clone();
+    other.id = 99;
+    b.entities.resonators.push(other);
+    let mut state = doc.resonators[0].clone();
+    state.resonator_id = 99;
+    state.forte = None;
+    state.resonance_chain = Some(6);
+    state.inherent_skills = None;
+    doc.resonators.push(state);
+    let unlocks = |doc: &WosDocument| SolverSnapshot::build(doc, &b, &[1]).unwrap().unlocks;
+    let found = unlocks(&doc);
+    assert_eq!(found.len(), 2);
+    assert_eq!(found[1].resonator_id, 99);
+    assert_eq!(found[1].resonance_chain, Some(6));
+    assert_eq!(found[1].inherent_skills, None);
+    doc.resonators[1].resonance_chain = Some(7);
+    assert_eq!(unlocks(&doc).len(), 1);
+}
+
+#[test]
 fn snapshot_ignores_input_order() {
     let (mut doc, mut b) = fixture();
     let mut other = b.entities.resonators[0].clone();

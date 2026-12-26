@@ -66,7 +66,17 @@ fn monotone_damage(bundle: &GameDataBundle, id: u32, request: &Search<'_>) -> bo
                 amount_pct: amount, ..
             } => positive(amount),
             MultiplierIncrease { amount_pct, .. } | CritDmg { amount_pct, .. } => amount_pct >= 0.,
-            DefIgnore { .. } | ExtraHits { .. } | CritOverflow { .. } | Unsupported { .. } => true,
+            ExtraHits {
+                damage_reduction_pct,
+                ..
+            } => damage_reduction_pct <= 100.,
+            CritOverflow {
+                step_pct,
+                crit_dmg_per_step_pct,
+                cap_pct,
+                ..
+            } => step_pct > 0. && crit_dmg_per_step_pct >= 0. && cap_pct >= 0.,
+            DefIgnore { .. } | Unsupported { .. } => true,
         })
 }
 
@@ -239,7 +249,6 @@ pub struct FastSearch<'a> {
     run: Run<'a>,
     bounds: Bounds,
     improve: Option<shortlist::Improve<'a>>,
-    seed: Option<Candidate<'a>>,
     monotone: bool,
     cursor: Cursor,
     truncated: bool,
@@ -251,6 +260,7 @@ impl<'a> FastSearch<'a> {
     /// and worn items even when they exceed the requested number. Remaining
     /// places prioritize scenario score, floor stats, costs and set coverage.
     /// Use a cap or bounded steps for large bags with few dominated copies.
+    /// A cap can miss the only legal build, so pass None for small bags.
     pub fn new(
         bundle: &'a GameDataBundle,
         snapshot: &'a SolverSnapshot,
@@ -260,6 +270,10 @@ impl<'a> FastSearch<'a> {
     ) -> Result<Self, ScoreError> {
         let mut run = Run::new(bundle, snapshot, id, request)?;
 
+        // With five required pieces no other Echo fits.
+        if let Some((set, 5)) = run.scorer.constraints.required {
+            run.pool.retain(|e| e.sonata_id == set);
+        }
         let default = resonator_default(bundle, id).map_err(ScoreError::Unsupported)?;
         let monotone = run
             .pool
@@ -282,7 +296,6 @@ impl<'a> FastSearch<'a> {
             run,
             bounds,
             improve,
-            seed: None,
             monotone,
             cursor: Cursor::new(0),
             truncated,
@@ -313,9 +326,10 @@ impl<'a> FastSearch<'a> {
                     self.improve = None;
                     self.cursor = Cursor::new(0);
                     self.bounds = Bounds::new(&self.run, self.monotone);
-                    self.seed = self.run.scorer.best.drain(..).next();
-                    if self.run.scorer.request.top == 1 {
-                        self.bounds.seed = self.seed.as_ref().map(|b| rank_score(b.score));
+                    // Rayon workers start without these builds and need the cutoff.
+                    let scorer = &self.run.scorer;
+                    if scorer.best.len() == scorer.request.top {
+                        self.bounds.seed = scorer.best.last().map(|b| rank_score(b.score));
                     }
                 }
                 self.evaluations += 1;
@@ -335,19 +349,8 @@ impl<'a> FastSearch<'a> {
         Ok(self.improve.is_none() && self.cursor.task == self.tasks())
     }
 
-    pub fn cancel(mut self) -> Result<SearchResult, ScoreError> {
+    pub fn cancel(self) -> Result<SearchResult, ScoreError> {
         let done = self.improve.is_none() && self.cursor.task == self.tasks();
-        if !done
-            && let Some(seed) = self.seed
-            && !self
-                .run
-                .scorer
-                .best
-                .iter()
-                .any(|b| b.loadout == seed.loadout)
-        {
-            seed.retain(&mut self.run.scorer.best, self.run.scorer.request.top);
-        }
         let complete = !self.truncated && done;
         self.run.scorer.finish(complete)
     }

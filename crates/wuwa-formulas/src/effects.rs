@@ -6,8 +6,8 @@
 //! Resolve a checked scenario entry against candidate builds. The scenario owns timing.
 use crate::stats::{BuildStats, build_stats};
 use wuwakit_schema::{
-    GameDataBundle, SolverEcho, SolverResonator, SolverWeapon, StatKey, StatRoll, ValidationCode,
-    ValidationError,
+    GameDataBundle, SolverEcho, SolverResonator, SolverUnlocks, SolverWeapon, StatKey, StatRoll,
+    ValidationCode, ValidationError,
     bundle::{
         effects::{
             Activation, CombatEffect, DamageScope, EffectKind, EffectSource, EffectTarget,
@@ -126,7 +126,7 @@ impl<'a> Build<'a> {
                     value: effect_amount(
                         amount,
                         passive.map(Vec::as_slice),
-                        clamp(effect, Some(self.state), stacks),
+                        clamp(effect, Some(self.state.resonance_chain), stacks),
                     )?,
                 };
             }
@@ -255,7 +255,7 @@ pub struct EffectPlan<'a> {
     hit: PlannedRow<'a>,
     count: u32,
     listed_teammates: bool,
-    states: &'a [SolverResonator],
+    unlocks: &'a [SolverUnlocks],
     buffs: Vec<Buff<'a>>,
 }
 
@@ -300,7 +300,7 @@ impl<'a> EffectPlan<'a> {
         }
         Ok(Self {
             listed_teammates: false,
-            states: &[],
+            unlocks: &[],
             dealer: entry.resonator_id,
             hit: match entry.hit {
                 HitReference::Resonator { hit_id } => PlannedRow::Resonator(
@@ -335,18 +335,32 @@ impl<'a> EffectPlan<'a> {
         self
     }
 
-    pub(crate) fn set_states(&mut self, states: &'a [SolverResonator]) {
-        self.states = states;
+    pub(crate) fn set_unlocks(&mut self, unlocks: &'a [SolverUnlocks]) {
+        self.unlocks = unlocks;
     }
 
-    fn state<'b>(&self, build: Option<&'b Build<'a>>, id: u32) -> Option<&'b SolverResonator>
-    where
-        'a: 'b,
-    {
-        build.map_or_else(
-            || self.states.iter().find(|s| s.resonator_id == id),
-            |b| Some(b.state),
-        )
+    fn chain(&self, build: Option<&Build<'a>>, id: u32) -> Option<u8> {
+        match build {
+            Some(b) => Some(b.state.resonance_chain),
+            None => {
+                self.unlocks
+                    .iter()
+                    .find(|u| u.resonator_id == id)?
+                    .resonance_chain
+            }
+        }
+    }
+
+    fn inherent(&self, build: Option<&Build<'a>>, id: u32) -> Option<[bool; 2]> {
+        match build {
+            Some(b) => Some(b.state.inherent_skills),
+            None => {
+                self.unlocks
+                    .iter()
+                    .find(|u| u.resonator_id == id)?
+                    .inherent_skills
+            }
+        }
     }
 
     pub(crate) fn resolve_entry(
@@ -387,14 +401,13 @@ impl<'a> EffectPlan<'a> {
                 && !matches!(b.effect.effect, EffectKind::ExtraHits { .. })
             {
                 // Gear counts as listed. Chain nodes need a teammate that unlocked them.
-                let state = self.state(provider, b.provider);
                 let present = match b.effect.source {
                     EffectSource::ResonanceChain { node } => {
-                        state.is_some_and(|s| node <= s.resonance_chain)
+                        self.chain(provider, b.provider).is_some_and(|n| node <= n)
                     }
-                    EffectSource::InherentSkill { node } => {
-                        state.is_none_or(|s| s.inherent_skills[usize::from(node) - 1])
-                    }
+                    EffectSource::InherentSkill { node } => self
+                        .inherent(provider, b.provider)
+                        .is_none_or(|s| s[usize::from(node) - 1]),
                     _ => true,
                 };
                 return (*b, provider, present);
@@ -489,7 +502,7 @@ impl<'a> EffectPlan<'a> {
                 overflow = true;
                 continue;
             }
-            let stacks = clamp(e, self.state(provider, id), requested);
+            let stacks = clamp(e, self.chain(provider, id), requested);
             if let EffectKind::ExtraHits {
                 hit_id,
                 count,
@@ -565,7 +578,7 @@ impl<'a> EffectPlan<'a> {
                     .floor();
                 hit.stats.stats[StatKey::CritDmg] += (steps
                     * crit_dmg_per_step_pct
-                    * f64::from(clamp(e, self.state(provider, buff.provider), buff.stacks)))
+                    * f64::from(clamp(e, self.chain(provider, buff.provider), buff.stacks)))
                 .min(cap_pct)
                     / 100.;
             }
@@ -574,12 +587,12 @@ impl<'a> EffectPlan<'a> {
     }
 }
 
-fn clamp(e: &CombatEffect, provider: Option<&SolverResonator>, requested: u16) -> u16 {
+fn clamp(e: &CombatEffect, chain: Option<u8>, requested: u16) -> u16 {
     let limit = e
         .max_stacks_by_node
         .iter()
         .flatten()
-        .filter(|l| provider.is_some_and(|p| l.node <= p.resonance_chain))
+        .filter(|l| chain.is_some_and(|n| l.node <= n))
         .map(|l| l.max_stacks)
         .max()
         .unwrap_or(e.max_stacks);

@@ -295,3 +295,92 @@ fn full_quality() {
     eprintln!("RESULT {size} {seed} {score:.2} {reference:.2} {gap:.3}% {threaded:.3} {serial:.3}");
     assert!(gap <= 0.5 && (size < 3000 || (threaded < 5. && serial < 30.)));
 }
+
+#[test]
+#[ignore = "release probe with WUWA_PROBE_BUNDLE"]
+fn required_items_and_rankings() {
+    let b = bundle();
+    let run = |s: &SolverSnapshot, id, req: &Search, limit| {
+        let start = Instant::now();
+        let result = parallel(&b, s, id, req, Some(limit)).unwrap();
+        (result, start.elapsed().as_secs_f64())
+    };
+    // One required Echo. The reference searches a wider shortlist.
+    let (mut found, mut misses, mut worst, mut slowest) = (0, 0, 0_f64, 0_f64);
+    for seed in 10..12 {
+        let s = bag(&b, 500, seed);
+        for i in (0..60).step_by(6) {
+            let include = [s.echoes[i].instance_id];
+            let req = Search {
+                include: &include,
+                ..Default::default()
+            };
+            let (result, time) = run(&s, AUGUSTA, &req, LIMIT);
+            let (wide, _) = run(&s, AUGUSTA, &req, 40);
+            slowest = slowest.max(time);
+            match (result.builds.first(), wide.builds.first()) {
+                (Some(a), Some(w)) => {
+                    found += 1;
+                    worst = worst.max(100. * (1. - a.score / w.score));
+                }
+                (None, Some(_)) => misses += 1,
+                (Some(_), None) => found += 1,
+                (None, None) => eprintln!("seed {seed} Echo {i}: none in either"),
+            }
+        }
+    }
+    eprintln!("required: found {found} missed {misses} worst {worst:.2}% slowest {slowest:.2}s");
+    assert!(misses == 0 && worst <= 0.5);
+    // Ranked lists never lose a build that a shorter list returns.
+    for seed in 10..13 {
+        let s = bag(&b, 500, seed);
+        let lists = [1, 5, 64].map(|top| {
+            let req = Search {
+                top,
+                ..Default::default()
+            };
+            run(&s, AUGUSTA, &req, LIMIT)
+        });
+        let mean = |i: usize| {
+            let builds: &Vec<_> = &lists[i].0.builds;
+            builds.iter().map(|b| b.score).sum::<f64>() / builds.len() as f64
+        };
+        eprintln!(
+            "seed {seed}: top1 {:.1} top5 mean {:.1} last {:.1}, top64 mean {:.1} last {:.1}, {:.2}s",
+            mean(0),
+            mean(1),
+            lists[1].0.builds.last().unwrap().score,
+            mean(2),
+            lists[2].0.builds.last().unwrap().score,
+            lists[2].1
+        );
+    }
+}
+
+#[test]
+#[ignore = "release probe with WUWA_PROBE_BUNDLE"]
+fn verina_quality() {
+    let b = bundle();
+    let kit = b.entities.resonators.iter().find(|r| r.id == 1503).unwrap();
+    // Five pieces of one Sonata and a high Energy Regen floor.
+    for seed in 10..20 {
+        let mut s = bag(&b, 3000, seed);
+        s.resonators[0].resonator_id = kit.id;
+        // Variation: 77% Energy Regen at level 90.
+        s.weapons[0].weapon_id = 21_050_036;
+        s.weapons[0].level = 90;
+        s.weapons[0].ascension = 6;
+        s.weapons[0].owner = EquipmentOwner::Unequipped;
+        let req = Search::default();
+        let start = Instant::now();
+        let score = |limit| {
+            let result = parallel(&b, &s, kit.id, &req, Some(limit)).unwrap();
+            result.builds.first().map(|b| b.score)
+        };
+        let narrow = score(LIMIT);
+        let time = start.elapsed().as_secs_f64();
+        let wide = score(48);
+        eprintln!("seed {seed}: {narrow:.2?} wide {wide:.2?} {time:.2}s");
+        assert!(narrow.unwrap() >= 0.995 * wide.unwrap());
+    }
+}

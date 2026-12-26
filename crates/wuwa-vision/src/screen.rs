@@ -66,6 +66,7 @@ impl Image<'_> {
         let modal = (self.mask(center, 325, 310, 28, 16, false) ^ 0x7f0f798f790f0009).count_ones()
             <= 12
             && (self.mask(center, 930, 230, 18, 16, false) ^ 0xbadb939f9ebb0001).count_ones() <= 10;
+        let mut menu = false;
         for (state, icon, y, tab) in [
             (EchoBag, 0x18006299383c0000_u64, 302, 0x100464991c3c0800_u64),
             (WeaponInventory, 0x004224121c366200, 176, 0x004a2450386e6600),
@@ -82,6 +83,7 @@ impl Image<'_> {
             if (header ^ icon).count_ones() > 6 {
                 continue;
             }
+            menu = true;
             // The inventory tab bar scrolls, so its highlighted tab can sit at any height.
             let heights = if matches!(state, EchoBag | WeaponInventory) {
                 130..=870
@@ -96,7 +98,7 @@ impl Image<'_> {
                 return if modal { Unknown } else { state };
             }
         }
-        if modal { TuneResult } else { Unknown }
+        if modal && !menu { TuneResult } else { Unknown }
     }
 }
 

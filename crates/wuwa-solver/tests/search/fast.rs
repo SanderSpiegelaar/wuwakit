@@ -408,3 +408,43 @@ fn cancel_during_replacements_keeps_a_legal_result() {
     assert!(!partial.full_search);
     assert!(partial.builds[0].score > 0.);
 }
+
+#[test]
+fn a_shortlist_keeps_scored_builds_and_places_required_items() {
+    let (b, mut s) = fixture();
+    for i in 0..15 {
+        let mut item = copy(&s.echoes[i % 5], i as u128 + 1);
+        item.substats = vec![data::roll([CritRate, CritDmg, AtkPct][i % 3], i as f64)];
+        s.echoes.push(item);
+    }
+    let search = |b: &GameDataBundle, s: &SolverSnapshot, req: &Search| {
+        FastSearch::new(b, s, AUGUSTA, req, Some(6))
+            .unwrap()
+            .finish()
+            .unwrap()
+    };
+    let ranked = Search {
+        top: 30,
+        ..Default::default()
+    };
+    // Improvement scores builds outside the final six Echoes.
+    let result = search(&b, &s, &ranked);
+    let used: std::collections::BTreeSet<_> = result
+        .builds
+        .iter()
+        .flat_map(|b| b.loadout.echo_instance_ids)
+        .flatten()
+        .collect();
+    assert!(used.len() > 6);
+    #[cfg(not(target_arch = "wasm32"))]
+    assert_eq!(parallel(&b, &s, AUGUSTA, &ranked, Some(6)).unwrap(), result);
+
+    for item in &s.echoes {
+        let include = [item.instance_id];
+        let req = Search {
+            include: &include,
+            ..Default::default()
+        };
+        assert!(!search(&b, &s, &req).builds.is_empty());
+    }
+}

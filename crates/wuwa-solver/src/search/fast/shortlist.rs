@@ -293,7 +293,7 @@ impl<'a> Improve<'a> {
                         }
                         // A three-piece activation may require changing three slots at once.
                         // Complete that core with pairs that can cover the remaining floors.
-                        if i == 2 && n == 3 && m == 0 {
+                        if i == 2 && n == 3 && m == 0 && scorer.request.include.is_empty() {
                             let mut core = slots;
                             let main_index =
                                 core[..3].iter().position(|e| triggers(e)).unwrap_or(main.0);
@@ -342,6 +342,34 @@ impl<'a> Improve<'a> {
                 }
             }
         }
+        for &id in scorer.request.include {
+            // A required weapon is not in the bag.
+            let Some(&item) = self.all.iter().find(|e| e.instance_id == id) else {
+                continue;
+            };
+            let mut placed = std::collections::BTreeMap::new();
+            for &(shape, slots) in &self.plans {
+                if slots.contains(&item) {
+                    placed.insert((shape, slots.map(|e| e.instance_id)), slots);
+                    continue;
+                }
+                for i in 0..5 {
+                    if scorer.request.include.contains(&slots[i].instance_id) {
+                        continue;
+                    }
+                    let mut other = slots;
+                    other[i] = item;
+                    other[1..].sort_unstable_by_key(|e| e.instance_id);
+                    placed.insert((shape, other.map(|e| e.instance_id)), other);
+                }
+            }
+            self.plans = placed
+                .into_iter()
+                .map(|((shape, _), slots)| (shape, slots))
+                .collect();
+        }
+        self.plans
+            .retain(|(_, s)| s.iter().map(|e| e.cost).sum::<u8>() <= scorer.request.cost_limit);
         self.plans
             .sort_unstable_by_key(|(shape, slots)| (*shape, slots.map(|e| e.instance_id)));
         self.plans.dedup();
@@ -467,8 +495,12 @@ impl<'a> Improve<'a> {
                                 .unwrap(),
                             None => fillers.next().unwrap().item,
                         });
-                        self.starts
-                            .push(Start::new(weapon, slots, rank_score(best.score)));
+                        // Swaps start from five Echoes, which can exceed a low cost limit.
+                        if slots.iter().map(|e| e.cost).sum::<u8>() <= run.scorer.request.cost_limit
+                        {
+                            self.starts
+                                .push(Start::new(weapon, slots, rank_score(best.score)));
+                        }
                     }
                     self.plans(run)?;
                     self.phase = Phase::Plans {

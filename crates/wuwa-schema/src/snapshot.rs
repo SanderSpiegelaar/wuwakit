@@ -1,5 +1,6 @@
 //! Checked inputs for stats, effects and search. Only requested Resonators need
-//! account data. Scenario-only teammates contribute the scenario's stated buffs.
+//! account data. Scenario-only teammates contribute the scenario's stated buffs,
+//! limited by the nodes their account record shows.
 use std::collections::BTreeSet;
 
 use serde::{Deserialize, Serialize};
@@ -38,6 +39,8 @@ pub struct UnknownField {
 #[serde(rename_all = "camelCase")]
 pub struct SolverSnapshot {
     pub resonators: Vec<SolverResonator>,
+    /// Every valid account record, also when it was not requested or is incomplete.
+    pub unlocks: Vec<SolverUnlocks>,
     pub echoes: Vec<SolverEcho>,
     pub weapons: Vec<SolverWeapon>,
     pub unknown_fields: Vec<UnknownField>,
@@ -53,6 +56,14 @@ pub struct SolverResonator {
     pub forte: SolverForte,
     pub inherent_skills: [bool; 2],
     pub minor_nodes: [bool; 8],
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SolverUnlocks {
+    pub resonator_id: u32,
+    pub resonance_chain: Option<u8>,
+    pub inherent_skills: Option<[bool; 2]>,
 }
 
 #[derive(Debug, PartialEq, Serialize)]
@@ -232,6 +243,22 @@ impl SolverSnapshot {
             });
         }
         let blocked = !issues.is_empty();
+        let repeated = duplicates(account.resonators.iter().map(|r| r.resonator_id));
+        let mut unlocks: Vec<_> = account
+            .resonators
+            .iter()
+            .filter(|r| {
+                !repeated.contains(&r.resonator_id)
+                    && record_errors(r, SnapshotRecord::Resonator(r.resonator_id)).is_empty()
+                    && r.validate_against_patch(bundle).is_ok()
+            })
+            .map(|r| SolverUnlocks {
+                resonator_id: r.resonator_id,
+                resonance_chain: r.resonance_chain,
+                inherent_skills: r.inherent_skills,
+            })
+            .collect();
+        unlocks.sort_by_key(|u| u.resonator_id);
         let ids = duplicates(
             account
                 .echoes
@@ -371,6 +398,7 @@ impl SolverSnapshot {
         echoes.sort_by_key(|e| e.instance_id);
         Ok(Self {
             resonators,
+            unlocks,
             echoes,
             weapons,
             unknown_fields: issues,

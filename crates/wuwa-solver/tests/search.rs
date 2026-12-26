@@ -3,8 +3,8 @@ mod data;
 
 use uuid::Uuid;
 use wuwakit_schema::{
-    BuildResult, EquipmentOwner, GameDataBundle, SnapshotRecord, SolverSnapshot, StatKey,
-    UnknownField, ValidationCode,
+    BuildResult, EquipmentOwner, GameDataBundle, SnapshotRecord, SolverSnapshot, SolverUnlocks,
+    StatKey, UnknownField, ValidationCode,
     bundle::{
         effects::ActiveBuff, entities::Element, resonator_defaults::DefaultScore,
         scenarios::HitReference,
@@ -163,6 +163,13 @@ fn teammate_chain_needs_an_unlocked_node_but_no_known_gear() {
     let unlocked = search(&s);
     assert!(unlocked.builds[0].score > locked.builds[0].score);
     s.weapons.pop();
+    // Mortefi was not requested, or his Forte is unread. The account still shows the node.
+    s.resonators.pop();
+    s.unlocks = vec![SolverUnlocks {
+        resonator_id: 1204,
+        resonance_chain: Some(6),
+        inherent_skills: None,
+    }];
     let ungeared = search(&s);
     assert_eq!(ungeared.missing_teammates, [1204]);
     assert_eq!(ungeared.builds, unlocked.builds);
