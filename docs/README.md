@@ -18,6 +18,7 @@ Read the matching page first. Follow its links only when the change crosses a co
 | Capture a frame, run OCR, or display the GPUI overlay | [Watch Mode](desktop/scanner.md) | 2, 3, 7, 8, 18, 19 |
 | Record screenshots and clips, label test data, compare HDR with SDR | [Fixture guide](desktop/fixtures.md) | 12 to 18 |
 | Import Convene history, pair a device, persist or sync account data | [Local state and Convex sync](backend/sync.md) | 5, 8 to 10, 19, 20 |
+| Check publication rights and credits | [Data sources](data-sources.md) | |
 | Find upstream sources, refresh a patch, or change a manifest | [Game data and references](backend/game-data.md) | 1 to 5, 8 to 12, 20 |
 | Build the Echo table, team planner, WASM worker, or Abby import | [Web dashboard](web/dashboard.md) | 10, 19 to 21 |
 | Change provider routing, prompt inputs, or planning modes | [BYOK planner](web/planner.md) | 4 to 6, 10, 11, 20 |
