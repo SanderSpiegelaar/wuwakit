@@ -29,5 +29,9 @@ windows = { version = "0.62", features = ["Win32_UI_WindowsAndMessaging"] }
 
 [target.'cfg(windows)'.dev-dependencies]
 windows-capture = "2.0.1"
-windows = { version = "0.62", features = ["Win32_UI_HiDpi"] }
+windows = { version = "0.62", features = ["Win32_Graphics_Dwm", "Win32_UI_HiDpi"] }
 png = "0.18"
+
+[[example]]
+name = "overlay_check"
+test = true

@@ -157,7 +157,7 @@ These facts affect several tickets.
 
 **Done when.**
 - `just verify-win-compile` passes.
-- **Owner action:** on a real Windows PC, an example program saves correct frames for DX11 and DX12, borderless and fullscreen. Record the OS, graphics mode, and result.
+- **Owner action:** on a real Windows PC, an example program saves correct frames for DX11 and DX12, windowed and fullscreen. Record the OS, graphics mode, and result.
 - Minimizing and closing the game suspends capture, and restoring it resumes.
 
 **Not included.** HDR (VIS-22) and the source picker (DESK-07).

@@ -151,7 +151,10 @@ pub fn validate_bundle(bundle: &GameDataBundle) -> Result<(), BundleError> {
         for phantom in &echo.phantoms {
             validate_names(&phantom.names)?;
         }
-        for hits in echo.hits_by_rarity.values() {
+        for (&rarity, hits) in &echo.hits_by_rarity {
+            if echo_limits(rarity).is_none() {
+                return Err(Invalid("echo hit rarity"));
+            }
             validate_hits(hits)?;
         }
         if !matches!(echo.cost, 1 | 3 | 4) {
@@ -280,6 +283,22 @@ fn validate_echo_tables(t: &super::echo_tables::EchoTables) -> Result<(), Bundle
             .map(|m| (m.cost, m.rarity_stars, m.level)),
     )?;
     unique("echo costs", t.costs.iter().map(|c| c.rarity_stars))?;
+    for c in &t.costs {
+        let Some((cap, slots)) = echo_limits(c.rarity_stars) else {
+            return Err(Invalid("echo cost rarity"));
+        };
+        if c.exp_per_level.len() != usize::from(cap) || c.exp_per_level.contains(&0) {
+            return Err(Invalid("echo EXP"));
+        }
+        if !c
+            .slot_unlock_levels
+            .iter()
+            .copied()
+            .eq((1..=slots).map(|n| n * 5))
+        {
+            return Err(Invalid("slot unlock levels"));
+        }
+    }
     for m in &t.main_stats {
         let fixed = match m.cost {
             1 => StatKey::HpFlat,
@@ -292,6 +311,11 @@ fn validate_echo_tables(t: &super::echo_tables::EchoTables) -> Result<(), Bundle
         if m.fixed.key != fixed {
             return Err(Invalid("fixed main stat"));
         }
+        if m.variable.is_empty()
+            || (m.variable.iter().chain([&m.fixed])).any(|s| !s.value.is_finite() || s.value <= 0.0)
+        {
+            return Err(Invalid("main stat values"));
+        }
         unique("variable main stat", m.variable.iter().map(|s| s.key))?;
     }
     unique(
@@ -299,6 +323,9 @@ fn validate_echo_tables(t: &super::echo_tables::EchoTables) -> Result<(), Bundle
         t.substats.iter().map(|s| (s.rarity_stars, s.key)),
     )?;
     for s in &t.substats {
+        if echo_limits(s.rarity_stars).is_none_or(|(_, slots)| slots == 0) {
+            return Err(Invalid("substat rarity"));
+        }
         if s.key.is_main_only() {
             return Err(Invalid("substat key"));
         }

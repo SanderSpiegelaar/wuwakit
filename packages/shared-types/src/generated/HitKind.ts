@@ -2,4 +2,4 @@
 import type { DamageCategory } from "./DamageCategory";
 import type { Element } from "./Element";
 
-export type HitKind = { "kind": "damage", category: DamageCategory, element: Element, } | { "kind": "healing" } | { "kind": "shield" };
+export type HitKind = { "kind": "damage", category: DamageCategory, element: Element, } | { "kind": "healing", } | { "kind": "shield", };

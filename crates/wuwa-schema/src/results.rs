@@ -24,7 +24,7 @@ pub enum BuildResult {
     Found {
         loadout: Loadout,
         proposed_dps: f64,
-        // Null without a complete current build or when its DPS is zero.
+        // Null without a complete current build.
         current: Option<CurrentBuild>,
         shortlist_truncated: bool,
     },
@@ -38,7 +38,8 @@ pub enum BuildResult {
 #[ts(export)]
 pub struct CurrentBuild {
     pub current_dps: f64,
-    pub dps_gain_pct: f64,
+    // Null when the current DPS is zero.
+    pub dps_gain_pct: Option<f64>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]

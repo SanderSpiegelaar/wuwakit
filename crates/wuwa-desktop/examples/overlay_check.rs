@@ -13,7 +13,7 @@ fn marker_pixels(rgba: &[u8], width: usize, [x, y, w, h]: [usize; 4]) -> usize {
     rgba.chunks_exact(width * 4)
         .skip(y)
         .take(h)
-        .flat_map(|row| row.chunks_exact(4).skip(x).take(w))
+        .flat_map(|row| row.as_chunks::<4>().0.iter().skip(x).take(w))
         .filter(|pixel| pixel[..3] == [255, 0, 255])
         .count()
 }
@@ -35,7 +35,8 @@ mod check {
     };
     use std::{fs::File, io::BufWriter, process::Command, time::Duration};
     use windows::Win32::{
-        Foundation::{POINT, RECT},
+        Foundation::{HWND, POINT, RECT},
+        Graphics::Dwm::{DWMWA_EXTENDED_FRAME_BOUNDS, DwmGetWindowAttribute},
         UI::{HiDpi::GetDpiForWindow, WindowsAndMessaging::*},
     };
     use windows_capture::{
@@ -204,8 +205,20 @@ mod check {
         let focused = Target::foreground()? == target;
         println!("Game foreground at capture {focused}");
         ensure!(focused, "Game lost focus");
+        // In windowed mode the capture covers the visible frame, without the
+        // invisible resize borders that GetWindowRect includes.
+        let mut game = RECT::default();
+        // SAFETY: game is writable and its exact size is passed.
+        unsafe {
+            DwmGetWindowAttribute(
+                HWND(target.as_raw_hwnd()),
+                DWMWA_EXTENDED_FRAME_BOUNDS,
+                (&raw mut game).cast(),
+                size_of::<RECT>() as u32,
+            )?;
+        }
         let shot = Shot {
-            game: target.rect()?,
+            game,
             hud: rect,
             path,
         };
@@ -240,9 +253,9 @@ mod check {
         let mode = args.next().unwrap_or_default();
         let dx = args.next().unwrap_or_default();
         ensure!(
-            matches!(mode.as_str(), "borderless" | "fullscreen")
+            matches!(mode.as_str(), "windowed" | "fullscreen")
                 && matches!(dx.as_str(), "DX11" | "DX12"),
-            "Usage: overlay_check <borderless|fullscreen> <DX11|DX12> (SDR only)"
+            "Usage: overlay_check <windowed|fullscreen> <DX11|DX12> (SDR only)"
         );
         let build = if cfg!(debug_assertions) {
             "debug"
@@ -262,6 +275,7 @@ mod check {
             info.success(),
             "Use a normal PowerShell session and check system information"
         );
+        std::fs::create_dir_all("target")?;
         let path = format!(
             "target/overlay-{mode}-{}.png",
             std::time::SystemTime::now()

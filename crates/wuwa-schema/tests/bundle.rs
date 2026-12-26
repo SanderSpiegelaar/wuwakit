@@ -240,6 +240,46 @@ fn rejects_incomplete_bundle_data() {
             Invalid("activity cost"),
         ),
         (
+            "/entities/echoes/0/hitsByRarity",
+            json!({"9":[]}),
+            Invalid("echo hit rarity"),
+        ),
+        (
+            "/echoTables/costs/0/rarityStars",
+            json!(9),
+            Invalid("echo cost rarity"),
+        ),
+        (
+            "/echoTables/costs/0/expPerLevel",
+            json!([100]),
+            Invalid("echo EXP"),
+        ),
+        (
+            "/echoTables/costs/0/expPerLevel/3",
+            json!(0),
+            Invalid("echo EXP"),
+        ),
+        (
+            "/echoTables/costs/0/slotUnlockLevels",
+            json!([5, 5]),
+            Invalid("slot unlock levels"),
+        ),
+        (
+            "/echoTables/substats/0/rarityStars",
+            json!(2),
+            Invalid("substat rarity"),
+        ),
+        (
+            "/echoTables/mainStats/0/variable",
+            json!([]),
+            Invalid("main stat values"),
+        ),
+        (
+            "/echoTables/mainStats/0/fixed/value",
+            json!(-1.0),
+            Invalid("main stat values"),
+        ),
+        (
             "/echoTables/mainStats/0/level",
             json!(26),
             Invalid("main stat level"),
@@ -263,6 +303,36 @@ fn rejects_incomplete_bundle_data() {
         let mut v: Value = serde_json::from_str(golden!("valid")).unwrap();
         *v.pointer_mut(path).unwrap() = value;
         assert_eq!(parse_bundle(&v.to_string()), Err(error), "{path}");
+    }
+}
+
+#[test]
+fn field_free_variants_reject_extra_fields() {
+    for (path, value) in [
+        (
+            "/resonatorDefaults/0/score",
+            json!({"kind":"own_dps","weights":{}}),
+        ),
+        (
+            "/entities/resonators/0/hits/0/kind",
+            json!({"kind":"healing","element":"aero"}),
+        ),
+        (
+            "/entities/resonators/0/hits/0/kind",
+            json!({"kind":"shield","element":"aero"}),
+        ),
+        (
+            "/entities/items/0/acquisition",
+            json!({"kind":"waveplates","reason":"shop"}),
+        ),
+    ] {
+        let mut v: Value = serde_json::from_str(golden!("valid")).unwrap();
+        *v.pointer_mut(path).unwrap() = value;
+        assert_eq!(
+            parse_bundle(&v.to_string()),
+            Err(Invalid("bundle JSON")),
+            "{path}"
+        );
     }
 }
 

@@ -328,7 +328,7 @@ Today `wuwa-desktop` opens one GPUI window with a label, and `wuwa-logs` is empt
 **Done when.**
 - Headless tests cover visibility for each `ScreenState` and for suspension.
 - `just verify-win-compile` passes.
-- A Windows record lists OS version, DX11 or DX12, borderless or fullscreen, SDR or HDR, and build mode. For each it states whether clicks reach the game, focus stays there, and captured frames contain no HUD pixels.
+- A Windows record lists OS version, DX11 or DX12, windowed or fullscreen, SDR or HDR, and build mode. For each it states whether clicks reach the game, focus stays there, and captured frames contain no HUD pixels.
 
 **Owner action.** Run the live checks on a Windows PC with the game.
 

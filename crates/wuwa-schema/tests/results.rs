@@ -16,6 +16,7 @@ const ID: &str = "00000000-0000-0000-0000-000000000001";
 fn found_build_preserves_slots_and_signed_change() {
     for current in [
         json!({"currentDps": 100.0, "dpsGainPct": -2.0}),
+        json!({"currentDps": 0.0, "dpsGainPct": null}),
         json!(null),
     ] {
         round_trip::<BuildResult>(json!({

@@ -56,7 +56,7 @@ Scope: the workspace, CI, the two feasibility checks, one end-to-end check per p
 - `just verify-win-compile` passes on macOS.
 - On Windows with the game running, a click on the HUD area reaches the game and the game keeps focus.
 - The saved frame shows the game without HUD pixels.
-- The app ran without administrator rights. `docs/checks.md` holds the result for borderless and for fullscreen.
+- The app ran without administrator rights. `docs/checks.md` holds the result for windowed and for fullscreen.
 
 **Owner action.** A Windows 10 or 11 PC with the game, the [MSVC tools](../plan.md#development-split), and about 30 minutes in the game.
 
@@ -285,7 +285,7 @@ Scope: the workspace, CI, the two feasibility checks, one end-to-end check per p
 
 **Done when.**
 - During a real tuning animation, the HUD shows no verdict until the panel is stable, then one verdict. Replaying `clip_tuning_0_to_25.mkv` gives the same order.
-- The HUD hides on other screens. Clicks and focus still go to the game in borderless mode, as in PLAT-02.
+- The HUD hides on other screens. Clicks and focus still go to the game in windowed and fullscreen mode, as in PLAT-02.
 - The clicked Echo appears in the browser with the same level and substats.
 - Two squads that both want the same Echo and weapon get an assignment that uses each item once.
 - A known build exported to each format and imported again keeps its stats, owners, and duplicate copies.

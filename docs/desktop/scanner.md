@@ -10,7 +10,7 @@ Evaluate `pinray` as a common interface for SDR. Version 0.2.9 [has no floating-
 
 | Platform | Proposed backend | Live checks |
 | --- | --- | --- |
-| Windows 10 and 11 | Windows Graphics Capture (WGC) of the game window. Use `windows-capture` with `Rgba16F` for HDR. DXGI duplication captures a whole display, so it is not the default. | DX11 and DX12, borderless and fullscreen, SDR and HDR, focus and passthrough |
+| Windows 10 and 11 | Windows Graphics Capture (WGC) of the game window. Use `windows-capture` with `Rgba16F` for HDR. DXGI duplication captures a whole display, so it is not the default. | DX11 and DX12, windowed and fullscreen (the game has no borderless mode), SDR and HDR, focus and passthrough |
 | Linux and SteamOS | XDG Desktop Portal via `ashpd` and PipeWire via `pipewire-rs` | Permission flow, Wayland and XWayland, compositor support for transparent windows |
 | macOS | ScreenCaptureKit | Selected-window capture, permissions, and input passthrough |
 
@@ -55,6 +55,6 @@ Depend on `gpui-kit`, which pins and re-exports GPUI. Do not add a second `gpui`
 
 **Design recommendation.** Page 6 suggests optional desktop AI for overlays. Keep the live verdict local so it works offline and never waits on a provider. Reserve AI explanations for an explicit [planner request](../web/planner.md).
 
-The proposed Windows integration uses `raw-window-handle` and the `windows` crate to set `WS_EX_TRANSPARENT`, `WS_EX_LAYERED`, and `WS_EX_NOACTIVATE` on the HUD. GPUI's Windows backend can create windows with `WS_EX_NOREDIRECTIONBITMAP`. Confirm the HUD still draws after these styles are added. Verify focus, actual click passthrough, and capture feedback in the [Windows check](../plan.md#before-game-math). Validate equivalent behavior independently on other platforms.
+The proposed Windows integration uses `raw-window-handle` and the `windows` crate to set `WS_EX_TRANSPARENT`, `WS_EX_LAYERED`, and `WS_EX_NOACTIVATE` on the HUD. GPUI's Windows backend can create windows with `WS_EX_NOREDIRECTIONBITMAP`. It must also call `SetLayeredWindowAttributes`, or the HUD stays invisible. The [Windows check](../checks.md#plat-02--windows-overlay-and-capture) confirmed drawing, focus, click passthrough, and capture on Windows 11 with DX12 and SDR. Validate equivalent behavior independently on other platforms.
 
 Use `tray-icon` and `global-hotkey` for background controls if needed. Hotkeys control wuwakit only. On Linux, `global-hotkey` [supports X11 only](https://docs.rs/global-hotkey/latest/global_hotkey/), so Wayland needs an in-app control. The thread mentions `adabraka-gpui` as a fallback if upstream integration fails. Check widget compatibility before adopting a fork.

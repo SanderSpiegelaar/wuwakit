@@ -19,8 +19,13 @@ After the build, run `bun run --cwd apps/web wrangler check startup --outfile .o
 
 | Graphics mode | OS build | GPU | DX | SDR/HDR | Build | Elevated | DPI | Styles | Frame and marker count | Draw / click / focus / PNG | Result |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Borderless | | | | | | | | | | | not run |
-| Fullscreen | | | | | | | | | | | not run |
+| Fullscreen | 10.0.26200 | RTX 5070 Ti | DX12 | SDR | debug | No | 1.00 | `0x082801a8` | 3840×2160, 0 marker pixels | Yes / yes / yes / game only | Pass |
+| Windowed | 10.0.26200 | RTX 5070 Ti | DX12 | SDR | debug | No | 1.00 | `0x082801a8` | 3842×2192, checked by eye | Yes / yes / yes / game only | Pass |
+
+The owner ran both on 2026-12-26 with commit `70a25b4`. The game offers only these two modes. DX11 and HDR are not tested.
+
+- A click-through HUD stays invisible until `SetLayeredWindowAttributes` sets its opacity.
+- In windowed mode the captured frame includes the title bar and a one-pixel border. The windowed run stopped after saving the PNG, because the example compared the frame with `GetWindowRect`. It now uses the DWM frame bounds, which has not been rerun.
 
 Use the local Windows 10 or 11 desktop. Install Git, Rustup and Visual Studio Build Tools with **Desktop development with C++** and a Windows SDK. Only installation may require administrator approval.
 
@@ -40,12 +45,12 @@ cargo build --locked -p wuwakit-desktop --example overlay_check
 $dx = 'DX12' # change to DX11 if used by the game
 ```
 
-1. Turn HDR off. Set the game to borderless and open a menu with a harmless clickable tab well inside the window. Run the first command below.
+1. Turn HDR off. Set the game to windowed and open a menu with a harmless clickable tab well inside the window. Run the first command below.
 2. Within eight seconds switch back to the window titled `Wuthering Waves` and hover the tab. When the magenta rectangle appears, click its center once within six seconds. Confirm the tab changes and the game keeps focus. Keep the game foreground until the rectangle disappears. If invisible, wait 25 seconds before switching back.
 3. Switch to fullscreen and repeat with the second command. Run the commands separately.
 
 ```powershell
-.\target\debug\examples\overlay_check.exe borderless $dx
+.\target\debug\examples\overlay_check.exe windowed $dx
 .\target\debug\examples\overlay_check.exe fullscreen $dx
 ```
 

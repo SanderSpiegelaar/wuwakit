@@ -65,7 +65,7 @@ WEB-05, WEB-22, and WEB-23 do not depend on the dashboard. Start them early, bec
 **Do.**
 - Follow the [Next.js guide of `@convex-dev/better-auth`](https://labs.convex.dev/better-auth/framework-guides/next): `src/lib/auth-client.ts`, `src/lib/auth-server.ts`, `app/api/auth/[...all]/route.ts`, and `ConvexBetterAuthProvider`. Version 0.13.1 needs `better-auth` from 1.7.25 up to, but not including, 1.8.0.
 - Do not pass `initialToken` from the root layout. Reading it makes every page dynamic, and personal views are Client Components anyway.
-- Show a sign-in page with the three [proposed providers](../backend/sync.md#pairing-and-isolation), a user menu, and clear messages for a cancelled or failed sign-in.
+- Show a sign-in page with the two [providers](../backend/sync.md#pairing-and-isolation), a user menu, and clear messages for a cancelled or failed sign-in.
 - On sign-out or a change of user, drop all personal data held in memory.
 - Accept only same-origin paths as the return address after sign-in.
 

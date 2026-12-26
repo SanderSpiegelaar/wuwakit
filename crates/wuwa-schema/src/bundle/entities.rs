@@ -96,8 +96,9 @@ pub enum HitKind {
         category: DamageCategory,
         element: Element,
     },
-    Healing,
-    Shield,
+    // Braces make Serde reject extra fields in tagged variants.
+    Healing {},
+    Shield {},
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
@@ -241,5 +242,5 @@ pub struct Item {
 #[ts(export)]
 pub enum Acquisition {
     Free { reason: String },
-    Waveplates,
+    Waveplates {},
 }

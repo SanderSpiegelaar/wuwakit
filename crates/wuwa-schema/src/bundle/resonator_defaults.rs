@@ -27,7 +27,8 @@ pub struct ResonatorDefault {
 )]
 #[ts(export)]
 pub enum DefaultScore {
-    OwnDps,
+    // Braces make Serde reject extra fields in tagged variants.
+    OwnDps {},
     StatWeights {
         /// Points per final displayed stat unit. Use hp_flat, atk_flat and def_flat for totals.
         weights: HashMap<StatKey, f64>,
