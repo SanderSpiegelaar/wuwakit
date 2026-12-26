@@ -33,6 +33,15 @@ export const entityRow = v.object({
 });
 
 export default defineSchema({
+  syncTokens: defineTable({
+    userId: v.string(),
+    tokenHash: v.string(),
+    deviceName: v.string(),
+    createdAt: v.number(),
+    lastUsedAt: v.optional(v.number()),
+  })
+    .index("by_token_hash", ["tokenHash"])
+    .index("by_user", ["userId"]),
   echoes: defineTable({ ...echoItem.fields, ...accountFields })
     .index("by_user_instance", ["userId", "instanceId"])
     .index("by_user_fingerprint", ["userId", "fingerprint"]),

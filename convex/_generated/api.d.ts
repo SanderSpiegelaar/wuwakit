@@ -10,6 +10,7 @@
 
 import type * as account from "../account.js";
 import type * as auth from "../auth.js";
+import type * as devices from "../devices.js";
 import type * as gameData from "../gameData.js";
 import type * as http from "../http.js";
 import type * as ingest from "../ingest.js";
@@ -23,6 +24,7 @@ import type {
 declare const fullApi: ApiFromModules<{
   account: typeof account;
   auth: typeof auth;
+  devices: typeof devices;
   gameData: typeof gameData;
   http: typeof http;
   ingest: typeof ingest;
