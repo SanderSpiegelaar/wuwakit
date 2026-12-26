@@ -86,7 +86,7 @@ impl Frame {
                 rgb.extend_from_slice(&row[..row_len]);
                 continue;
             }
-            for pixel in row.chunks_exact(4).take(self.width) {
+            for pixel in &row.as_chunks::<4>().0[..self.width] {
                 if self.format == PixelFormat::Bgra8 {
                     rgb.extend_from_slice(&[pixel[2], pixel[1], pixel[0]]);
                 } else {
