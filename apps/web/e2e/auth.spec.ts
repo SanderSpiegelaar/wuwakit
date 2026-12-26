@@ -50,10 +50,19 @@ test("a Better Auth session survives reload and ends on sign-out", async ({
       body: await response.text(),
     });
   });
+  await page.route("**/api/auth/convex/token", (route) =>
+    route.fulfill({ json: { token: null } })
+  );
+  // Accept the Convex socket so sign-out unmounts a live client.
+  let sockets = 0;
+  await page.routeWebSocket("ws://127.0.0.1:3210/**", () => {
+    sockets += 1;
+  });
   await page.goto("/devices");
   const menu = page.getByText("Test Rover");
   await expect(menu).toBeVisible();
   await page.reload();
+  await expect.poll(() => sockets).toBeGreaterThan(0);
   await menu.click();
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page.getByText("Sign in to view your account.")).toBeVisible();

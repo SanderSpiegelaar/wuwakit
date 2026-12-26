@@ -61,7 +61,9 @@ function PrivateClient({ children }: { children: ReactNode }) {
     const convex = new ConvexReactClient(url);
     setClient(convex);
     return () => {
-      void convex.close();
+      // The auth provider below clears its token on this client as it unmounts,
+      // and React runs this cleanup first.
+      queueMicrotask(() => void convex.close());
     };
   }, [url]);
   if (!url) {
