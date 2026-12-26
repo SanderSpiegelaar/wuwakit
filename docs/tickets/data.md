@@ -245,7 +245,7 @@ Checked on December 26, 2026. "Datamine" is `Arikatsu/WutheringWaves_Data`, bran
   2. Signature and commonly recommended items: at least Void Thunder, Crown of Valor, Moonlit Clouds, Empyrean Anthem, Rejuvenating Glow, and Halo of Starry Radiance.
   3. The rest of the 59 weapons of 4 or 5 stars that the three can equip.
 - Mark all other conditional effects `unsupported`. The item keeps its plain stats, so the search can still use it and disclose the gap.
-- Do not trust one text alone. Havoc Eclipse says 7.5% and four stacks, while its values say 6% and five. Check such a case in the game.
+- Do not trust one text alone. Havoc Eclipse says 7.5% and four stacks, while its values say 6% and five. The game shows 7.5% and four stacks (owner check, 2026-12-26). Check such a case in the game.
 - Main-slot bonuses are equal at every rarity in patch 4.0. Only the hit damage changes with rarity. The False Sovereign gives 12% Electro and 12% Heavy Attack damage.
 
 **Done when.**

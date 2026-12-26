@@ -121,21 +121,31 @@
   ],
   "12": [
     {
-      "id": "sonata-12-unsupported",
-      "label": "Havoc DMG +7.5% on Basic or Heavy Attack, four stacks of 15s.",
+      "id": "sonata-12-havoc_dmg",
+      "label": "Havoc DMG",
       "source": {
         "kind": "sonata",
         "pieces": 5
       },
       "target": "self",
-      "maxStacks": 1,
+      "maxStacks": 4,
       "activation": {
-        "kind": "always"
+        "kind": "conditional",
+        "condition": "After Basic Attack or Heavy Attack (15s per stack)",
+        "defaultStacks": 0
       },
       "effect": {
-        "kind": "unsupported",
-        "text": "Havoc DMG +7.5% on Basic or Heavy Attack, four stacks of 15s.",
-        "reason": "Owner check required. Parameters say 6% and five stacks."
+        "kind": "stat_bonus",
+        "stat": "havoc_dmg",
+        "amount": {
+          "kind": "fixed",
+          "value": {
+            "table": "phantom/phantomfetter/text",
+            "row": 12,
+            "index": 0,
+            "expected": ["7.5%"]
+          }
+        }
       }
     }
   ],

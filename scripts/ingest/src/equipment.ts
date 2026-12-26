@@ -50,7 +50,7 @@ export const decisions: Record<number, string> = {
   6: "Void Thunder: use the text's two stacks.",
   8: "Sierra Gale: use the text's 15s duration.",
   10: "Celestial Light: use the text's 15s duration.",
-  12: "Havoc Eclipse: leave unsupported until 7.5% × 4 versus 6% × 5 is confirmed.",
+  12: "Havoc Eclipse: use the text's 7.5% × 4, confirmed in game. The parameters say 6% × 5.",
   18: "Lingering Tunes: use the text's four stacks of 5%. The unused 20% is the cap.",
   213: "Law of Harmony: use the text's four stacks. The text repeats the 4 for its refresh.",
   265: "Rite of Gilded Revelation: three stacks repeated for activation. Leave unsupported.",
@@ -139,8 +139,17 @@ const fetterEffects = Effect.fnUntraced(function* (
     }
     return yield* loadEffects(
       content,
-      (table, n) =>
-        table === "phantom/phantomfetter" && n === id ? params : undefined,
+      (table, n) => {
+        if (n !== id) {
+          return;
+        }
+        if (table === "phantom/phantomfetter") {
+          return params;
+        }
+        if (table === "phantom/phantomfetter/text") {
+          return description.match(percentages) ?? [];
+        }
+      },
       []
     );
   }

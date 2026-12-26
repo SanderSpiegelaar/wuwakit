@@ -112,7 +112,7 @@ test("shield stacks ignore DEF only on Heavy Attacks, amplification is separate"
   expect(catalog.weapons.get(21_030_084)?.[1]?.effect.kind).toBe("unsupported");
 });
 
-test("every differing Sonata has a decision and disputed Havoc stacks remain unsupported", () => {
+test("every differing Sonata has a decision and Havoc Eclipse uses its text", () => {
   const differences = rows["phantom/phantomfetter"]
     .filter((r) =>
       differs(texts.get(r.EffectDescription) ?? "", r.EffectDescriptionParam)
@@ -122,7 +122,10 @@ test("every differing Sonata has a decision and disputed Havoc stacks remain uns
     2, 4, 6, 8, 10, 12, 18, 213, 265, 305, 321, 405,
   ]);
   expect(Object.keys(decisions).map(Number)).toEqual(differences);
-  expect(catalog.sonatas.get(6)?.[1]?.effect.kind).toBe("unsupported");
+  expect(catalog.sonatas.get(6)?.[1]).toMatchObject({
+    maxStacks: 4,
+    effect: { stat: "havoc_dmg", amount: { value: 7.5 } },
+  });
   expect(catalog.sonatas.get(3)?.[0]?.effect).toMatchObject({
     stat: "electro_dmg",
     amount: { value: 10 },
