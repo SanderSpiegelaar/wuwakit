@@ -9,6 +9,9 @@ use std::{
 };
 use wuwakit_vision::frame::{ColorEncoding, Frame, PixelFormat};
 
+#[path = "golden/screen.rs"]
+mod screen;
+
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 
 #[derive(Debug, Deserialize)]
@@ -148,17 +151,28 @@ fn decode(reader: BufReader<fs::File>) -> Result<Frame> {
 }
 
 #[cfg(feature = "debug-artifacts")]
-fn annotate(path: &Path, frame: &Frame, screen: &ScreenState) -> Result<()> {
+fn annotate(path: &Path, frame: &Frame, screen: &wuwakit_vision::screen::Screen) -> Result<()> {
     let (width, height) = frame.size();
     let mut rgb = frame.rgb8().into_owned();
-    // Amber pause badge marks pending cases until there are recognition regions to draw.
-    for row in rgb.chunks_exact_mut(width * 3).take(48) {
-        for (x, pixel) in row.as_chunks_mut::<3>().0.iter_mut().take(48).enumerate() {
-            pixel.copy_from_slice(if (12..20).contains(&x) || (28..36).contains(&x) {
-                &[255, 191, 0]
+    if let Some(bag) = &screen.bag {
+        for rect in bag.fields() {
+            let pixels = rgb.as_chunks_mut::<3>().0;
+            let color = if screen.obstructed {
+                [255, 170, 0]
             } else {
-                &[24, 24, 24]
-            });
+                [0, 255, 90]
+            };
+            let stroke = (height / 720).max(1);
+            for y in rect.top..rect.bottom {
+                let row = &mut pixels[y * width + rect.left..y * width + rect.right];
+                if y - rect.top < stroke || rect.bottom - y <= stroke {
+                    row.fill(color);
+                } else {
+                    let end = row.len();
+                    row[..stroke].fill(color);
+                    row[end - stroke..].fill(color);
+                }
+            }
         }
     }
     fs::create_dir_all(path.parent().unwrap())?;
@@ -169,10 +183,7 @@ fn annotate(path: &Path, frame: &Frame, screen: &ScreenState) -> Result<()> {
     );
     encoder.set_color(png::ColorType::Rgb);
     encoder.set_compression(png::Compression::Fastest);
-    encoder.add_text_chunk(
-        "Description".into(),
-        format!("Pending recognition: {screen:?}"),
-    )?;
+    encoder.add_text_chunk("Description".into(), format!("{screen:?}"))?;
     let mut writer = encoder.write_header()?;
     writer.write_image_data(&rgb)?;
     writer.finish()?;
@@ -198,6 +209,7 @@ fn replay() -> Result<()> {
         files(&heavy, ".expected.json", &mut paths)?;
     }
     paths.sort();
+    let mut passed = 0;
     let mut pending = 0;
     let mut missing = 0;
     for path in paths {
@@ -237,25 +249,23 @@ fn replay() -> Result<()> {
             continue;
         };
         let frame = decode(reader).map_err(|e| format!("{}: {e}", png.display()))?;
-        println!(
-            "pending {:?} {} {:?}",
-            label.screen,
-            png.display(),
-            frame.size()
-        );
-        pending += 1;
+        let recognized = wuwakit_vision::screen::classify(&frame);
         #[cfg(feature = "debug-artifacts")]
         annotate(
             &root
                 .join("target/vision-debug")
                 .join(png.strip_prefix(&fixtures)?),
             &frame,
-            &label.screen,
+            &recognized,
         )?;
+        if !png.starts_with(&golden) {
+            pending += 1;
+            continue;
+        }
+        screen::check(&png, &frame, &label, &recognized);
+        passed += 1;
     }
-    println!(
-        "Recognition: 0 passed, {pending} pending, {missing} missing (no recognizers implemented)"
-    );
+    println!("Screens: {passed} passed, {pending} pending, {missing} missing");
     Ok(())
 }
 
