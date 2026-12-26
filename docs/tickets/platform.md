@@ -91,10 +91,10 @@ Scope: the workspace, CI, the two feasibility checks, one end-to-end check per p
 | Job | Runner | Runs | When |
 | --- | --- | --- | --- |
 | Rust | Linux, Windows | `just verify-rust` | Pull requests that touch Rust, and `main` |
-| Rust | macOS | `just verify-rust` | `main` and manual runs |
+| Rust | macOS | `just verify-rust` | Manual runs |
 | Web | Linux | `just verify-schema`, `just verify-web`, `just verify-e2e` | Every pull request, and `main` |
 
-- macOS minutes count [ten times](https://docs.github.com/en/billing/reference/actions-runner-pricing) on a private repository, and macOS is the main workstation. That is why it runs only on `main`.
+- macOS minutes count [ten times](https://docs.github.com/en/billing/reference/actions-runner-pricing) on a private repository, and macOS is the main workstation. That is why the owner chose on 2026-12-26 to run it only by hand.
 - GPUI builds with X11 and Wayland on Linux. Find the needed `apt` packages by building, and list them in the workflow.
 - Pin tool versions to the ones in use: Rust from `rust-toolchain.toml`, Bun from `package.json`, `wasm-pack` 0.15.2. Pin actions to commit SHAs. Give the workflow `contents: read` and no secrets.
 - Cache Cargo and Bun. Cancel older runs of the same pull request.
@@ -102,7 +102,7 @@ Scope: the workspace, CI, the two feasibility checks, one end-to-end check per p
 
 **Done when.**
 - A pull request with a Clippy warning, a stale generated type, a lint error, or a failing test is red. Try each once.
-- One run on `main` is green on all three systems.
+- One manual run on `main` is green on all three systems.
 
 ## PLAT-05 · Check the Phase 1 exit
 
