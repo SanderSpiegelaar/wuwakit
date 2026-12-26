@@ -177,7 +177,10 @@ fn wuthering_tools_s6_thunderflare_r1() {
 
     // WT also shows shields and Tune Break, which use separate support and mechanic formulas.
     let mut spin = entry(1306, 1306800001, 1306, &buffs);
-    spin.hit = HitReference::MainEcho { index: 0 };
+    spin.hit = HitReference::MainEcho {
+        echo_id: 6000121,
+        index: 0,
+    };
     let d = EffectPlan::new(&b, &[1306], &spin)
         .unwrap()
         .resolve(&[build(&b, &s)], |_| {})

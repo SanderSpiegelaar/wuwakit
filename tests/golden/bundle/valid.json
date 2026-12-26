@@ -901,7 +901,7 @@
         },
         {
           "resonatorId": 1,
-          "hit": { "kind": "main_echo", "index": 0 },
+          "hit": { "kind": "main_echo", "echoId": 6000121, "index": 0 },
           "count": 1,
           "activeBuffs": []
         }

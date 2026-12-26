@@ -38,6 +38,7 @@ pub enum HitReference {
         #[ts(type = "number")]
         hit_id: u64,
     },
-    /// Zero-based index in the equipped main-slot Echo's hits at its rarity.
-    MainEcho { index: u32 },
+    /// Zero-based index in this Echo's hits at the equipped rarity. The count belongs to this
+    /// Echo, so another main-slot Echo gets no damage from the entry.
+    MainEcho { echo_id: u32, index: u32 },
 }

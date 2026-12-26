@@ -51,7 +51,7 @@ Each patch publishes one versioned JSON bundle to R2 beside the scanner manifest
 | Combat constants | Status and Tune Break tables by level, and the enemies used in scenarios and fixtures |
 | Yields | Per activity: ID, Waveplates per run, and expected quantity of each material per run, with source and SOL3 Phase. Use the highest sourced phase and say so. Leave out unsourced yields. Mark materials obtainable without Waveplates as `free`. |
 | Convene | Pool types, pity caps, guarantee rules, standard 5-star IDs, and server IDs with region and UTC offset |
-| Scenarios | Written by hand: ID, team or Resonator, enemy level, resistances, and optional `enemyBaseDef`, ordered hits with multiplier reference and count, active buffs, duration in seconds. Without `enemyBaseDef`, calculate with 800 and say so. |
+| Scenarios | Written by hand: ID, team or Resonator, enemy level, resistances, and optional `enemyBaseDef`, ordered hits with multiplier reference and count, active buffs, duration in seconds. A main Echo hit names its Echo, because the count differs per Echo. Without `enemyBaseDef`, calculate with 800 and say so. |
 | Resonator defaults | Default scenario, ER floor, Crit Rate floor, and score of `own_dps` or stat weights, per supported Resonator. Optionally a required Sonata. |
 
 The bundle records the game patch and the WOS schema version it needs. `gameVersions.gameDataHash` holds the SHA-256 of the file, so the hash is not inside it. `gameEntities` is the browsable copy for web pages.
@@ -66,7 +66,7 @@ The R2 bucket must allow `GET` from the web origin, for this file, the icons, an
 
 Publish permitted WebP assets, `scanner-manifest.json`, and quantized PP-OCR ONNX weights to the proposed R2 store behind a CDN. The desktop downloads models on first use and caches them for offline recognition.
 
-The manifest holds the game version, an optional template bundle URL with its SHA-256, icon hashes, `hashAlgorithm` with its version, legal roll data, and `models[]` with name, version, URL, and SHA-256. Its type lives in `wuwa-schema`. The scanner reads entity names from the game-data bundle. A Rust binary in `wuwa-vision` creates the hashes and ingestion calls it, so the scanner and the manifest use the same code. The [manifest endpoint](sync.md#http-contract) returns its location. Validate the manifest hash, entity references, and template compatibility before activating a patch. Replaying a release should leave one active version. A missing asset or invalid record should leave the last working patch usable.
+The manifest holds the game version (the bundle's `patch`, such as `4.0`), an optional template bundle URL with its SHA-256, icon hashes, `hashAlgorithm` with its version, legal roll data, and `models[]` with name, version, URL, and SHA-256. Its type lives in `wuwa-schema`. The scanner reads entity names from the game-data bundle. A Rust binary in `wuwa-vision` creates the hashes and ingestion calls it, so the scanner and the manifest use the same code. The [manifest endpoint](sync.md#http-contract) returns its location. Validate the manifest hash, entity references, and template compatibility before activating a patch. Replaying a release should leave one active version. A missing asset or invalid record should leave the last working patch usable.
 
 ## Verification references
 

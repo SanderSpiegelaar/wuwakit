@@ -368,14 +368,6 @@ fn validate_scenarios(
     if combat.enemies.iter().any(|e| e.resistances_pct.len() != 6) {
         return Err(Invalid("enemy resistances"));
     }
-    let max_echo_hits = bundle
-        .entities
-        .echoes
-        .iter()
-        .flat_map(|e| e.hits_by_rarity.values())
-        .map(Vec::len)
-        .max()
-        .unwrap_or(0);
     unique("scenario", bundle.scenarios.iter().map(|s| &s.id))?;
     for s in &bundle.scenarios {
         require(enemies.contains(&s.enemy_id), "scenario enemy")?;
@@ -401,7 +393,15 @@ fn validate_scenarios(
                             r.id == hit.resonator_id && r.hits.iter().any(|h| h.id == hit_id)
                         })
                     }
-                    HitReference::MainEcho { index } => (index as usize) < max_echo_hits,
+                    HitReference::MainEcho { echo_id, index } => {
+                        bundle.entities.echoes.iter().any(|e| {
+                            e.id == echo_id
+                                && e.hits_by_rarity.values().any(|hits| {
+                                    hits.get(index as usize)
+                                        .is_some_and(|h| matches!(h.kind, HitKind::Damage { .. }))
+                                })
+                        })
+                    }
                 };
             require(exists, "scenario hit")?;
             let mut seen = HashSet::new();

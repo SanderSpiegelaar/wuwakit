@@ -168,8 +168,12 @@ test("multipliers per category equal the hand calculation", () => {
 test("one loop takes 25 seconds of game time", () => {
   // Verina 98 + 65 + 44 + 48 + 21, Mortefi 90 + 46 + 67 + 0 + 187 + 67,
   // Augusta 73 + 34 + 67 + 43 + 45 + 46 + 106 + 48 + 66 + 80 + 0 + 55, then wait for the 25s cooldowns
-  expect(276 + 457 + 663 + 104).toBe(1500);
   expect(scenario.durationSeconds).toBe(25);
+});
+
+test("hits are in landing order", () => {
+  const frames = timeline.map((t) => t.frame);
+  expect(frames).toEqual(frames.toSorted((a, b) => a - b));
 });
 
 test("triggers respect their cooldown and window", () => {
@@ -255,7 +259,11 @@ const withHit = (hit: object) => ({
 test.each([
   ["a hit of another Resonator", withHit({ hitId: 1_306_800_001, at: [1] })],
   ["a healing row", withHit({ hitId: 1_503_031_014, at: [1] })],
-  ["an Echo hit that no Echo has", withHit({ mainEcho: 2, at: [1] })],
+  [
+    "an Echo hit that the Echo lacks",
+    withHit({ echoId: 6_000_060, mainEcho: 2, at: [1] }),
+  ],
+  ["an unknown Echo", withHit({ echoId: 1, mainEcho: 0, at: [1] })],
   [
     "an unknown trigger",
     withHit({ hitId: 1_503_401_011, at: [1], triggers: { typo: 1 } }),

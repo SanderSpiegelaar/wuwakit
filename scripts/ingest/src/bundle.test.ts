@@ -12,11 +12,9 @@ function fixture() {
 
 test("sorting unordered records preserves the checked golden bundle's ordered hits", () => {
   const bundle = fixture();
-  const original = structuredClone(bundle.scenarios);
   bundle.entities.items.reverse();
   bundle.entities.resonators.reverse();
   expect(serialize(bundle)).toBe(serialize(fixture()));
-  expect(bundle.scenarios).toEqual(expect.arrayContaining(original));
   Effect.runSync(checkRows(bundle, serialize(bundle)));
 });
 

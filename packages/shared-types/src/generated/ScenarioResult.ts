@@ -4,4 +4,4 @@ import type { ScenarioDamage } from "./ScenarioDamage";
 import type { SkillDamage } from "./SkillDamage";
 import type { SkippedEffect } from "./SkippedEffect";
 
-export type ScenarioResult = { resonatorId: number, score: number, teamDps: number, hits: Array<ScenarioDamage>, skills: Array<SkillDamage>, resonators: Array<ResonatorDamage>, missingBuilds: Array<number>, skippedEffects: Array<SkippedEffect>, stageBuffsNotCalculated: boolean, usedDefaultEnemyBaseDef: boolean, };
+export type ScenarioResult = { resonatorId: number, score: number, teamDps: number, hits: Array<ScenarioDamage>, skills: Array<SkillDamage>, resonators: Array<ResonatorDamage>, missingBuilds: Array<number>, skippedEchoEntries: Array<number>, skippedEffects: Array<SkippedEffect>, stageBuffsNotCalculated: boolean, usedDefaultEnemyBaseDef: boolean, };

@@ -39,7 +39,7 @@
       "timing": "FallacyOfNoReturnDiffraction",
       "totalFrames": 0,
       "timeStopFrames": 0,
-      "hits": [{ "mainEcho": 0, "at": [42] }]
+      "hits": [{ "echoId": 6000060, "mainEcho": 0, "at": [42] }]
     },
     {
       "name": "Verina: Heavy Attack, Starflower Blooms",
@@ -189,7 +189,13 @@
       "timing": "CrescentServantsDMG",
       "totalFrames": 0,
       "timeStopFrames": 0,
-      "hits": [{ "mainEcho": 0, "at": [0, 0, 0, 30, 30, 30, 60, 60, 60] }]
+      "hits": [
+        {
+          "echoId": 6000085,
+          "mainEcho": 0,
+          "at": [0, 0, 0, 30, 30, 30, 60, 60, 60]
+        }
+      ]
     },
     {
       "name": "Mortefi: Resonance Skill, Fury Fugue, then Outro",
@@ -410,7 +416,7 @@
       "timing": "TheFalseSovereignSpinning",
       "totalFrames": 55,
       "timeStopFrames": 0,
-      "hits": [{ "mainEcho": 0, "at": [25, 31, 40, 48] }]
+      "hits": [{ "echoId": 6000121, "mainEcho": 0, "at": [25, 31, 40, 48] }]
     }
   ],
   "windows": [

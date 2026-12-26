@@ -386,13 +386,16 @@ fn missing_sources_and_unsupported_effects_are_reported_without_changes() {
 #[test]
 fn only_main_echo_supplies_skill_and_bonus() {
     let (mut b, s, mut h) = fixture();
-    h.hit = HitReference::MainEcho { index: 0 };
     let mut e = effect("main", atk());
     e.source = EffectSource::MainSlot {};
     b.entities.echoes[0].entity.effects.push(e);
     b.entities.echoes[1].hits_by_rarity.get_mut(&5).unwrap()[0].id = 88;
-    let plan = EffectPlan::new(&b, &[ID], &h).unwrap();
     for (i, id, bonus) in [(0, 20000101, 0.1), (1, 88, 0.)] {
+        h.hit = HitReference::MainEcho {
+            echo_id: s.echoes[i].echo_id,
+            index: 0,
+        };
+        let plan = EffectPlan::new(&b, &[ID], &h).unwrap();
         let build = Build::new(
             &b,
             &s.resonators[0],

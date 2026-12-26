@@ -205,6 +205,9 @@ pub struct ScenarioResult {
     pub skills: Vec<SkillDamage>,
     pub resonators: Vec<ResonatorDamage>,
     pub missing_builds: Vec<u32>,
+    // Entries of an Echo that is not in the main slot. They add no damage.
+    pub skipped_echo_entries: Vec<usize>,
+    // Effects that did not change the entry's own hit. Its extra hits are not listed.
     pub skipped_effects: Vec<SkippedEffect>,
     pub stage_buffs_not_calculated: bool,
     pub used_default_enemy_base_def: bool,

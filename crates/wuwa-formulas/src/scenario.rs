@@ -37,7 +37,7 @@ pub struct ScenarioPlan<'a> {
 }
 
 impl<'a> ScenarioPlan<'a> {
-    /// Prepare once per search from a validated bundle. A stage replaces only level and resistances.
+    /// Prepare once per search from a validated bundle. A stage replaces its level, resistances and base DEF.
     pub fn new(
         bundle: &'a GameDataBundle,
         target: u32,
@@ -63,6 +63,7 @@ impl<'a> ScenarioPlan<'a> {
         if let Some(stage) = stage {
             enemy.level = stage.level;
             enemy.resistances_pct.clone_from(&stage.resistances_pct);
+            enemy.enemy_base_def = stage.enemy_base_def;
         }
         let mut entries = Vec::with_capacity(scenario.hits.len());
         for hit in &scenario.hits {
@@ -113,6 +114,7 @@ impl<'a> ScenarioPlan<'a> {
             skills: Vec::new(),
             resonators: Vec::new(),
             missing_builds: Vec::new(),
+            skipped_echo_entries: Vec::new(),
             skipped_effects: Vec::new(),
             stage_buffs_not_calculated: self.stage,
             used_default_enemy_base_def: self.enemy.enemy_base_def.is_none(),
@@ -156,7 +158,13 @@ impl<'a> ScenarioPlan<'a> {
             }
         }
         let mut own = 0.;
-        for (index, entry) in self.entries.iter().enumerate() {
+        // Stat weights need no damage, so ranking skips the rotation.
+        let entries = if report.is_none() && self.weights.is_some() {
+            &[]
+        } else {
+            self.entries.as_slice()
+        };
+        for (index, entry) in entries.iter().enumerate() {
             let start = report.as_ref().map_or(0, |r| r.hits.len());
             let mut extras = Ok(());
             let main = entry
@@ -189,6 +197,12 @@ impl<'a> ScenarioPlan<'a> {
                     // The resolver emits extras before returning their trigger.
                     r.hits[start..].rotate_right(1);
                 }
+            } else if let Some(r) = &mut report
+                && !r
+                    .missing_builds
+                    .contains(&self.scenario.hits[index].resonator_id)
+            {
+                r.skipped_echo_entries.push(index);
             }
         }
         let Some(weights) = &self.weights else {

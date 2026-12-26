@@ -33,6 +33,7 @@ pub struct Build<'a> {
     stats: BuildStats<'a>,
     weapon: &'a Weapon,
     rank: u8,
+    main_echo: Option<u32>,
     main_hits: &'a [Hit],
     main_effects: &'a [CombatEffect],
     sets: [&'a [CombatEffect]; 5],
@@ -90,6 +91,7 @@ impl<'a> Build<'a> {
             stats,
             weapon,
             rank,
+            main_echo: echoes.first().map(|e| e.echo_id),
             main_hits,
             main_effects,
             sets,
@@ -244,7 +246,7 @@ struct Buff<'a> {
 
 enum PlannedRow<'a> {
     Resonator(&'a Hit),
-    MainEcho(usize),
+    MainEcho(u32, usize),
 }
 
 /// Resolve IDs once per scenario entry, before iterating candidate builds.
@@ -306,7 +308,9 @@ impl<'a> EffectPlan<'a> {
                         .and_then(|r| r.hits.iter().find(|h| h.id == hit_id))
                         .ok_or_else(|| missing("scenario.hit"))?,
                 ),
-                HitReference::MainEcho { index } => PlannedRow::MainEcho(index as usize),
+                HitReference::MainEcho { echo_id, index } => {
+                    PlannedRow::MainEcho(echo_id, index as usize)
+                }
             },
             count: entry.count,
             buffs,
@@ -321,7 +325,7 @@ impl<'a> EffectPlan<'a> {
         mut report: impl FnMut(Event<'a, '_>),
     ) -> Result<ResolvedHit<'a>, ValidationError> {
         self.resolve_entry(builds, &mut report)?
-            .ok_or_else(|| missing("scenario.resonatorId"))
+            .ok_or_else(|| missing("scenario.hit"))
     }
 
     pub(crate) fn listed_teammates(mut self) -> Self {
@@ -343,9 +347,15 @@ impl<'a> EffectPlan<'a> {
         };
         let row = match self.hit {
             PlannedRow::Resonator(row) => Some(row),
-            PlannedRow::MainEcho(index) => dealer.main_hits.get(index),
-        }
-        .ok_or_else(|| missing("scenario.hit"))?;
+            PlannedRow::MainEcho(id, index) if dealer.main_echo == Some(id) => {
+                dealer.main_hits.get(index)
+            }
+            PlannedRow::MainEcho(..) => None,
+        };
+        let Some(row) = row else {
+            self.apply(builds, None, true, &mut report)?;
+            return Ok(None);
+        };
         let mut main = dealer.hit(row, self.count, 0.)?;
         self.apply(builds, Some(&mut main), true, &mut report)?;
         Ok(Some(main))
@@ -357,13 +367,23 @@ impl<'a> EffectPlan<'a> {
         recipient: u32,
     ) -> impl Iterator<Item = (Buff<'a>, Option<&'b Build<'a>>, bool)> + 'b {
         let explicit = self.buffs.iter().map(move |b| {
+            let provider = builds.iter().find(|p| p.kit.id == b.provider);
             if self.listed_teammates
                 && b.provider != recipient
                 && !matches!(b.effect.effect, EffectKind::ExtraHits { .. })
             {
-                return (*b, None, true);
+                // Gear counts as listed. Chain nodes need a teammate that unlocked them.
+                let present = match b.effect.source {
+                    EffectSource::ResonanceChain { node } => {
+                        provider.is_some_and(|p| node <= p.state.resonance_chain)
+                    }
+                    EffectSource::InherentSkill { node } => {
+                        provider.is_none_or(|p| p.state.inherent_skills[usize::from(node) - 1])
+                    }
+                    _ => true,
+                };
+                return (*b, None, present);
             }
-            let provider = builds.iter().find(|p| p.kit.id == b.provider);
             let present = provider.is_none_or(|p| {
                 p.effects()
                     .any(|(e, enabled)| enabled && e.id == b.effect.id)

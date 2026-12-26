@@ -1,6 +1,7 @@
 //! Patch-specific recognition data shared by ingestion and the scanner.
 use crate::{
     GameDataBundle, ValidationCode, ValidationError,
+    account::observed,
     bundle::echo_tables::{MainStats, SubstatTiers},
 };
 use serde::{Deserialize, Serialize};
@@ -11,8 +12,13 @@ use ts_rs::TS;
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[ts(export, optional_fields)]
 pub struct ScannerManifest {
+    /// The bundle's `patch`, such as `4.0`.
     pub game_version: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "observed",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub template_bundle: Option<TemplateBundle>,
     pub hash_algorithm: HashAlgorithm,
     pub icon_hashes: Vec<IconHash>,

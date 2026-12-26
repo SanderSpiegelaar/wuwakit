@@ -93,15 +93,18 @@ fn three_hits_and_stage_resistance() {
     assert!(!result.stage_buffs_not_calculated);
     let mut stage = enemy();
     stage.level = 91;
-    stage.enemy_base_def = Some(0.);
     stage.resistances_pct.insert(Element::Electro, 25.);
     let changed = ScenarioPlan::new(&b, 1306, "rotation", Some(&stage))
         .unwrap()
         .evaluate(&builds)
         .unwrap();
-    // The scenario DEF stays. 300 * (1 - 0.25) = 225.
+    // 300 * (1 - 0.25) = 225.
     assert_eq!(changed.team_dps, 225.);
     assert!(changed.stage_buffs_not_calculated);
+    stage.enemy_base_def = Some(1600.);
+    let harder = ScenarioPlan::new(&b, 1306, "rotation", Some(&stage)).unwrap();
+    // DEF factor 1520/(1520+3040) = 1/3 instead of 1/2.
+    close(harder.score(&builds).unwrap(), 150.);
 }
 
 #[test]
@@ -194,4 +197,47 @@ fn listed_weapon_buff_is_independent_of_teammate_gear() {
             .iter()
             .any(|e| e.effect_id == "mortefi-rhapsody" && e.reason == Skip::MissingProviderBuild)
     );
+}
+
+#[test]
+fn echo_entries_count_only_for_their_echo() {
+    let (mut b, mut s) = setup(1204);
+    let mut spin = entry(1204, 0, 1306, &[]);
+    spin.count = 9;
+    spin.hit = HitReference::MainEcho {
+        echo_id: s.echoes[0].echo_id,
+        index: 0,
+    };
+    b.scenarios[0].hits = vec![entry(1204, 1204020010, 1306, &[]), spin];
+    let resistances = &mut b.combat_constants.enemies[0].resistances_pct;
+    for e in [Element::Havoc, Element::Glacio, Element::Aero] {
+        resistances.insert(e, 10.);
+    }
+    let own = build(&b, &s);
+    let plan = ScenarioPlan::new(&b, 1204, "rotation", None).unwrap();
+    let result = plan.evaluate(&[own]).unwrap();
+    assert_eq!(result.hits[1].count, 9);
+    assert!(result.skipped_echo_entries.is_empty());
+    s.echoes.swap(0, 1);
+    let other = plan.evaluate(&[build(&b, &s)]).unwrap();
+    s.echoes.clear();
+    let none = plan.evaluate(&[build(&b, &s)]).unwrap();
+    for r in [other, none] {
+        assert_eq!(r.hits.len(), 1);
+        assert!(r.score > 0.);
+        assert_eq!(r.skipped_echo_entries, [1]);
+    }
+}
+
+#[test]
+fn teammate_chain_buffs_need_the_unlocked_node() {
+    let (mut b, a) = setup(1306);
+    let (_, mut m) = fixture(1204);
+    b.scenarios[0].hits = vec![entry(1306, 1306001001, 1204, &[("mortefi-finale", 1)])];
+    let plan = ScenarioPlan::new(&b, 1306, "rotation", None).unwrap();
+    let solo = plan.score(&[build(&b, &a)]).unwrap();
+    m.resonators[0].resonance_chain = 5;
+    close(plan.score(&[build(&b, &a), build(&b, &m)]).unwrap(), solo);
+    m.resonators[0].resonance_chain = 6;
+    assert!(plan.score(&[build(&b, &a), build(&b, &m)]).unwrap() > solo);
 }

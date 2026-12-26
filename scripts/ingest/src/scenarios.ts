@@ -15,7 +15,7 @@ export class ScenarioError extends Data.TaggedError("ScenarioError")<{
 const invalid = (message: string) => new ScenarioError({ message });
 
 export interface References {
-  echoes: readonly Pick<Echo, "hitsByRarity">[];
+  echoes: readonly Pick<Echo, "hitsByRarity" | "id">[];
   enemyIds: readonly string[];
   /** Weapon, Sonata and main-slot effects. */
   equipment: readonly CombatEffect[];
@@ -62,7 +62,7 @@ const contentSchema = Schema.Struct({
       hits: Schema.NonEmptyArray(
         Schema.Union([
           Schema.Struct({ hitId: positive, ...timing }),
-          Schema.Struct({ mainEcho: natural, ...timing }),
+          Schema.Struct({ echoId: positive, mainEcho: natural, ...timing }),
         ])
       ),
     })
@@ -135,15 +135,21 @@ const checkHit = Effect.fnUntraced(function* (
 ) {
   if ("mainEcho" in hit) {
     if (
-      !refs.echoes.some((e) =>
-        Object.values(e.hitsByRarity).some(
-          (hits) => hits && hits.length > hit.mainEcho
-        )
+      !refs.echoes.some(
+        (e) =>
+          e.id === hit.echoId &&
+          Object.values(e.hitsByRarity).some(
+            (hits) => hits?.[hit.mainEcho]?.kind.kind === "damage"
+          )
       )
     ) {
       return yield* invalid(`${name}: unknown Echo hit ${hit.mainEcho}`);
     }
-    return { kind: "main_echo", index: hit.mainEcho } as const;
+    return {
+      kind: "main_echo",
+      echoId: hit.echoId,
+      index: hit.mainEcho,
+    } as const;
   }
   const { hitId } = hit;
   if (strongerRow.test(String(hitId))) {
@@ -246,6 +252,9 @@ function reaches(
 }
 
 interface Landing {
+  /** Order within a time stop, where every hit has the same game frame. */
+  action: number;
+  at: number;
   frame: number;
   hit: ScenarioHit;
   triggers: boolean;
@@ -282,7 +291,7 @@ const expand = Effect.fnUntraced(function* (input: unknown, refs: References) {
 
   const timeline: Landing[] = [];
   let start = 0;
-  for (const action of actions) {
+  for (const [order, action] of actions.entries()) {
     const { resonatorId } = action;
     for (const row of action.hits) {
       const hit = yield* checkHit(row, action, refs);
@@ -311,6 +320,8 @@ const expand = Effect.fnUntraced(function* (input: unknown, refs: References) {
               ];
         });
         timeline.push({
+          action: order,
+          at,
           frame,
           triggers: triggered.length > 0,
           hit: {
@@ -325,6 +336,9 @@ const expand = Effect.fnUntraced(function* (input: unknown, refs: References) {
     start += gameFrames(action, action.totalFrames);
   }
 
+  timeline.sort(
+    (a, b) => a.frame - b.frame || a.action - b.action || a.at - b.at
+  );
   const scenario: Scenario = {
     id,
     resonatorIds: [...resonatorIds],

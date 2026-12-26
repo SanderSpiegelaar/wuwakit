@@ -5,4 +5,8 @@ import type { LegalRolls } from "./LegalRolls";
 import type { ScannerModel } from "./ScannerModel";
 import type { TemplateBundle } from "./TemplateBundle";
 
-export type ScannerManifest = { gameVersion: string, templateBundle?: TemplateBundle, hashAlgorithm: HashAlgorithm, iconHashes: Array<IconHash>, legalRolls: LegalRolls, models: Array<ScannerModel>, };
+export type ScannerManifest = { 
+/**
+ * The bundle's `patch`, such as `4.0`.
+ */
+gameVersion: string, templateBundle?: TemplateBundle, hashAlgorithm: HashAlgorithm, iconHashes: Array<IconHash>, legalRolls: LegalRolls, models: Array<ScannerModel>, };

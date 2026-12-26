@@ -44,7 +44,9 @@ Shared Energy assumes that teammates off the field get half. The build database 
 - **Empyrean Anthem’s ATK** needs a critical Marcato. It starts after four Marcato have landed, and it does not reach Plunge or Sublime is the Sun.
 - **Shields:** a renewed shield counts as a new one, at most every 0.5s.
 - **Hecate** hits nine times in WuwaLAB’s data. The game text gives no number.
-- **Chain nodes:** their effects are listed where their condition is met. The solver skips nodes that are not unlocked.
+- **Chain nodes:** their effects are listed where their condition is met. The solver skips nodes that are not unlocked, also for a teammate, and those of a teammate without a build.
+- **Inherent Skills:** both are assumed unlocked. Glory’s Favor sets four of Augusta’s five shield stacks.
+- **Main Echo:** each Echo action belongs to the owner’s Echo. Another main Echo keeps its passive effects but gets no damage from its active skill, and the result lists the entry. The optimizer therefore undervalues it until its casts are added.
 - **Other gear:** only the conditional effects of the owner’s builds have windows. Other conditional gear effects count as inactive.
 
 ## Recording list
