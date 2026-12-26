@@ -448,3 +448,34 @@ fn a_shortlist_keeps_scored_builds_and_places_required_items() {
         assert!(!search(&b, &s, &req).builds.is_empty());
     }
 }
+
+#[test]
+fn several_required_echoes_and_a_required_weapon_match_the_full_search() {
+    let (mut b, mut s) = fixture();
+    b.resonator_defaults[0].required_sonata_id = None;
+    for i in 0..13 {
+        let mut item = copy(&s.echoes[i % 5], i as u128 + 1);
+        item.substats = vec![data::roll([CritRate, CritDmg, AtkPct][i % 3], i as f64)];
+        s.echoes.push(item);
+    }
+    let ids: Vec<_> = [0, 7, 9, 12, 14].map(|i| s.echoes[i].instance_id).into();
+    for cost_limit in [6, 9, 12] {
+        for n in 2..=5 {
+            let mut include = ids[..n].to_vec();
+            include.push(s.weapons[0].instance_id);
+            let req = Search {
+                include: &include,
+                cost_limit,
+                ..Default::default()
+            };
+            let exact = exhaustive(&b, &s, AUGUSTA, &req).unwrap();
+            let fast = FastSearch::new(&b, &s, AUGUSTA, &req, Some(6))
+                .unwrap()
+                .finish()
+                .unwrap();
+            assert_eq!(fast.builds, exact.builds, "{n} at {cost_limit}");
+            #[cfg(not(target_arch = "wasm32"))]
+            assert_eq!(parallel(&b, &s, AUGUSTA, &req, Some(6)).unwrap(), fast);
+        }
+    }
+}

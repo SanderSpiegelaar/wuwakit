@@ -384,3 +384,31 @@ fn verina_quality() {
         assert!(narrow.unwrap() >= 0.995 * wide.unwrap());
     }
 }
+
+#[test]
+#[ignore = "release probe with WUWA_PROBE_BUNDLE"]
+fn several_required_items() {
+    let b = bundle();
+    // Fifth Echoes that complete four required ones are rare in a large bag.
+    let s = bag(&b, 3000, 23);
+    let four = [72, 192, 12, 24].map(|i| s.echoes[i].instance_id);
+    for n in [4, 3, 2] {
+        let req = Search {
+            include: &four[..n],
+            ..Default::default()
+        };
+        let start = Instant::now();
+        let native = parallel(&b, &s, AUGUSTA, &req, Some(LIMIT)).unwrap();
+        let threaded = start.elapsed().as_secs_f64();
+        let start = Instant::now();
+        let single = FastSearch::new(&b, &s, AUGUSTA, &req, Some(LIMIT))
+            .unwrap()
+            .finish()
+            .unwrap();
+        let serial = start.elapsed().as_secs_f64();
+        assert_eq!(native, single);
+        let score = native.builds.first().map(|b| b.score);
+        eprintln!("{n} required: {score:.2?} {threaded:.2}s, one thread {serial:.2}s");
+        assert!(score >= Some(3294.8));
+    }
+}

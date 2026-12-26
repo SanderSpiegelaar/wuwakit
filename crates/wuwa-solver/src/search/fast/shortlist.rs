@@ -11,6 +11,7 @@ type Slots<'a> = [&'a SolverEcho; 5];
 enum Phase {
     Rate { weapon: usize, best: f64 },
     Initial,
+    Required { index: usize },
     Plans { weapon: usize, index: usize },
     Swaps { index: usize },
     Done,
@@ -45,6 +46,10 @@ pub(super) struct Improve<'a> {
     pairs: Vec<&'a SolverEcho>,
     phase: Phase,
     last_plan: Option<(usize, (u8, u8))>,
+    required: Vec<&'a SolverEcho>,
+    /// Echoes that can complete two or more required ones.
+    fillers: Vec<&'a SolverEcho>,
+    free: u32,
     plans: Vec<((u8, u8), Slots<'a>)>,
     starts: Vec<Start<'a>>,
     winners: Vec<Start<'a>>,
@@ -63,6 +68,9 @@ impl<'a> Improve<'a> {
                 weapon: 0,
                 best: f64::NEG_INFINITY,
             },
+            required: Vec::new(),
+            fillers: Vec::new(),
+            free: 0,
             plans: Vec::new(),
             starts: Vec::new(),
             winners: Vec::new(),
@@ -166,8 +174,93 @@ impl<'a> Improve<'a> {
             }
         }
         run.pool = selected;
+        self.required = self
+            .all
+            .iter()
+            .copied()
+            .filter(|e| request.include.contains(&e.instance_id))
+            .collect();
+        let spent = self.required.iter().map(|e| u32::from(e.cost)).sum::<u32>();
+        self.free = 5_u32
+            .saturating_sub(self.required.len() as u32)
+            .min(u32::from(request.cost_limit).saturating_sub(spent));
+        // At most about a million layouts per weapon. One free slot tries every Echo.
+        let cap = match self.free {
+            0 | 1 => usize::MAX,
+            2 => 600,
+            _ => 100,
+        };
+        let budget = u32::from(request.cost_limit).saturating_sub(spent);
+        let mut lists = Vec::new();
+        for cost in [1, 3, 4].into_iter().filter(|&c| u32::from(c) <= budget) {
+            let keys: [fn(&Rated) -> f64; 3] = [|r| r.score, |r| r.floor[0], |r| r.floor[1]];
+            for key in keys {
+                let mut list: Vec<_> = self
+                    .rated
+                    .iter()
+                    .filter(|r| r.item.cost == cost && !self.required.contains(&r.item))
+                    .collect();
+                list.sort_by(|a, b| key(b).total_cmp(&key(a)));
+                lists.push(list);
+            }
+        }
+        // Take the best of each cost by score, Crit Rate and Energy Regen in turn.
+        let mut taken = std::collections::HashSet::new();
+        for rank in 0..self.rated.len() {
+            for r in lists.iter().filter_map(|list| list.get(rank)) {
+                if self.fillers.len() < cap && taken.insert(r.item.instance_id) {
+                    self.fillers.push(r.item);
+                }
+            }
+        }
     }
+    /// One layout per weapon, main slot and set of fillers. The last filler digit means none.
+    fn completions(&self, run: &Run<'a>) -> usize {
+        if (2..=5).contains(&self.required.len()) {
+            run.weapons.len() * 5 * (self.fillers.len() + 1).pow(self.free)
+        } else {
+            0
+        }
+    }
+
+    fn complete(
+        &self,
+        mut index: usize,
+        weapons: &[&SolverWeapon],
+        scorer: &mut Scorer<'a>,
+    ) -> Result<(), ScoreError> {
+        let mut slots = [self.required[0]; 5];
+        let mut len = self.required.len();
+        slots[..len].copy_from_slice(&self.required);
+        let main = index % 5;
+        index /= 5;
+        let mut last = None;
+        for _ in 0..self.free {
+            let digit = index % (self.fillers.len() + 1);
+            index /= self.fillers.len() + 1;
+            if let Some(&item) = self.fillers.get(digit) {
+                if last.is_some_and(|l| digit <= l) {
+                    return Ok(());
+                }
+                slots[len] = item;
+                len += 1;
+            }
+            last = Some(digit);
+        }
+        let slots = &mut slots[..len];
+        if main >= len || slots.iter().map(|e| e.cost).sum::<u8>() > scorer.request.cost_limit {
+            return Ok(());
+        }
+        slots.swap(0, main);
+        slots[1..].sort_unstable_by_key(|e| e.instance_id);
+        scorer.visit(weapons[index], slots).map(|_| ())
+    }
+
     fn plans(&mut self, run: &Run<'a>) -> Result<(), ScoreError> {
+        // `complete` already covers these, and generic layouts rarely fit them.
+        if self.required.len() > 1 {
+            return Ok(());
+        }
         use wuwakit_schema::bundle::effects::{Activation, EffectKind, EffectSource};
         let scorer = &run.scorer;
         let id = scorer.state.resonator_id;
@@ -293,7 +386,7 @@ impl<'a> Improve<'a> {
                         }
                         // A three-piece activation may require changing three slots at once.
                         // Complete that core with pairs that can cover the remaining floors.
-                        if i == 2 && n == 3 && m == 0 && scorer.request.include.is_empty() {
+                        if i == 2 && n == 3 && m == 0 && self.required.is_empty() {
                             let mut core = slots;
                             let main_index =
                                 core[..3].iter().position(|e| triggers(e)).unwrap_or(main.0);
@@ -342,11 +435,7 @@ impl<'a> Improve<'a> {
                 }
             }
         }
-        for &id in scorer.request.include {
-            // A required weapon is not in the bag.
-            let Some(&item) = self.all.iter().find(|e| e.instance_id == id) else {
-                continue;
-            };
+        if let Some(&item) = self.required.first() {
             let mut placed = std::collections::BTreeMap::new();
             for &(shape, slots) in &self.plans {
                 if slots.contains(&item) {
@@ -354,9 +443,6 @@ impl<'a> Improve<'a> {
                     continue;
                 }
                 for i in 0..5 {
-                    if scorer.request.include.contains(&slots[i].instance_id) {
-                        continue;
-                    }
                     let mut other = slots;
                     other[i] = item;
                     other[1..].sort_unstable_by_key(|e| e.instance_id);
@@ -475,6 +561,15 @@ impl<'a> Improve<'a> {
                     if self.limit < 5 || run.weapons.is_empty() {
                         return Ok(true);
                     }
+                    self.phase = Phase::Required { index: 0 };
+                }
+            }
+            Phase::Required { index } => {
+                let i = *index;
+                *index += 1;
+                if i < self.completions(run) {
+                    self.complete(i, &run.weapons, &mut run.scorer)?;
+                } else {
                     if let Some(best) = run.scorer.best.first() {
                         let weapon = *run
                             .weapons
@@ -487,8 +582,8 @@ impl<'a> Improve<'a> {
                             .iter()
                             .filter(|r| !ids.contains(&Some(r.item.instance_id)));
                         let slots = ids.map(|id| match id {
-                            Some(id) => run
-                                .pool
+                            Some(id) => self
+                                .all
                                 .iter()
                                 .copied()
                                 .find(|e| e.instance_id == id)
@@ -548,6 +643,29 @@ impl<'a> Improve<'a> {
     #[cfg(not(target_arch = "wasm32"))]
     pub(super) fn parallel(&mut self, run: &mut Run<'a>) -> Result<(), ScoreError> {
         use rayon::prelude::*;
+        if let Phase::Required { index } = self.phase {
+            let total = self.completions(run);
+            let s = &run.scorer;
+            let chunk = (total - index)
+                .div_ceil(4 * rayon::current_num_threads())
+                .max(1);
+            let results: Result<Vec<_>, ScoreError> = (index..total)
+                .into_par_iter()
+                .step_by(chunk)
+                .map(|start| {
+                    let mut local =
+                        Run::new(s.bundle, s.snapshot, s.state.resonator_id, s.request)?.scorer;
+                    for i in start..(start + chunk).min(total) {
+                        self.complete(i, &run.weapons, &mut local)?;
+                    }
+                    Ok(local.best)
+                })
+                .collect();
+            for candidate in results?.into_iter().flatten() {
+                candidate.retain(&mut run.scorer.best, run.scorer.request.top);
+            }
+            self.phase = Phase::Required { index: total };
+        }
         while matches!(self.phase, Phase::Swaps { .. }) {
             let s = &run.scorer;
             let results: Result<Vec<_>, ScoreError> = self

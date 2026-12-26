@@ -39,7 +39,7 @@ pub struct UnknownField {
 #[serde(rename_all = "camelCase")]
 pub struct SolverSnapshot {
     pub resonators: Vec<SolverResonator>,
-    /// Every valid account record, also when it was not requested or is incomplete.
+    /// Every account record, also when it was not requested or is incomplete.
     pub unlocks: Vec<SolverUnlocks>,
     pub echoes: Vec<SolverEcho>,
     pub weapons: Vec<SolverWeapon>,
@@ -247,14 +247,10 @@ impl SolverSnapshot {
         let mut unlocks: Vec<_> = account
             .resonators
             .iter()
-            .filter(|r| {
-                !repeated.contains(&r.resonator_id)
-                    && record_errors(r, SnapshotRecord::Resonator(r.resonator_id)).is_empty()
-                    && r.validate_against_patch(bundle).is_ok()
-            })
+            .filter(|r| !repeated.contains(&r.resonator_id))
             .map(|r| SolverUnlocks {
                 resonator_id: r.resonator_id,
-                resonance_chain: r.resonance_chain,
+                resonance_chain: r.resonance_chain.filter(|&n| n <= 6),
                 inherent_skills: r.inherent_skills,
             })
             .collect();

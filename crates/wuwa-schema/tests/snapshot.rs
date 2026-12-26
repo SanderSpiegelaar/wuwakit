@@ -148,7 +148,11 @@ fn unlocks_cover_incomplete_records_that_were_not_requested() {
     assert_eq!(found[1].resonance_chain, Some(6));
     assert_eq!(found[1].inherent_skills, None);
     doc.resonators[1].resonance_chain = Some(7);
-    assert_eq!(unlocks(&doc).len(), 1);
+    doc.resonators[1].level = Some(99);
+    doc.resonators[1].inherent_skills = Some([false, true]);
+    let found = unlocks(&doc);
+    assert_eq!(found[1].resonance_chain, None);
+    assert_eq!(found[1].inherent_skills, Some([false, true]));
 }
 
 #[test]
