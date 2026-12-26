@@ -2,6 +2,7 @@
 
 mod account;
 mod fingerprint;
+pub mod matching;
 mod merge;
 mod patch;
 mod stats;
