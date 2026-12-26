@@ -1,0 +1,37 @@
+{
+  "screen": "EchoBag",
+  "echo_name": "Calamity Effigy",
+  "sonata": "Heart of Evil's Purge",
+  "cost": 4,
+  "rarity": 5,
+  "level": 25,
+  "locked": true,
+  "discarded": false,
+  "equipped_by": "Qingxiao",
+  "main_stat": {
+    "key": "crit_rate",
+    "value": 22.0
+  },
+  "substats": [
+    {
+      "key": "crit_rate",
+      "value": 6.3
+    },
+    {
+      "key": "liberation_dmg",
+      "value": 7.9
+    },
+    {
+      "key": "basic_dmg",
+      "value": 7.9
+    },
+    {
+      "key": "crit_dmg",
+      "value": 15.0
+    },
+    {
+      "key": "hp_pct",
+      "value": 10.1
+    }
+  ]
+}

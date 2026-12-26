@@ -1,0 +1,37 @@
+{
+  "screen": "EchoBag",
+  "echo_name": "The False Sovereign",
+  "sonata": "Crown of Valor",
+  "cost": 4,
+  "rarity": 5,
+  "level": 25,
+  "locked": true,
+  "discarded": false,
+  "equipped_by": "Augusta",
+  "main_stat": {
+    "key": "crit_rate",
+    "value": 22.0
+  },
+  "substats": [
+    {
+      "key": "def_pct",
+      "value": 12.8
+    },
+    {
+      "key": "energy_regen",
+      "value": 7.6
+    },
+    {
+      "key": "basic_dmg",
+      "value": 7.9
+    },
+    {
+      "key": "atk_flat",
+      "value": 50
+    },
+    {
+      "key": "hp_flat",
+      "value": 360
+    }
+  ]
+}
