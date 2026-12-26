@@ -1,7 +1,8 @@
-import { Data, Effect, Predicate, Schema, SchemaGetter } from "effect";
+import { Data, Effect, Hash, Predicate, Schema, SchemaGetter } from "effect";
 import type { CombatEffect } from "../../../packages/shared-types/src/generated/CombatEffect";
 import type { Hit } from "../../../packages/shared-types/src/generated/Hit";
 import type { Resonator } from "../../../packages/shared-types/src/generated/Resonator";
+import review from "../content/kit-review.json";
 import augusta from "../content/kits/augusta.json";
 import mortefi from "../content/kits/mortefi.json";
 import verina from "../content/kits/verina.json";
@@ -21,6 +22,7 @@ const source = Schema.Union([
     kind: Schema.Literal("inherent_skill"),
     node: Schema.Literals([1, 2]),
   }),
+  Schema.Struct({ kind: Schema.Literal("kit") }),
   Schema.Struct({ kind: Schema.Literal("outro") }),
   Schema.Struct({ kind: Schema.Literal("weapon") }),
   Schema.Struct({
@@ -47,7 +49,11 @@ type Lookup = (table: string, row: number) => readonly string[] | undefined;
 const percentPattern = /^-?\d+(?:\.\d+)?%$/u;
 const numberPattern = /^-?\d+(?:\.\d+)?$/u;
 
-function effectSchema(lookup: Lookup, hits: readonly Hit[]) {
+type HitPins = Record<
+  number,
+  { element: string; category: string; coordinated: boolean }
+>;
+function effectSchema(lookup: Lookup, hits: readonly Hit[], pins?: HitPins) {
   // Pin the full parameter vector so an insertion or a changed duration also requires review.
   const checked = reference.check(
     Schema.makeFilter(({ table, row, index: i, expected }) => {
@@ -89,11 +95,22 @@ function effectSchema(lookup: Lookup, hits: readonly Hit[]) {
       Schema.Struct({ kind: Schema.Literal("passive"), index }),
     ]);
   const hitId = positive.check(
-    Schema.makeFilter(
-      (id) =>
-        hits.some((h) => h.id === id && h.kind.kind === "damage") ||
-        `Missing damage hit ${id}`
-    )
+    Schema.makeFilter((id) => {
+      const hit = hits.find((h) => h.id === id);
+      if (hit?.kind.kind !== "damage") {
+        return `Missing damage hit ${id}`;
+      }
+      if (!pins) {
+        return true;
+      }
+      const pin = pins[id];
+      return (
+        (pin?.element === hit.kind.element &&
+          pin.category === hit.kind.category &&
+          pin.coordinated === (hit.coordinated ?? false)) ||
+        `Review damage hit ${id}`
+      );
+    })
   );
   const hitIds = Schema.mutable(Schema.Array(hitId)).check(
     Schema.isMinLength(1),
@@ -191,20 +208,33 @@ function effectSchema(lookup: Lookup, hits: readonly Hit[]) {
 export const loadEffects = Effect.fnUntraced(function* (
   content: unknown,
   lookup: Lookup,
-  hits: readonly Hit[]
+  hits: readonly Hit[],
+  pins?: HitPins
 ) {
   const entries = yield* Schema.decodeUnknownEffect(
     Schema.NonEmptyArray(Schema.Unknown)
   )(content).pipe(Effect.mapError((e) => invalid(e.message)));
-  const decode = Schema.decodeUnknownEffect(effectSchema(lookup, hits), {
+  const decode = Schema.decodeUnknownEffect(effectSchema(lookup, hits, pins), {
     onExcessProperty: "error",
   });
   const effects: CombatEffect[] = [];
   for (const [i, input] of entries.entries()) {
     const id = Predicate.isObject(input) ? input.id : undefined;
-    const { requires: _, ...entry } = yield* decode(input).pipe(
+    const { requires, ...entry } = yield* decode(input).pipe(
       Effect.mapError((e) => invalid(`${id ?? i}: ${e.message}`))
     );
+    const { effect } = entry;
+    const amount = "amount" in effect ? effect.amount : undefined;
+    const value = "amountPct" in effect ? effect.amountPct : amount;
+    if (
+      typeof value === "object" &&
+      value.kind === "passive" &&
+      !requires?.some((r) => r.index === value.index)
+    ) {
+      return yield* invalid(
+        `${entry.id}: passive index ${value.index} needs a pinned requires reference`
+      );
+    }
     if (effects.some((e) => e.id === entry.id)) {
       return yield* invalid(`${entry.id}: duplicate effect`);
     }
@@ -217,17 +247,26 @@ interface KitTables {
   "damage/damage": ResonatorTables["damage/damage"];
   "resonate_chain/resonantchain": readonly Pick<
     ResonatorTables["resonate_chain/resonantchain"][number],
-    "Id" | "AttributesDescriptionParams"
+    "Id" | "AttributesDescriptionParams" | "AttributesDescription"
   >[];
   "skill/skill": readonly Pick<
     ResonatorTables["skill/skill"][number],
-    "Id" | "SkillDetailNum"
+    "Id" | "SkillDetailNum" | "SkillDescribe" | "DamageList"
   >[];
 }
-const kits = new Map<number, unknown>([
-  [1306, augusta],
-  [1204, mortefi],
-  [1503, verina],
+interface RowPin {
+  damageList?: number[];
+  effect: string;
+  hash: number;
+  row: number;
+}
+const kits = new Map<
+  number,
+  { content: unknown; pins: { skills: RowPin[]; chains: RowPin[] } }
+>([
+  [1306, { content: augusta, pins: review.augusta }],
+  [1204, { content: mortefi, pins: review.mortefi }],
+  [1503, { content: verina, pins: review.verina }],
 ]);
 const thunderRage = Effect.fnUntraced(function* (tables: KitTables) {
   const id = 1_306_900_003;
@@ -256,7 +295,8 @@ const thunderRage = Effect.fnUntraced(function* (tables: KitTables) {
 
 export const normalizeKits = Effect.fnUntraced(function* (
   resonators: readonly Resonator[],
-  tables: KitTables
+  tables: KitTables,
+  texts: ReadonlyMap<string, string>
 ) {
   const lookup: Lookup = (table, row) => {
     if (table === "skill/skill") {
@@ -269,14 +309,37 @@ export const normalizeKits = Effect.fnUntraced(function* (
   };
   const result: Resonator[] = [];
   for (const r of resonators) {
-    const content = kits.get(r.id);
-    if (!content) {
+    const kit = kits.get(r.id);
+    if (!kit) {
       result.push(r);
       continue;
     }
+    const { content, pins } = kit;
+    for (const pin of pins.skills) {
+      const row = tables["skill/skill"].find((s) => s.Id === pin.row);
+      const description = row && texts.get(row.SkillDescribe);
+      if (
+        !description ||
+        Hash.string(description) !== pin.hash ||
+        (pin.damageList && pin.damageList.join() !== row?.DamageList?.join())
+      ) {
+        return yield* invalid(
+          `${pin.effect}: review skill ${pin.row} text or damage list`
+        );
+      }
+    }
+    for (const pin of pins.chains) {
+      const row = tables["resonate_chain/resonantchain"].find(
+        (s) => s.Id === pin.row
+      );
+      const description = row && texts.get(row.AttributesDescription);
+      if (!description || Hash.string(description) !== pin.hash) {
+        return yield* invalid(`${pin.effect}: review chain ${pin.row} text`);
+      }
+    }
     const hits =
       r.id === 1306 ? [...r.hits, yield* thunderRage(tables)] : r.hits;
-    const effects = yield* loadEffects(content, lookup, hits);
+    const effects = yield* loadEffects(content, lookup, hits, review.hits);
     result.push({ ...r, hits, entity: { ...r.entity, effects } });
   }
   return result;

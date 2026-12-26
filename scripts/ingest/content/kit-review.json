@@ -1,0 +1,330 @@
+{
+  "verina": {
+    "skills": [
+      {
+        "effect": "verina-mark",
+        "row": 1000303,
+        "hash": 180837238
+      },
+      {
+        "effect": "verina-grace",
+        "row": 1000304,
+        "hash": -152077918
+      },
+      {
+        "effect": "verina-gift",
+        "row": 1000305,
+        "hash": 252016413
+      },
+      {
+        "effect": "verina-photosynthesis",
+        "row": 1000307,
+        "hash": -860662634
+      },
+      {
+        "effect": "verina-outro",
+        "row": 1000309,
+        "hash": -449851082
+      }
+    ],
+    "chains": [
+      {
+        "effect": "verina-continuous",
+        "row": 13,
+        "hash": -1064844309
+      },
+      {
+        "effect": "verina-energy",
+        "row": 14,
+        "hash": 16033265
+      },
+      {
+        "effect": "verina-mark-heal",
+        "row": 15,
+        "hash": -53111217
+      },
+      {
+        "effect": "verina-spectro",
+        "row": 16,
+        "hash": -159409683
+      },
+      {
+        "effect": "verina-low-hp",
+        "row": 17,
+        "hash": -141740908
+      },
+      {
+        "effect": "verina-starflower",
+        "row": 18,
+        "hash": 325593011
+      }
+    ]
+  },
+  "mortefi": {
+    "skills": [
+      {
+        "effect": "mortefi-rhapsody",
+        "row": 1001203,
+        "hash": -969355732
+      },
+      {
+        "effect": "mortefi-harmonic",
+        "row": 1001204,
+        "hash": -893667887
+      },
+      {
+        "effect": "mortefi-vibrato",
+        "row": 1001205,
+        "hash": 382656800
+      },
+      {
+        "effect": "mortefi-annoyance",
+        "row": 1001207,
+        "hash": -614619895
+      },
+      {
+        "effect": "mortefi-outro",
+        "row": 1001209,
+        "hash": 786033555
+      }
+    ],
+    "chains": [
+      {
+        "effect": "mortefi-skill-marcato",
+        "row": 55,
+        "hash": -71297158
+      },
+      {
+        "effect": "mortefi-energy",
+        "row": 56,
+        "hash": -539710832
+      },
+      {
+        "effect": "mortefi-marcato-crit",
+        "row": 57,
+        "hash": 706667600
+      },
+      {
+        "effect": "mortefi-extension",
+        "row": 58,
+        "hash": -216083511
+      },
+      {
+        "effect": "mortefi-quartet",
+        "row": 59,
+        "hash": -870883949
+      },
+      {
+        "effect": "mortefi-finale",
+        "row": 60,
+        "hash": 354165381
+      }
+    ]
+  },
+  "augusta": {
+    "skills": [
+      {
+        "effect": "augusta-multiplier",
+        "row": 1003901,
+        "hash": -337920194,
+        "damageList": [
+          1306001001, 1306002001, 1306002002, 1306003001, 1306003002,
+          1306003003, 1306004001, 1306004002, 1306004003, 1306050001,
+          1306210101, 1306211101, 1306211102, 1306210201, 1306211201,
+          1306211202, 1306311101, 1306311102, 1306311201, 1306311202,
+          1306200001, 1306200002, 1306700001, 1306700002, 1306710001,
+          1306720001, 1306730001, 1306730002
+        ]
+      },
+      {
+        "effect": "augusta-multiplier",
+        "row": 1003903,
+        "hash": -909848853,
+        "damageList": [
+          1306610101, 1306620101, 1306630101, 1306610201, 1306620201,
+          1306630201, 1306690101, 1306690102, 1306690103, 1306690201,
+          1306690202, 1306690203, 1306640001, 1306640002, 1306640004
+        ]
+      },
+      {
+        "effect": "augusta-glory",
+        "row": 1003904,
+        "hash": 704638974
+      },
+      {
+        "effect": "augusta-valor",
+        "row": 1003905,
+        "hash": 305303915
+      },
+      {
+        "effect": "augusta-multiplier",
+        "row": 1003907,
+        "hash": 776841865,
+        "damageList": [
+          1306410001, 1306410002, 1306411001, 1306411002, 1306411003,
+          1306420101, 1306420102, 1306420103, 1306420201, 1306420202,
+          1306420203, 1306740001, 1306740002, 1306740003
+        ]
+      },
+      {
+        "effect": "augusta-outro",
+        "row": 1003909,
+        "hash": -516790201
+      }
+    ],
+    "chains": [
+      {
+        "effect": "augusta-crown",
+        "row": 229,
+        "hash": 799451007
+      },
+      {
+        "effect": "augusta-crown-crit-rate",
+        "row": 230,
+        "hash": -846021621
+      },
+      {
+        "effect": "augusta-multiplier",
+        "row": 231,
+        "hash": 201813198
+      },
+      {
+        "effect": "augusta-intro-atk",
+        "row": 232,
+        "hash": 594688170
+      },
+      {
+        "effect": "augusta-shield",
+        "row": 233,
+        "hash": 367405176
+      },
+      {
+        "effect": "augusta-crown",
+        "row": 234,
+        "hash": -1018618823
+      }
+    ]
+  },
+  "hits": {
+    "1204006020": {
+      "element": "fusion",
+      "category": "skill",
+      "coordinated": false
+    },
+    "1204020010": {
+      "element": "fusion",
+      "category": "liberation",
+      "coordinated": true
+    },
+    "1306210101": {
+      "element": "electro",
+      "category": "heavy",
+      "coordinated": false
+    },
+    "1306211101": {
+      "element": "electro",
+      "category": "heavy",
+      "coordinated": false
+    },
+    "1306211102": {
+      "element": "electro",
+      "category": "heavy",
+      "coordinated": false
+    },
+    "1306311101": {
+      "element": "electro",
+      "category": "heavy",
+      "coordinated": false
+    },
+    "1306311102": {
+      "element": "electro",
+      "category": "heavy",
+      "coordinated": false
+    },
+    "1306420101": {
+      "element": "electro",
+      "category": "heavy",
+      "coordinated": false
+    },
+    "1306420102": {
+      "element": "electro",
+      "category": "heavy",
+      "coordinated": false
+    },
+    "1306420103": {
+      "element": "electro",
+      "category": "heavy",
+      "coordinated": false
+    },
+    "1306610101": {
+      "element": "electro",
+      "category": "heavy",
+      "coordinated": false
+    },
+    "1306620101": {
+      "element": "electro",
+      "category": "heavy",
+      "coordinated": false
+    },
+    "1306630101": {
+      "element": "electro",
+      "category": "heavy",
+      "coordinated": false
+    },
+    "1306690101": {
+      "element": "electro",
+      "category": "heavy",
+      "coordinated": false
+    },
+    "1306690102": {
+      "element": "electro",
+      "category": "heavy",
+      "coordinated": false
+    },
+    "1306690103": {
+      "element": "electro",
+      "category": "heavy",
+      "coordinated": false
+    },
+    "1306720001": {
+      "element": "electro",
+      "category": "heavy",
+      "coordinated": false
+    },
+    "1306900003": {
+      "element": "electro",
+      "category": "heavy",
+      "coordinated": false
+    },
+    "1503011111": {
+      "element": "spectro",
+      "category": "basic",
+      "coordinated": false
+    },
+    "1503012111": {
+      "element": "spectro",
+      "category": "basic",
+      "coordinated": false
+    },
+    "1503013111": {
+      "element": "spectro",
+      "category": "basic",
+      "coordinated": false
+    },
+    "1503031013": {
+      "element": "spectro",
+      "category": "liberation",
+      "coordinated": true
+    },
+    "1503608014": {
+      "element": "spectro",
+      "category": "heavy",
+      "coordinated": false
+    },
+    "1503608015": {
+      "element": "spectro",
+      "category": "heavy",
+      "coordinated": false
+    }
+  }
+}

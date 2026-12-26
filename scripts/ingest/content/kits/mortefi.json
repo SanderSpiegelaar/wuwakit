@@ -64,7 +64,7 @@
     "id": "mortefi-annoyance",
     "label": "Annoyance",
     "source": {
-      "kind": "outro"
+      "kind": "kit"
     },
     "target": "self",
     "maxStacks": 1,
@@ -76,7 +76,7 @@
     "effect": {
       "kind": "unsupported",
       "text": "At 100 Annoyance, Fury Fugue replaces the skill and consumes all Annoyance. Normal hits gain extra Annoyance for 5s after Passionate Variation.",
-      "reason": "No Forte source or resource meter exists. This state is independent of Harmonic Control."
+      "reason": "CombatEffect cannot track resources. This state is independent of Harmonic Control."
     },
     "requires": [
       {
@@ -127,28 +127,31 @@
     "id": "mortefi-rhapsody",
     "label": "Burning Rhapsody",
     "source": {
-      "kind": "outro"
+      "kind": "kit"
     },
     "target": "active",
-    "maxStacks": 1,
+    "maxStacks": {
+      "table": "skill/skill",
+      "row": 1001203,
+      "index": 1,
+      "expected": ["1", "2", "0.35"]
+    },
     "activation": {
       "kind": "conditional",
-      "condition": "On Basic or Heavy hits.",
+      "condition": "During the base Burning Rhapsody window only. One scenario entry is one trigger per 0.35s at most. Use one stack for a Basic hit or two for a Heavy hit. Do not also list these Marcato as Mortefi’s own hits.",
       "defaultStacks": 0
     },
     "effect": {
-      "kind": "unsupported",
-      "text": "During Burning Rhapsody, Basic hits trigger one Marcato and Heavy hits two, once per 0.35s.",
-      "reason": "No Liberation source exists. Schedule base Marcato hits separately even without Rhythmic Vibrato."
-    },
-    "requires": [
-      {
+      "kind": "extra_hits",
+      "hitId": 1204020010,
+      "count": {
         "table": "skill/skill",
         "row": 1001203,
         "index": 0,
         "expected": ["1", "2", "0.35"]
-      }
-    ]
+      },
+      "damageReductionPct": 0
+    }
   },
   {
     "id": "mortefi-skill-marcato",
@@ -246,7 +249,46 @@
     "effect": {
       "kind": "unsupported",
       "text": "Burning Rhapsody lasts 7s longer.",
-      "reason": "Only scenarios control duration."
+      "reason": "Scenarios must schedule triggers in the extra window separately."
+    },
+    "requires": [
+      {
+        "table": "resonate_chain/resonantchain",
+        "row": 58,
+        "index": 0,
+        "expected": ["7"]
+      }
+    ]
+  },
+  {
+    "id": "mortefi-extension-marcato",
+    "label": "Extended Burning Rhapsody",
+    "source": {
+      "kind": "resonance_chain",
+      "node": 4
+    },
+    "target": "active",
+    "maxStacks": {
+      "table": "skill/skill",
+      "row": 1001203,
+      "index": 1,
+      "expected": ["1", "2", "0.35"]
+    },
+    "activation": {
+      "kind": "conditional",
+      "condition": "Only during the extra 7s of Burning Rhapsody after the base window. One scenario entry is one trigger per 0.35s at most. Use one stack for a Basic hit or two for a Heavy hit. Do not also list these Marcato as Mortefi’s own hits.",
+      "defaultStacks": 0
+    },
+    "effect": {
+      "kind": "extra_hits",
+      "hitId": 1204020010,
+      "count": {
+        "table": "skill/skill",
+        "row": 1001203,
+        "index": 0,
+        "expected": ["1", "2", "0.35"]
+      },
+      "damageReductionPct": 0
     },
     "requires": [
       {

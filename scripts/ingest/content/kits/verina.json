@@ -184,7 +184,7 @@
     "effect": {
       "kind": "unsupported",
       "text": "Photosynthesis Mark healing increases by 12%.",
-      "reason": "Healing Bonus cannot be scoped to the Mark’s healing row."
+      "reason": "Healing row 1503031006 already includes the increase over 1503031004. Do not apply it again."
     },
     "requires": [
       {
@@ -338,7 +338,7 @@
     "id": "verina-photosynthesis",
     "label": "Photosynthesis Energy",
     "source": {
-      "kind": "outro"
+      "kind": "kit"
     },
     "target": "self",
     "maxStacks": 1,
@@ -350,7 +350,7 @@
     "effect": {
       "kind": "unsupported",
       "text": "Basic Attack 5 on hit, Botany Experiment and Verdant Growth each grant one Photosynthesis Energy. Starflower Blooms consumes one of up to four stacks to heal the team and restore Concerto.",
-      "reason": "No Forte source or resource meter exists. Schedule Starflower Blooms independently of Blossom."
+      "reason": "CombatEffect cannot track resources. Schedule Starflower Blooms independently of Blossom."
     },
     "requires": [
       {
@@ -365,19 +365,39 @@
     "id": "verina-mark",
     "label": "Photosynthesis Mark",
     "source": {
-      "kind": "outro"
+      "kind": "kit"
+    },
+    "target": "team",
+    "maxStacks": 1,
+    "activation": {
+      "kind": "conditional",
+      "condition": "When a nearby teammate or Verina attacks a target marked by Arboreal Flourish, once per second.",
+      "defaultStacks": 0
+    },
+    "effect": {
+      "kind": "extra_hits",
+      "hitId": 1503031013,
+      "count": 1,
+      "damageReductionPct": 0
+    }
+  },
+  {
+    "id": "verina-mark-healing",
+    "label": "Photosynthesis Mark healing trigger",
+    "source": {
+      "kind": "kit"
     },
     "target": "active",
     "maxStacks": 1,
     "activation": {
       "kind": "conditional",
-      "condition": "When attacking a marked enemy.",
+      "condition": "When a nearby teammate or Verina attacks a target marked by Arboreal Flourish, once per second.",
       "defaultStacks": 0
     },
     "effect": {
       "kind": "unsupported",
-      "text": "Arboreal Flourish marks enemies. Attacking a marked enemy triggers coordinated damage and heals the active attacker once per second.",
-      "reason": "No Liberation source or healing trigger exists. Schedule the Mark independently of Blossom."
+      "text": "The Mark heals the active attacker once per second.",
+      "reason": "Extra hits can only reference damage rows."
     }
   }
 ]

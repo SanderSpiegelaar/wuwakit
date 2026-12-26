@@ -32,7 +32,7 @@
     "id": "augusta-crown",
     "label": "Crown of Wills",
     "source": {
-      "kind": "outro"
+      "kind": "kit"
     },
     "target": "self",
     "maxStacks": {
@@ -140,7 +140,7 @@
     "id": "augusta-majesty",
     "label": "Majesty and Sworn Allegiance",
     "source": {
-      "kind": "outro"
+      "kind": "kit"
     },
     "target": "self",
     "maxStacks": 1,
@@ -151,7 +151,7 @@
     },
     "effect": {
       "kind": "unsupported",
-      "text": "The incoming Resonator’s Outro and Undying Sunlight: Plunge each grant one Majesty. Spend two for 7s of Sworn Allegiance. Ascendancy unlocks Undying Sunlight and Prowess unlocks Thunderoar. Prowess and Ascendancy each cap at 100.",
+      "text": "The incoming Resonator’s Outro and Undying Sunlight: Plunge each grant one Majesty. Spend two for 7s of Sworn Allegiance. Ascendancy unlocks Undying Sunlight and Prowess unlocks Thunderoar. Prowess and Ascendancy each cap at 100. Intro fills Prowess and restores 20% Ascendancy. Warrior’s Blade restores 10% and Sword of Eternal Oath restores 40%. Sworn Allegiance stops time and disables switching. Nine Sunborne casts unlock Everbright Protector, which can also be held early or cast automatically at expiry. It forces all teammates off the field.",
       "reason": "The scenario selects the available attacks and stacks. CombatEffect cannot track resources or cooldowns."
     },
     "requires": [
@@ -179,7 +179,7 @@
     "id": "augusta-realm",
     "label": "Ruler’s Realm",
     "source": {
-      "kind": "outro"
+      "kind": "kit"
     },
     "target": "active",
     "maxStacks": 1,
@@ -191,7 +191,7 @@
     "effect": {
       "kind": "unsupported",
       "text": "Within the 30s Realm, an Intro grants a nontransferable shield of 650 + 5% of Augusta’s Max HP for 10s.",
-      "reason": "No Liberation source or shield effect exists. The Realm does not require an Outro."
+      "reason": "CombatEffect cannot grant shields. The Realm does not require an Outro."
     },
     "requires": [
       {

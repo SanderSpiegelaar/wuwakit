@@ -1,8 +1,9 @@
 import { Effect } from "effect";
 import { expect, test } from "vitest";
-import type { CombatEffect } from "../../../packages/shared-types/src/generated/CombatEffect";
 import mortefi from "../content/kits/mortefi.json";
+import reviewed from "../samples/effects/reviewed.json";
 import data from "../samples/effects/rows.json";
+import english from "../samples/effects/texts.json";
 import rows from "../samples/resonators/rows.json";
 import { loadEffects, normalizeKits } from "./effects";
 import { normalizeResonators } from "./resonators";
@@ -13,7 +14,8 @@ const names = new Map([
   ["RoleInfo_1503_Name", "Verina"],
 ]);
 const { resonators } = Effect.runSync(normalizeResonators(rows, names));
-const kits = Effect.runSync(normalizeKits(resonators, data));
+const texts = new Map(Object.entries(english));
+const kits = Effect.runSync(normalizeKits(resonators, data, texts));
 function kit(id: number) {
   const result = kits.find((r) => r.id === id);
   if (!result) {
@@ -21,38 +23,14 @@ function kit(id: number) {
   }
   return result;
 }
-function checklist(effects: CombatEffect[]) {
-  const sources = new Set(
-    effects.map(({ source }) =>
-      "node" in source ? `${source.kind} ${source.node}` : source.kind
-    )
-  );
-  for (const key of [
-    "outro",
-    "inherent_skill 1",
-    "inherent_skill 2",
-    ...Array.from({ length: 6 }, (_, i) => `resonance_chain ${i + 1}`),
-  ]) {
-    if (!sources.has(key)) {
-      throw new Error(`Missing ${key}`);
-    }
-  }
-}
-test.each([1306, 1204, 1503])(
-  "kit %i accounts for both Inherent Skills, Outro and S1–6",
+test.each([1306, 1204, 1503] as const)(
+  "kit %i matches the reviewed effects",
   (id) => {
-    const { effects } = kit(id).entity;
-    checklist(effects);
-    for (const kind of ["inherent_skill", "resonance_chain"]) {
-      expect(() =>
-        checklist(
-          effects.filter(
-            ({ source }) =>
-              !(source.kind === kind && "node" in source && source.node === 1)
-          )
-        )
-      ).toThrow(`Missing ${kind} 1`);
-    }
+    expect(
+      kit(id).entity.effects.map(
+        ({ label: _, activation: __, ...entry }) => entry
+      )
+    ).toEqual(reviewed[id]);
   }
 );
 const find = (id: string) =>
@@ -152,9 +130,9 @@ test.each([[], ["39%", "14"], ["38", "14"], ["38%"], ["38%", "14", "1"]])(
     } else {
       changed["skill/skill"] = skills.filter((r) => r !== row);
     }
-    expect(() => Effect.runSync(normalizeKits(resonators, changed))).toThrow(
-      "mortefi-outro"
-    );
+    expect(() =>
+      Effect.runSync(normalizeKits(resonators, changed, texts))
+    ).toThrow("mortefi-outro");
   }
 );
 test("rejects unknown fields, wrong units even if pinned, and unknown damage IDs", () => {
@@ -173,4 +151,74 @@ test("rejects unknown fields, wrong units even if pinned, and unknown damage IDs
       ["2"]
     )
   ).toThrow("Missing damage hit");
+});
+test.each(["element", "category", "coordinated"])(
+  "rejects changed Marcato %s",
+  (key) => {
+    const changed = structuredClone(resonators);
+    const hit = changed
+      .flatMap((r) => r.hits)
+      .find((h) => h.id === 1_204_020_010);
+    if (hit?.kind.kind !== "damage") {
+      throw new Error("Missing Marcato");
+    }
+    if (key === "element") {
+      hit.kind.element = "aero";
+    }
+    if (key === "category") {
+      hit.kind.category = "heavy";
+    }
+    if (key === "coordinated") {
+      hit.coordinated = false;
+    }
+    expect(() => Effect.runSync(normalizeKits(changed, data, texts))).toThrow(
+      "mortefi-vibrato"
+    );
+  }
+);
+test("rejects a new Augusta S3 skill row", () => {
+  const changed = structuredClone(data);
+  changed["skill/skill"].find((s) => s.Id === 1_003_901)?.DamageList.push(1);
+  expect(() =>
+    Effect.runSync(normalizeKits(resonators, changed, texts))
+  ).toThrow("augusta-multiplier");
+});
+test.each([
+  [
+    data["skill/skill"].find((s) => s.Id === 1_000_303)?.SkillDescribe,
+    "verina-mark",
+  ],
+  [
+    data["resonate_chain/resonantchain"].find((s) => s.Id === 58)
+      ?.AttributesDescription,
+    "mortefi-extension",
+  ],
+] as const)("rejects changed English text for %s", (key, id) => {
+  if (!key) {
+    throw new Error("Missing text key");
+  }
+  expect(() =>
+    Effect.runSync(
+      normalizeKits(resonators, data, new Map(texts).set(key, "Changed"))
+    )
+  ).toThrow(id);
+});
+test("passive indices need matching pinned parameters in original order", () => {
+  const entry = {
+    ...mortefi[0],
+    source: { kind: "weapon" },
+    effect: {
+      kind: "stat_bonus",
+      stat: "atk_pct",
+      amount: { kind: "passive", index: 0 },
+    },
+  };
+  const expected = ["12%", "20%"];
+  const pin = { table: "weapon", row: 1, index: 0, expected };
+  const decode = (requires: unknown, params = expected) =>
+    Effect.runSync(loadEffects([{ ...entry, requires }], () => params, []));
+  expect(decode([pin])).toHaveLength(1);
+  expect(() => decode([])).toThrow("pinned");
+  expect(() => decode([{ ...pin, index: 1 }])).toThrow("pinned");
+  expect(() => decode([pin], expected.toReversed())).toThrow("mortefi-outro");
 });
