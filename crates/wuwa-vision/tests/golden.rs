@@ -93,6 +93,8 @@ fn matches_fields(expected: &Value, actual: &Value) -> bool {
             items.len() == values.len()
                 && items.iter().zip(values).all(|(e, a)| matches_fields(e, a))
         }
+        // Labels write 14753 where a recognizer returns 14753.0.
+        (Value::Number(e), Value::Number(a)) => e.as_f64() == a.as_f64(),
         _ => expected == actual,
     }
 }
@@ -270,6 +272,7 @@ fn omitted_fields_are_unconstrained_but_null_and_empty_are_explicit() {
         &json!({"screen":"EchoBag","substats":[]}),
         &actual
     ));
+    assert!(matches_fields(&json!({"value":5}), &json!({"value":5.0})));
     assert!(!matches_fields(&json!({"equipped_by":null}), &actual));
     assert!(!matches_fields(&json!({"locked":null}), &actual));
     assert!(!matches_fields(
