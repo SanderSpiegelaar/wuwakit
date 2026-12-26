@@ -2,7 +2,7 @@
 
 ## Browser
 
-After `bun install`, run `bun run --cwd apps/web playwright install chromium --only-shell` once. Run `just verify-e2e` from the repository root. Playwright needs ports 13000 and 18787 free and stops each server after its test. No Cloudflare login or deployment is needed.
+After `bun install`, run `bun run --cwd apps/web playwright install chromium --only-shell` once. Run `just verify-e2e` from the repository root. Playwright needs ports 13000 and 18787 free and stops each server after its suite. No Cloudflare login or deployment is needed.
 
 On 2026-12-26, Chromium headless shell 161.0.8219.4 on macOS arm64 passed both checks in 12.1 seconds including the builds.
 
@@ -14,6 +14,18 @@ On 2026-12-26, Chromium headless shell 161.0.8219.4 on macOS arm64 passed both c
 Temporarily renaming the generated WASM asset in the preview build made the status assertion fail with HTTP 404.
 
 After the build, run `bun run --cwd apps/web wrangler check startup --outfile .open-next/startup.cpuprofile`. Wrangler 4.177.0 reported a 4,256.01 KiB uncompressed Worker and a 48.4 ms local startup profile window (17.7 ms active). These are below 64 MiB and one second locally. Cloudflare measures startup separately at deployment.
+
+### WEB-01 · Shell and first-load JavaScript
+
+Chromium passed the skip link, keyboard navigation at 375 and 1280 px, and solver checks in both modes. Import `test` from `./fixtures` in each spec. A temporary spec calling `console.error("fixture sentinel")` failed at teardown with that message.
+
+The production shell at `2df8d25` loaded 10 scripts totaling 626,622 bytes on `/`. With Effect, atom-react and vitest pinned to 4.2.2 and the shared runtime added, the same 10 scripts totaled 626,622 bytes (+0). This measures uncompressed JavaScript referenced directly by the HTML. The shell has no runtime consumer yet. Measure again when the first client service imports it.
+
+Run from the repository root after `just verify-wasm` and `bun run --cwd apps/web build` (or the production build in `just verify-e2e`).
+
+```sh
+bun -e 'const html = await Bun.file("apps/web/.next/server/app/index.html").text(); const scripts = new Set(Array.from(html.matchAll(/<script[^>]+src="\/_next\/([^"?]+\.js)/g), m => m[1])); console.log(scripts.size, [...scripts].reduce((n, path) => n + Bun.file("apps/web/.next/" + path).size, 0))'
+```
 
 ## PLAT-02 · Windows overlay and capture
 
