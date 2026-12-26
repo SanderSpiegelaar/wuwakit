@@ -241,3 +241,19 @@ fn teammate_chain_buffs_need_the_unlocked_node() {
     m.resonators[0].resonance_chain = 6;
     assert!(plan.score(&[build(&b, &a), build(&b, &m)]).unwrap() > solo);
 }
+
+#[test]
+fn a_skipped_echo_cast_triggers_nothing() {
+    let (mut b, mut s) = setup(1204);
+    let mut spin = entry(1204, 0, 1204, &[("mortefi-rhapsody", 2)]);
+    spin.hit = HitReference::MainEcho {
+        echo_id: s.echoes[0].echo_id,
+        index: 0,
+    };
+    b.scenarios[0].hits = vec![spin];
+    s.echoes.clear();
+    let plan = ScenarioPlan::new(&b, 1204, "rotation", None).unwrap();
+    let result = plan.evaluate(&[build(&b, &s)]).unwrap();
+    assert_eq!(result.score, 0.);
+    assert_eq!(result.skipped_echo_entries, [0]);
+}

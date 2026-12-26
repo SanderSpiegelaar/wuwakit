@@ -52,7 +52,8 @@ Each row blocks the tickets named in it. The tickets describe the steps.
 - [x] Create a Convex dev deployment and its deploy key (BACK-01).
 - [x] Create the Discord and Google sign-in apps (BACK-02).
 - [ ] List the weapon, Sonata, and main-slot Echo of the Augusta, Mortefi, and Verina builds (DATA-09).
-- [ ] Approve the rotation, floors, and weights (DATA-10). Then record the listed single hits with the enemy's name and Defense Level (VIS-02).
+- [x] Approve the rotation, floors, and weights (DATA-10).
+- [ ] Record the listed single hits with the enemy's name and Defense Level (VIS-02).
 - [ ] Create the R2 bucket and connect `cdn.wuwakit.com` (DATA-13).
 
 ### Terms

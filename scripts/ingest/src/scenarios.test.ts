@@ -147,7 +147,7 @@ const byHand = {
   "1204 basic": 24.29 + 41.02 + 53.97 + 106.12,
   "1204 echo": 9 * 45.59,
   // Five Basic triggers with one Marcato, six Heavy triggers with two
-  "1204 liberation coordinated": (5 * 1 + 6 * 2) * 16,
+  "1204 liberation coordinated": (5 * 1 + 8 * 2) * 16,
   "1503 intro": 50,
   "1503 skill": 90,
   "1503 liberation": 100,
@@ -242,13 +242,6 @@ test("buffs follow the timeline", () => {
     providerWeaponRank: 2,
     stacks: 1,
   });
-});
-
-test("one switch adds the Marcato that Augusta's Liberation may trigger", () => {
-  const added = totals(
-    run({ ...content, heavyDamageTriggersMarcato: true }).scenarios[0]?.hits
-  );
-  expect(added["1204 liberation coordinated"]).toBeCloseTo((17 + 4) * 16, 6);
 });
 
 const [first, ...rest] = content.actions;

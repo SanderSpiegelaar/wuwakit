@@ -68,6 +68,8 @@ fn manifest_checks_assets_and_patch_data() {
             json!([valid["models"][0], valid["models"][0]]),
             "models[1].name",
         ),
+        ("/models/0/url", json!(" "), "models[0].url"),
+        ("/models/0/version", json!(""), "models[0].version"),
         ("/gameVersion", json!("other"), "gameVersion"),
         ("/legalRolls/substats", json!([]), "legalRolls"),
     ] {

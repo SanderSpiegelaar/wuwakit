@@ -40,15 +40,12 @@ const timing = {
   at: Schema.NonEmptyArray(natural),
   /** Extra hits this one hit sets off: effect ID and stacks. */
   triggers,
-  /** Added only when heavyDamageTriggersMarcato is true. */
-  ifHeavyDamage: triggers,
 };
 const contentSchema = Schema.Struct({
   id: text,
   status: text,
   enemyId: text,
   resonatorIds: Schema.NonEmptyArray(positive),
-  heavyDamageTriggersMarcato: Schema.Boolean,
   /** Waiting for cooldowns at the end of the loop. */
   waitFrames: natural,
   actions: Schema.NonEmptyArray(
@@ -209,14 +206,11 @@ const checkContent = Effect.fnUntraced(function* (
 const triggeredBy = Effect.fnUntraced(function* (
   row: ContentHit,
   { name, resonatorId }: Action,
-  { heavyDamageTriggersMarcato, resonatorIds }: Content,
+  { resonatorIds }: Content,
   effects: Effects
 ) {
   const buffs: ActiveBuff[] = [];
-  for (const [effectId, stacks] of Object.entries({
-    ...row.triggers,
-    ...(heavyDamageTriggersMarcato ? row.ifHeavyDamage : {}),
-  })) {
+  for (const [effectId, stacks] of Object.entries(row.triggers ?? {})) {
     const entry = effects.get(effectId);
     const providerResonatorId = entry?.owner ?? resonatorId;
     // A row with several hits becomes several entries, which would repeat the trigger.

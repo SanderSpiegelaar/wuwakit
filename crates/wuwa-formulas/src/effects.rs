@@ -352,10 +352,8 @@ impl<'a> EffectPlan<'a> {
             }
             PlannedRow::MainEcho(..) => None,
         };
-        let Some(row) = row else {
-            self.apply(builds, None, true, &mut report)?;
-            return Ok(None);
-        };
+        // Without the scenario's Echo there is no cast, so nothing it triggers either.
+        let Some(row) = row else { return Ok(None) };
         let mut main = dealer.hit(row, self.count, 0.)?;
         self.apply(builds, Some(&mut main), true, &mut report)?;
         Ok(Some(main))
@@ -382,12 +380,15 @@ impl<'a> EffectPlan<'a> {
                     }
                     _ => true,
                 };
-                return (*b, None, present);
+                return (*b, provider, present);
             }
-            let present = provider.is_none_or(|p| {
-                p.effects()
-                    .any(|(e, enabled)| enabled && e.id == b.effect.id)
-            });
+            let present = provider.map_or(
+                !matches!(b.effect.source, EffectSource::ResonanceChain { .. }),
+                |p| {
+                    p.effects()
+                        .any(|(e, enabled)| enabled && e.id == b.effect.id)
+                },
+            );
             (*b, provider, present)
         });
         let defaults = builds
@@ -507,11 +508,18 @@ impl<'a> EffectPlan<'a> {
                 report(Event::Extra(&extra));
                 continue;
             }
+            let equipped = provider.map(|p| p.rank);
+            let rank = if self.listed_teammates && id != recipient {
+                rank.or(equipped)
+            } else {
+                equipped.or(rank)
+            };
             let passive = weapon
-                .zip(provider.map(|p| p.rank).or(rank))
+                .zip(rank)
                 .and_then(|(w, r)| w.passive_values_by_rank.get(usize::from(r.checked_sub(1)?)));
             if let Some(hit) = hit.as_deref_mut()
                 && let Some(reason) = hit.modify(e, stacks, passive.map(Vec::as_slice))?
+                && primary
             {
                 report(skip(reason));
             }
@@ -553,7 +561,7 @@ fn clamp(e: &CombatEffect, provider: Option<&Build<'_>>, requested: u16) -> u16 
         .max_stacks_by_node
         .iter()
         .flatten()
-        .filter(|l| provider.is_none_or(|p| l.node <= p.state.resonance_chain))
+        .filter(|l| provider.is_some_and(|p| l.node <= p.state.resonance_chain))
         .map(|l| l.max_stacks)
         .max()
         .unwrap_or(e.max_stacks);

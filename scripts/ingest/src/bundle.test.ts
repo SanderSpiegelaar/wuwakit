@@ -15,6 +15,10 @@ test("sorting unordered records preserves the checked golden bundle's ordered hi
   bundle.entities.items.reverse();
   bundle.entities.resonators.reverse();
   expect(serialize(bundle)).toBe(serialize(fixture()));
+  const sorted = JSON.parse(serialize(bundle)) as GameDataBundle;
+  for (const scenario of fixture().scenarios) {
+    expect(sorted.scenarios).toContainEqual(scenario);
+  }
   Effect.runSync(checkRows(bundle, serialize(bundle)));
 });
 

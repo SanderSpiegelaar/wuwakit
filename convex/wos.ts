@@ -217,13 +217,20 @@ const document = v.object({
 });
 
 export function wosError(input: unknown): Issue {
+  // A newer document may have other fields, so its version decides first.
+  if (
+    typeof input === "object" &&
+    input !== null &&
+    "schemaVersion" in input &&
+    typeof input.schemaVersion === "number" &&
+    input.schemaVersion !== 1
+  ) {
+    return "UNSUPPORTED_SCHEMA_VERSION";
+  }
   if (!validate(document, input)) {
     return validate(document, input, { allowUnknownFields: true })
       ? "UNKNOWN_FIELD"
       : "INVALID_FIELD";
-  }
-  if (input.schemaVersion !== 1) {
-    return "UNSUPPORTED_SCHEMA_VERSION";
   }
   const error =
     input.echoes.map(echoError).find(Boolean) ??

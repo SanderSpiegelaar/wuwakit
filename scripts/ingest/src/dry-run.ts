@@ -53,7 +53,7 @@ await Effect.gen(function* () {
     const prior = yield* fs.readFileString(
       `dist/${settings.previousVersion}/game-data.json`
     );
-    yield* validate(prior);
+    // Not validated: an older bundle may have an older format.
     changes = yield* compareBundles(
       JSON.parse(prior) as GameDataBundle,
       bundle,

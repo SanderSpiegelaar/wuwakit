@@ -122,7 +122,6 @@ export const assemble = Effect.fnUntraced(function* ({
   return {
     bundle,
     coverage: {
-      scenarios: "Owner approval pending for scenarios and defaults",
       resonatorHits: counts(roles.diagnostics.map((d) => d.reason)),
       unsupportedEchoHits: counts([...unsupported.values()]),
       missingPassiveParameters: incomplete.map((gap) => ({

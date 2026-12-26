@@ -34,6 +34,12 @@ test.each(Object.keys(fixtures).filter((path) => path.endsWith(".json")))(
   }
 );
 
+test("a newer document is refused by its version, whatever its fields", () => {
+  expect(wosError({ schemaVersion: 2, future: true })).toBe(
+    "UNSUPPORTED_SCHEMA_VERSION"
+  );
+});
+
 test("rejects malformed skill arrays and client-supplied ownership", () => {
   const doc = { schemaVersion: 1, patch: "3.1", echoes: [], weapons: [] };
   for (const fields of [

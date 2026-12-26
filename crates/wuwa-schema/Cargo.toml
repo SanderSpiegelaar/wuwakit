@@ -14,3 +14,8 @@ sha2 = { version = "0.11", default-features = false }
 
 [lints]
 workspace = true
+
+# Without this, Cargo and nextest skip the tests inside an example.
+[[example]]
+name = "check_bundle"
+test = true

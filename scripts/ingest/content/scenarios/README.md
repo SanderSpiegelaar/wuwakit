@@ -1,6 +1,6 @@
 # Phase 1 scenario: Augusta, Mortefi, Verina
 
-**Proposal of 2026-12-26. The owner has not approved the rotation, floors or weights.** The floors and weights are in `../defaults.json`, each with its reason. `src/scenarios.ts` turns both files into the bundle types and refuses unknown references.
+**The owner approved the rotation, floors and weights on 2026-12-26.** The floors and weights are in `../defaults.json`, each with its reason. `src/scenarios.ts` turns both files into the bundle types and refuses unknown references.
 
 ## Duration
 
@@ -39,9 +39,10 @@ Shared Energy assumes that teammates off the field get half. The build database 
 
 ## Cautious readings
 
-- **Marcato from Augusta’s Liberation:** unknown, so not counted. If a recording shows that they trigger, set `heavyDamageTriggersMarcato` to `true`. At S0 that adds 4 Marcato to 17. A rough estimate, not the solver, gives 1% to 2% more team damage and 8% more for Mortefi. From S4, Sublime is the Sun could trigger more. That is not in the switch, because the time stop makes the count unknown.
+- **Marcato from Augusta’s Liberation:** Sword of Eternal Oath triggers Marcato. The owner confirmed it in the game on 2026-12-26. From S4, Sublime is the Sun could trigger more. That is not counted, because the time stop makes the count unknown.
+- **Marcato lands 32 frames after its trigger.** It is calculated with the buffs at the trigger and listed there.
 - **Plunge** counts as Heavy Attack damage but is a Resonance Skill, so it triggers no Marcato before S4.
-- **Empyrean Anthem’s ATK** needs a critical Marcato. It starts after four Marcato have landed, and it does not reach Plunge or Sublime is the Sun.
+- **Empyrean Anthem’s ATK** needs a critical Marcato. It starts after four Marcato have landed. It reaches the first Plunge hit. It would reach Sublime is the Sun only if one of the last two Marcato is critical, so that is not counted.
 - **Shields:** a renewed shield counts as a new one, at most every 0.5s.
 - **Hecate** hits nine times in WuwaLAB’s data. The game text gives no number.
 - **Chain nodes:** their effects are listed where their condition is met. The solver skips nodes that are not unlocked, also for a teammate, and those of a teammate without a build.
@@ -51,4 +52,4 @@ Shared Energy assumes that teammates off the field get half. The build database 
 
 ## Recording list
 
-`augusta-mortefi-verina.recordings.json` lists the single hits for VIS-02. Two extra clips settle open points: Augusta’s Sword of Eternal Oath right after Violent Finale, with no other attack (does it trigger Marcato?), and one Hecate cast (how many hits?).
+`augusta-mortefi-verina.recordings.json` lists the single hits for VIS-02. One extra clip settles an open point: one Hecate cast (how many hits?).

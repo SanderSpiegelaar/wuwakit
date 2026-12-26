@@ -1,9 +1,8 @@
 {
   "id": "augusta-mortefi-verina",
-  "status": "Proposal of 2026-12-26. The owner has not approved it.",
+  "status": "Approved by the owner on 2026-12-26.",
   "enemyId": "310000560",
   "resonatorIds": [1306, 1204, 1503],
-  "heavyDamageTriggersMarcato": false,
   "waitFrames": 104,
   "actions": [
     {
@@ -325,24 +324,24 @@
         {
           "hitId": 1306640001,
           "at": [10],
-          "ifHeavyDamage": { "mortefi-rhapsody": 2 }
+          "triggers": { "mortefi-rhapsody": 2 }
         },
         { "hitId": 1306640002, "at": [22, 28] },
         {
           "hitId": 1306640002,
           "at": [34],
-          "ifHeavyDamage": { "mortefi-rhapsody": 2 }
+          "triggers": { "mortefi-rhapsody": 2 }
         },
         {
           "hitId": 1306640001,
           "at": [62],
-          "ifHeavyDamage": { "mortefi-extension-marcato": 2 }
+          "triggers": { "mortefi-extension-marcato": 2 }
         },
         { "hitId": 1306640001, "at": [68] },
         {
           "hitId": 1306640004,
           "at": [85],
-          "ifHeavyDamage": { "mortefi-extension-marcato": 2 }
+          "triggers": { "mortefi-extension-marcato": 2 }
         }
       ]
     },
@@ -511,7 +510,9 @@
         [886, 8],
         [973, 9],
         [1002, 10],
-        [1026, 11]
+        [1026, 11],
+        [1052, 12],
+        [1076, 13]
       ],
       "until": 1499,
       "why": "One stack per earlier Burning Rhapsody trigger. Extra Marcato from chain nodes add none, which is the cautious count. After 1079 Marcato exist only from S4."
@@ -549,8 +550,8 @@
       "effectId": "sonata-135-atk_pct",
       "providerResonatorId": 1204,
       "stacksFrom": [[897, 1]],
-      "until": 1297,
-      "why": "Same rule for Augusta. The last Marcato lands at 1057 and the bonus lasts 4s. It is over before Plunge and Sublime is the Sun."
+      "until": 1323,
+      "why": "Same rule for Augusta. The bonus lasts 4s. The last four Marcato land at 1083 and 1107, and only the pair at 1083 is counted to renew it. It reaches the first Plunge hit, not Sublime is the Sun."
     },
     {
       "effectId": "verina-outro",

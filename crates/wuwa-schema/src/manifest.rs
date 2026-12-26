@@ -96,6 +96,13 @@ fn check_sha256(value: &str, path: &str) -> Result<(), ValidationError> {
     Ok(())
 }
 
+fn check_filled(value: &str, path: &str) -> Result<(), ValidationError> {
+    if value.trim().is_empty() {
+        return Err(invalid(path, "Expected a nonempty value"));
+    }
+    Ok(())
+}
+
 pub fn parse_manifest(
     json: &str,
     bundle: &GameDataBundle,
@@ -130,6 +137,7 @@ pub fn validate_manifest(
         return Err(invalid("legalRolls", "Rolls differ from the bundle"));
     }
     if let Some(template) = &manifest.template_bundle {
+        check_filled(&template.url, "templateBundle.url")?;
         check_sha256(&template.sha256, "templateBundle.sha256")?;
     }
     let mut names = HashSet::new();
@@ -140,6 +148,8 @@ pub fn validate_manifest(
                 "Expected a unique, nonempty model name",
             ));
         }
+        check_filled(&model.version, &format!("models[{i}].version"))?;
+        check_filled(&model.url, &format!("models[{i}].url"))?;
         check_sha256(&model.sha256, &format!("models[{i}].sha256"))?;
     }
     let entities = &bundle.entities;

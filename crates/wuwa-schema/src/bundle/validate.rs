@@ -385,24 +385,26 @@ fn validate_scenarios(
         }
         for hit in &s.hits {
             require(s.resonator_ids.contains(&hit.resonator_id), "scenario hit")?;
-            let exists =
-                match hit.hit {
-                    HitReference::Resonator { hit_id } => {
-                        validate_hit_id(hit_id)?;
-                        bundle.entities.resonators.iter().any(|r| {
-                            r.id == hit.resonator_id && r.hits.iter().any(|h| h.id == hit_id)
-                        })
-                    }
-                    HitReference::MainEcho { echo_id, index } => {
-                        bundle.entities.echoes.iter().any(|e| {
-                            e.id == echo_id
-                                && e.hits_by_rarity.values().any(|hits| {
-                                    hits.get(index as usize)
-                                        .is_some_and(|h| matches!(h.kind, HitKind::Damage { .. }))
-                                })
-                        })
-                    }
-                };
+            let exists = match hit.hit {
+                HitReference::Resonator { hit_id } => {
+                    validate_hit_id(hit_id)?;
+                    bundle.entities.resonators.iter().any(|r| {
+                        r.id == hit.resonator_id
+                            && r.hits
+                                .iter()
+                                .any(|h| h.id == hit_id && matches!(h.kind, HitKind::Damage { .. }))
+                    })
+                }
+                HitReference::MainEcho { echo_id, index } => {
+                    bundle.entities.echoes.iter().any(|e| {
+                        e.id == echo_id
+                            && e.hits_by_rarity.values().any(|hits| {
+                                hits.get(index as usize)
+                                    .is_some_and(|h| matches!(h.kind, HitKind::Damage { .. }))
+                            })
+                    })
+                }
+            };
             require(exists, "scenario hit")?;
             let mut seen = HashSet::new();
             for buff in &hit.active_buffs {
