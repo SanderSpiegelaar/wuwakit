@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "patch": "test",
+  "echoes": [
+    {
+      "instanceId": "00000000-0000-4000-8000-000000000001",
+      "echoId": 3,
+      "rarity": 5,
+      "level": 5,
+      "substats": [{ "key": "crit_rate", "value": 8.5 }]
+    }
+  ],
+  "weapons": [
+    {
+      "instanceId": "00000000-0000-4000-8000-000000000002",
+      "weaponId": 999
+    }
+  ],
+  "resonators": [{ "resonatorId": 1, "forte": { "skill": 2 } }]
+}

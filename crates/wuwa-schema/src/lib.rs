@@ -2,6 +2,7 @@
 
 mod account;
 mod fingerprint;
+mod patch;
 mod stats;
 
 pub use account::{EchoItem, ForteLevels, MaterialBalance, ResonatorState, WeaponItem};
