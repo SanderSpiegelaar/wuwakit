@@ -215,6 +215,7 @@ Scope: the workspace, CI, the two feasibility checks, one end-to-end check per p
 - Include `LICENSE`, and ONNX Runtime files if needed. PLAT-11 adds the notices file. OCR models are [downloaded on first use](../backend/game-data.md#scanner-manifest).
 - Set the production sync and CDN addresses at build time. Release builds must not read `.env` or `WUWAKIT_DEV_SYNC_TOKEN`.
 - Hide the console window in release builds, and set the icon and version.
+- Without a console, a second instance exits silently, because DESK-02 prints "already running" to the terminal. Show that message, and any other startup error, in a native dialog.
 - An upgrade or uninstall keeps the SQLite database and the stored token. Say so in the uninstaller or the release notes.
 
 **Done when.**
