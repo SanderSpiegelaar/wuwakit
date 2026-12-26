@@ -7,6 +7,7 @@
 
 mod mechanics;
 pub use mechanics::*;
+pub mod stats;
 
 /// Final stats for a single hit. Use fractions for bonuses (0.3 for +30%)
 /// and full multipliers for skill and crit damage (2.5 for 250%).

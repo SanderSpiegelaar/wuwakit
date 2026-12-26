@@ -7,3 +7,6 @@ publish.workspace = true
 
 [lints]
 workspace = true
+
+[dependencies]
+wuwakit-schema = { path = "../wuwa-schema" }
