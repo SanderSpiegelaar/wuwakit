@@ -8,3 +8,6 @@ pub use stats::{StatKey, StatRoll};
 
 mod validation;
 pub use validation::*;
+
+mod results;
+pub use results::*;
