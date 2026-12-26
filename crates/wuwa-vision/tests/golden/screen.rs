@@ -125,6 +125,16 @@ fn obscured_and_conflicting_landmarks() -> super::Result<()> {
     }
     assert!(classify(&changed(pixels)).obstructed);
 
+    // A scrolled tab bar moves every tab up.
+    let mut pixels = rgb.to_vec();
+    for y in h / 8..h * 7 / 8 {
+        let (src, dst) = ((y + h * 7 / 100) * w * 3, y * w * 3);
+        pixels[dst..dst + h / 8 * 3].copy_from_slice(&rgb[src..src + h / 8 * 3]);
+    }
+    let scrolled = classify(&changed(pixels));
+    assert_eq!(scrolled.state, ScreenState::EchoBag);
+    assert!(!scrolled.obstructed);
+
     let mut pixels = rgb.to_vec();
     for y in h / 4..h / 3 {
         pixels[y * w * 3..(y * w + h / 8) * 3].fill(0);

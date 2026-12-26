@@ -73,8 +73,18 @@ impl Image<'_> {
             (ResonatorForte, 0x0046660000040600, 551, 0x0046660000000600),
             (ResonatorChain, 0x00183c1800412400, 673, 0x00180c0842022400),
         ] {
-            if (header ^ icon).count_ones() <= 6
-                && (self.mask(70, y, 56, 56, 8, true) ^ tab).count_ones() <= 5
+            if (header ^ icon).count_ones() > 6 {
+                continue;
+            }
+            // The inventory tab bar scrolls, so its highlighted tab can sit at any height.
+            let heights = if matches!(state, EchoBag | WeaponInventory) {
+                130..=870
+            } else {
+                y..=y
+            };
+            if heights
+                .into_iter()
+                .any(|y| (self.mask(70, y, 56, 56, 8, true) ^ tab).count_ones() <= 5)
             {
                 return state;
             }
