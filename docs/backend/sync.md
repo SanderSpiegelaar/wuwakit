@@ -101,12 +101,14 @@ Test two users with identical inventory. Neither may read or overwrite the other
 
 ## Convene history
 
-This is an optional `wuwa-logs` design. The PDF describes a temporary authenticated URL and an unverified game endpoint. Confirm authorization, availability, and the current data contract before any live integration. Use fabricated logs for development.
+This is an optional `wuwa-logs` design. The PDF describes a temporary authenticated URL and an unverified game endpoint. Use fabricated logs for development, such as [the fixtures](../../crates/wuwa-logs/tests/fixtures/README.md).
 
-1. Locate the install automatically or let the player choose it. The draft checks `Client/Saved/Logs/Client.log` and `KRSDKWebView/debug.log` after the player opens Convene History. Newer `Client.log` files are [XOR-obfuscated](https://github.com/hyjing/shenghen-wuwa-analysis). Decode them in memory.
-2. Keep the latest matching history URL local. The thread names `aki-gm-resources-oversea.aki-game.net` and parameters `svr_id`, `player_id`, `record_id`, `resources_id`, and `lang`. Never log or sync them.
-3. The proposed query target is `gmserver-api.aki-game2.net/gacha/record/query` with a JSON POST of `cardPoolId`, `cardPoolType` as a number, `languageCode`, `playerId`, `recordId`, and `serverId`. Working trackers query [types 1 to 13](https://github.com/hyjing/shenghen-wuwa-analysis). 10 and 11 are collaboration pools, and [12 and 13 are Reverb](https://github.com/GoneTone/wuthering-waves-convene-gacha-analyzer/pull/51). Keep the list in patch data, not code. Each type returns [one response without pages](https://github.com/Ikram001/wuwa-pull-tracker-local). Check expiry and server region. The bundle maps each `svr_id` to a region and UTC offset. Handle missing or expired history without losing earlier records.
-4. Normalize each result. `pullHash` covers the server region, raw server time string, pool type, resource ID, and position among pulls with the same time and pool, counted oldest first. A ten-pull shares one time, so the position separates its items. Store that position as `timeOrdinal` and the raw string beside the converted time. Preserve prior history as older records disappear upstream.
+**Not confirmed yet.** On 26 December 2026 the [contract check](#contract-check) compared this design with the source code of public trackers. The owner's live query and the owner's decision on [the terms](#kuros-terms) are still open. Do not build a live integration before both are done.
+
+1. Locate the install automatically or let the player choose it. After the player opens Convene History, check `Client/Saved/Logs/Client.log` first, then `Client/Binaries/Win64/ThirdParty/KrPcSdk_Global/KRSDKRes/KRSDKWebView/debug.log`. `Client.log` is XOR-obfuscated: an odd stored byte uses `0xA5`, an even one `0xEF`. Decode it in memory, and accept plain text too.
+2. Keep the latest matching history URL local. It has the form `https://aki-gm-resources-oversea.aki-game.net/aki/gacha/index.html#/record?...`. The parameters `svr_id`, `player_id`, `record_id`, `resources_id`, and `lang` come after the `#`. Never log or sync them.
+3. The proposed query target is `https://gmserver-api.aki-game2.net/gacha/record/query` with a JSON POST of `cardPoolId` (from `resources_id`), `cardPoolType` as a number, `languageCode`, `playerId`, `recordId`, and `serverId`. Pool types are 1 to 6 and 8 to 13. 10 and 11 are collaboration pools, and 12 and 13 are Reverb. Keep the list in patch data, not code. Each type returns one response without pages. Any `code` other than 0 is a failure, and an expired URL cannot be told apart by `code` alone yet. Check expiry and server region. The bundle maps each `svr_id` to a region and UTC offset. Handle missing or expired history without losing earlier records.
+4. Normalize each result. `pullHash` covers the server region, raw server time string, pool type, resource ID, and position among pulls with the same time and pool, counted oldest first. Trackers report that the server sends the newest pull first, so reverse the list before counting. A ten-pull shares one time, so the position separates its items. Store that position as `timeOrdinal` and the raw string beside the converted time. Preserve prior history as older records disappear upstream.
 5. Calculate pity, 50/50 outcomes, and guarantee state by confirmed banner rules. The calculation is a pure function in `wuwa-solver`. The browser runs it through `wuwa-wasm`. The desktop only imports history and shows no pity in the first version. `wuwa-logs` only finds, fetches, and normalizes records. Guarantee is `true`, `false`, or `null` for unknown. It stays `null` until [`banners` rows](game-data.md#convex-tables) cover the pulls it depends on.
 6. Write `conveneCoverage` per pool on every import, by the table below. Keep independent pools separate. If coverage is incomplete, report uncertainty to the [planner](../web/planner.md). Never infer a guarantee from missing pulls.
 
@@ -123,3 +125,74 @@ Calculate pity and guarantee only from pulls at or after `gapEndsAt`, or from th
 | The last import is `in_progress` | 0, as a lower bound, because a missing newer pull may be a 5-star | `null` |
 | Otherwise, those pulls include a 5-star | Exact | By banner rules |
 | Otherwise, they include no 5-star | Their count, as a lower bound | `null` |
+
+### Contract check
+
+Checked on 26 December 2026 by reading source code. No request was sent to the history service. "Two or more" means that at least two trackers agree. Trackers also read each other's code, so agreement is weaker than a live query.
+
+| Part | Finding | Evidence | Live query |
+| --- | --- | --- | --- |
+| Log files | `Client.log` and the WebView `debug.log`, at the paths in step 1 | Two or more: [Shenghen][sh-log], [Tethys][te-log], [WuWa Tracker][wt-log] | Which of them holds the URL. In November 2026 the game [replaced its WebView program][gt-93], and no tracker says whether it still writes `debug.log`. |
+| Obfuscation | XOR per stored byte, as in step 1 | Two or more: [GoneTone][gt-log], [Tethys][te-xor], [Convene Export][ce-xor] | Confirm |
+| Logging turned off | `Global=off` or `Global=none` under `[Core.Log]` in the game's `Engine.ini` stops the log | One: [WuWa Tracker][wt-ini] | Not tested |
+| URL | Host, path, and parameters as in step 2. It also has `gacha_id`, `gacha_type`, `svr_area`, and `platform`. | Two or more: [GoneTone][gt-url], [WuWa Tracker][wt-article] | Confirm the names |
+| Endpoint and request | As in step 3 | Two or more: [GoneTone][gt-req], [Solaris][so-api], [Convene Export][ce-req] | Confirm |
+| Type of `cardPoolType` in the request | A number. [One tracker][ik-type] says a string gives a 404, but [Tethys][te-req] sends a string. | Number: two or more | Send a number |
+| Pool types | 1 to 6 and 8 to 13. [Shenghen][sh-req] and [Convene Export][ce-pools] also ask for 7. | Two or more: [GoneTone][gt-pools], [Tethys][te-pools] | Not tested. The query covers one pool. |
+| Response | `code`, `message`, and `data`. Each pull has `cardPoolType`, `resourceId`, `qualityLevel`, `resourceType`, `name`, `count`, and `time`. | Two or more: [GoneTone][gt-res], [Solaris][so-api] | Confirm names and types |
+| Order | Newest first | Two or more: [GoneTone][gt-res], [Tethys][te-order], [Convene Export][ce-order] | Confirm |
+| Order inside a ten-pull | Trackers assume that it is also reversed | No proof | Open. All ten times are equal. |
+| Time format | `YYYY-MM-DD HH:mm:ss` without a time zone | Two or more: [GoneTone][gt-res], [Tethys][te-time] | Confirm |
+| Time zone | Trackers disagree. [GoneTone][gt-zone] uses UTC+8 for every server. [Convene Export][ce-zone] starts at UTC+8 and lets the player change it. | Unknown | Open. Compare a fresh pull with the clock. |
+| Meaning of `svr_id` | This guide expects one value per region. [GoneTone][gt-req] says that it differs per account. | Unknown | Open |
+| Pages and history | One response without pages. The game shows about six months, and new pulls can take 30 minutes to appear. | Pages, two or more: [GoneTone][gt-res], [Ikram001][ik-sync]. Limits, one: [WuWa Tracker][wt-article] | Not tested |
+| Expired URL | `code` -1, a Chinese `message`, and an empty `data` list. The source is not sure that this only means expiry. | One: [GoneTone][gt-err]. Others treat every `code` other than 0 as expired. | HTTP status, `code`, and `data` |
+| Request rate | Trackers wait 0.6 or 1 second between pools. [Solaris][so-api] handles HTTP 429. | Two or more: [GoneTone][gt-rate], [Convene Export][ce-rate] | Not tested |
+
+### Kuro's terms
+
+Read on 26 December 2026: the [Terms of Use][tos], effective 29 September 2025, and the [Privacy Policy][privacy], effective 6 March 2026. The text never mentions the history URL, log files, or pull trackers. The owner decides whether this use is acceptable.
+
+| Reading | Clause |
+| --- | --- |
+| Allows | 3(1): a "limited license to access and use the Services for non-commercial use and solely in compliance with the Terms". |
+| Allows | Privacy Policy, Right to data portability: "You have the right to request a copy of certain personal information we process about you." It names no way to do that through the history service. |
+| Forbids | 3(4): "Your use of the KURO GAMES Content for any purpose not expressly permitted by the Terms is strictly prohibited." Clause 2 counts "any and all data and content provided in and through the Services" as that content. |
+| Forbids | 8(2)(e): "Use and spreading of, or assistance in the dissemination of unauthorized third-party programs such as cheating programs or other malicious game programs on the game's official servers or Test Servers". |
+| Forbids | 8(2)(f): "avoiding, bypassing, deleting or disabling the technical measures we take in game test packages and official packages in any form". |
+| Leaves open | Whether a read-only pull tracker is an "unauthorized third-party program" under 8(2)(e), and whether decoding `Client.log` bypasses a "technical measure" under 8(2)(f). |
+| Leaves open | Clause 13 defines a cheat by "an unfair competitive advantage". It also says that Kuro may collect information about "any unauthorized program". |
+
+Under 8(3), Kuro may suspend or end an account at its own discretion and without notice.
+
+[tos]: https://wutheringwaves.kurogames.com/p/language_en/terms_of_service.html
+[privacy]: https://wutheringwaves.kurogames.com/p/language_en/privacy_policy.html
+[gt-93]: https://github.com/GoneTone/wuthering-waves-convene-gacha-analyzer/pull/93
+[gt-log]: https://github.com/GoneTone/wuthering-waves-convene-gacha-analyzer/blob/2aececac90df293ea3f71c46421bc245b33582a2/lib/services/client_log_credential.dart#L7-L20
+[gt-url]: https://github.com/GoneTone/wuthering-waves-convene-gacha-analyzer/blob/2aececac90df293ea3f71c46421bc245b33582a2/test/services/client_log_credential_test.dart#L52-L58
+[gt-req]: https://github.com/GoneTone/wuthering-waves-convene-gacha-analyzer/blob/2aececac90df293ea3f71c46421bc245b33582a2/docs/%E9%B3%B4%E6%BD%AE%E7%9B%B8%E9%97%9C%E8%B3%87%E6%96%99.md?plain=1#L45-L71
+[gt-res]: https://github.com/GoneTone/wuthering-waves-convene-gacha-analyzer/blob/2aececac90df293ea3f71c46421bc245b33582a2/docs/%E9%B3%B4%E6%BD%AE%E7%9B%B8%E9%97%9C%E8%B3%87%E6%96%99.md?plain=1#L73-L155
+[gt-err]: https://github.com/GoneTone/wuthering-waves-convene-gacha-analyzer/blob/2aececac90df293ea3f71c46421bc245b33582a2/docs/%E9%B3%B4%E6%BD%AE%E7%9B%B8%E9%97%9C%E8%B3%87%E6%96%99.md?plain=1#L157-L172
+[gt-pools]: https://github.com/GoneTone/wuthering-waves-convene-gacha-analyzer/blob/2aececac90df293ea3f71c46421bc245b33582a2/docs/%E9%B3%B4%E6%BD%AE%E7%9B%B8%E9%97%9C%E8%B3%87%E6%96%99.md?plain=1#L176-L197
+[gt-zone]: https://github.com/GoneTone/wuthering-waves-convene-gacha-analyzer/blob/2aececac90df293ea3f71c46421bc245b33582a2/lib/models/gacha_record.dart#L3-L8
+[gt-rate]: https://github.com/GoneTone/wuthering-waves-convene-gacha-analyzer/blob/2aececac90df293ea3f71c46421bc245b33582a2/lib/services/gacha_fetcher.dart#L36-L43
+[te-log]: https://github.com/joaojsrbr/Tethys/blob/44e40284738fba7200a4395e7dd28f4b8c622fcd/crates/tethys-sync/src/convene.rs#L247-L248
+[te-xor]: https://github.com/joaojsrbr/Tethys/blob/44e40284738fba7200a4395e7dd28f4b8c622fcd/crates/tethys-sync/src/convene.rs#L179-L182
+[te-pools]: https://github.com/joaojsrbr/Tethys/blob/44e40284738fba7200a4395e7dd28f4b8c622fcd/crates/tethys-sync/src/convene.rs#L393-L407
+[te-time]: https://github.com/joaojsrbr/Tethys/blob/44e40284738fba7200a4395e7dd28f4b8c622fcd/crates/tethys-sync/src/convene.rs#L501-L502
+[te-req]: https://github.com/joaojsrbr/Tethys/blob/44e40284738fba7200a4395e7dd28f4b8c622fcd/crates/tethys-sync/src/convene.rs#L625-L633
+[te-order]: https://github.com/joaojsrbr/Tethys/blob/44e40284738fba7200a4395e7dd28f4b8c622fcd/docs/CONVENE.md?plain=1#L67
+[ce-xor]: https://github.com/cuo-ren/Wuthering-Waves-Convene-Export/blob/72ad35e45ca330db0734b56a8beb625541e04088/src/Data.cpp#L799-L838
+[ce-req]: https://github.com/cuo-ren/Wuthering-Waves-Convene-Export/blob/72ad35e45ca330db0734b56a8beb625541e04088/src/Data.cpp#L930-L962
+[ce-order]: https://github.com/cuo-ren/Wuthering-Waves-Convene-Export/blob/72ad35e45ca330db0734b56a8beb625541e04088/src/Data.cpp#L730-L731
+[ce-rate]: https://github.com/cuo-ren/Wuthering-Waves-Convene-Export/blob/72ad35e45ca330db0734b56a8beb625541e04088/src/Data.cpp#L776-L777
+[ce-zone]: https://github.com/cuo-ren/Wuthering-Waves-Convene-Export/blob/72ad35e45ca330db0734b56a8beb625541e04088/src/Data.cpp#L1014-L1015
+[ce-pools]: https://github.com/cuo-ren/Wuthering-Waves-Convene-Export/blob/72ad35e45ca330db0734b56a8beb625541e04088/GachaType.json#L40-L44
+[so-api]: https://github.com/Kirara02/solaris-record/blob/fc82b2879f3b59e1eb9671c46de03f33a7fd30e5/lib/src/features/import/domain/convene_api.dart#L18-L91
+[sh-log]: https://github.com/hyjing/shenghen-wuwa-analysis/blob/67a24f7eff27911d868c7e75c5ccde73e144d14b/public/shenghen-extractor.ps1#L111
+[sh-req]: https://github.com/hyjing/shenghen-wuwa-analysis/blob/67a24f7eff27911d868c7e75c5ccde73e144d14b/public/shenghen-extractor.ps1#L129-L132
+[wt-log]: https://github.com/wuwatracker/wuwatracker/blob/ea1e9318160bb0a8c23641f38ef7de81fbf8be7d/import.ps1#L106-L107
+[wt-ini]: https://github.com/wuwatracker/wuwatracker/blob/ea1e9318160bb0a8c23641f38ef7de81fbf8be7d/import.ps1#L110-L114
+[wt-article]: https://wuwatracker.com/articles/how-to-fix-wuthering-waves-pull-history-issues
+[ik-sync]: https://github.com/Ikram001/wuwa-pull-tracker-local/blob/94521232bffef3b412a6631f8d1da060d4ba12fe/server/src/routes/sync.ts#L14-L15
+[ik-type]: https://github.com/Ikram001/wuwa-pull-tracker-local/blob/94521232bffef3b412a6631f8d1da060d4ba12fe/server/src/routes/sync.ts#L121-L124
