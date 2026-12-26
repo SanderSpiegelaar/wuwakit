@@ -8,7 +8,7 @@ pub mod scenarios;
 pub mod upgrade_costs;
 mod validate;
 pub mod yields;
-pub use validate::{BundleError, validate_bundle};
+pub use validate::{BundleError, parse_bundle, validate_bundle};
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;

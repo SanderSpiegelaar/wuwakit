@@ -1,5 +1,5 @@
 use serde_json::{Value, json};
-use wuwakit_schema::{GameDataBundle, bundle::BundleError::*, validate_bundle};
+use wuwakit_schema::{GameDataBundle, bundle::BundleError::*, parse_bundle, validate_bundle};
 
 macro_rules! golden {
     ($name:literal) => {
@@ -14,8 +14,7 @@ fn parse(s: &str) -> GameDataBundle {
 #[test]
 fn bundle_round_trip() {
     let raw = golden!("valid");
-    let b = parse(raw);
-    validate_bundle(&b).unwrap();
+    let b = parse_bundle(raw).unwrap();
     assert_eq!(
         serde_json::to_value(&b).unwrap(),
         serde_json::from_str::<Value>(raw).unwrap()
@@ -42,7 +41,7 @@ fn bundle_rejects_unsourced_yield() {
 #[test]
 fn bundle_rejects_newer_schema() {
     assert_eq!(
-        validate_bundle(&parse(golden!("newer-schema"))),
+        parse_bundle(golden!("newer-schema")),
         Err(UnsupportedSchema(2))
     );
 }

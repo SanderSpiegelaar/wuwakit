@@ -1,4 +1,5 @@
 {
+  "futureField": true,
   "patch": "test",
   "requiredWosSchemaVersion": 2,
   "entities": {"resonators": [], "weapons": [], "echoes": [], "sonatas": [], "items": []},

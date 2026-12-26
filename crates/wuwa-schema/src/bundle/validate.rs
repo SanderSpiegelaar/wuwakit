@@ -1,11 +1,8 @@
 use super::{
     GameDataBundle, convene::PoolItem, entities::Acquisition, upgrade_costs::UpgradeTarget,
 };
-use crate::StatKey;
+use crate::{StatKey, WOS_SCHEMA_VERSION};
 use std::{collections::HashSet, hash::Hash};
-
-// Replace with CORE-02's shared version when the branches meet.
-const SUPPORTED_WOS_SCHEMA_VERSION: u32 = 1;
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum BundleError {
@@ -37,10 +34,29 @@ fn require(exists: bool, field: &'static str) -> Result<(), BundleError> {
     Ok(())
 }
 
-pub fn validate_bundle(bundle: &GameDataBundle) -> Result<(), BundleError> {
-    if bundle.required_wos_schema_version != SUPPORTED_WOS_SCHEMA_VERSION {
-        return Err(UnsupportedSchema(bundle.required_wos_schema_version));
+pub fn parse_bundle(json: &str) -> Result<GameDataBundle, BundleError> {
+    #[derive(serde::Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct Header {
+        required_wos_schema_version: u32,
     }
+
+    let header: Header = serde_json::from_str(json).map_err(|_| Invalid("bundle header"))?;
+    check_version(header.required_wos_schema_version)?;
+    let bundle = serde_json::from_str(json).map_err(|_| Invalid("bundle JSON"))?;
+    validate_bundle(&bundle)?;
+    Ok(bundle)
+}
+
+fn check_version(version: u32) -> Result<(), BundleError> {
+    if version != WOS_SCHEMA_VERSION {
+        return Err(UnsupportedSchema(version));
+    }
+    Ok(())
+}
+
+pub fn validate_bundle(bundle: &GameDataBundle) -> Result<(), BundleError> {
+    check_version(bundle.required_wos_schema_version)?;
     if bundle.patch.trim().is_empty() {
         return Err(Invalid("patch"));
     }
