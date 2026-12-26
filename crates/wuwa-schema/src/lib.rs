@@ -24,3 +24,6 @@ pub use sync::*;
 
 mod snapshot;
 pub use snapshot::*;
+
+pub mod manifest;
+pub use manifest::{ScannerManifest, parse_manifest, validate_manifest};
