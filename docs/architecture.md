@@ -38,6 +38,6 @@ These are intended paths, relative to the repository root. Start a change in the
 | Native app | `gpui-kit`, which pins GPUI and includes the `gpui-component` widgets. Use platform APIs for input passthrough. |
 | Rust workspace | Root `Cargo.toml`, Cargo, cargo-nextest, rustfmt, Clippy, and a `justfile` for cross-workspace tasks |
 | Web workspace | Bun workspaces, Turborepo, Biome, Next.js 16, React 19, Tailwind CSS 4, shadcn/ui, Lucide |
-| Delivery | GitHub Actions for builds and scheduled ingestion. Cloudflare R2 behind a CDN for assets and model downloads. |
+| Delivery | GitHub Actions for builds and scheduled ingestion. Cloudflare R2 behind a CDN for assets and model downloads. **Proposed:** Vercel hosts the web app, deployed from GitHub Actions and kept behind a login until the [source offer](backend/game-data.md#reusing-gpl-code) is in place. |
 
 Pages 18 and 19 suggest `gpui-kit` v1, `ort` 2.0.0-rc.15 with ONNX Runtime 1.31, `wasm-pack` 0.15.2, Next.js 16.5.x, and React 19.2. The `gpui-kit`, `ort`, `wasm-pack`, and Next.js versions are published. Whether they work together is untested. Check compatibility before pinning them. The [first two checks](plan.md#before-game-math) exercise the worker and overlay.

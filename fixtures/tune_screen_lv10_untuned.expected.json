@@ -1,0 +1,12 @@
+{
+  "screen": "EchoUpgrade",
+  "echo_name": "Scavenging Miner: Fractured",
+  "level": 10,
+  "locked": false,
+  "discarded": false,
+  "main_stat": {
+    "key": "atk_pct",
+    "value": 9.3
+  },
+  "substats": []
+}

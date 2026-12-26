@@ -1,0 +1,16 @@
+{
+  "screen": "EchoBag",
+  "echo_name": "Boomie Zoomie",
+  "sonata": "Thorns of Ambition",
+  "cost": 1,
+  "rarity": 5,
+  "level": 0,
+  "locked": false,
+  "discarded": false,
+  "equipped_by": null,
+  "main_stat": {
+    "key": "atk_pct",
+    "value": 3.6
+  },
+  "substats": []
+}

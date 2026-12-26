@@ -11,10 +11,10 @@ Rust fields are snake case. WOS JSON, generated TypeScript, WASM payloads, and C
 | Record | Fields and constraints |
 | --- | --- |
 | `StatRoll` | `key`, numeric `value`. Substat keys are `hp_flat`, `hp_pct`, `atk_flat`, `atk_pct`, `def_flat`, `def_pct`, `crit_rate`, `crit_dmg`, `energy_regen`, `basic_dmg`, `heavy_dmg`, `skill_dmg`, and `liberation_dmg`. Main stats add `healing_bonus` and `glacio_dmg`, `fusion_dmg`, `electro_dmg`, `aero_dmg`, `spectro_dmg`, `havoc_dmg`. The screenshot example represents 8.6% as `8.6`. Define the conversion to a multiplier once. |
-| `EchoItem` | `instance_id`, `echo_id: u32`, `sonata_id: u16`, `cost` of 1, 3, or 4, `rarity`, `level`, `main_stat`, `substats`, `fingerprint`, optional `equipped_by` Resonator ID, optional `equipped_slot` of 1 to 5 where 1 is the main slot, `locked`, `discarded`. See [Echo limits](#echo-limits). |
-| `ResonatorState` | Resonator ID, level, ascension, Resonance Chain 0 to 6, Forte levels for normal, skill, circuit, liberation, and intro. Optional unlock state for two Inherent Skills and eight minor stat nodes. Derive the equipped weapon from the weapon's owner. |
+| `EchoItem` | `instance_id`, `echo_id: u32` (the base Echo's `MonsterId`, equal for every rarity), `sonata_id: u16`, `cost` of 1, 3, or 4, `rarity`, `level`, `main_stat`, `substats`, `fingerprint`, optional `equipped_by` Resonator ID, optional `equipped_slot` of 1 to 5 where 1 is the main slot, `locked`, `discarded`. See [Echo limits](#echo-limits). |
+| `ResonatorState` | Resonator ID, level, ascension, Resonance Chain 0 to 6, Forte levels for normal, skill, circuit, liberation, and intro. Optional unlock state for two Inherent Skills and eight minor stat nodes, ordered by Forte column from left to right, lower node first. Level, ascension, and Forte limits come from the bundle. Derive the equipped weapon from the weapon's owner. |
 | Weapon | `instance_id`, catalog `weapon_id`, level, ascension, rank 1 to 5, optional `equipped_by`. This owner is the only stored link between a weapon and a Resonator. Two copies of one model can equip two characters. |
-| Convene pull | `pull_hash`, `card_pool_type`, `resource_id`, name, quality level, raw server time, server region, and converted pull time. See [history rules](../backend/sync.md#convene-history). |
+| Convene pull | `pull_hash`, `card_pool_type`, `resource_id`, name, quality level, raw server time, `time_ordinal`, server region, and converted pull time. See [history rules](../backend/sync.md#convene-history). |
 | Derived results | Solver loadouts, deltas, and [AccountDiagnostic](../web/planner.md#diagnostic-fields). Keep these separate from observed inventory. |
 
 ### Unknown values
@@ -25,7 +25,7 @@ One screen or card shows only part of a record. An observation carries only the 
 - An absent field is unknown. Never store a default such as `0`, `false`, or `[]` for it.
 - Omit `fingerprint` until all of its inputs are known.
 - For `equipped_by`, `null` means confirmed unequipped. For `substats`, `[]` means confirmed none.
-- The solver takes a separate validated snapshot. It lists each required field that is still unknown instead of guessing.
+- The solver takes a separate validated snapshot. It lists each required field that is still unknown instead of guessing. An incomplete Echo or weapon is left out and listed. A calculation stops only when the requested Resonator's own required fields are unknown.
 
 A card showing one equipped set cannot establish what else is in the bag.
 
@@ -42,12 +42,16 @@ For rarity 3 to 5, a slot opens every five levels. Tuning fills it separately, s
 
 ## Identity and updates
 
-The fingerprint is SHA-256 over `(echo_id, cost, rarity, sonata_id, level, main_stat, substats)`. Owner, lock, and discard changes leave that fingerprint unchanged. Specify canonical stat order and number encoding before sharing fingerprint generation across clients.
+The fingerprint is SHA-256 over `(echo_id, cost, rarity, sonata_id, level, main_stat, substats)`. Owner, lock, and discard changes leave that fingerprint unchanged. Hash the fields in that order, substats sorted by key, and stat values in whole tenths. Only the Rust code in `wuwa-schema` calculates it.
 
 **Confirmed · Physical identity.** The game shows no copy ID for Echoes or weapons. Two copies can look identical. Levelling, tuning, and Data Modify change a single copy. Since version 3.1 a Transducer can [replace unlocked substats](https://wutheringwaves.kurogames.com/en/main/news/detail/4188) on a fully tuned 5-star Echo, so "same stats plus one more" is not a safe match either.
 
 1. The client that first records an Echo or weapon gives it a UUID `instance_id`. Sync, team allocation, and swaps use that ID. The fingerprint is a non-unique hint for finding matches.
-2. An observation equal to one stored item reuses that item. A second identical copy needs the player's confirmation.
+2. An observation equal to a stored item reuses that item. Equal means that every fingerprint input is known on both sides and matches. For weapons, compare catalog ID, level, ascension, and rank. If the known inputs agree but some are missing, the match is unclear.
+
+   When two stored copies are equal, take the one with the same owner, then one not yet seen in this capture session, then one without a known owner, then the lowest ID. Do not ask the player. A second identical copy is added only when the player confirms it. The scanner ignores the game's "Owned: N" count.
+
+   Upgrade and Tune show no Sonata, cost, or owner, and Tune also hides the level. Such a reading belongs to the item selected earlier in the same session. Without one, Watch Mode stores nothing until a complete reading appears.
 3. A stat change keeps the ID when it is seen within one continuous Echo Upgrade or Tune session.
 4. Otherwise the observation is new, unless a stored item not yet seen in this capture session could be its earlier state. Then the match is unclear. For an Echo, the stored item then has the same Echo ID, Sonata, rarity, and main stat key, and a level no higher. Either every stored substat is still present, or the observed Echo is a 5-star with all five slots filled. For a weapon, the stored item has the same catalog ID, with level, ascension, and rank no higher.
 
@@ -64,7 +68,7 @@ Test a swap between two Resonators, revisiting one item, two equal copies, tunin
 
 ## Interchange
 
-Support versioned WOS JSON plus import and export for Wuthering Tools and Tacet Lab. The converters live in `wuwa-schema`. The browser calls them through `wuwa-wasm`. Use real, permitted sample exports to establish each mapping. The PDF supplies no sample payload for either external format.
+A WOS JSON document has `schemaVersion`, `patch`, `echoes`, `weapons`, and `resonators` at the top level. Support it plus import and export for Wuthering Tools and Tacet Lab. The converters live in `wuwa-schema`. The browser calls them through `wuwa-wasm`. Use real, permitted sample exports to establish each mapping. The PDF supplies no sample payload for either external format.
 
 1. Parse the source version and validate IDs, units, legal rolls, and ownership references against the intended patch.
 2. Report unsupported fields and ambiguities before merging a partial build. Keep unrelated items intact.

@@ -1,0 +1,36 @@
+{
+  "screen": "EchoBag",
+  "echo_name": "Fallacy of No Return",
+  "cost": 4,
+  "rarity": 5,
+  "level": 25,
+  "locked": true,
+  "discarded": false,
+  "equipped_by": "Verina",
+  "main_stat": {
+    "key": "crit_rate",
+    "value": 22.0
+  },
+  "substats": [
+    {
+      "key": "hp_flat",
+      "value": 540
+    },
+    {
+      "key": "skill_dmg",
+      "value": 7.9
+    },
+    {
+      "key": "def_pct",
+      "value": 10.9
+    },
+    {
+      "key": "energy_regen",
+      "value": 10.0
+    },
+    {
+      "key": "crit_dmg",
+      "value": 12.6
+    }
+  ]
+}

@@ -88,13 +88,13 @@ Record unavailable sizes as coverage gaps. Add a 32:9 sample before claiming tha
 
 ### 14. Damage values
 
-For the Phase 1 team, capture the Attributes, Forte, Echoes, and weapon screens that define each build. Then record single hits on one enemy with a known level: at least one non-crit and one crit per damage type used in the scenario. Note the skill, active buffs, enemy, and displayed whole number. These values test [combat math](../core/optimizer.md#combat-math), not OCR.
+For the Phase 1 team, capture the Attributes, Forte, Echoes, and weapon screens that define each build. Then record single hits on one enemy with a known level: at least one non-crit and one crit per damage type used in the scenario. Note the skill, active buffs, the enemy's name, level, and Defense Level, and the displayed whole number. These values test [combat math](../core/optimizer.md#combat-math), not OCR.
 
 ## Label and replay
 
-Keep small, approved PNGs under `fixtures/golden/<resolution>_<ratio>_sdr/` and negative frames under `fixtures/golden/negative/`. The thread suggests 30 to 50 stills under 40 MB. Keep clips in `fixtures/heavy/clips/` and pairs in `fixtures/heavy/hdr_exr/`. Exclude heavy media from Git before copying it into the workspace.
+Keep small, approved PNGs under `fixtures/golden/<resolution>_<ratio>_sdr/` and negative frames under `fixtures/golden/negative/`. The thread suggests 30 to 50 stills under 40 MB, but 31 stills at 3840×2160 already take 169 MB. Record new ones at 2560×1440 and settle [their storage](../tickets/vision.md) before adding the next batch. Keep clips in `fixtures/heavy/clips/` and pairs in `fixtures/heavy/hdr_exr/`. Exclude heavy media from Git before copying it into the workspace.
 
-For each golden PNG, read the screen by hand and save a sibling with the same stem and `.expected.json`. This example illustrates the PDF's label format. Replace every value with the observed value. Labels use visible names before lookup of numeric WOS IDs. They are a test format with snake case keys, separate from WOS JSON.
+For each golden PNG, read the screen by hand and save a sibling with the same stem and `.expected.json`. This example illustrates the PDF's label format. Replace every value with the observed value. Labels use visible names before lookup of numeric WOS IDs. They are a test format with snake case keys, separate from WOS JSON. For Rover the game shows the player's nickname, so write `"Rover"`. Order `minor_nodes` by [Forte column](../core/account.md#proposed-records).
 
 ```json
 {
@@ -122,12 +122,14 @@ Other screens use the same rule: `screen` plus the fields that [Watch Mode](scan
 
 ```json
 { "screen": "ResonatorForte", "resonator": "Mortefi", "forte": { "normal": 1, "skill": 6, "circuit": 6, "liberation": 8, "intro": 1 }, "inherent_skills": [true, false], "minor_nodes": [true, true, false, false, false, false, false, false] }
+{ "screen": "ResonatorChain", "resonator": "Mortefi", "sequence": 3 }
+{ "screen": "ResonatorAttributes", "resonator": "Mortefi", "level": 80, "ascension": 5, "stats": [{ "key": "hp_flat", "value": 14753 }] }
 { "screen": "WeaponInventory", "weapon_name": "<name>", "level": 70, "ascension": 5, "rank": 2, "equipped_by": null }
 { "screen": "ResonatorEchoes", "resonator": "Mortefi", "slot": 1, "echo_name": "<name>" }
 { "screen": "EchoBag", "commit": false }
 { "screen": "Unknown", "commit": false }
 ```
 
-Upgrade and tune screens use the Echo label. A clip gets a sibling with the ordered labels it should commit: `{ "commits": [ ... ], "unique_count": 17 }`.
+Upgrade and tune screens use the Echo label. In a tuning clip, each level-up and each tune result is its own commit. A clip gets a sibling with the ordered labels it should commit: `{ "commits": [ ... ], "unique_count": 17 }`.
 
-Once the crate exists, run `cargo test -p wuwa-vision` against the labeled stills. Replay the clips for event order, deduplication, and flicker. Report missing heavy fixtures separately from passing cases.
+Run `just verify-vision` against the labeled stills. Replay the clips for event order, deduplication, and flicker. Report missing heavy fixtures separately from passing cases.

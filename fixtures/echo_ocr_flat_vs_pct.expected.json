@@ -1,0 +1,36 @@
+{
+  "screen": "EchoBag",
+  "echo_name": "Kernel Puppet: Worry",
+  "cost": 1,
+  "rarity": 5,
+  "level": 25,
+  "locked": true,
+  "discarded": false,
+  "equipped_by": "Rover",
+  "main_stat": {
+    "key": "atk_pct",
+    "value": 18.0
+  },
+  "substats": [
+    {
+      "key": "crit_dmg",
+      "value": 15.0
+    },
+    {
+      "key": "heavy_dmg",
+      "value": 7.9
+    },
+    {
+      "key": "hp_flat",
+      "value": 430
+    },
+    {
+      "key": "hp_pct",
+      "value": 8.6
+    },
+    {
+      "key": "atk_pct",
+      "value": 6.4
+    }
+  ]
+}

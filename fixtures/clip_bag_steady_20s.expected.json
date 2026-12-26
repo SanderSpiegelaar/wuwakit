@@ -1,0 +1,473 @@
+{
+  "commits": [
+    {
+      "screen": "EchoBag",
+      "echo_name": "Reminiscence: Suhsin the Inevitable",
+      "cost": 4,
+      "rarity": 5,
+      "level": 25,
+      "locked": true,
+      "discarded": false,
+      "equipped_by": "Rover",
+      "main_stat": {
+        "key": "crit_rate",
+        "value": 22.0
+      },
+      "substats": [
+        {
+          "key": "crit_rate",
+          "value": 7.5
+        },
+        {
+          "key": "basic_dmg",
+          "value": 9.4
+        },
+        {
+          "key": "def_pct",
+          "value": 10.9
+        },
+        {
+          "key": "atk_pct",
+          "value": 8.6
+        },
+        {
+          "key": "liberation_dmg",
+          "value": 7.9
+        }
+      ]
+    },
+    {
+      "screen": "EchoBag",
+      "echo_name": "Hecate",
+      "cost": 4,
+      "rarity": 5,
+      "level": 25,
+      "locked": true,
+      "discarded": false,
+      "equipped_by": "Mortefi",
+      "main_stat": {
+        "key": "crit_rate",
+        "value": 22.0
+      },
+      "substats": [
+        {
+          "key": "basic_dmg",
+          "value": 8.6
+        },
+        {
+          "key": "crit_rate",
+          "value": 7.5
+        },
+        {
+          "key": "liberation_dmg",
+          "value": 8.6
+        },
+        {
+          "key": "energy_regen",
+          "value": 10.0
+        },
+        {
+          "key": "skill_dmg",
+          "value": 7.9
+        }
+      ]
+    },
+    {
+      "screen": "EchoBag",
+      "echo_name": "Reactor Husk",
+      "cost": 4,
+      "rarity": 5,
+      "level": 25,
+      "locked": false,
+      "discarded": false,
+      "equipped_by": "Mornye",
+      "main_stat": {
+        "key": "def_pct",
+        "value": 41.8
+      },
+      "substats": [
+        {
+          "key": "def_pct",
+          "value": 11.8
+        },
+        {
+          "key": "hp_flat",
+          "value": 430
+        },
+        {
+          "key": "crit_dmg",
+          "value": 12.6
+        },
+        {
+          "key": "energy_regen",
+          "value": 8.4
+        },
+        {
+          "key": "skill_dmg",
+          "value": 7.9
+        }
+      ]
+    },
+    {
+      "screen": "EchoBag",
+      "echo_name": "The False Sovereign",
+      "cost": 4,
+      "rarity": 5,
+      "level": 25,
+      "locked": false,
+      "discarded": false,
+      "equipped_by": null,
+      "main_stat": {
+        "key": "crit_dmg",
+        "value": 44.0
+      },
+      "substats": [
+        {
+          "key": "hp_pct",
+          "value": 8.6
+        },
+        {
+          "key": "def_pct",
+          "value": 10.0
+        },
+        {
+          "key": "atk_flat",
+          "value": 40
+        },
+        {
+          "key": "liberation_dmg",
+          "value": 9.4
+        },
+        {
+          "key": "heavy_dmg",
+          "value": 8.6
+        }
+      ]
+    },
+    {
+      "screen": "EchoBag",
+      "echo_name": "Calamity Effigy",
+      "cost": 4,
+      "rarity": 5,
+      "level": 25,
+      "locked": true,
+      "discarded": false,
+      "equipped_by": "Qingxiao",
+      "main_stat": {
+        "key": "crit_rate",
+        "value": 22.0
+      },
+      "substats": [
+        {
+          "key": "crit_rate",
+          "value": 6.3
+        },
+        {
+          "key": "liberation_dmg",
+          "value": 7.9
+        },
+        {
+          "key": "basic_dmg",
+          "value": 7.9
+        },
+        {
+          "key": "crit_dmg",
+          "value": 15.0
+        },
+        {
+          "key": "hp_pct",
+          "value": 10.1
+        }
+      ]
+    },
+    {
+      "screen": "EchoBag",
+      "echo_name": "Nameless Explorer",
+      "cost": 4,
+      "rarity": 5,
+      "level": 25,
+      "locked": true,
+      "discarded": false,
+      "equipped_by": "Denia",
+      "main_stat": {
+        "key": "crit_rate",
+        "value": 22.0
+      },
+      "substats": [
+        {
+          "key": "atk_pct",
+          "value": 10.1
+        },
+        {
+          "key": "skill_dmg",
+          "value": 8.6
+        },
+        {
+          "key": "atk_flat",
+          "value": 40
+        },
+        {
+          "key": "basic_dmg",
+          "value": 10.1
+        },
+        {
+          "key": "hp_flat",
+          "value": 470
+        }
+      ]
+    },
+    {
+      "screen": "EchoBag",
+      "echo_name": "The False Sovereign",
+      "cost": 4,
+      "rarity": 5,
+      "level": 25,
+      "locked": true,
+      "discarded": false,
+      "equipped_by": "Augusta",
+      "main_stat": {
+        "key": "crit_rate",
+        "value": 22.0
+      },
+      "substats": [
+        {
+          "key": "def_pct",
+          "value": 12.8
+        },
+        {
+          "key": "energy_regen",
+          "value": 7.6
+        },
+        {
+          "key": "basic_dmg",
+          "value": 7.9
+        },
+        {
+          "key": "atk_flat",
+          "value": 50
+        },
+        {
+          "key": "hp_flat",
+          "value": 360
+        }
+      ]
+    },
+    {
+      "screen": "EchoBag",
+      "echo_name": "Fallacy of No Return",
+      "cost": 4,
+      "rarity": 5,
+      "level": 25,
+      "locked": true,
+      "discarded": false,
+      "equipped_by": "Verina",
+      "main_stat": {
+        "key": "crit_rate",
+        "value": 22.0
+      },
+      "substats": [
+        {
+          "key": "hp_flat",
+          "value": 540
+        },
+        {
+          "key": "skill_dmg",
+          "value": 7.9
+        },
+        {
+          "key": "def_pct",
+          "value": 10.9
+        },
+        {
+          "key": "energy_regen",
+          "value": 10.0
+        },
+        {
+          "key": "crit_dmg",
+          "value": 12.6
+        }
+      ]
+    },
+    {
+      "screen": "EchoBag",
+      "echo_name": "Soulfrayer",
+      "cost": 3,
+      "rarity": 5,
+      "level": 25,
+      "locked": false,
+      "discarded": false,
+      "equipped_by": "Rover",
+      "main_stat": {
+        "key": "electro_dmg",
+        "value": 30.0
+      },
+      "substats": [
+        {
+          "key": "basic_dmg",
+          "value": 9.4
+        },
+        {
+          "key": "crit_rate",
+          "value": 8.1
+        },
+        {
+          "key": "def_pct",
+          "value": 12.8
+        },
+        {
+          "key": "def_flat",
+          "value": 60
+        },
+        {
+          "key": "heavy_dmg",
+          "value": 7.9
+        }
+      ]
+    },
+    {
+      "screen": "EchoBag",
+      "echo_name": "Sabercat Reaver",
+      "cost": 3,
+      "rarity": 5,
+      "level": 25,
+      "locked": true,
+      "discarded": false,
+      "equipped_by": "Mornye",
+      "main_stat": {
+        "key": "energy_regen",
+        "value": 32.0
+      },
+      "substats": [
+        {
+          "key": "crit_rate",
+          "value": 6.9
+        },
+        {
+          "key": "crit_dmg",
+          "value": 13.8
+        },
+        {
+          "key": "heavy_dmg",
+          "value": 8.6
+        },
+        {
+          "key": "atk_pct",
+          "value": 9.4
+        },
+        {
+          "key": "atk_flat",
+          "value": 30
+        }
+      ]
+    },
+    {
+      "screen": "EchoBag",
+      "echo_name": "Ironhoof",
+      "cost": 3,
+      "rarity": 5,
+      "level": 25,
+      "locked": true,
+      "discarded": false,
+      "equipped_by": "Anna",
+      "main_stat": {
+        "key": "atk_pct",
+        "value": 30.0
+      },
+      "substats": [
+        {
+          "key": "energy_regen",
+          "value": 9.2
+        },
+        {
+          "key": "heavy_dmg",
+          "value": 9.4
+        },
+        {
+          "key": "liberation_dmg",
+          "value": 6.4
+        },
+        {
+          "key": "def_flat",
+          "value": 60
+        },
+        {
+          "key": "atk_flat",
+          "value": 50
+        }
+      ]
+    },
+    {
+      "screen": "EchoBag",
+      "echo_name": "Nocturnus Knight",
+      "cost": 3,
+      "rarity": 5,
+      "level": 25,
+      "locked": true,
+      "discarded": false,
+      "equipped_by": "Mortefi",
+      "main_stat": {
+        "key": "fusion_dmg",
+        "value": 30.0
+      },
+      "substats": [
+        {
+          "key": "def_pct",
+          "value": 12.8
+        },
+        {
+          "key": "crit_dmg",
+          "value": 18.6
+        },
+        {
+          "key": "basic_dmg",
+          "value": 7.9
+        },
+        {
+          "key": "energy_regen",
+          "value": 9.2
+        },
+        {
+          "key": "heavy_dmg",
+          "value": 8.6
+        }
+      ]
+    },
+    {
+      "screen": "EchoBag",
+      "echo_name": "Nightmare: Violet-Feathered Heron",
+      "cost": 3,
+      "rarity": 5,
+      "level": 25,
+      "locked": true,
+      "discarded": false,
+      "equipped_by": "Augusta",
+      "main_stat": {
+        "key": "electro_dmg",
+        "value": 30.0
+      },
+      "substats": [
+        {
+          "key": "basic_dmg",
+          "value": 10.1
+        },
+        {
+          "key": "crit_rate",
+          "value": 7.5
+        },
+        {
+          "key": "energy_regen",
+          "value": 8.4
+        },
+        {
+          "key": "atk_flat",
+          "value": 50
+        },
+        {
+          "key": "heavy_dmg",
+          "value": 7.9
+        }
+      ]
+    }
+  ],
+  "unique_count": 13
+}

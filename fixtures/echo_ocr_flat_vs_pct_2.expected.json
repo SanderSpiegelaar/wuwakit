@@ -1,0 +1,36 @@
+{
+  "screen": "EchoBag",
+  "echo_name": "Carapace",
+  "cost": 3,
+  "rarity": 5,
+  "level": 25,
+  "locked": true,
+  "discarded": false,
+  "equipped_by": "Sanhua",
+  "main_stat": {
+    "key": "glacio_dmg",
+    "value": 30.0
+  },
+  "substats": [
+    {
+      "key": "atk_flat",
+      "value": 40
+    },
+    {
+      "key": "crit_dmg",
+      "value": 18.6
+    },
+    {
+      "key": "atk_pct",
+      "value": 9.4
+    },
+    {
+      "key": "basic_dmg",
+      "value": 7.9
+    },
+    {
+      "key": "def_flat",
+      "value": 60
+    }
+  ]
+}

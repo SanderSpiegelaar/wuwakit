@@ -1,0 +1,24 @@
+{
+  "screen": "ResonatorForte",
+  "forte": {
+    "normal": 1,
+    "skill": 1,
+    "circuit": 1,
+    "liberation": 1,
+    "intro": 1
+  },
+  "inherent_skills": [
+    false,
+    false
+  ],
+  "minor_nodes": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+  ]
+}

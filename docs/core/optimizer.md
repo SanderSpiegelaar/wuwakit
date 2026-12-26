@@ -22,7 +22,7 @@ Use a versioned [account snapshot](account.md), patch data, and explicit team as
 
 `wuwa-solver` searches weapon instances and five Echoes together. Allow up to five Echoes whose total cost fits the player's limit. The limit [depends on Data Bank level](https://wutheringwaves.wiki.gg/wiki/Echo/Stats) and is at most 12. The player sets it on each client, and it starts at 12. `4-3-3-1-1` and `4-4-1-1-1` are the common layouts, not the only legal ones. Choose which Echo takes the main slot. Validate Sonata combinations, including 3+2, and enforce the player's Energy Regen (ER) and Crit Rate floors.
 
-**Confirmed · Objective.** Maximize the Resonator's DPS in one named [scenario](../backend/game-data.md#game-data-bundle). DPS is expected scenario damage divided by scenario duration. The bundle gives each supported Resonator a default scenario, ER floor, Crit Rate floor, and score: its own DPS, or stat weights for a healer or buffer. Stat weights rank that Resonator's builds. The team total still counts DPS only, and equal totals go to the higher-ranked support build. A Resonator without these defaults is reported as unsupported.
+**Confirmed · Objective.** Maximize the Resonator's DPS in one named [scenario](../backend/game-data.md#game-data-bundle). DPS is expected scenario damage divided by scenario duration. The bundle gives each supported Resonator a default scenario, ER floor, Crit Rate floor, and score: its own DPS, or stat weights for a healer or buffer. Stat weights rank that Resonator's builds. The team total still counts DPS only, and equal totals go to the higher-ranked support build. A Resonator without these defaults is reported as unsupported. Apply stat weights to final stats in displayed units. A default may also require a Sonata, so that a healer keeps a set the team needs. Single-Resonator search and tuning take teammate buffs exactly as the scenario lists them. Only team search derives them from real gear.
 
 One Echo dominates another when it has the same base Echo ID, cost, and Sonata, at least the same rarity, is at least as good in every stat that any score, buff, or floor in this search uses, and is better in one. Drop a candidate only when at least five items per Resonator in the search dominate it. Then a better copy is always free, also for other teams. Remove excluded items before counting, count again for each search, and never drop an Echo that the search must include. Report infeasible only when the full candidate set was searched. Otherwise report that nothing was found within the shortlist.
 
@@ -44,7 +44,7 @@ Use native Rayon and consider SIMD for hot loops. Keep Rayon behind a non-WASM t
 
 The input state is level plus revealed substats. Levelling opens a slot and tuning fills it, so an Echo at any level can have untuned slots. Enumerate remaining legal stat types and roll tiers up to the [rarity limit](account.md#echo-limits). Exclude types already rolled. Calculate expected value (EV) and the chance of an improvement for any scanned Resonator.
 
-**Confirmed · Improvement.** Tuning uses the Resonator's default scenario and floors on every client, so the HUD and browser agree. Player floors apply to build and team search. Compare two best legal builds under the same constraints: one from owned items without this Echo, and one that must include the tuned Echo. It is an improvement when the second scores higher. If no build is possible without it, report "no baseline" instead of a chance.
+**Confirmed · Improvement.** Tuning uses the Resonator's default scenario and floors on every client, so the HUD and browser agree. Player floors apply to build and team search. The Echo cost limit is the client's own setting, so show it beside the advice. Compare two best legal builds under the same constraints: one from owned items without this Echo, and one that must include the tuned Echo. It is an improvement when the second scores higher. If no build is possible without it, report "no baseline" instead of a chance. EV is the mean of `max(0, new score − baseline)`, as a percentage of the baseline.
 
 Report two results, each with its own chance and remaining cost. *Next tune* fills the first empty slot, levelling to it only if it is still closed. *Full tuning* fills every slot the rarity allows. A +25 Echo with empty slots needs no Echo EXP. Without the current partial EXP, label the EXP cost an estimate.
 
@@ -65,9 +65,11 @@ Verdicts cover supported Resonators only, and say so. Return the best fits, upgr
 | One tune | 10 Premium Tuners and 2,000 Shell Credits |
 | Total Echo EXP to +5, +10, +15, +20, +25 | [4,400, 16,500, 39,600, 79,100, 142,600](https://wutheringwaves.wiki.gg/wiki/Echo/Leveling) |
 
-These come from community pages that cite Kuro's Korean disclosure. Confirm them against that page during ingestion.
+These come from community pages that cite Kuro's Korean disclosure. Look for that page during ingestion. If it cannot be found, record the community source as unconfirmed. Rarity 3 and 4 have no sourced weights yet, so tuning them returns "no tuning data".
 
-**Open.** The score limits that separate `KEEP`, `ROLL_NEXT`, and `TRASH`. Withhold a confident disposal recommendation when roster coverage or probabilities are missing. Check that outcome probabilities sum to one and never repeat a rolled type.
+Roll quality is the position of a roll among its legal tiers, such as 6 of 8. Rust returns it.
+
+**Open.** The score limits that separate `KEEP`, `ROLL_NEXT`, and `TRASH`. Until they are settled, show the chance and never `TRASH`. Withhold a confident disposal recommendation when roster coverage or probabilities are missing. Check that outcome probabilities sum to one and never repeat a rolled type.
 
 ## Waveplate ranking
 

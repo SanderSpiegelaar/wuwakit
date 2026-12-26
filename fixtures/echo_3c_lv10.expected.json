@@ -1,0 +1,24 @@
+{
+  "screen": "EchoBag",
+  "echo_name": "Iron Roar: Fractured",
+  "cost": 3,
+  "rarity": 5,
+  "level": 11,
+  "locked": false,
+  "discarded": false,
+  "equipped_by": null,
+  "main_stat": {
+    "key": "havoc_dmg",
+    "value": 16.5
+  },
+  "substats": [
+    {
+      "key": "atk_pct",
+      "value": 9.4
+    },
+    {
+      "key": "def_flat",
+      "value": 60
+    }
+  ]
+}

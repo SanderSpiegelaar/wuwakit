@@ -4,7 +4,7 @@
 
 - **`wuwakit-schema` owns all cross-boundary types.** Whenever you change a serialized struct (`EchoItem`, `ResonatorState`, `AccountDiagnostic`, solver payloads), run `just verify-schema` to regenerate `packages/shared-types` via `ts-rs` and commit the updated `.ts` files in the same diff.
 - **Formula parity:** Write tests before implementing each formula. For every supported Resonator, check single hits recorded in game within 1 point of the displayed whole number. Check expected critical damage and scenario DPS against hand-worked examples. Native and WASM results must agree within `1e-4` relative error. Wuthering Tools code and fixtures may be reused with attribution, as extra cases beside the recorded hits.
-- **Allocation-free hot loops:** Keep inner solver loops free of heap allocations (`SmallVec<[StatRoll; 5]>`, `FxHashMap`, pre-filtered Pareto frontiers). Do not allocate strings inside per-combination evaluation.
+- **Allocation-free hot loops:** Keep inner solver loops free of heap allocations (fixed five-slot arrays, `FxHashMap`, pre-filtered Pareto frontiers). Do not allocate strings inside per-combination evaluation.
 - **WASM parity without SharedArrayBuffer:** Gate `rayon` parallelism strictly behind `#[cfg(not(target_arch = "wasm32"))]`. Never introduce browser dependencies that require COOP/COEP headers on `wuwakit.com`.
 - **Minimize JS-WASM chatter:** Keep solver loops inside Rust; load bulk inputs once per request and allow bounded chunk calls through `wasm-bindgen` in the browser.
 

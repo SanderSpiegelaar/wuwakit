@@ -50,14 +50,14 @@ Exclude raw logs, credentials, account identifiers, screenshots, and unrelated i
 | `squadDiagnostics[]` | `team`, `currentDps`, `optimalConflictFreeDps`, `dpsGainPct`, `bottlenecks`, `recommendedSwaps`, `searchLimits` with `exhaustive` and `shortlistSize` |
 | `squadDiagnostics[].bottlenecks[]` | `resonator` and `issue`. The `ER_SHORTFALL` example has `current` and `target`. The `SUBOPTIMAL_WEAPON_ASSIGNMENT` example has `deltaPct`. |
 | `squadDiagnostics[].recommendedSwaps[]` | `itemKind` of `echo` or `weapon`, [`instanceId`](../core/account.md#identity-and-updates), `from`, `to`. The DPS change belongs to the whole move list and is the squad's `dpsGainPct`. |
-| `topUnrolledEchoCandidates[]` | `instanceId`, `sonata`, `level`, `bestFit`, `verdict`, `locked` or absent when unknown, and `nextTune` and `fullTuning`, each with `upgradeProbability`, `estimated`, `shortlistTruncated`, `expectedTuners`, and `expectedEchoExp` |
+| `topUnrolledEchoCandidates[]` | `instanceId`, `sonata`, `level`, `bestFit`, `verdict`, `locked` or absent when unknown, and `nextTune` and `fullTuning`, each with `upgradeProbability`, `estimated`, `expectedGainPct`, a standard error for each when `estimated`, `shortlistTruncated`, `noBaseline`, `expectedTuners`, and `expectedEchoExp` |
 | `waveplateRoiRanking[]` | `rank`, `action`, `dpsGainPer60Wp` in percent, `remainingWaveplates`, `deterministic` |
 | `conveneState[]` | `cardPoolType`, `pity`, `pityExact`, `guaranteed` as `true`, `false`, or `null`. When `pityExact` is false, `pity` is a lower bound. |
 | `budget` | `waveplatesPerDay`, `days`, `schedule[]` with `day`, `action`, `waveplates` from the [Rust schedule](../core/optimizer.md#waveplate-ranking) |
 | `confirmedBanners[]` | `cardPoolType`, `featuredIds`, `startsAt`, `startsBasis`, `endsAt`, `endsBasis` |
 | `roster` | `ownedIds`, `targetIds` |
 | `builds[]` | `resonatorId`, `level`, `resonanceChain`, `weaponId`, `weaponRank`, `sonatas` with piece counts, `mainEchoId`, `finalStats`, `scenarioId`, `dps`, `unknownFields[]` |
-| `coverage` | `unknownFields[]`, `poolsWithGaps[]`, `unknownMaterials[]` |
+| `coverage` | `unknownFields[]`, `poolsWithGaps[]`, `unknownMaterials[]`, `truncatedFields[]` for lists shortened to fit the token target |
 | `relevantMetaGuides[]` | The [`metaGuides`](../backend/game-data.md#convex-tables) fields, with `source` |
 
 ## Guided actions
@@ -65,9 +65,9 @@ Exclude raw logs, credentials, account identifiers, screenshots, and unrelated i
 | Action | Needs | Required behavior |
 | --- | --- | --- |
 | Weekly farming plan | `waveplateRoiRanking`, `budget` | Explain the seven-day schedule that Rust computed from the ranking, remaining costs, and budget. Label uncertain drops. |
-| Echo bag cleanup | `topUnrolledEchoCandidates` | Explain roster-wide upgrade chances and identify candidates for review. Treat an unknown lock as locked. Respect incomplete coverage. Never discard an item. |
+| Echo bag cleanup | `topUnrolledEchoCandidates` | Explain roster-wide upgrade chances and identify candidates for review. Until the verdict limits are settled, rank by chance and recommend no disposal. Treat an unknown lock as locked. Respect incomplete coverage. Never discard an item. |
 | Endgame team and swap advisor | `activeEndgame`, and one `builds` entry or a squad | Explain stage matchups and the solver's conflict-free move list. Cite exact deltas and ER shortfalls. With one imported Resonator, explain the matchup and that build, without swaps. |
-| Pull and banner advisor | `roster`, `conveneState`, `confirmedBanners` | Compare roster gaps with confirmed banners, pity, and guarantee state. Flag incomplete history and unconfirmed reruns. |
+| Pull and banner advisor | `roster`, `conveneState`, `confirmedBanners` | Compare roster gaps with confirmed banners, pity, and guarantee state. Flag incomplete history and unconfirmed reruns. An empty `confirmedBanners` counts as present: say that no confirmed schedule is loaded. |
 
 Require the model to cite supplied values and say when a number is unavailable. It must not invent damage percentages, roll odds, or future dates. If a guide and the player's calculation differ, identify the assumptions behind each. Disable an action when its required inputs are missing, and say which.
 

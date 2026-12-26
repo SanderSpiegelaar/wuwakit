@@ -35,8 +35,8 @@ The target is under 20 ms per frame for steps 1, 2, 4, and 5 below, on CPU. Repo
 | Screen | Extract or display |
 | --- | --- |
 | Echo Bag | Echo and Sonata IDs, rarity, cost, level, main stat, visible substats, owner, lock, discard |
-| Upgrade or Tune | Current piece, level, revealed rolls, and [tuning advice](../core/optimizer.md#echo-tuning) after animation settles |
-| Resonator Attributes, Forte, Resonance Chain | Character, level, ascension, stat summary, skill and node state, sequences |
+| Upgrade or Tune | Current piece, level, revealed rolls, and [tuning advice](../core/optimizer.md#echo-tuning) after animation settles. These screens show no Sonata, cost, or owner, and Tune hides the level, so the client [adds them from the same session](../core/account.md#identity-and-updates). Without them, show no verdict. The "Upgraded" result counts as an obstructed `EchoUpgrade`. |
+| Resonator Attributes, Forte, Resonance Chain | Character, level, ascension, stat summary, skill and node state, sequences. Forte and Chain show no name, so read the highlighted portrait. |
 | Resonator Echoes | The selected Echo's details and its slot from 1 to 5, where 1 is the main slot |
 | Weapon inventory | Catalog weapon ID from the name and checked against the icon, level, ascension, rank, owner |
 | Other or ambiguous | Return `ScreenState::Unknown` or defer an obstructed observation. Hide the HUD and leave the last valid record intact. |
@@ -51,7 +51,7 @@ The target is under 20 ms per frame for steps 1, 2, 4, and 5 below, on CPU. Repo
 
 ## Overlay
 
-Depend on `gpui-kit`, which pins and re-exports GPUI. Do not add a second `gpui` dependency. Use it for the main window and a frameless, transparent, always-on-top HUD. Display a compact verdict, best-fit Resonators, chance of improvement, and expected cost only on recognized Echo Bag or tuning screens.
+Depend on `gpui-kit`, which pins and re-exports GPUI. Do not add a second `gpui` dependency. Use it for the main window and a frameless, transparent, always-on-top HUD. Display a compact verdict, best-fit Resonators, chance of improvement, and expected cost only on recognized Echo Bag or tuning screens. For an unclear match, show "Answer the match in wuwakit" and no verdict. Put the HUD in one fixed place beside the details panel, outside the area the scanner reads.
 
 **Design recommendation.** Page 6 suggests optional desktop AI for overlays. Keep the live verdict local so it works offline and never waits on a provider. Reserve AI explanations for an explicit [planner request](../web/planner.md).
 

@@ -1,0 +1,13 @@
+{
+  "screen": "TuneResult",
+  "substats": [
+    {
+      "key": "heavy_dmg",
+      "value": 10.1
+    },
+    {
+      "key": "skill_dmg",
+      "value": 8.6
+    }
+  ]
+}

@@ -10,11 +10,11 @@ The first release should let a player click an Echo, see tuning advice, and find
 2. **Browser check.** Export a trivial Rust `add(a, b)` through `wuwa-wasm`. Load it in the [worker](web/dashboard.md#solver-worker) under Next.js with Turbopack. Confirm that calling it with 2 and 3 returns 5 in development and a production build.
 3. **Windows check.** Capture one real game frame while a transparent, always-on-top GPUI window is visible. Verify that clicks reach the game and focus stays there. Check the captured frame for overlay artifacts. Use the [desktop guide](desktop/scanner.md#overlay) if the window intercepts input.
 
-Record the OS, graphics mode, build mode, and observed result for each applicable check. A successful cross-compile cannot demonstrate click-through behavior.
+Record the OS, graphics mode, build mode, and observed result for each applicable check in `docs/checks.md`. A successful cross-compile cannot demonstrate click-through behavior.
 
 ## Implementation order
 
-The week ranges are Gemini's estimates. Use the exit checks to decide when to proceed.
+The [tickets](tickets/README.md) split these phases into work items. Phase 3 checks team search and reimport natively and through `wuwa-wasm`, because their web views ship in Phase 4. The week ranges are Gemini's estimates. Use the exit checks to decide when to proceed.
 
 | Phase | Deliverables in dependency order | Exit check |
 | --- | --- | --- |
@@ -30,4 +30,4 @@ The week ranges are Gemini's estimates. Use the exit checks to decide when to pr
 - Use native Windows for live DX11 and DX12 capture, HDR surfaces, the overlay, and game log discovery. Remote editing and builds are optional. Launch the GUI in the player's interactive desktop session. WSL and a remote shell alone do not prove this behavior.
 - Start Windows and Linux capture work first. Follow with macOS ScreenCaptureKit. Test each live backend separately from recorded frame replay.
 
-Run CI builds on Windows, macOS, and Linux early. Local checks are the `verify-*` recipes in the root `justfile`. They need the workspace from step 1 before they can pass. Packaging with cargo-dist or native installers comes later.
+Run CI builds on Windows, macOS, and Linux early. Local checks are the `verify-*` recipes in the root `justfile`. The Windows package ships in Phase 3. Linux and macOS packages follow in Phase 4, after live tests.

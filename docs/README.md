@@ -2,7 +2,7 @@
 
 wuwakit helps Wuthering Waves players decide which Echo to tune, how to equip several squads at once, and where to spend their next Waveplates. A native Rust companion observes play. A web dashboard works with synced data or imports. Both use the same solver.
 
-**Status** · Design brief. The repository has no app or fixtures yet. The `justfile` recipes need the workspace first. Start with the [two feasibility checks](plan.md#before-game-math) if the workspace is still empty.
+**Status** · Decisions confirmed and work split into [tickets](tickets/README.md). The repository has an empty workspace and the first fixtures. Start with the [two feasibility checks](plan.md#before-game-math).
 
 ## Find your task
 
@@ -10,6 +10,7 @@ Read the matching page first. Follow its links only when the change crosses a co
 
 | Task or search term | Start here | PDF pages |
 | --- | --- | --- |
+| Pick a ticket or see the build order | [Tickets](tickets/README.md) | |
 | Choose the next milestone, set up macOS and Windows, check readiness | [Build plan](plan.md) | 3, 4, 12, 13, 20, 21 |
 | Locate a crate, choose tooling, trace data ownership | [Architecture and workspace](architecture.md) | 6, 18 to 21 |
 | Change WOS, Echo identity, stats, or JSON converters | [Account model](core/account.md) | 7 to 10 |

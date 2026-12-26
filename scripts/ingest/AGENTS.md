@@ -15,7 +15,7 @@
 
 - Confirm redistribution permission before publishing assets or data from repositories without a licence.
 - Never expose raw datamine repo URLs in public-facing strings or UI metadata.
-- Do not scrape or ingest WuwaLAB frame data without explicit permission/credit configured.
+- WuwaLAB frame data may be used, with credit in the app. Take it from the pinned Wuthering Tools `frames.ts` files. Do not call WuwaLAB's API, which answers only its own site.
 - Target the dev Convex deployment (`CONVEX_SITE_URL`) by default; require an explicit `--prod` flag for production pushes.
 
 ## Verification

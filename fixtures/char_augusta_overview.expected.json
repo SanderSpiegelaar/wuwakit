@@ -1,0 +1,32 @@
+{
+  "screen": "ResonatorAttributes",
+  "resonator": "Augusta",
+  "level": 80,
+  "ascension": 5,
+  "stats": [
+    {
+      "key": "hp_flat",
+      "value": 14753
+    },
+    {
+      "key": "atk_flat",
+      "value": 2171
+    },
+    {
+      "key": "def_flat",
+      "value": 1298
+    },
+    {
+      "key": "energy_regen",
+      "value": 136.0
+    },
+    {
+      "key": "crit_rate",
+      "value": 62.2
+    },
+    {
+      "key": "crit_dmg",
+      "value": 182.4
+    }
+  ]
+}
