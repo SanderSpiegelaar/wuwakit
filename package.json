@@ -12,6 +12,7 @@
     "check": "ultracite check",
     "dev": "turbo dev",
     "fix": "ultracite fix",
+    "ingest:coverage": "bun scripts/ingest/src/coverage.ts",
     "ingest:fetch": "bun --env-file=scripts/ingest/.env scripts/ingest/src/fetch.ts",
     "prepare": "effect-tsgo patch",
     "test": "vitest run",

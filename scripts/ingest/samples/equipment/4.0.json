@@ -1,0 +1,1585 @@
+{
+  "rows": {
+    "weapon/weaponconf": [
+      {
+        "ItemId": 21010046,
+        "IsShow": true,
+        "WeaponName": "WeaponConf_21010046_WeaponName",
+        "WeaponType": 1,
+        "QualityId": 5,
+        "FirstPropId": {
+          "Id": 7,
+          "Value": 54,
+          "IsRatio": false
+        },
+        "SecondPropId": {
+          "Id": 8,
+          "Value": 270,
+          "IsRatio": false
+        },
+        "FirstCurve": 1,
+        "SecondCurve": 2,
+        "ResonId": 21010046,
+        "LevelId": 5,
+        "BreachId": 21010046,
+        "Desc": "WeaponConf_21010046_Desc",
+        "DescParams": [
+          {
+            "ArrayString": ["12%", "15%", "18%", "21%", "24%"]
+          },
+          {
+            "ArrayString": ["20%", "25%", "30%", "35%", "40%"]
+          },
+          {
+            "ArrayString": ["15", "15", "15", "15", "15"]
+          },
+          {
+            "ArrayString": ["7.2%", "8.4%", "9.6%", "10.8%", "12%"]
+          },
+          {
+            "ArrayString": ["5", "5", "5", "5", "5"]
+          },
+          {
+            "ArrayString": ["7", "7", "7", "7", "7"]
+          }
+        ]
+      },
+      {
+        "ItemId": 21030084,
+        "IsShow": true,
+        "WeaponName": "WeaponConf_21030084_WeaponName",
+        "WeaponType": 3,
+        "QualityId": 4,
+        "FirstPropId": {
+          "Id": 7,
+          "Value": 37,
+          "IsRatio": false
+        },
+        "SecondPropId": {
+          "Id": 10007,
+          "Value": 0.04050000011920929,
+          "IsRatio": true
+        },
+        "FirstCurve": 1,
+        "SecondCurve": 2,
+        "ResonId": 21030084,
+        "LevelId": 4,
+        "BreachId": 21030084,
+        "Desc": "WeaponConf_21030084_Desc",
+        "DescParams": [
+          {
+            "ArrayString": ["6", "7", "8", "9", "10"]
+          },
+          {
+            "ArrayString": ["10%", "12.5%", "15%", "17.5%", "20%"]
+          },
+          {
+            "ArrayString": ["16", "16", "16", "16", "16"]
+          },
+          {
+            "ArrayString": ["20", "20", "20", "20", "20"]
+          }
+        ]
+      },
+      {
+        "ItemId": 21050024,
+        "IsShow": true,
+        "WeaponName": "WeaponConf_21050024_WeaponName",
+        "WeaponType": 5,
+        "QualityId": 4,
+        "FirstPropId": {
+          "Id": 7,
+          "Value": 27,
+          "IsRatio": false
+        },
+        "SecondPropId": {
+          "Id": 11,
+          "Value": 1152,
+          "IsRatio": false
+        },
+        "FirstCurve": 1,
+        "SecondCurve": 2,
+        "ResonId": 21010024,
+        "LevelId": 4,
+        "BreachId": 21050024,
+        "Desc": "WeaponConf_21050024_Desc",
+        "DescParams": [
+          {
+            "ArrayString": ["8", "10", "12", "14", "16"]
+          },
+          {
+            "ArrayString": ["20", "20", "20", "20", "20"]
+          },
+          {
+            "ArrayString": ["1", "1", "1", "1", "1"]
+          }
+        ]
+      },
+      {
+        "ItemId": 21050066,
+        "IsShow": true,
+        "WeaponName": "WeaponConf_21050066_WeaponName",
+        "WeaponType": 5,
+        "QualityId": 5,
+        "FirstPropId": {
+          "Id": 7,
+          "Value": 47,
+          "IsRatio": false
+        },
+        "SecondPropId": {
+          "Id": 8,
+          "Value": 540,
+          "IsRatio": false
+        },
+        "FirstCurve": 1,
+        "SecondCurve": 2,
+        "ResonId": 21050066,
+        "LevelId": 5,
+        "BreachId": 21050066,
+        "Desc": "WeaponConf_21050066_Desc",
+        "DescParams": [
+          {
+            "ArrayString": ["12%", "15%", "18%", "21%", "24%"]
+          },
+          {
+            "ArrayString": ["12", "12", "12", "12", "12"]
+          },
+          {
+            "ArrayString": ["32%", "40%", "48%", "56%", "64%"]
+          },
+          {
+            "ArrayString": ["32%", "40%", "48%", "56%", "64%"]
+          },
+          {
+            "ArrayString": ["8%", "10%", "12%", "14%", "16%"]
+          }
+        ]
+      }
+    ],
+    "phantom/phantomfettergroup": [
+      {
+        "Id": 1,
+        "FetterMap": [
+          {
+            "Key": 2,
+            "Value": 1
+          },
+          {
+            "Key": 5,
+            "Value": 2
+          }
+        ]
+      },
+      {
+        "Id": 2,
+        "FetterMap": [
+          {
+            "Key": 2,
+            "Value": 3
+          },
+          {
+            "Key": 5,
+            "Value": 4
+          }
+        ]
+      },
+      {
+        "Id": 3,
+        "FetterMap": [
+          {
+            "Key": 2,
+            "Value": 5
+          },
+          {
+            "Key": 5,
+            "Value": 6
+          }
+        ]
+      },
+      {
+        "Id": 4,
+        "FetterMap": [
+          {
+            "Key": 2,
+            "Value": 7
+          },
+          {
+            "Key": 5,
+            "Value": 8
+          }
+        ]
+      },
+      {
+        "Id": 5,
+        "FetterMap": [
+          {
+            "Key": 2,
+            "Value": 9
+          },
+          {
+            "Key": 5,
+            "Value": 10
+          }
+        ]
+      },
+      {
+        "Id": 6,
+        "FetterMap": [
+          {
+            "Key": 2,
+            "Value": 11
+          },
+          {
+            "Key": 5,
+            "Value": 12
+          }
+        ]
+      },
+      {
+        "Id": 7,
+        "FetterMap": [
+          {
+            "Key": 2,
+            "Value": 13
+          },
+          {
+            "Key": 5,
+            "Value": 14
+          }
+        ]
+      },
+      {
+        "Id": 8,
+        "FetterMap": [
+          {
+            "Key": 2,
+            "Value": 15
+          },
+          {
+            "Key": 5,
+            "Value": 16
+          }
+        ]
+      },
+      {
+        "Id": 9,
+        "FetterMap": [
+          {
+            "Key": 2,
+            "Value": 17
+          },
+          {
+            "Key": 5,
+            "Value": 18
+          }
+        ]
+      },
+      {
+        "Id": 10,
+        "FetterMap": [
+          {
+            "Key": 2,
+            "Value": 102
+          },
+          {
+            "Key": 5,
+            "Value": 105
+          }
+        ]
+      },
+      {
+        "Id": 11,
+        "FetterMap": [
+          {
+            "Key": 2,
+            "Value": 112
+          },
+          {
+            "Key": 5,
+            "Value": 115
+          }
+        ]
+      },
+      {
+        "Id": 12,
+        "FetterMap": [
+          {
+            "Key": 2,
+            "Value": 122
+          },
+          {
+            "Key": 5,
+            "Value": 125
+          }
+        ]
+      },
+      {
+        "Id": 13,
+        "FetterMap": [
+          {
+            "Key": 2,
+            "Value": 132
+          },
+          {
+            "Key": 5,
+            "Value": 135
+          }
+        ]
+      },
+      {
+        "Id": 14,
+        "FetterMap": [
+          {
+            "Key": 2,
+            "Value": 142
+          },
+          {
+            "Key": 5,
+            "Value": 145
+          }
+        ]
+      },
+      {
+        "Id": 16,
+        "FetterMap": [
+          {
+            "Key": 2,
+            "Value": 162
+          },
+          {
+            "Key": 5,
+            "Value": 165
+          }
+        ]
+      },
+      {
+        "Id": 17,
+        "FetterMap": [
+          {
+            "Key": 2,
+            "Value": 172
+          },
+          {
+            "Key": 5,
+            "Value": 175
+          }
+        ]
+      },
+      {
+        "Id": 18,
+        "FetterMap": [
+          {
+            "Key": 2,
+            "Value": 182
+          },
+          {
+            "Key": 5,
+            "Value": 185
+          }
+        ]
+      },
+      {
+        "Id": 19,
+        "FetterMap": [
+          {
+            "Key": 3,
+            "Value": 192
+          }
+        ]
+      },
+      {
+        "Id": 20,
+        "FetterMap": [
+          {
+            "Key": 3,
+            "Value": 203
+          }
+        ]
+      },
+      {
+        "Id": 21,
+        "FetterMap": [
+          {
+            "Key": 3,
+            "Value": 213
+          }
+        ]
+      },
+      {
+        "Id": 22,
+        "FetterMap": [
+          {
+            "Key": 3,
+            "Value": 223
+          }
+        ]
+      },
+      {
+        "Id": 23,
+        "FetterMap": [
+          {
+            "Key": 3,
+            "Value": 233
+          }
+        ]
+      },
+      {
+        "Id": 24,
+        "FetterMap": [
+          {
+            "Key": 2,
+            "Value": 242
+          },
+          {
+            "Key": 5,
+            "Value": 245
+          }
+        ]
+      },
+      {
+        "Id": 25,
+        "FetterMap": [
+          {
+            "Key": 2,
+            "Value": 252
+          },
+          {
+            "Key": 5,
+            "Value": 255
+          }
+        ]
+      },
+      {
+        "Id": 26,
+        "FetterMap": [
+          {
+            "Key": 2,
+            "Value": 262
+          },
+          {
+            "Key": 5,
+            "Value": 265
+          }
+        ]
+      },
+      {
+        "Id": 27,
+        "FetterMap": [
+          {
+            "Key": 2,
+            "Value": 272
+          },
+          {
+            "Key": 5,
+            "Value": 275
+          }
+        ]
+      },
+      {
+        "Id": 28,
+        "FetterMap": [
+          {
+            "Key": 2,
+            "Value": 282
+          },
+          {
+            "Key": 5,
+            "Value": 285
+          }
+        ]
+      },
+      {
+        "Id": 29,
+        "FetterMap": [
+          {
+            "Key": 2,
+            "Value": 292
+          },
+          {
+            "Key": 5,
+            "Value": 295
+          }
+        ]
+      },
+      {
+        "Id": 30,
+        "FetterMap": [
+          {
+            "Key": 2,
+            "Value": 302
+          },
+          {
+            "Key": 5,
+            "Value": 305
+          }
+        ]
+      },
+      {
+        "Id": 31,
+        "FetterMap": [
+          {
+            "Key": 2,
+            "Value": 312
+          },
+          {
+            "Key": 5,
+            "Value": 315
+          }
+        ]
+      },
+      {
+        "Id": 32,
+        "FetterMap": [
+          {
+            "Key": 1,
+            "Value": 321
+          }
+        ]
+      },
+      {
+        "Id": 33,
+        "FetterMap": [
+          {
+            "Key": 2,
+            "Value": 332
+          },
+          {
+            "Key": 5,
+            "Value": 335
+          }
+        ]
+      },
+      {
+        "Id": 34,
+        "FetterMap": [
+          {
+            "Key": 2,
+            "Value": 342
+          },
+          {
+            "Key": 5,
+            "Value": 345
+          }
+        ]
+      },
+      {
+        "Id": 35,
+        "FetterMap": [
+          {
+            "Key": 2,
+            "Value": 352
+          },
+          {
+            "Key": 5,
+            "Value": 355
+          }
+        ]
+      },
+      {
+        "Id": 36,
+        "FetterMap": [
+          {
+            "Key": 2,
+            "Value": 362
+          },
+          {
+            "Key": 5,
+            "Value": 365
+          }
+        ]
+      },
+      {
+        "Id": 37,
+        "FetterMap": [
+          {
+            "Key": 2,
+            "Value": 372
+          },
+          {
+            "Key": 5,
+            "Value": 375
+          }
+        ]
+      },
+      {
+        "Id": 38,
+        "FetterMap": [
+          {
+            "Key": 2,
+            "Value": 382
+          },
+          {
+            "Key": 5,
+            "Value": 385
+          }
+        ]
+      },
+      {
+        "Id": 39,
+        "FetterMap": [
+          {
+            "Key": 2,
+            "Value": 392
+          },
+          {
+            "Key": 5,
+            "Value": 395
+          }
+        ]
+      },
+      {
+        "Id": 40,
+        "FetterMap": [
+          {
+            "Key": 2,
+            "Value": 402
+          },
+          {
+            "Key": 5,
+            "Value": 405
+          }
+        ]
+      }
+    ],
+    "phantom/phantomfetter": [
+      {
+        "Id": 1,
+        "Name": "PhantomFetter_1_Name",
+        "AddProp": [
+          {
+            "Id": 22,
+            "Value": 1000,
+            "IsRatio": false
+          }
+        ],
+        "EffectDescription": "PhantomFetter_1_EffectDescription",
+        "EffectDescriptionParam": ["10%"]
+      },
+      {
+        "Id": 2,
+        "Name": "PhantomFetter_1_Name",
+        "AddProp": [],
+        "EffectDescription": "PhantomFetter_2_EffectDescription",
+        "EffectDescriptionParam": ["30%", "15"]
+      },
+      {
+        "Id": 3,
+        "Name": "PhantomFetter_2_Name",
+        "AddProp": [
+          {
+            "Id": 23,
+            "Value": 1000,
+            "IsRatio": false
+          }
+        ],
+        "EffectDescription": "PhantomFetter_3_EffectDescription",
+        "EffectDescriptionParam": ["10%"]
+      },
+      {
+        "Id": 4,
+        "Name": "PhantomFetter_2_Name",
+        "AddProp": [],
+        "EffectDescription": "PhantomFetter_4_EffectDescription",
+        "EffectDescriptionParam": ["30%"]
+      },
+      {
+        "Id": 5,
+        "Name": "PhantomFetter_3_Name",
+        "AddProp": [
+          {
+            "Id": 24,
+            "Value": 1000,
+            "IsRatio": false
+          }
+        ],
+        "EffectDescription": "PhantomFetter_5_EffectDescription",
+        "EffectDescriptionParam": ["10%"]
+      },
+      {
+        "Id": 6,
+        "Name": "PhantomFetter_3_Name",
+        "AddProp": [],
+        "EffectDescription": "PhantomFetter_6_EffectDescription",
+        "EffectDescriptionParam": ["15%", "15"]
+      },
+      {
+        "Id": 7,
+        "Name": "PhantomFetter_4_Name",
+        "AddProp": [
+          {
+            "Id": 25,
+            "Value": 1000,
+            "IsRatio": false
+          }
+        ],
+        "EffectDescription": "PhantomFetter_7_EffectDescription",
+        "EffectDescriptionParam": ["10%"]
+      },
+      {
+        "Id": 8,
+        "Name": "PhantomFetter_4_Name",
+        "AddProp": [],
+        "EffectDescription": "PhantomFetter_8_EffectDescription",
+        "EffectDescriptionParam": ["30%"]
+      },
+      {
+        "Id": 9,
+        "Name": "PhantomFetter_5_Name",
+        "AddProp": [
+          {
+            "Id": 26,
+            "Value": 1000,
+            "IsRatio": false
+          }
+        ],
+        "EffectDescription": "PhantomFetter_9_EffectDescription",
+        "EffectDescriptionParam": ["10%"]
+      },
+      {
+        "Id": 10,
+        "Name": "PhantomFetter_5_Name",
+        "AddProp": [],
+        "EffectDescription": "PhantomFetter_10_EffectDescription",
+        "EffectDescriptionParam": ["30%"]
+      },
+      {
+        "Id": 11,
+        "Name": "PhantomFetter_6_Name",
+        "AddProp": [
+          {
+            "Id": 27,
+            "Value": 1000,
+            "IsRatio": false
+          }
+        ],
+        "EffectDescription": "PhantomFetter_11_EffectDescription",
+        "EffectDescriptionParam": ["10%"]
+      },
+      {
+        "Id": 12,
+        "Name": "PhantomFetter_6_Name",
+        "AddProp": [],
+        "EffectDescription": "PhantomFetter_12_EffectDescription",
+        "EffectDescriptionParam": ["6%", "5", "15"]
+      },
+      {
+        "Id": 13,
+        "Name": "PhantomFetter_7_Name",
+        "AddProp": [
+          {
+            "Id": 35,
+            "Value": 1000,
+            "IsRatio": false
+          }
+        ],
+        "EffectDescription": "PhantomFetter_13_EffectDescription",
+        "EffectDescriptionParam": ["10%"]
+      },
+      {
+        "Id": 14,
+        "Name": "PhantomFetter_7_Name",
+        "AddProp": [],
+        "EffectDescription": "PhantomFetter_14_EffectDescription",
+        "EffectDescriptionParam": ["15%", "30"]
+      },
+      {
+        "Id": 15,
+        "Name": "PhantomFetter_8_Name",
+        "AddProp": [
+          {
+            "Id": 11,
+            "Value": 1000,
+            "IsRatio": false
+          }
+        ],
+        "EffectDescription": "PhantomFetter_15_EffectDescription",
+        "EffectDescriptionParam": ["10%"]
+      },
+      {
+        "Id": 16,
+        "Name": "PhantomFetter_8_Name",
+        "AddProp": [],
+        "EffectDescription": "PhantomFetter_16_EffectDescription",
+        "EffectDescriptionParam": ["22.5%", "15"]
+      },
+      {
+        "Id": 17,
+        "Name": "PhantomFetter_9_Name",
+        "AddProp": [
+          {
+            "Id": 10007,
+            "Value": 0.10000000149011612,
+            "IsRatio": true
+          }
+        ],
+        "EffectDescription": "PhantomFetter_17_EffectDescription",
+        "EffectDescriptionParam": ["10%"]
+      },
+      {
+        "Id": 18,
+        "Name": "PhantomFetter_9_Name",
+        "AddProp": [],
+        "EffectDescription": "PhantomFetter_18_EffectDescription",
+        "EffectDescriptionParam": ["1.5", "5%", "20%", "60%"]
+      },
+      {
+        "Id": 102,
+        "Name": "PhantomFetter_10_Name",
+        "AddProp": [
+          {
+            "Id": 14,
+            "Value": 1200,
+            "IsRatio": false
+          }
+        ],
+        "EffectDescription": "PhantomFetter_102_EffectDescription",
+        "EffectDescriptionParam": ["12%"]
+      },
+      {
+        "Id": 105,
+        "Name": "PhantomFetter_10_Name",
+        "AddProp": [],
+        "EffectDescription": "PhantomFetter_105_EffectDescription",
+        "EffectDescriptionParam": ["22.5%", "15", "18%", "5", "2"]
+      },
+      {
+        "Id": 112,
+        "Name": "PhantomFetter_11_Name",
+        "AddProp": [
+          {
+            "Id": 26,
+            "Value": 1000,
+            "IsRatio": false
+          }
+        ],
+        "EffectDescription": "PhantomFetter_112_EffectDescription",
+        "EffectDescriptionParam": ["10%"]
+      },
+      {
+        "Id": 115,
+        "Name": "PhantomFetter_11_Name",
+        "AddProp": [],
+        "EffectDescription": "PhantomFetter_115_EffectDescription",
+        "EffectDescriptionParam": ["20%", "15", "10", "15%", "15"]
+      },
+      {
+        "Id": 122,
+        "Name": "PhantomFetter_12_Name",
+        "AddProp": [
+          {
+            "Id": 27,
+            "Value": 1000,
+            "IsRatio": false
+          }
+        ],
+        "EffectDescription": "PhantomFetter_122_EffectDescription",
+        "EffectDescriptionParam": ["10%"]
+      },
+      {
+        "Id": 125,
+        "Name": "PhantomFetter_12_Name",
+        "AddProp": [],
+        "EffectDescription": "PhantomFetter_125_EffectDescription",
+        "EffectDescriptionParam": ["480%", "15%", "15"]
+      },
+      {
+        "Id": 132,
+        "Name": "PhantomFetter_13_Name",
+        "AddProp": [
+          {
+            "Id": 11,
+            "Value": 1000,
+            "IsRatio": false
+          }
+        ],
+        "EffectDescription": "PhantomFetter_132_EffectDescription",
+        "EffectDescriptionParam": ["10%"]
+      },
+      {
+        "Id": 135,
+        "Name": "PhantomFetter_13_Name",
+        "AddProp": [],
+        "EffectDescription": "PhantomFetter_135_EffectDescription",
+        "EffectDescriptionParam": ["80%", "20%", "4"]
+      },
+      {
+        "Id": 142,
+        "Name": "PhantomFetter_14_Name",
+        "AddProp": [
+          {
+            "Id": 11,
+            "Value": 1000,
+            "IsRatio": false
+          }
+        ],
+        "EffectDescription": "PhantomFetter_142_EffectDescription",
+        "EffectDescriptionParam": ["10%"]
+      },
+      {
+        "Id": 145,
+        "Name": "PhantomFetter_14_Name",
+        "AddProp": [],
+        "EffectDescription": "PhantomFetter_145_EffectDescription",
+        "EffectDescriptionParam": ["15%", "250%", "30%"]
+      },
+      {
+        "Id": 162,
+        "Name": "PhantomFetter_16_Name",
+        "AddProp": [
+          {
+            "Id": 25,
+            "Value": 1000,
+            "IsRatio": false
+          }
+        ],
+        "EffectDescription": "PhantomFetter_162_EffectDescription",
+        "EffectDescriptionParam": ["10%"]
+      },
+      {
+        "Id": 165,
+        "Name": "PhantomFetter_16_Name",
+        "AddProp": [],
+        "EffectDescription": "PhantomFetter_165_EffectDescription",
+        "EffectDescriptionParam": ["15%", "15%", "20"]
+      },
+      {
+        "Id": 172,
+        "Name": "PhantomFetter_17_Name",
+        "AddProp": [
+          {
+            "Id": 25,
+            "Value": 1000,
+            "IsRatio": false
+          }
+        ],
+        "EffectDescription": "PhantomFetter_172_EffectDescription",
+        "EffectDescriptionParam": ["10%"]
+      },
+      {
+        "Id": 175,
+        "Name": "PhantomFetter_17_Name",
+        "AddProp": [],
+        "EffectDescription": "PhantomFetter_175_EffectDescription",
+        "EffectDescriptionParam": ["10%", "30%", "10"]
+      },
+      {
+        "Id": 182,
+        "Name": "PhantomFetter_18_Name",
+        "AddProp": [
+          {
+            "Id": 23,
+            "Value": 1000,
+            "IsRatio": false
+          }
+        ],
+        "EffectDescription": "PhantomFetter_182_EffectDescription",
+        "EffectDescriptionParam": ["10%"]
+      },
+      {
+        "Id": 185,
+        "Name": "PhantomFetter_18_Name",
+        "AddProp": [],
+        "EffectDescription": "PhantomFetter_185_EffectDescription",
+        "EffectDescriptionParam": ["15%", "20%", "35"]
+      },
+      {
+        "Id": 192,
+        "Name": "PhantomFetter_19_Name",
+        "AddProp": [],
+        "EffectDescription": "PhantomFetter_192_EffectDescription",
+        "EffectDescriptionParam": ["0", "20%", "35%"]
+      },
+      {
+        "Id": 203,
+        "Name": "PhantomFetter_20_Name",
+        "AddProp": [],
+        "EffectDescription": "PhantomFetter_203_EffectDescription",
+        "EffectDescriptionParam": ["6%", "4%", "5", "4", "0.5"]
+      },
+      {
+        "Id": 213,
+        "Name": "PhantomFetter_21_Name",
+        "AddProp": [],
+        "EffectDescription": "PhantomFetter_213_EffectDescription",
+        "EffectDescriptionParam": ["30%", "4", "4%", "4", "30"]
+      },
+      {
+        "Id": 223,
+        "Name": "PhantomFetter_22_Name",
+        "AddProp": [],
+        "EffectDescription": "PhantomFetter_223_EffectDescription",
+        "EffectDescriptionParam": ["20%", "6", "20%", "6", "16%"]
+      },
+      {
+        "Id": 233,
+        "Name": "PhantomFetter_23_Name",
+        "AddProp": [],
+        "EffectDescription": "PhantomFetter_233_EffectDescription",
+        "EffectDescriptionParam": ["20%", "30%", "5"]
+      },
+      {
+        "Id": 242,
+        "Name": "PhantomFetter_24_Name",
+        "AddProp": [
+          {
+            "Id": 26,
+            "Value": 1000,
+            "IsRatio": false
+          }
+        ],
+        "EffectDescription": "PhantomFetter_242_EffectDescription",
+        "EffectDescriptionParam": ["10%"]
+      },
+      {
+        "Id": 245,
+        "Name": "PhantomFetter_24_Name",
+        "AddProp": [],
+        "EffectDescription": "PhantomFetter_245_EffectDescription",
+        "EffectDescriptionParam": ["15%", "0.3%", "15%", "15"]
+      },
+      {
+        "Id": 252,
+        "Name": "PhantomFetter_25_Name",
+        "AddProp": [
+          {
+            "Id": 35,
+            "Value": 1000,
+            "IsRatio": false
+          }
+        ],
+        "EffectDescription": "PhantomFetter_252_EffectDescription",
+        "EffectDescriptionParam": ["10%"]
+      },
+      {
+        "Id": 255,
+        "Name": "PhantomFetter_25_Name",
+        "AddProp": [],
+        "EffectDescription": "PhantomFetter_255_EffectDescription",
+        "EffectDescriptionParam": ["1%", "0.2%", "25%", "4"]
+      },
+      {
+        "Id": 262,
+        "Name": "PhantomFetter_26_Name",
+        "AddProp": [
+          {
+            "Id": 26,
+            "Value": 1000,
+            "IsRatio": false
+          }
+        ],
+        "EffectDescription": "PhantomFetter_262_EffectDescription",
+        "EffectDescriptionParam": ["10%"]
+      },
+      {
+        "Id": 265,
+        "Name": "PhantomFetter_26_Name",
+        "AddProp": [],
+        "EffectDescription": "PhantomFetter_265_EffectDescription",
+        "EffectDescriptionParam": ["10%", "3", "5", "40%"]
+      },
+      {
+        "Id": 272,
+        "Name": "PhantomFetter_27_Name",
+        "AddProp": [
+          {
+            "Id": 23,
+            "Value": 1000,
+            "IsRatio": false
+          }
+        ],
+        "EffectDescription": "PhantomFetter_272_EffectDescription",
+        "EffectDescriptionParam": ["10%"]
+      },
+      {
+        "Id": 275,
+        "Name": "PhantomFetter_27_Name",
+        "AddProp": [],
+        "EffectDescription": "PhantomFetter_275_EffectDescription",
+        "EffectDescriptionParam": ["20%", "20%", "8"]
+      },
+      {
+        "Id": 282,
+        "Name": "PhantomFetter_28_Name",
+        "AddProp": [
+          {
+            "Id": 23,
+            "Value": 1000,
+            "IsRatio": false
+          }
+        ],
+        "EffectDescription": "PhantomFetter_282_EffectDescription",
+        "EffectDescriptionParam": ["10%"]
+      },
+      {
+        "Id": 285,
+        "Name": "PhantomFetter_28_Name",
+        "AddProp": [],
+        "EffectDescription": "PhantomFetter_285_EffectDescription",
+        "EffectDescriptionParam": ["10%", "15", "25%", "15"]
+      },
+      {
+        "Id": 292,
+        "Name": "PhantomFetter_29_Name",
+        "AddProp": [
+          {
+            "Id": 25,
+            "Value": 1000,
+            "IsRatio": false
+          }
+        ],
+        "EffectDescription": "PhantomFetter_292_EffectDescription",
+        "EffectDescriptionParam": ["10%"]
+      },
+      {
+        "Id": 295,
+        "Name": "PhantomFetter_29_Name",
+        "AddProp": [],
+        "EffectDescription": "PhantomFetter_295_EffectDescription",
+        "EffectDescriptionParam": ["20%", "15%", "5"]
+      },
+      {
+        "Id": 302,
+        "Name": "PhantomFetter_30_Name",
+        "AddProp": [
+          {
+            "Id": 22,
+            "Value": 1000,
+            "IsRatio": false
+          }
+        ],
+        "EffectDescription": "PhantomFetter_302_EffectDescription",
+        "EffectDescriptionParam": ["10%"]
+      },
+      {
+        "Id": 305,
+        "Name": "PhantomFetter_30_Name",
+        "AddProp": [],
+        "EffectDescription": "PhantomFetter_305_EffectDescription",
+        "EffectDescriptionParam": [
+          "10%",
+          "15",
+          "25",
+          "1",
+          "25%",
+          "6",
+          "25%",
+          "15",
+          "4",
+          "0.5",
+          "6",
+          "15"
+        ]
+      },
+      {
+        "Id": 312,
+        "Name": "PhantomFetter_31_Name",
+        "AddProp": [
+          {
+            "Id": 10007,
+            "Value": 0.10000000149011612,
+            "IsRatio": true
+          }
+        ],
+        "EffectDescription": "PhantomFetter_312_EffectDescription",
+        "EffectDescriptionParam": ["10%"]
+      },
+      {
+        "Id": 315,
+        "Name": "PhantomFetter_31_Name",
+        "AddProp": [],
+        "EffectDescription": "PhantomFetter_315_EffectDescription",
+        "EffectDescriptionParam": ["20", "30"]
+      },
+      {
+        "Id": 321,
+        "Name": "PhantomFetter_32_Name",
+        "AddProp": [],
+        "EffectDescription": "PhantomFetter_321_EffectDescription",
+        "EffectDescriptionParam": ["15%", "35%", "15"]
+      },
+      {
+        "Id": 332,
+        "Name": "PhantomFetter_33_Name",
+        "AddProp": [
+          {
+            "Id": 11,
+            "Value": 1000,
+            "IsRatio": false
+          }
+        ],
+        "EffectDescription": "PhantomFetter_332_EffectDescription",
+        "EffectDescriptionParam": ["10%"]
+      },
+      {
+        "Id": 335,
+        "Name": "PhantomFetter_33_Name",
+        "AddProp": [],
+        "EffectDescription": "PhantomFetter_335_EffectDescription",
+        "EffectDescriptionParam": [
+          "20%",
+          "35%",
+          "15",
+          "1%",
+          "0.1%",
+          "25%",
+          "10"
+        ]
+      },
+      {
+        "Id": 342,
+        "Name": "PhantomFetter_34_Name",
+        "AddProp": [
+          {
+            "Id": 25,
+            "Value": 1000,
+            "IsRatio": false
+          }
+        ],
+        "EffectDescription": "PhantomFetter_342_EffectDescription",
+        "EffectDescriptionParam": ["10%"]
+      },
+      {
+        "Id": 345,
+        "Name": "PhantomFetter_34_Name",
+        "AddProp": [],
+        "EffectDescription": "PhantomFetter_345_EffectDescription",
+        "EffectDescriptionParam": ["20%", "30%", "15"]
+      },
+      {
+        "Id": 352,
+        "Name": "PhantomFetter_35_Name",
+        "AddProp": [
+          {
+            "Id": 10002,
+            "Value": 0.10000000149011612,
+            "IsRatio": true
+          }
+        ],
+        "EffectDescription": "PhantomFetter_352_EffectDescription",
+        "EffectDescriptionParam": ["10%"]
+      },
+      {
+        "Id": 355,
+        "Name": "PhantomFetter_35_Name",
+        "AddProp": [],
+        "EffectDescription": "PhantomFetter_355_EffectDescription",
+        "EffectDescriptionParam": ["5%", "4", "5", "0.5", "15%"]
+      },
+      {
+        "Id": 362,
+        "Name": "PhantomFetter_36_Name",
+        "AddProp": [
+          {
+            "Id": 24,
+            "Value": 1000,
+            "IsRatio": false
+          }
+        ],
+        "EffectDescription": "PhantomFetter_362_EffectDescription",
+        "EffectDescriptionParam": ["10%"]
+      },
+      {
+        "Id": 365,
+        "Name": "PhantomFetter_36_Name",
+        "AddProp": [],
+        "EffectDescription": "PhantomFetter_365_EffectDescription",
+        "EffectDescriptionParam": ["15%", "22.5%", "30"]
+      },
+      {
+        "Id": 372,
+        "Name": "PhantomFetter_37_Name",
+        "AddProp": [
+          {
+            "Id": 24,
+            "Value": 1000,
+            "IsRatio": false
+          }
+        ],
+        "EffectDescription": "PhantomFetter_372_EffectDescription",
+        "EffectDescriptionParam": ["10%"]
+      },
+      {
+        "Id": 375,
+        "Name": "PhantomFetter_37_Name",
+        "AddProp": [],
+        "EffectDescription": "PhantomFetter_375_EffectDescription",
+        "EffectDescriptionParam": ["10%", "15", "25%", "15"]
+      },
+      {
+        "Id": 382,
+        "Name": "PhantomFetter_38_Name",
+        "AddProp": [
+          {
+            "Id": 35,
+            "Value": 1000,
+            "IsRatio": false
+          }
+        ],
+        "EffectDescription": "PhantomFetter_382_EffectDescription",
+        "EffectDescriptionParam": ["10%"]
+      },
+      {
+        "Id": 385,
+        "Name": "PhantomFetter_38_Name",
+        "AddProp": [],
+        "EffectDescription": "PhantomFetter_385_EffectDescription",
+        "EffectDescriptionParam": ["10%", "30", "15%"]
+      },
+      {
+        "Id": 392,
+        "Name": "PhantomFetter_39_Name",
+        "AddProp": [
+          {
+            "Id": 23,
+            "Value": 1000,
+            "IsRatio": false
+          }
+        ],
+        "EffectDescription": "PhantomFetter_392_EffectDescription",
+        "EffectDescriptionParam": ["10%"]
+      },
+      {
+        "Id": 395,
+        "Name": "PhantomFetter_39_Name",
+        "AddProp": [],
+        "EffectDescription": "PhantomFetter_395_EffectDescription",
+        "EffectDescriptionParam": ["10", "10", "40%", "15"]
+      },
+      {
+        "Id": 402,
+        "Name": "PhantomFetter_40_Name",
+        "AddProp": [
+          {
+            "Id": 35,
+            "Value": 1000,
+            "IsRatio": false
+          }
+        ],
+        "EffectDescription": "PhantomFetter_402_EffectDescription",
+        "EffectDescriptionParam": ["10%"]
+      },
+      {
+        "Id": 405,
+        "Name": "PhantomFetter_40_Name",
+        "AddProp": [],
+        "EffectDescription": "PhantomFetter_405_EffectDescription",
+        "EffectDescriptionParam": ["3", "0.1%", "0.01%", "25%", "30"]
+      }
+    ],
+    "phantom/phantomitem": [
+      {
+        "MonsterId": 6000121,
+        "ParentMonsterId": 0,
+        "PhantomType": 1,
+        "SkillId": 280031
+      },
+      {
+        "MonsterId": 6000085,
+        "ParentMonsterId": 0,
+        "PhantomType": 1,
+        "SkillId": 280016
+      },
+      {
+        "MonsterId": 6000060,
+        "ParentMonsterId": 0,
+        "PhantomType": 1,
+        "SkillId": 280013
+      }
+    ],
+    "phantom/phantomskill": [
+      {
+        "PhantomSkillId": 280031,
+        "DescriptionEx": "PhantomSkill_280031_DescriptionEx",
+        "LevelDescStrArray": [
+          {
+            "ArrayString": [
+              "30.75%",
+              "12.00%",
+              "12.00%",
+              "225.00%",
+              "2",
+              "8",
+              "2",
+              "8"
+            ]
+          },
+          {
+            "ArrayString": [
+              "36.90%",
+              "12.00%",
+              "12.00%",
+              "270.00%",
+              "2",
+              "8",
+              "2",
+              "8"
+            ]
+          },
+          {
+            "ArrayString": [
+              "43.05%",
+              "12.00%",
+              "12.00%",
+              "315.00%",
+              "2",
+              "8",
+              "2",
+              "8"
+            ]
+          },
+          {
+            "ArrayString": [
+              "49.20%",
+              "12.00%",
+              "12.00%",
+              "360.00%",
+              "2",
+              "8",
+              "2",
+              "8"
+            ]
+          },
+          {
+            "ArrayString": [
+              "55.35%",
+              "12.00%",
+              "12.00%",
+              "405.00%",
+              "2",
+              "8",
+              "2",
+              "8"
+            ]
+          }
+        ]
+      },
+      {
+        "PhantomSkillId": 280016,
+        "DescriptionEx": "PhantomSkill_280016_DescriptionEx",
+        "LevelDescStrArray": [
+          {
+            "ArrayString": ["25.33%", "40.00%", "20"]
+          },
+          {
+            "ArrayString": ["30.40%", "40.00%", "20"]
+          },
+          {
+            "ArrayString": ["35.46%", "40.00%", "20"]
+          },
+          {
+            "ArrayString": ["40.53%", "40.00%", "20"]
+          },
+          {
+            "ArrayString": ["45.59%", "40.00%", "20"]
+          }
+        ]
+      },
+      {
+        "PhantomSkillId": 280013,
+        "DescriptionEx": "PhantomSkill_280013_DescriptionEx",
+        "LevelDescStrArray": [
+          {
+            "ArrayString": ["9.91%", "0.99%", "12.39%", "20"]
+          },
+          {
+            "ArrayString": ["11.40%", "1.14%", "14.25%", "20"]
+          },
+          {
+            "ArrayString": ["12.88%", "1.29%", "16.11%", "20"]
+          },
+          {
+            "ArrayString": ["14.37%", "1.44%", "17.97%", "20"]
+          },
+          {
+            "ArrayString": ["15.86%", "1.58%", "19.82%", "20"]
+          }
+        ]
+      }
+    ]
+  },
+  "texts": {
+    "WeaponConf_21010046_Desc": "Increases ATK by {0}. Casting Intro Skill or Resonance Skill increases Heavy Attack DMG by {1} for {2}s. Obtaining Shield allows Heavy Attack DMG to ignore {3} of the target's DEF for {5}s, stacking up to {4} times. This effect is triggered once every 0.5s",
+    "WeaponConf_21030084_Desc": "Casting the Resonance Skill grants {0} Resonance Energy and increases ATK by {1}, lasting for {2}s. This effect can be triggered once every {3}s.",
+    "WeaponConf_21050024_Desc": "When Resonance Skill is cast, restores {0} Concerto Energy. This effect can be triggered {2} times every {1}s.",
+    "WeaponConf_21050066_Desc": "ATK is increased by {0}. Within {1}s after dealing Echo Skill DMG, gain {2} Resonance Skill DMG Bonus and {3} Echo Skill DMG Amplification, and ignore {4} of the target's DEF when dealing damage.",
+    "WeaponConf_21010046_WeaponName": "Thunderflare Dominion",
+    "WeaponConf_21030084_WeaponName": "Relativistic Jet",
+    "WeaponConf_21050024_WeaponName": "Variation",
+    "WeaponConf_21050066_WeaponName": "Lethean Elegy",
+    "PhantomFetter_1_EffectDescription": "Glacio DMG + 10%.",
+    "PhantomFetter_2_EffectDescription": "Glacio DMG + 10% after releasing Basic Attack or Heavy Attack. This effect stacks up to 3 times, each stack lasts 15s.",
+    "PhantomFetter_3_EffectDescription": "Fusion DMG + 10%.",
+    "PhantomFetter_4_EffectDescription": "Fusion DMG + 30% for 15s after releasing Resonance Skill.",
+    "PhantomFetter_5_EffectDescription": "Electro DMG + 10%.",
+    "PhantomFetter_6_EffectDescription": "Electro DMG + 15% after releasing Heavy Attack or Resonance Skill. This effect stacks up to 2 times, each stack lasts 15s.",
+    "PhantomFetter_7_EffectDescription": "Aero DMG + 10%.",
+    "PhantomFetter_8_EffectDescription": "Aero DMG + 30% for 15s after releasing Intro Skill.",
+    "PhantomFetter_9_EffectDescription": "Spectro DMG + 10%.",
+    "PhantomFetter_10_EffectDescription": "Spectro DMG + 30% for 15s after releasing Intro Skill.",
+    "PhantomFetter_11_EffectDescription": "Havoc DMG + 10%.",
+    "PhantomFetter_12_EffectDescription": "Havoc DMG + 7.5% after releasing Basic Attack or Heavy Attack. This effect stacks up to 4 times, each stack lasts 15s.",
+    "PhantomFetter_13_EffectDescription": "Healing Bonus + 10%.",
+    "PhantomFetter_14_EffectDescription": "Increases the ATK of all party members by 15% for 30s upon healing allies.",
+    "PhantomFetter_15_EffectDescription": "Energy Regen + {0}.",
+    "PhantomFetter_16_EffectDescription": "Upon using Outro Skill, increases the ATK of the next Resonator by 22.5% for 15s.",
+    "PhantomFetter_17_EffectDescription": "ATK +10%",
+    "PhantomFetter_18_EffectDescription": "While on the field, ATK increases by 5% every 1.5s. This effect stacks up to 4 times. Outro Skill DMG + 60%.",
+    "PhantomFetter_102_EffectDescription": "Resonance Skill DMG + {0}",
+    "PhantomFetter_105_EffectDescription": "Casting Resonance Skill grants {0} Glacio DMG Bonus for {1}s and casting Resonance Liberation increases Resonance Skill DMG by {2}, lasting for {3}s. This effect stacks up to {4} times.",
+    "PhantomFetter_112_EffectDescription": "Spectro DMG + {0}",
+    "PhantomFetter_115_EffectDescription": "Inflicting Spectro Frazzle on enemies increases Crit. Rate by {0} for {1}s. Attacking enemies inflicted with {2} stacks of Spectro Frazzle grants {3} Spectro DMG Bonus for {4}s.",
+    "PhantomFetter_122_EffectDescription": "Havoc DMG + {0}",
+    "PhantomFetter_125_EffectDescription": "When Outro Skill is triggered, deal additional {0} Havoc DMG to surrounding enemies, considered Outro Skill DMG, and grant the incoming Resonator {1} Havoc DMG Bonus for {2}s.",
+    "PhantomFetter_132_EffectDescription": "Energy Regen + {0}",
+    "PhantomFetter_135_EffectDescription": "Increase the Resonator's Coordinated Attack DMG by {0}. Upon a critical hit of Coordinated Attack, increase the active Resonator's ATK by {1} for {2}s.",
+    "PhantomFetter_142_EffectDescription": "Energy Regen + {0}",
+    "PhantomFetter_145_EffectDescription": "Increase the Resonator's ATK by {0}. Reaching {1} Energy Regen increases all Attribute DMG by {2} for the Resonator.",
+    "PhantomFetter_162_EffectDescription": "Aero DMG + {0}",
+    "PhantomFetter_165_EffectDescription": "Inflicting Aero Erosion upon enemies increases Aero DMG for all Resonators in the team by {0}, and for the Resonator triggering this effect by an additional {1}, lasting for {2}s.",
+    "PhantomFetter_172_EffectDescription": "Aero DMG + {0}",
+    "PhantomFetter_175_EffectDescription": "Hitting a target with Aero Erosion increases Crit. Rate by {0} and grants {1} Aero DMG Bonus, lasting for {2}s.",
+    "PhantomFetter_182_EffectDescription": "Fusion DMG + {0}",
+    "PhantomFetter_185_EffectDescription": "Casting Resonance Liberation grants all Resonators in the team {0} Fusion DMG Bonus and the caster {1} Resonance Liberation DMG Bonus, lasting for {2}s.",
+    "PhantomFetter_192_EffectDescription": "Holding {0} Resonance Energy increases Crit. Rate by {1} and grants {2} Echo Skill DMG Bonus.",
+    "PhantomFetter_203_EffectDescription": "Upon gaining a Shield, increase the Resonator's ATK by {0} and Crit. DMG by {1} for {3}s. This effect can be triggered once every {4}s and stacks up to {2} times.",
+    "PhantomFetter_213_EffectDescription": "Casting Echo Skill grants {0} Heavy Attack DMG Bonus to the caster for {1}s.\nAdditionally, all Resonators in the team gain {2} Echo Skill DMG Bonus for {4}s, stacking up to {3} times. Echoes of the same name can only trigger this effect once. The record of Echo triggering this effect is cleared along with this effect. At {3} stacks, casting Echo Skill again resets the duration of this effect.",
+    "PhantomFetter_223_EffectDescription": "Dealing Echo Skill DMG increases Heavy Attack Crit. Rate by {0} for {1}s. Dealing Heavy Attack DMG increases Echo Skill Crit. Rate by {2} for {3}s. While both effects are active, gain {4} Fusion DMG Bonus.",
+    "PhantomFetter_233_EffectDescription": "Inflicting Havoc Bane increases the Resonator's ATK by {0} and grants {1} Resonance Liberation DMG Bonus for {2}s.",
+    "PhantomFetter_242_EffectDescription": "Spectro DMG + {0}",
+    "PhantomFetter_245_EffectDescription": "Casting Outro Skill increases the ATK of the incoming Resonator who casts Intro Skill by {0}. Each point of Tune Break Boost the incoming Resonator has additionally increases their ATK by {1}, up to {2}. This effect lasts for {3}s, or until the Resonator is switched out.",
+    "PhantomFetter_252_EffectDescription": "Healing Bonus + {0}.",
+    "PhantomFetter_255_EffectDescription": "When healing a Resonator in the team, every {0} of Off-Tune Buildup Rate grants a {1} ATK increase to all Resonators in the team for {3}s, up to {2}. Effects of the same name cannot be stacked.",
+    "PhantomFetter_262_EffectDescription": "Spectro DMG + {0}",
+    "PhantomFetter_265_EffectDescription": "Dealing Basic Attack DMG increases Spectro DMG by {0} for {2}s, stacking up to {1} times. With {1} stacks, casting Resonance Liberation grants {3} Basic Attack DMG Bonus.",
+    "PhantomFetter_272_EffectDescription": "Fusion DMG + {0}",
+    "PhantomFetter_275_EffectDescription": "Inflicting Fusion Burst or Tune Rupture - Shifting increases the Resonator's Crit. Rate by {0} and grants {1} Fusion DMG Bonus for {2}s.",
+    "PhantomFetter_282_EffectDescription": "Fusion DMG + {0}",
+    "PhantomFetter_285_EffectDescription": "When the Resonator inflicts Fusion Burst on the enemies, they gain the following effects: Gain {0} Fusion DMG Bonus for {1} s. While this effect is active, casting an Outro Skill grants the incoming Resonator {2} Fusion DMG Bonus for {3}s.",
+    "PhantomFetter_292_EffectDescription": "Aero DMG + {0}",
+    "PhantomFetter_295_EffectDescription": "Dealing Echo Skill DMG to enemies increases the Resonator's Echo Skill Crit. Rate by {0}, and grants {1} Aero DMG Bonus for {2}s.",
+    "PhantomFetter_302_EffectDescription": "Glacio DMG + {0}",
+    "PhantomFetter_305_EffectDescription": "Inflicting Glacio Chafe on enemies increases Glacio DMG dealt by {0} for {1}s. The Resonator gains the Snowfall effect for {11}s, which can be triggered once every {2}s. While Snowfall is active:\n- Dealing Resonance Liberation DMG removes Snowfall and increases the Resonator's Crit. Rate by {4} for {5}s. While the effect is active, dealing Resonance Liberation DMG extends its duration by {8}s, triggered once every {9}s, up to {10} times.\n- Casting Outro Skill removes Snowfall and grants {6} Glacio DMG Bonus to the incoming Resonator for {7}s.\nWhen Snowfall is removed, only one of the effects above can be triggered.",
+    "PhantomFetter_312_EffectDescription": "ATK + {0}",
+    "PhantomFetter_315_EffectDescription": "Inflicting Tune Rupture - Shifting or Tune Strain - Shifting on enemies increases the Tune Break Boost of Resonators in the team by {0} for {1}s. Effects of the same name do not stack.",
+    "PhantomFetter_321_EffectDescription": "Inflicting Hack - Shifting on the target grants {1} Basic Attack DMG Bonus and Heavy Attack DMG Bonus for {2}s.",
+    "PhantomFetter_332_EffectDescription": "Energy Regen + {0}",
+    "PhantomFetter_335_EffectDescription": "Upon inflicting Havoc Bane, gain Xuanling's Feather, which grants a {0} increase in Crit. Rate and {1} increase in Heavy Attack DMG Bonus to the Resonator, lasting {2}s.\nUpon inflicting Glacio Chafe, gain Chongming's Feather, which grants a {4} increase in ATK to Resonators in the team for every {3} of the Resonator's Energy Regen, up to {5}, lasting {6}s.",
+    "PhantomFetter_342_EffectDescription": "Aero DMG + {0}",
+    "PhantomFetter_345_EffectDescription": "Inflicting Tune Strain - Shifting increases Crit. DMG by {0} and Aero DMG Bonus {1} for {2}s.",
+    "PhantomFetter_352_EffectDescription": "HP + {0}",
+    "PhantomFetter_355_EffectDescription": "Upon gaining a Shield, gain {0} increase in Crit. Rate for {2}s, max {1} stacks. This effect can be triggered every {3}s. At max stacks, gain {4} Fusion DMG Bonus.",
+    "PhantomFetter_362_EffectDescription": "Electro DMG + {0}",
+    "PhantomFetter_365_EffectDescription": "Inflicting Electro Flare on the target, obtaining Unison, or triggering Unison Response increases the Resonator's Crit. Rate by {0} and grants them {1} Electro DMG for {2}s.",
+    "PhantomFetter_372_EffectDescription": "Electro DMG + {0}",
+    "PhantomFetter_375_EffectDescription": "When the Resonator inflicts Electro Flare on enemies, they gain the following effects: Gain {0} Electro DMG Bonus for {1}s. While this effect is active, casting Outro Skill grants the incoming Resonator {2} Electro DMG Bonus for {3}s.",
+    "PhantomFetter_382_EffectDescription": "Healing + {0}",
+    "PhantomFetter_385_EffectDescription": "Healing a Resonator in the team increases the ATK of all Resonators in the team by {0} for {1}s. Effects of the same name cannot be stacked. While the effect is active, if the Resonator gains Unison or triggers Unison Response, their ATK is further increased by {2}.",
+    "PhantomFetter_392_EffectDescription": "Fusion DMG + {0}",
+    "PhantomFetter_395_EffectDescription": "The Resonator gains Truce for {0}s when they heal themselves. Inflicting Tune Concord - Shifting on an enemy grants the Resonator Compulsion for {1}s. When the Resonator has both Truce and Compulsion, casting Outro Skill removes both Truce and Compulsion and increases the ATK of the incoming Resonator switched in with an Intro Skill by {2} for {3}s or until they are switched out.",
+    "PhantomFetter_402_EffectDescription": "Healing + {0}",
+    "PhantomFetter_405_EffectDescription": "When the Resonator heals Resonators in the team, they gain Dusk for {0}s. Each time they deduct their HP, they gain Dawn for {0}s. When they have both Dusk and Dawn, both are removed, and all the nearby Resonators in the team gain {2} All-Attribute DMG Bonus for every {1} Energy Regen the Resonator has, up to {3}. This effect lasts for {4}s.",
+    "PhantomSkill_280031_DescriptionEx": "Transform into the False Sovereign and dash forward in a spinning strike, dealing {0} Electro DMG 4 times.\nThe Resonator with this Echo equipped in the main slot gains {1} Electro DMG Bonus and {2} Heavy Attack DMG Bonus. Upon casting Intro Skill, the False Sovereign is also summoned to deal {3} Electro DMG.\nStart with {4} charges. Gain 1 charge every {5}s, up to {6} charges.\nCD: {7}s",
+    "PhantomSkill_280016_DescriptionEx": "Summon 3 twirling Crescent Servants around you. Crescent Servants attack enemies with their spinning blades, dealing {0} Havoc DMG. Triggering a Counterattack with the Echo attacks resets the Crescent Servants' duration.\nThe Resonator with this Echo equipped in the main slot has their Coordinated Attack DMG increased by {1}.\nCD: {2}s.",
+    "PhantomSkill_280013_DescriptionEx": "Activate the Echo Skill to summon a fraction of the Fallacy of No Return's power and deal a blast to the surrounding area, inflicting Spectro DMG equal to {0} of max HP, after which the Resonator gains 10% bonus Energy Regen and all team members 10% bonus ATK for 20s.\nHold Echo Skill to unleash a series of flurry assaults at the cost of STA, each dealing Spectro DMG equal to {1} of max HP; Release to end the assail in a powerful blow, dealing Spectro DMG equal to {2} of max HP.\nCD: {3}s"
+  }
+}
