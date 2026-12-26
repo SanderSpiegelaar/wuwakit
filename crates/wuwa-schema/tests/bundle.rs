@@ -1,0 +1,264 @@
+use serde_json::{Value, json};
+use wuwakit_schema::{GameDataBundle, bundle::BundleError::*, parse_bundle, validate_bundle};
+
+macro_rules! golden {
+    ($name:literal) => {
+        include_str!(concat!("../../../tests/golden/bundle/", $name, ".json"))
+    };
+}
+
+fn parse(s: &str) -> GameDataBundle {
+    serde_json::from_str(s).unwrap()
+}
+
+#[test]
+fn bundle_round_trip() {
+    let raw = golden!("valid");
+    let b = parse_bundle(raw).unwrap();
+    assert_eq!(
+        serde_json::to_value(&b).unwrap(),
+        serde_json::from_str::<Value>(raw).unwrap()
+    );
+    assert_eq!(parse(&serde_json::to_string(&b).unwrap()), b);
+}
+
+#[test]
+fn bundle_rejects_missing_reference() {
+    assert_eq!(
+        validate_bundle(&parse(golden!("missing-reference"))),
+        Err(MissingReference("yield item"))
+    );
+}
+
+#[test]
+fn bundle_rejects_unsourced_yield() {
+    assert_eq!(
+        validate_bundle(&parse(golden!("unsourced-yield"))),
+        Err(Invalid("yield source"))
+    );
+}
+
+#[test]
+fn bundle_rejects_newer_schema() {
+    assert_eq!(
+        parse_bundle(golden!("newer-schema")),
+        Err(UnsupportedSchema(2))
+    );
+}
+
+#[test]
+fn bundle_rejects_invalid_weights() {
+    assert_eq!(
+        validate_bundle(&parse(golden!("invalid-weights"))),
+        Err(Invalid("tier weights"))
+    );
+    for weights in [vec![-0.1, 1.1], vec![1.0], vec![f64::NAN, 0.5]] {
+        let mut b = parse(golden!("valid"));
+        b.echo_tables.substats[0].odds.as_mut().unwrap().weights = weights;
+        assert_eq!(validate_bundle(&b), Err(Invalid("tier weights")));
+    }
+}
+
+#[test]
+fn bundle_checks_catalog_and_scenario_links() {
+    let mut b = parse(golden!("valid"));
+    b.entities.echoes[0].id = b.entities.echoes[1].id;
+    assert_eq!(validate_bundle(&b), Err(Duplicate("echo")));
+    for (path, field) in [
+        ("/entities/echoes/0/sonataIds/0", "echo sonata"),
+        (
+            "/upgradeCosts/steps/0/materials/0/itemId",
+            "upgrade material",
+        ),
+        ("/upgradeCosts/synthesis/0/inputItemId", "synthesis item"),
+        (
+            "/convene/standardFiveStars/0/resourceId",
+            "standard five star",
+        ),
+        ("/scenarios/0/hits/0/hit/hitId", "scenario hit"),
+        ("/resonatorDefaults/0/requiredSonataId", "default sonata"),
+    ] {
+        let mut v: Value = serde_json::from_str(golden!("valid")).unwrap();
+        *v.pointer_mut(path).unwrap() = json!(999);
+        assert_eq!(
+            validate_bundle(&serde_json::from_value(v).unwrap()),
+            Err(MissingReference(field))
+        );
+    }
+}
+
+#[test]
+fn support_score_without_optional_def_or_future_data() {
+    let mut v: Value = serde_json::from_str(golden!("valid")).unwrap();
+    v["resonatorDefaults"][0]["score"] =
+        json!({"kind":"stat_weights","weights":{"energy_regen":0.5}});
+    v["combatConstants"]["enemies"][0]
+        .as_object_mut()
+        .unwrap()
+        .remove("enemyBaseDef");
+    v["yields"] = json!([]);
+    v["convene"]["pools"] = json!([]);
+    let b: GameDataBundle = serde_json::from_value(v.clone()).unwrap();
+    validate_bundle(&b).unwrap();
+    assert_eq!(serde_json::to_value(b).unwrap(), v);
+}
+
+#[test]
+fn upgrade_node_indices_follow_account_arrays() {
+    use wuwakit_schema::bundle::upgrade_costs::UpgradeTarget::*;
+    let mut b = parse(golden!("valid"));
+    for (last, missing) in [
+        (
+            MinorNode {
+                resonator_id: 1,
+                node_index: 7,
+            },
+            MinorNode {
+                resonator_id: 1,
+                node_index: 8,
+            },
+        ),
+        (
+            InherentSkill {
+                resonator_id: 1,
+                skill_index: 1,
+            },
+            InherentSkill {
+                resonator_id: 1,
+                skill_index: 2,
+            },
+        ),
+    ] {
+        b.upgrade_costs.steps[0].target = last;
+        validate_bundle(&b).unwrap();
+        b.upgrade_costs.steps[0].target = missing;
+        assert_eq!(validate_bundle(&b), Err(MissingReference("upgrade node")));
+    }
+}
+
+#[test]
+fn current_schema_rejects_unknown_fields() {
+    let current = golden!("newer-schema").replace("Version\": 2", "Version\": 1");
+    assert_eq!(parse_bundle(&current), Err(Invalid("bundle JSON")));
+}
+
+#[test]
+fn rejects_unsafe_hit_ids() {
+    for path in [
+        "/entities/resonators/0/hits/0/id",
+        "/entities/echoes/0/hitsByRarity/5/0/id",
+        "/scenarios/0/hits/0/hit/hitId",
+    ] {
+        let mut v: Value = serde_json::from_str(golden!("valid")).unwrap();
+        *v.pointer_mut(path).unwrap() = json!(1_u64 << 53);
+        assert_eq!(
+            parse_bundle(&v.to_string()),
+            Err(Invalid("hit ID")),
+            "{path}"
+        );
+    }
+}
+
+#[test]
+fn rejects_incomplete_bundle_data() {
+    for (path, value, error) in [
+        (
+            "/entities/echoes/1/entity/slug",
+            json!("bird"),
+            Duplicate("slug"),
+        ),
+        (
+            "/entities/items/0/entity/names",
+            json!({}),
+            Invalid("names"),
+        ),
+        (
+            "/entities/echoes/0/phantoms/0/names/en",
+            json!(" "),
+            Invalid("names"),
+        ),
+        (
+            "/entities/resonators/0/hits/0/levels",
+            json!([]),
+            Invalid("hit levels"),
+        ),
+        (
+            "/entities/echoes/0/hitsByRarity/5/0/levels",
+            json!([]),
+            Invalid("hit levels"),
+        ),
+        (
+            "/entities/resonators/0/levels",
+            json!([]),
+            Invalid("resonator levels"),
+        ),
+        (
+            "/entities/weapons/0/levels",
+            json!([]),
+            Invalid("weapon levels"),
+        ),
+        ("/scenarios/0/hits", json!([]), Invalid("scenario hits")),
+        (
+            "/scenarios/0/hits/1/hit/index",
+            json!(1),
+            MissingReference("scenario hit"),
+        ),
+        (
+            "/scenarios/0/hits/1/resonatorId",
+            json!(99),
+            MissingReference("scenario hit"),
+        ),
+        (
+            "/combatConstants/enemies/0/resistancesPct",
+            json!({"fusion":10}),
+            Invalid("enemy resistances"),
+        ),
+        (
+            "/combatConstants/tuneBreakMultipliers",
+            json!({"common":1}),
+            Invalid("Tune Break classes"),
+        ),
+        (
+            "/echoTables/substats/0/key",
+            json!("healing_bonus"),
+            Invalid("substat key"),
+        ),
+        (
+            "/echoTables/substats/0/key",
+            json!("aero_dmg"),
+            Invalid("substat key"),
+        ),
+    ] {
+        let mut v: Value = serde_json::from_str(golden!("valid")).unwrap();
+        *v.pointer_mut(path).unwrap() = value;
+        assert_eq!(parse_bundle(&v.to_string()), Err(error), "{path}");
+    }
+}
+
+#[test]
+fn weights_use_final_stats() {
+    let mut v: Value = serde_json::from_str(golden!("valid")).unwrap();
+    for stat in ["hp", "atk", "def"] {
+        for unit in ["pct", "flat"] {
+            v["resonatorDefaults"][0]["score"] =
+                json!({"kind":"stat_weights","weights":{(format!("{stat}_{unit}")):1}});
+            let result = parse_bundle(&v.to_string());
+            if unit == "pct" {
+                assert_eq!(result, Err(Invalid("final stat weights")));
+            } else {
+                result.unwrap();
+            }
+        }
+    }
+}
+
+#[test]
+fn rejects_synthesis_cycles() {
+    let mut b = parse(golden!("valid"));
+    let recipes = &mut b.upgrade_costs.synthesis;
+    let mut reverse = recipes[0].clone();
+    reverse.input_item_id = 7;
+    reverse.output_item_id = 6;
+    recipes.push(reverse);
+    assert_eq!(validate_bundle(&b), Err(Invalid("synthesis cycle")));
+}

@@ -28,6 +28,21 @@ pub enum StatKey {
     HavocDmg,
 }
 
+impl StatKey {
+    pub(crate) fn is_main_only(self) -> bool {
+        matches!(
+            self,
+            StatKey::HealingBonus
+                | StatKey::GlacioDmg
+                | StatKey::FusionDmg
+                | StatKey::ElectroDmg
+                | StatKey::AeroDmg
+                | StatKey::SpectroDmg
+                | StatKey::HavocDmg
+        )
+    }
+}
+
 /// One rolled stat. Percentages keep their displayed value: 8.6% is `8.6`.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
