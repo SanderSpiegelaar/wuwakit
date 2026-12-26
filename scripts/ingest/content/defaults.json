@@ -29,9 +29,9 @@
         "why": "One loop gives him about 99 Energy at 100% plus 7 from Relativistic Jet and his Liberation costs 125, so he needs 119%."
       },
       "critRateFloorPct": {
-        "value": 50,
+        "value": 45,
         "date": "2026-12-26",
-        "why": "Empyrean Anthem gives Augusta ATK only after a critical Marcato. At 50%, four Marcato include a critical hit 94% of the time."
+        "why": "Empyrean Anthem gives Augusta ATK only after a critical Marcato. At 45%, four Marcato include a critical hit 91% of the time. The owner’s build has 48.3%."
       },
       "score": {
         "kind": "own_dps",
