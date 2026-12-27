@@ -7,42 +7,7 @@ use wuwakit_schema::{
     WaveplateBudget, WaveplateRank, bundle::entities::Forte as Column,
 };
 
-#[derive(Debug, PartialEq)]
-pub struct Upgrade {
-    pub resonator_id: u32,
-    pub action: UpgradeTarget,
-    pub gain_pct: Option<f64>,
-    pub deterministic: bool,
-    pub estimate: Estimate,
-}
-
-#[derive(Debug, PartialEq, Default)]
-pub struct Ranking {
-    pub current_dps: f64,
-    pub ranked: Vec<Upgrade>,
-    pub free: Vec<Upgrade>,
-    /// Missing yields, missing EXP, or a zero DPS denominator.
-    pub unranked: Vec<Upgrade>,
-    /// Recompute after the prerequisite level, ascension or node is obtained.
-    pub blocked: Vec<(u32, UpgradeTarget)>,
-}
-
-#[derive(Debug, PartialEq)]
-pub struct Farming {
-    pub resonator_id: u32,
-    pub runs: BTreeMap<u32, u32>,
-}
-
-#[derive(Debug, PartialEq)]
-pub struct Plan {
-    pub upgrades: Ranking,
-    pub ranking: Vec<WaveplateRank>,
-    pub budget: WaveplateBudget,
-    /// Activity IDs and run counts in the same order as budget.schedule.
-    pub activities: Vec<Farming>,
-    /// Earlier steps can exhaust an unsourced balance.
-    pub unavailable: Vec<(u32, UpgradeTarget, Estimate)>,
-}
+pub use wuwakit_schema::waveplate::{Farming, Plan, Ranking, Upgrade};
 
 fn invalid(path: &str) -> ScoreError {
     ScoreError::Invalid(ValidationError {
@@ -657,18 +622,16 @@ fn schedule(
     Ok(())
 }
 
-impl Plan {
-    fn start_row(&mut self, day: u32, owner: u32, action: UpgradeTarget) {
-        self.budget.schedule.push(ScheduledUpgrade {
-            day,
-            action,
-            waveplates: 0,
-        });
-        self.activities.push(Farming {
-            resonator_id: owner,
-            runs: BTreeMap::new(),
-        });
-    }
+fn start_row(result: &mut Plan, day: u32, owner: u32, action: UpgradeTarget) {
+    result.budget.schedule.push(ScheduledUpgrade {
+        day,
+        action,
+        waveplates: 0,
+    });
+    result.activities.push(Farming {
+        resonator_id: owner,
+        runs: BTreeMap::new(),
+    });
 }
 
 struct Calendar {
@@ -697,7 +660,7 @@ impl Calendar {
             if price.runs.is_empty() {
                 spend(bundle, &mut self.owned, &price).map_err(ScoreError::Invalid)?;
                 if last_day.is_none() {
-                    result.start_row(self.day, owner, step.target);
+                    start_row(result, self.day, owner, step.target);
                 }
                 return Ok(Some(price));
             }
@@ -733,7 +696,7 @@ impl Calendar {
             *done += 1;
             self.remaining -= cost;
             if last_day != Some(self.day) {
-                result.start_row(self.day, owner, step.target);
+                start_row(result, self.day, owner, step.target);
                 last_day = Some(self.day);
             }
             result.budget.schedule.last_mut().unwrap().waveplates += cost;

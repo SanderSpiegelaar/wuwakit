@@ -14,27 +14,7 @@ use wuwakit_schema::{
 
 const SHELL_CREDITS: u32 = 2;
 
-#[derive(Debug, PartialEq)]
-pub enum Cost {
-    Estimated {
-        waveplates: u64,
-    },
-    NotRankable {
-        missing_yields: Vec<MaterialBalance>,
-        missing_exp: Option<(ExpKind, u32)>,
-    },
-}
-
-#[derive(Debug, PartialEq)]
-pub struct Estimate {
-    pub cost: Cost,
-    /// Full bill before balances and synthesis, including EXP items and their fees.
-    pub requirements: Vec<MaterialBalance>,
-    /// Activity ID to whole runs at the bundle's highest sourced SOL3 phase.
-    pub runs: BTreeMap<u32, u64>,
-    pub also_needed: Vec<MaterialBalance>,
-    pub assumed_zero: Vec<u32>,
-}
+pub use wuwakit_schema::waveplate::{Cost, Estimate};
 
 type Counts = BTreeMap<u32, u64>;
 
