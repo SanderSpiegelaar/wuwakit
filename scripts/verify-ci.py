@@ -40,6 +40,7 @@ stop = threading.Event()
 signal.signal(signal.SIGINT, lambda *_: stop.set())
 signal.signal(signal.SIGTERM, lambda *_: stop.set())
 failed = []
+passed = set()
 
 
 def check(name, cwd, *commands, data=None):
@@ -70,7 +71,9 @@ def check(name, cwd, *commands, data=None):
             print(error, file=log)
             ok = False
     result = f"{name} {'PASS' if ok else 'FAIL'} {time.monotonic() - start:.1f}s"
-    if not ok:
+    if ok:
+        passed.add(name)
+    else:
         failed.append(name)
         result += f"  {path}\n" + "\n".join(path.read_text(errors="replace").splitlines()[-20:])
     print(result, flush=True)
@@ -117,10 +120,10 @@ def linux(src):
 
 
 def main():
-    if sp.check_output(["git", "status", "--porcelain"]):
+    if sp.check_output(["git", "status", "--porcelain", "--untracked-files=normal"]):
         raise SystemExit("FAIL: commit changes first. Only committed HEAD would be tested.")
     workflow = Path(".github/workflows/ci.yml").read_text()
-    recipes = set(re.findall(r"run:\s+just ([\w-]+)", workflow))
+    recipes = set(re.findall(r"(?m)^\s*(?:- run:\s*)?just ([\w-]+)", workflow))
     missing = recipes - {"verify-rust", "verify-vision", "verify-schema", "verify-web", "verify-e2e"}
     if missing:
         raise SystemExit(f"FAIL: missing CI recipes {sorted(missing)}")
@@ -155,7 +158,9 @@ try:
     main()
 finally:
     skipped = "Windows tests"
-    if args.skip_linux or "docker" in failed or "linux-image" in failed:
+    if not {"linux-rust", "linux-vision"} <= passed:
         skipped += ", Linux"
+    if "verify-win-compile" not in passed:
+        skipped += ", Windows cross-compile"
     print(f"Total {time.monotonic() - started:.1f}s | NOT checked locally: {skipped}")
 raise SystemExit(130 if stop.is_set() else int(bool(failed)))
