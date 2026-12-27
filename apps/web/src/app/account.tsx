@@ -9,7 +9,7 @@ import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import { authClient, useAuthAction } from "@/lib/auth-client";
 
-function SignInLink() {
+export function SignInLink() {
   const path = usePathname();
   return (
     <Link
@@ -91,5 +91,9 @@ export function PersonalView({ children }: { children: ReactNode }) {
       </div>
     );
   }
-  return <PrivateClient key={data.session.id}>{children}</PrivateClient>;
+  return (
+    <PrivateClient key={JSON.stringify([data.user.id, data.session.id])}>
+      {children}
+    </PrivateClient>
+  );
 }
