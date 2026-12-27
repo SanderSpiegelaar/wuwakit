@@ -790,3 +790,6 @@ fn weapon_chain_returns_the_free_weapon_to_the_outside_owner() {
 
 #[path = "multi/branch.rs"]
 mod branch;
+
+#[path = "multi/bottlenecks.rs"]
+mod bottlenecks;

@@ -1,4 +1,5 @@
 //! Conflict-free gear for two or three weighted scenarios.
+mod bottlenecks;
 mod branch;
 use super::*;
 use branch::{Cursor, Row};
@@ -441,11 +442,10 @@ impl<'a> MultiSearch<'a> {
             .enumerate()
             .map(|(i, m)| keep_slots(self.snapshot, m.list[best.picks[i]].loadout.clone()))
             .collect();
-        let mut squads: Vec<_> = self
-            .teams
-            .into_iter()
-            .zip(best.dps)
-            .map(|(team, dps)| SquadDiagnostic {
+        let mut squads = Vec::with_capacity(self.teams.len());
+        for (team, dps) in self.teams.into_iter().zip(best.dps) {
+            squads.push(SquadDiagnostic {
+                bottlenecks: bottlenecks::report(self.bundle, self.snapshot, &team, &self.members)?,
                 team: team.ids,
                 current_dps: team.current,
                 dps_gain_pct: team
@@ -454,11 +454,10 @@ impl<'a> MultiSearch<'a> {
                     .map(|old| (dps - old) / old * 100.),
                 optimal_conflict_free_dps: dps,
                 stage_buffs_not_calculated: team.stage_buffs_not_calculated,
-                bottlenecks: vec![],
                 recommended_swaps: vec![],
                 search_limits: LIMITS,
-            })
-            .collect();
+            });
+        }
         moves(self.snapshot, &loadouts, &mut squads);
         Ok(MultiTeamResult::Found { squads, loadouts })
     }
