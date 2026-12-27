@@ -465,6 +465,12 @@ fn validate_scenarios(
                 {
                     return Err(Invalid("activeBuffs.stacks"));
                 }
+                if buff
+                    .without_inherent_skill
+                    .is_some_and(|l| !(1..=2).contains(&l.node) || l.stacks >= buff.stacks)
+                {
+                    return Err(Invalid("activeBuffs.withoutInherentSkill"));
+                }
             }
             if hit.count == 0 {
                 return Err(Invalid("hit count"));

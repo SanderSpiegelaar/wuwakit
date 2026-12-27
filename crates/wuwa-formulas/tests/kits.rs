@@ -71,6 +71,7 @@ fn entry(dealer: u32, hit_id: u64, provider: u32, buffs: &[(&str, u16)]) -> Scen
                 effect_id: id.into(),
                 provider_resonator_id: provider,
                 provider_weapon_rank: None,
+                without_inherent_skill: None,
                 stacks,
             })
             .collect(),

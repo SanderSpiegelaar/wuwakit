@@ -57,6 +57,7 @@ fn buff(id: &str, provider: u32, stacks: u16) -> ActiveBuff {
         effect_id: id.into(),
         provider_resonator_id: provider,
         provider_weapon_rank: None,
+        without_inherent_skill: None,
         stacks,
     }
 }
@@ -474,5 +475,27 @@ fn main_slot_extra_uses_echo_row_only_while_equipped_in_front() {
         })
         .unwrap();
         assert_eq!(triggered, (i == 0).then_some(20000101));
+    }
+}
+
+#[test]
+fn locked_inherent_skill_leaves_only_the_stacks_it_does_not_feed() {
+    let (mut b, mut s, mut h) = fixture();
+    let mut shields = conditional(effect("shields", atk()));
+    shields.max_stacks = 5;
+    b.entities.resonators[0].entity.effects.push(shields);
+    let base = single(&b, &s, &h).stats.atk();
+    for (unlocked, left, expected) in [
+        (true, Some(1), 5.),
+        (false, Some(1), 1.),
+        (false, Some(0), 0.),
+        (false, None, 5.),
+    ] {
+        s.resonators[0].inherent_skills = [unlocked, true];
+        h.active_buffs = vec![ActiveBuff {
+            without_inherent_skill: left.map(|stacks| LockedStacks { node: 1, stacks }),
+            ..buff("shields", ID, 5)
+        }];
+        close(single(&b, &s, &h).stats.atk() - base, 113.7 * expected);
     }
 }

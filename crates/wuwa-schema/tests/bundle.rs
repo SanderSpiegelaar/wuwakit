@@ -594,6 +594,18 @@ fn rejects_invalid_buff_providers_and_stacks() {
             "activeBuffs.incoming",
         ),
         (1, "stacks", json!(5), "activeBuffs.stacks"),
+        (
+            1,
+            "withoutInherentSkill",
+            json!({"node": 3, "stacks": 0}),
+            "activeBuffs.withoutInherentSkill",
+        ),
+        (
+            1,
+            "withoutInherentSkill",
+            json!({"node": 1, "stacks": 4}),
+            "activeBuffs.withoutInherentSkill",
+        ),
     ] {
         let mut v = raw.clone();
         v["scenarios"][1]["hits"][0]["activeBuffs"][index][field] = value;

@@ -90,6 +90,18 @@ pub struct ActiveBuff {
     pub provider_weapon_rank: Option<u8>,
     /// Zero disables a conditional default on this hit.
     pub stacks: u16,
+    /// Stacks left when the provider has not unlocked an Inherent Skill that feeds them.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub without_inherent_skill: Option<LockedStacks>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(export)]
+pub struct LockedStacks {
+    /// One-based, in account inherentSkills order.
+    pub node: u8,
+    pub stacks: u16,
 }
 
 /// Per stack, in displayed units (15% is 15).

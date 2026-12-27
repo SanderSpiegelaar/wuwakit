@@ -143,6 +143,7 @@ fn teammate_chain_needs_an_unlocked_node_but_no_known_gear() {
         effect_id: "mortefi-finale".into(),
         provider_resonator_id: 1204,
         provider_weapon_rank: None,
+        without_inherent_skill: None,
         stacks: 1,
     });
     let search = |s: &SolverSnapshot| exhaustive(&b, s, AUGUSTA, &Search::default()).unwrap();

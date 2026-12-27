@@ -105,6 +105,7 @@ fn personal_gain_cannot_offset_lost_team_buff() {
         effect_id: buff.id.clone(),
         provider_resonator_id: AUGUSTA,
         provider_weapon_rank: Some(1),
+        without_inherent_skill: None,
         stacks: 1,
     });
     team.hits.push(hit);

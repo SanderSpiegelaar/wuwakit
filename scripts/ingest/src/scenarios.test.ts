@@ -244,6 +244,31 @@ test("buffs follow the timeline", () => {
   });
 });
 
+test("without Glory's Favor only the Intro shield counts", () => {
+  const shields = (hitId: number) =>
+    scenario?.hits
+      .find(({ hit }) => hit.kind === "resonator" && hit.hitId === hitId)
+      ?.activeBuffs.flatMap((b) =>
+        b.withoutInherentSkill
+          ? [[b.effectId, b.stacks, b.withoutInherentSkill.stacks]]
+          : []
+      );
+  // Warrior's Blade at 931: both shield effects still run.
+  expect(shields(1_306_301_001)).toEqual([
+    ["weapon-21010046-def_ignore-heavy", 4, 1],
+    ["sonata-203-atk_pct", 4, 1],
+    ["sonata-203-crit_dmg", 4, 1],
+  ]);
+  // Uppercut at 1001: 4s after the Intro only the weapon is left.
+  expect(shields(1_306_311_101)).toEqual([
+    ["weapon-21010046-def_ignore-heavy", 5, 1],
+    ["sonata-203-atk_pct", 5, 0],
+    ["sonata-203-crit_dmg", 5, 0],
+  ]);
+  // The first hit has one stack either way.
+  expect(shields(1_306_800_001)).toEqual([]);
+});
+
 const [first, ...rest] = content.actions;
 const withHit = (hit: object) => ({
   ...content,

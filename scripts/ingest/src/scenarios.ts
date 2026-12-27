@@ -72,6 +72,14 @@ const contentSchema = Schema.Struct({
       providerWeaponRank: Schema.optionalKey(Schema.Literals([1, 2, 3, 4, 5])),
       stacksFrom: Schema.NonEmptyArray(Schema.Tuple([natural, positive])),
       until: positive,
+      /** What is left while the provider has not unlocked this Inherent Skill. */
+      withoutInherentSkill: Schema.optionalKey(
+        Schema.Struct({
+          node: Schema.Literals([1, 2]),
+          stacksFrom: Schema.NonEmptyArray(Schema.Tuple([natural, positive])),
+          until: positive,
+        })
+      ),
       why: text,
     })
   ),
@@ -119,10 +127,33 @@ const decode = <S extends Schema.Decoder<unknown>>(schema: S, input: unknown) =>
 const gameFrames = (action: Action, frame: number) =>
   frame - Math.min(frame, action.timeStopFrames);
 
-function stacksAt(window: Content["windows"][number], frame: number) {
-  return frame < window.until
-    ? window.stacksFrom.findLast(([from]) => from <= frame)?.[1]
-    : undefined;
+type Span = Pick<Content["windows"][number], "stacksFrom" | "until">;
+/** Stacks at a frame, also from a window that began in the last loop. */
+function stacksAt({ stacksFrom, until }: Span, frame: number, loop: number) {
+  for (const at of [frame, frame + loop]) {
+    const stacks =
+      at < until && stacksFrom.findLast(([from]) => from <= at)?.[1];
+    if (stacks) {
+      return stacks;
+    }
+  }
+  return 0;
+}
+
+/** Set only when the locked Inherent Skill changes the stacks. */
+function lockedStacks(
+  { withoutInherentSkill: locked }: Content["windows"][number],
+  stacks: number,
+  frame: number,
+  loop: number
+): Pick<ActiveBuff, "withoutInherentSkill"> {
+  if (!locked) {
+    return {};
+  }
+  const left = stacksAt(locked, frame, loop);
+  return left < stacks
+    ? { withoutInherentSkill: { node: locked.node, stacks: left } }
+    : {};
 }
 
 const checkHit = Effect.fnUntraced(function* (
@@ -297,9 +328,8 @@ const expand = Effect.fnUntraced(function* (input: unknown, refs: References) {
         const frame = start + gameFrames(action, at);
         const active = candidates.flatMap((window): ActiveBuff[] => {
           const { effectId, providerResonatorId, providerWeaponRank } = window;
-          const stacks =
-            stacksAt(window, frame) ?? stacksAt(window, frame + loopFrames);
-          return stacks === undefined
+          const stacks = stacksAt(window, frame, loopFrames);
+          return stacks === 0
             ? []
             : [
                 {
@@ -310,6 +340,7 @@ const expand = Effect.fnUntraced(function* (input: unknown, refs: References) {
                     ? { providerWeaponRank }
                     : {}),
                   stacks,
+                  ...lockedStacks(window, stacks, frame, loopFrames),
                 },
               ];
         });

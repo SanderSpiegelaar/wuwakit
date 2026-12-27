@@ -11,7 +11,7 @@ use wuwakit_schema::{
     bundle::{
         effects::{
             Activation, CombatEffect, DamageScope, EffectKind, EffectSource, EffectTarget,
-            EffectValue,
+            EffectValue, LockedStacks,
         },
         entities::{Forte, Hit, HitKind, HitScaling, PassiveValue, Resonator, Weapon},
         scenarios::{HitReference, ScenarioHit},
@@ -241,6 +241,7 @@ struct Buff<'a> {
     provider: u32,
     effect: &'a CombatEffect,
     stacks: u16,
+    locked: Option<LockedStacks>,
     weapon: Option<&'a Weapon>,
     rank: Option<u8>,
 }
@@ -297,6 +298,7 @@ impl<'a> EffectPlan<'a> {
                 weapon,
                 rank: b.provider_weapon_rank,
                 stacks: b.stacks,
+                locked: b.without_inherent_skill,
             });
         }
         Ok(Self {
@@ -396,6 +398,14 @@ impl<'a> EffectPlan<'a> {
     ) -> impl Iterator<Item = (Buff<'a>, Option<&'b Build<'a>>, bool)> + 'b {
         let explicit = self.buffs.iter().map(move |b| {
             let provider = builds.iter().find(|p| p.kit.id == b.provider);
+            let mut b = *b;
+            if let Some(l) = b.locked
+                && self
+                    .inherent(provider, b.provider)
+                    .is_some_and(|s| !s[usize::from(l.node) - 1])
+            {
+                b.stacks = l.stacks;
+            }
             if self.listed_teammates
                 && b.provider != recipient
                 && !matches!(b.effect.effect, EffectKind::ExtraHits { .. })
@@ -410,7 +420,7 @@ impl<'a> EffectPlan<'a> {
                         .is_none_or(|s| s[usize::from(node) - 1]),
                     _ => true,
                 };
-                return (*b, provider, present);
+                return (b, provider, present);
             }
             let present = provider.map_or(
                 !matches!(b.effect.source, EffectSource::ResonanceChain { .. }),
@@ -419,7 +429,7 @@ impl<'a> EffectPlan<'a> {
                         .any(|(e, enabled)| enabled && e.id == b.effect.id)
                 },
             );
-            (*b, provider, present)
+            (b, provider, present)
         });
         let defaults = builds
             .iter()
@@ -443,6 +453,7 @@ impl<'a> EffectPlan<'a> {
                         provider: p.kit.id,
                         effect,
                         stacks,
+                        locked: None,
                         weapon: Some(p.weapon),
                         rank: Some(p.rank),
                     };
@@ -474,6 +485,7 @@ impl<'a> EffectPlan<'a> {
                 stacks: requested,
                 weapon,
                 rank,
+                ..
             } = buff;
             let skip = |reason| Event::Skipped {
                 provider: id,

@@ -402,6 +402,7 @@ fn team_scoring_uses_real_provider_gear_and_the_squads_stage() {
         effect_id: "provider".into(),
         provider_resonator_id: provider,
         provider_weapon_rank: None,
+        without_inherent_skill: None,
         stacks: 1,
     });
     let mut effect = b.entities.resonators[0].entity.effects[1].clone();
@@ -666,6 +667,7 @@ fn planned_sonatas_survive_a_full_initial_pool() {
         effect_id: "sonata-203-atk_pct".into(),
         provider_resonator_id: AUGUSTA,
         provider_weapon_rank: None,
+        without_inherent_skill: None,
         stacks: 5,
     });
     for i in 0..12 {
