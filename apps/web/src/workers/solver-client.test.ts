@@ -22,6 +22,7 @@ async function fixture(request: Input["request"] = input.request) {
   registry.mount(progress("row"));
   const worker = {
     loadBundle: vi.fn(async (bytes: ArrayBuffer) => bytes),
+    pity: vi.fn(),
     start: vi
       .fn(async (): Promise<Step> => done)
       .mockResolvedValueOnce({ progress: 42 }),
@@ -126,4 +127,20 @@ test("stopping a team search returns the best assignment from the running cursor
   resolveStep({ progress: 43 });
   expect(await first).toEqual(partial);
   expect(worker.step).toHaveBeenLastCalledWith(true);
+});
+
+test("pity reads the verified bundle without disturbing a running search", async () => {
+  const { client, worker, controller, first } = await fixture();
+  const state = {
+    cardPoolType: 1,
+    pity: 34,
+    pityExact: false,
+    guaranteed: null,
+  };
+  worker.pity.mockResolvedValue(state);
+  expect(await Effect.runPromise(client.pity(patch, "{}"))).toEqual(state);
+  expect(worker.pity).toHaveBeenCalledWith("{}");
+  expect(worker.cancel).not.toHaveBeenCalled();
+  controller.abort();
+  await first;
 });

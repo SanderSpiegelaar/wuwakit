@@ -15,6 +15,7 @@ const client = solverClient((crash) => {
   const solver = wrap<SolverApi>(worker);
   return {
     loadBundle: (bytes) => solver.loadBundle(transfer(bytes, [bytes])),
+    pity: (history) => solver.pity(history),
     start: (input) => solver.start(input),
     step: (keepBest) => solver.step(keepBest),
     cancel: () => solver.cancel(),

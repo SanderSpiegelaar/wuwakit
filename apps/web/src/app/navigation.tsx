@@ -4,6 +4,7 @@ import {
   AudioLines,
   Cpu,
   FileInput,
+  History,
   KeyRound,
   MonitorSmartphone,
 } from "lucide-react";
@@ -16,6 +17,7 @@ const pages = [
   { href: "/devices", name: "Devices", icon: MonitorSmartphone },
   { href: "/provider", name: "AI provider", icon: KeyRound },
   { href: "/app/import", name: "Import", icon: FileInput },
+  { href: "/app/convene", name: "Convene", icon: History },
 ];
 
 export function Navigation() {
