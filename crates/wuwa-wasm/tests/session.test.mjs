@@ -244,3 +244,48 @@ test("failed requests report typed errors and leave the session usable", () => {
     session.free();
   }
 });
+
+test("pity uses the session bundle and preserves unknown guarantees", () => {
+  const session = new Session(JSON.stringify(fixture()));
+  try {
+    const cardPoolType = 1;
+    const history = {
+      coverage: {
+        cardPoolType,
+        lastImportAt: 2000,
+        lastImportOutcome: "complete",
+      },
+      pulls: [
+        {
+          cardPoolType,
+          pullHash: "a".repeat(64),
+          resourceId: resonatorId,
+          name: "Test",
+          qualityLevel: 5,
+          rawServerTime: "1970-01-01 01:00:01",
+          timeOrdinal: 0,
+          serverRegion: "test",
+          pulledAt: 1000,
+        },
+      ],
+      banners: [],
+    };
+    assert.deepEqual(session.pity(JSON.stringify(history)), {
+      cardPoolType,
+      pity: 0,
+      pityExact: true,
+      guaranteed: null,
+    });
+    history.banners.push({
+      cardPoolType,
+      featuredIds: [resonatorId],
+      startsAt: 1000,
+      startsBasis: "utc",
+      endsAt: 4000000,
+      endsBasis: "server",
+    });
+    assert.equal(session.pity(JSON.stringify(history)).guaranteed, false);
+  } finally {
+    session.free();
+  }
+});
