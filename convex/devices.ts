@@ -1,6 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import { internal } from "./_generated/api";
-import type { QueryCtx } from "./_generated/server";
+import type { Id } from "./_generated/dataModel";
+import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { action, internalMutation, mutation, query } from "./_generated/server";
 import { requireUserId } from "./auth";
 
@@ -75,13 +76,18 @@ export const pairingState = query({
   },
 });
 
+async function removeDevice(ctx: MutationCtx, deviceId: Id<"syncTokens">) {
+  await ctx.db.delete("syncTokens", deviceId);
+  await ctx.scheduler.runAfter(0, internal.sync.clearBatches, { deviceId });
+}
+
 export const revoke = mutation({
   args: { deviceId: v.id("syncTokens") },
   returns: v.null(),
   handler: async (ctx, { deviceId }) => {
     const device = await currentDevice(ctx, await requireUserId(ctx));
     if (device?._id === deviceId) {
-      await ctx.db.delete("syncTokens", deviceId);
+      await removeDevice(ctx, deviceId);
     }
   },
 });
@@ -101,7 +107,7 @@ export const beginPair = internalMutation({
     }
     const device = await currentDevice(ctx, userId);
     if (device) {
-      await ctx.db.delete("syncTokens", device._id);
+      await removeDevice(ctx, device._id);
     }
     return true;
   },
@@ -139,6 +145,14 @@ function hex(bytes: Uint8Array) {
   );
 }
 
+export async function hashToken(token: string) {
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(token)
+  );
+  return hex(new Uint8Array(digest));
+}
+
 export const pair = action({
   args: { deviceName: v.string(), ...confirmation },
   returns: v.union(v.string(), v.null()),
@@ -154,14 +168,10 @@ export const pair = action({
       return null;
     }
     const token = hex(crypto.getRandomValues(new Uint8Array(32)));
-    const digest = await crypto.subtle.digest(
-      "SHA-256",
-      new TextEncoder().encode(token)
-    );
     const step = {
       deviceName,
       sameGameAccount,
-      tokenHash: hex(new Uint8Array(digest)),
+      tokenHash: await hashToken(token),
     };
     let paired = false;
     while (!paired) {

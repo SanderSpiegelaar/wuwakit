@@ -76,7 +76,8 @@ export const resonatorState = v.object({
   minorNodes: v.optional(v.array(v.boolean())),
 });
 
-const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
+export const uuid =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
 const digest = /^[0-9a-f]{64}$/u;
 function uint(value: number | undefined, max = 255, min = 0) {
   return (

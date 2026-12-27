@@ -42,6 +42,15 @@ export default defineSchema({
   })
     .index("by_token_hash", ["tokenHash"])
     .index("by_user", ["userId"]),
+  syncBatches: defineTable({
+    userId: v.string(),
+    deviceId: v.id("syncTokens"),
+    batchId: v.string(),
+    applied: v.array(v.string()),
+    createdAt: v.number(),
+  })
+    .index("by_device_batch", ["deviceId", "batchId"])
+    .index("by_device_created", ["deviceId", "createdAt"]),
   echoes: defineTable({ ...echoItem.fields, ...accountFields })
     .index("by_user_instance", ["userId", "instanceId"])
     .index("by_user_fingerprint", ["userId", "fingerprint"]),
