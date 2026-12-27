@@ -98,6 +98,23 @@ impl<'a> MultiSearch<'a> {
         if !(2..=3).contains(&squads.len()) {
             return Err(invalid("squads", ValidationCode::InvalidField));
         }
+        Self::prepare(bundle, snapshot, squads)
+    }
+
+    pub fn bottlenecks(
+        bundle: &'a GameDataBundle,
+        snapshot: &'a SolverSnapshot,
+        squad: &Squad<'a>,
+    ) -> Result<Vec<wuwakit_schema::Bottleneck>, ScoreError> {
+        let search = Self::prepare(bundle, snapshot, std::slice::from_ref(squad))?;
+        bottlenecks::report(bundle, snapshot, &search.teams[0], &search.members)
+    }
+
+    fn prepare(
+        bundle: &'a GameDataBundle,
+        snapshot: &'a SolverSnapshot,
+        squads: &[Squad<'a>],
+    ) -> Result<Self, ScoreError> {
         let mut teams = Vec::new();
         let mut members = Vec::new();
         let mut seen = BTreeSet::new();

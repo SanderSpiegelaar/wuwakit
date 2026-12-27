@@ -9231,6 +9231,7 @@ dependencies = [
  "serde-wasm-bindgen",
  "serde_json",
  "sha2",
+ "uuid",
  "wasm-bindgen",
  "wuwakit-formulas",
  "wuwakit-schema",

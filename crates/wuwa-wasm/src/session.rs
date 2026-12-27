@@ -1,5 +1,6 @@
 use std::{collections::HashSet, rc::Rc};
 
+use crate::interchange;
 use self_cell::self_cell;
 use wasm_bindgen::prelude::*;
 use wuwakit_formulas::{effects::Build, scenario::ScenarioPlan};
@@ -7,9 +8,14 @@ use wuwakit_schema::{
     BuildResult, GameDataBundle, Loadout, SolverRequest, SolverSnapshot, ValidationCode::*,
     bundle::BundleError, validate_bundle,
 };
+use wuwakit_schema::{MaterialBalance, SquadRequest, WeightedSquad, WosDocument};
 use wuwakit_solver::search::{
     FastSearch, Search,
     value::{Advice, Steps},
+};
+use wuwakit_solver::{
+    search::multi::{MultiSearch, Squad},
+    waveplate::ranking,
 };
 
 use crate::wire::{account, decode, error, output, score, snapshot_error, validation};
@@ -17,7 +23,7 @@ use crate::wire::{account, decode, error, output, score, snapshot_error, validat
 #[wasm_bindgen]
 pub struct Session {
     bundle: Rc<GameDataBundle>,
-    snapshot: Option<Rc<SolverSnapshot>>,
+    loaded: Option<(Rc<WosDocument>, Rc<SolverSnapshot>)>,
     state: State,
 }
 
@@ -30,6 +36,7 @@ enum State {
 struct Inputs {
     bundle: Rc<GameDataBundle>,
     snapshot: Rc<SolverSnapshot>,
+    account: Rc<WosDocument>,
     request: SolverRequest,
 }
 
@@ -46,6 +53,10 @@ enum Plan<'a> {
     Evaluate(Vec<Build<'a>>, ScenarioPlan<'a>),
     Search(u32, Search<'a>, Option<usize>),
     Tune(Advice<'a>),
+    Teams(Vec<TeamInput<'a>>),
+    Bottlenecks(TeamInput<'a>),
+    Farming(serde_json::Value),
+    Converted(JsValue),
 }
 
 self_cell!(
@@ -62,13 +73,111 @@ enum Work<'a> {
     Evaluate(&'a [Build<'a>], &'a ScenarioPlan<'a>),
     Search(Box<FastSearch<'a>>),
     Tune(Box<Steps<'a>>),
+    Teams(Box<MultiSearch<'a>>),
+    Ready(JsValue),
+}
+
+struct TeamInput<'a> {
+    request: &'a SquadRequest,
+    overrides: Vec<(u32, Search<'a>)>,
+}
+
+impl<'a> TeamInput<'a> {
+    fn new(request: &'a SquadRequest) -> Self {
+        let overrides = request
+            .overrides
+            .iter()
+            .map(|m| {
+                (
+                    m.resonator_id,
+                    Search {
+                        cost_limit: m.cost_limit,
+                        energy_regen_floor_pct: m.energy_regen_floor_pct,
+                        crit_rate_floor_pct: m.crit_rate_floor_pct,
+                        include: &m.include,
+                        exclude: &m.exclude,
+                        ..Search::default()
+                    },
+                )
+            })
+            .collect();
+        Self { request, overrides }
+    }
+
+    fn squad(&self) -> Squad<'_> {
+        Squad {
+            scenario: &self.request.scenario,
+            stage: self.request.stage.as_ref(),
+            weight: self.request.weight,
+            overrides: &self.overrides,
+        }
+    }
 }
 
 impl Inputs {
+    fn farming(
+        &self,
+        squads: &[WeightedSquad],
+        balances: &[MaterialBalance],
+        per_day: u32,
+        days: u32,
+    ) -> Result<Plan<'_>, JsValue> {
+        if squads.is_empty() {
+            return Err(error(InvalidField, "squads", "Expected at least one squad"));
+        }
+        let squads: Vec<_> = squads
+            .iter()
+            .map(|s| Squad {
+                scenario: &s.scenario,
+                stage: s.stage.as_ref(),
+                weight: s.weight,
+                overrides: &[],
+            })
+            .collect();
+        let plan = ranking::plan(
+            &self.bundle,
+            &self.snapshot,
+            &squads,
+            balances,
+            per_day,
+            days,
+        )
+        .map_err(score)?;
+        // JS object keys must be strings, including activity IDs in the run maps.
+        serde_json::to_value(plan)
+            .map(Plan::Farming)
+            .map_err(|e| error(InvalidField, "result", e.to_string()))
+    }
+
     fn prepare(&self) -> Result<Plan<'_>, JsValue> {
         let bundle = &self.bundle;
         let snapshot = &self.snapshot;
         Ok(match &self.request {
+            SolverRequest::TeamSearch { squads } => {
+                Plan::Teams(squads.iter().map(TeamInput::new).collect())
+            }
+            SolverRequest::Bottlenecks { squad } => Plan::Bottlenecks(TeamInput::new(squad)),
+            SolverRequest::Ranking { squads, balances } => self.farming(squads, balances, 0, 0)?,
+            SolverRequest::Schedule {
+                squads,
+                balances,
+                waveplates_per_day,
+                days,
+            } => self.farming(squads, balances, *waveplates_per_day, *days)?,
+            SolverRequest::Import { format, json } => {
+                Plan::Converted(interchange::import(format, json, &self.account, bundle)?)
+            }
+            SolverRequest::Export { format } => {
+                Plan::Converted(interchange::export(format, &self.account, bundle)?)
+            }
+            SolverRequest::ReviewImport { plan, answers } => Plan::Converted(output(
+                &plan.review(answers, bundle).map_err(interchange::issues)?,
+            )?),
+            SolverRequest::ApplyImport { plan, answers } => Plan::Converted(output(
+                &plan
+                    .apply(&self.account, answers, bundle)
+                    .map_err(interchange::issues)?,
+            )?),
             SolverRequest::Evaluate {
                 loadout,
                 teammates,
@@ -220,6 +329,18 @@ impl Prepared {
     fn start(&self) -> Result<Work<'_>, JsValue> {
         let input = self.borrow_owner();
         Ok(match self.borrow_dependent() {
+            Plan::Teams(teams) => {
+                let squads: Vec<_> = teams.iter().map(TeamInput::squad).collect();
+                Work::Teams(Box::new(
+                    MultiSearch::new(&input.bundle, &input.snapshot, &squads).map_err(score)?,
+                ))
+            }
+            Plan::Bottlenecks(team) => Work::Ready(output(
+                &MultiSearch::bottlenecks(&input.bundle, &input.snapshot, &team.squad())
+                    .map_err(score)?,
+            )?),
+            Plan::Farming(plan) => Work::Ready(output(plan)?),
+            Plan::Converted(value) => Work::Ready(value.clone()),
             Plan::Evaluate(builds, plan) => Work::Evaluate(builds, plan),
             Plan::Search(id, request, cap) => Work::Search(Box::new(
                 FastSearch::new(&input.bundle, &input.snapshot, *id, request, *cap)
@@ -264,7 +385,7 @@ impl Session {
         })?;
         Ok(Self {
             bundle: Rc::new(bundle),
-            snapshot: None,
+            loaded: None,
             state: State::Idle,
         })
     }
@@ -295,18 +416,19 @@ impl Session {
             SolverSnapshot::build(&doc, &self.bundle, requested).map_err(snapshot_error)?;
         let gaps = output(&snapshot.unknown_fields)?;
         self.state = State::Idle;
-        self.snapshot = Some(Rc::new(snapshot));
+        self.loaded = Some((Rc::new(doc), Rc::new(snapshot)));
         Ok(gaps)
     }
 
     pub fn start(&mut self, json: &str) -> Result<(), JsValue> {
-        let snapshot = self
-            .snapshot
+        let (account, snapshot) = self
+            .loaded
             .clone()
             .ok_or_else(|| error(MissingField, "account", "Load an account first"))?;
         let input = Inputs {
             bundle: self.bundle.clone(),
             snapshot,
+            account,
             request: decode(json)?,
         };
         if let SolverRequest::Search { resonator_id, .. } = &input.request
@@ -347,7 +469,8 @@ impl Session {
             let mut work = cursor.take().ok_or_else(no_job)?;
             let budget = budget as usize;
             let ready = match &mut work {
-                Work::Evaluate(..) => true,
+                Work::Evaluate(..) | Work::Ready(_) => true,
+                Work::Teams(search) => search.step(budget).map_err(score)?,
                 Work::Search(search) => search.step(budget).map_err(score)?,
                 Work::Tune(steps) => steps.step(budget).map_err(score)?,
             };
@@ -356,6 +479,8 @@ impl Session {
                 return Ok(None);
             }
             match work {
+                Work::Ready(value) => Ok(value),
+                Work::Teams(search) => output(&search.cancel().map_err(score)?),
                 Work::Evaluate(builds, scenario) => {
                     output(&scenario.evaluate(builds).map_err(score)?)
                 }
@@ -371,7 +496,7 @@ impl Session {
                 Ok(true)
             }
             Err(e) => {
-                self.cancel();
+                self.state = State::Idle;
                 Err(e)
             }
         }
@@ -383,7 +508,8 @@ impl Session {
             return Err(no_job());
         };
         job.with_dependent(|_, cursor| match cursor.as_ref().ok_or_else(no_job)? {
-            Work::Evaluate(..) => output(&0),
+            Work::Evaluate(..) | Work::Ready(_) => output(&0),
+            Work::Teams(search) => output(&search.evaluations()),
             Work::Search(search) => output(&search.evaluations()),
             Work::Tune(steps) => output(&steps.completed_fits()),
         })
@@ -397,8 +523,17 @@ impl Session {
         }
     }
 
-    pub fn cancel(&mut self) {
-        self.state = State::Idle;
+    /// Team searches leave their best assignment available through result().
+    pub fn cancel(&mut self) -> Result<(), JsValue> {
+        if let State::Running(mut job) = std::mem::replace(&mut self.state, State::Idle)
+            && let Some(result) = job.with_dependent_mut(|_, cursor| match cursor.take() {
+                Some(Work::Teams(search)) => Some(search.cancel()),
+                _ => None,
+            })
+        {
+            self.state = State::Done(output(&result.map_err(score)?)?);
+        }
+        Ok(())
     }
 }
 

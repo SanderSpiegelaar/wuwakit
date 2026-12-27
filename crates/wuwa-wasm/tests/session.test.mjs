@@ -447,3 +447,85 @@ test("evaluation accepts a team and rejects impossible builds", () => {
     session.free();
   }
 });
+
+function convert(session, request) {
+  session.start(JSON.stringify(request));
+  assert.equal(session.step(1), true);
+  return session.result();
+}
+
+test("WOS preserves a whole equipped build through review and apply", () => {
+  const session = new Session(JSON.stringify(fixture()));
+  try {
+    const build = structuredClone(account);
+    build.weapons[0].equippedBy = resonatorId;
+    build.echoes[0].equippedBy = resonatorId;
+    build.echoes[0].equippedSlot = 1;
+    session.loadAccount(JSON.stringify(build), Uint32Array.of(resonatorId));
+    const { json, unsupportedFields } = convert(session, {
+      kind: "export",
+      format: { kind: "wos" },
+    });
+    assert.deepEqual(unsupportedFields, []);
+    const empty = { ...build, echoes: [], weapons: [], resonators: [] };
+    session.loadAccount(JSON.stringify(empty), new Uint32Array());
+    const plan = convert(session, { kind: "import", format: "wos", json });
+    assert.deepEqual(plan.errors, []);
+    const reviewed = convert(session, {
+      kind: "reviewImport",
+      plan,
+      answers: [],
+    });
+    assert.deepEqual(
+      convert(session, { kind: "applyImport", plan: reviewed, answers: [] }),
+      build
+    );
+  } finally {
+    session.free();
+  }
+});
+
+for (const format of [
+  { kind: "wutheringTools" },
+  {
+    kind: "tacetLab",
+    exportedAt: "2026-01-01T00:00:00Z",
+    timestampMs: 1767225600000,
+  },
+]) {
+  test(`${format.kind} returns conversion losses and ambiguous matches`, () => {
+    const session = new Session(JSON.stringify({ ...fixture(), patch: "4.0" }));
+    try {
+      const current = {
+        ...account,
+        patch: "4.0",
+        weapons: [{ ...account.weapons[0], equippedBy: resonatorId }],
+      };
+      session.loadAccount(JSON.stringify(current), Uint32Array.of(resonatorId));
+      const exported = convert(session, { kind: "export", format });
+      assert.ok(exported.unsupportedFields.includes("schemaVersion"));
+      const input = { ...JSON.parse(exported.json), extraA: 1, extraB: 2 };
+      const plan = convert(session, {
+        kind: "import",
+        format: format.kind,
+        json: JSON.stringify(input),
+      });
+      assert.deepEqual(plan.errors, []);
+      assert.deepEqual(plan.unsupportedFields, plan.source.unsupportedFields);
+      for (const field of ["extraA", "extraB"]) {
+        assert.ok(plan.unsupportedFields.some((path) => path.endsWith(field)));
+      }
+      const unclear = plan.matches.filter((match) => match.kind === "unclear");
+      assert.ok(unclear.length > 0);
+      assert.ok(
+        unclear.some((match) => match.candidates.includes(weaponInstanceId))
+      );
+      assert.throws(
+        () => convert(session, { kind: "applyImport", plan, answers: [] }),
+        (errors) => errors[0].path === "answers"
+      );
+    } finally {
+      session.free();
+    }
+  });
+}

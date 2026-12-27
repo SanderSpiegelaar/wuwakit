@@ -13,13 +13,22 @@ use wuwakit_solver::tuning::{Method, Plan as TunePlan, tune};
 fn bundle() -> GameDataBundle {
     let mut b: GameDataBundle =
         serde_json::from_str(include_str!("../../../../tests/golden/bundle/valid.json")).unwrap();
+    let items = b.entities.items;
     (b.entities, b.echo_tables.main_stats) =
         serde_json::from_str(include_str!("../../../wuwa-formulas/tests/kits/patch.json")).unwrap();
     b.entities.echoes.retain(|e| e.id == 6_000_164);
-    b.upgrade_costs.steps.clear();
+    b.entities.items = items;
+    let step = &mut b.upgrade_costs.steps[0];
+    step.target = wuwakit_schema::bundle::upgrade_costs::UpgradeTarget::Forte {
+        resonator_id: 1306,
+        forte: wuwakit_schema::bundle::entities::Forte::Normal,
+        to_level: 10,
+    };
+    step.exp = 0;
+    step.shell_credits = 0;
+    step.materials[0].quantity = 12;
     b.upgrade_costs.synthesis.clear();
     b.upgrade_costs.exp_items.clear();
-    b.yields.clear();
     b.convene.standard_five_stars.clear();
     let tiers = &b.echo_tables.substats[0];
     b.echo_tables.substats = [
@@ -146,9 +155,24 @@ pub fn native_results() -> serde_json::Value {
         let input = Inputs {
             bundle: bundle.clone(),
             snapshot: snapshot.clone(),
+            account: Rc::new(validate_wos_json(account).unwrap()),
             request: serde_json::from_value(request).unwrap(),
         };
         results[name] = match input.prepare().unwrap() {
+            Plan::Teams(teams) => {
+                let squads: Vec<_> = teams.iter().map(TeamInput::squad).collect();
+                json!(
+                    MultiSearch::new(&bundle, &snapshot, &squads)
+                        .unwrap()
+                        .finish()
+                        .unwrap()
+                )
+            }
+            Plan::Bottlenecks(team) => {
+                json!(MultiSearch::bottlenecks(&bundle, &snapshot, &team.squad()).unwrap())
+            }
+            Plan::Farming(plan) => plan,
+            Plan::Converted(_) => unreachable!("converters run in Node"),
             Plan::Evaluate(builds, plan) => json!(plan.evaluate(&builds).unwrap()),
             Plan::Search(id, search, cap) => json!(
                 wuwakit_solver::search::parallel(&bundle, &snapshot, id, &search, cap)
