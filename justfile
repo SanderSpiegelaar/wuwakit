@@ -8,24 +8,24 @@ default:
 # Fast Rust lint + test loop
 verify-rust:
     cargo fmt --all --check
-    cargo clippy --workspace --all-targets -- -D warnings
-    cargo nextest run --workspace
+    cargo clippy --locked --workspace --all-targets -- -D warnings
+    cargo nextest run --locked --workspace
 
 # Cross-check Windows-only capture & overlay code from macOS
 verify-win-compile:
-    cargo xwin check --all-targets -p wuwakit-desktop -p wuwakit-vision -p wuwakit-logs --target x86_64-pc-windows-msvc
+    cargo xwin check --locked --all-targets -p wuwakit-desktop -p wuwakit-vision -p wuwakit-logs --target x86_64-pc-windows-msvc
 
 # Regenerate TypeScript types from wuwakit-schema and fail if uncommitted drift exists
 verify-schema:
-    cargo test -p wuwakit-schema --no-run
+    cargo test --locked -p wuwakit-schema --no-run
     rm packages/shared-types/src/generated/*.ts
-    cargo test -p wuwakit-schema export_bindings
+    cargo test --locked -p wuwakit-schema export_bindings
     git add --intent-to-add --ignore-removal packages/shared-types
     git diff --exit-code packages/shared-types
 
 # Build WASM package for apps/web Web Worker
 verify-wasm:
-    wasm-pack build crates/wuwa-wasm --target web --release --features parity
+    wasm-pack build crates/wuwa-wasm --target web --release --features parity --locked
     node --test crates/wuwa-wasm/tests/session.test.mjs
 
 # Exercise the solver in Turbopack development and local Cloudflare Workers
@@ -42,8 +42,9 @@ verify-web: verify-wasm
     bun run typecheck
     bun run test
 
-# Pre-PR verification gate. Run verify-win-compile separately.
-verify-all: verify-vision verify-rust verify-schema verify-web
+# Run the local CI suite on committed HEAD (macOS). Use --skip-linux without Docker.
+verify-ci flag="":
+    @python3 scripts/verify-ci.py {{quote(flag)}}
 
 # Refresh the shared native and WASM solver expectations
 regenerate-parity:
