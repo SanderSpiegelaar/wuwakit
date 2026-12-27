@@ -174,9 +174,6 @@ impl Scanner {
             }
         }
         if self.screen != Some(screen) {
-            if screen != ScreenState::EchoBag {
-                self.last_bag = None;
-            }
             self.screen = Some(screen);
             self.committed = None;
             events.push(Event::ScreenChanged(screen));
@@ -399,6 +396,30 @@ mod tests {
                 s.tick(ms(360)),
                 [ScreenChanged(EchoTune), Observed(panel().into())]
             );
+        }
+    }
+
+    #[test]
+    fn another_screen_preserves_the_last_readable_bag_selection() {
+        for return_to_first in [false, true] {
+            let mut s = Scanner::default();
+            feed(&mut s, 0, EchoBag, bag(1, 5));
+            s.tick(ms(100));
+            feed(&mut s, 110, EchoBag, bag(1, 15));
+            s.sample(ms(120), &screen(WeaponInventory), || Ok(None))
+                .unwrap();
+            assert_eq!(s.tick(ms(220)), [ScreenChanged(WeaponInventory)]);
+            if return_to_first {
+                assert!(feed(&mut s, 230, EchoBag, bag(1, 5)).is_empty());
+            }
+            s.sample(ms(240), &screen(EchoBag), || Ok(None)).unwrap();
+            assert!(feed(&mut s, 250, EchoUpgrade, panel()).is_empty());
+            let mut expected = vec![];
+            if !return_to_first {
+                expected.push(SessionEnded);
+            }
+            expected.extend([ScreenChanged(EchoUpgrade), Observed(panel().into())]);
+            assert_eq!(s.tick(ms(350)), expected);
         }
     }
 
