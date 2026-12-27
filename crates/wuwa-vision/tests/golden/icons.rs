@@ -27,6 +27,13 @@ fn sha(bytes: &[u8]) -> String {
 static ROWS: LazyLock<Vec<Template>> =
     LazyLock::new(|| serde_json::from_str(include_str!("panel-hashes.json")).unwrap());
 
+// Published IconBig hashes and the progression rows used by the weapon stills.
+const WEAPONS: [(u32, &str, u8, u8, u8, &str); 3] = [
+    (21050024, "Variation", 4, 4, 70, "b4b54b5ab26d6922"),
+    (21050084, "Fusion Accretion", 4, 0, 20, "b595522a696c6bb2"),
+    (21050015, "Cosmic Ripples", 5, 5, 80, "b5d64aab92656949"),
+];
+
 // Icon references plus the Echo Bag subset of the 4.0.8-3 catalog and roll tables.
 pub(super) static BUNDLE: LazyLock<GameDataBundle> = LazyLock::new(|| {
     if let Some(dir) = std::env::var_os("SCANNER_DIST") {
@@ -84,6 +91,27 @@ pub(super) static BUNDLE: LazyLock<GameDataBundle> = LazyLock::new(|| {
         echo.cost = cost;
         echo.sonata_ids = sonatas;
     }
+    use wuwakit_schema::bundle::entities::WeaponType::Rectifier;
+    for r in &mut e.resonators {
+        if matches!(r.id, 1211 | 1503) {
+            r.weapon_type = Rectifier;
+        }
+    }
+    for (id, name, rarity, ascension, cap, _) in WEAPONS {
+        let mut weapon = e.weapons[0].clone();
+        weapon.id = id;
+        weapon.entity.names.insert("en".into(), name.into());
+        weapon.weapon_type = Rectifier;
+        weapon.rarity_stars = rarity;
+        weapon.levels[0].ascension = ascension;
+        weapon.levels[0].level = cap;
+        if ascension == 0 {
+            let mut first = weapon.levels[0].clone();
+            first.level = 1;
+            weapon.levels.push(first);
+        }
+        e.weapons.push(weapon);
+    }
     b.echo_tables.main_stats = data.main_stats;
     b.echo_tables.substats = data.substats;
     b
@@ -107,6 +135,12 @@ fn load(omit: Option<(EntityKind, u32)>) -> Manifest {
             hash: t.hash.clone(),
         })
         .collect();
+    data.icon_hashes
+        .extend(WEAPONS.map(|(base_id, _, _, _, _, hash)| IconHash {
+            kind: Weapon,
+            base_id,
+            hash: hash.into(),
+        }));
     let bytes = serde_json::to_vec(&rows).unwrap();
     data.template_bundle.as_mut().unwrap().sha256 = sha(&bytes);
     let json = serde_json::to_string(&data).unwrap();

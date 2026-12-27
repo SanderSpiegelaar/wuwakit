@@ -25,7 +25,7 @@ pub struct EchoBag {
 
 // The rarity ribbon ends in a long bright-to-dark horizontal edge.
 // Both endpoints and its baseline are measured, including on scrolled Bags.
-fn ribbon(image: &Image) -> Option<(usize, usize, usize)> {
+pub(crate) fn ribbon(image: &Image) -> Option<(usize, usize, usize)> {
     let h = image.height;
     let search_left = image.width - h * 3 / 4;
     for y in (h / 3..h * 45 / 100).rev() {
