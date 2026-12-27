@@ -268,7 +268,28 @@ impl<'a> FastSearch<'a> {
         request: &'a Search<'a>,
         shortlist: Option<usize>,
     ) -> Result<Self, ScoreError> {
-        let mut run = Run::new(bundle, snapshot, id, request)?;
+        Self::from_run(Run::new(bundle, snapshot, id, request)?, shortlist)
+    }
+
+    // A team needs alternatives per weapon. Skip local refinement when the initial
+    // pool already supplied a full list.
+    pub(super) fn step_list(&mut self) -> Result<bool, ScoreError> {
+        Ok(self.step(1)?
+            || (self.run.scorer.best.len() == self.run.scorer.request.top
+                && self
+                    .improve
+                    .as_ref()
+                    .is_some_and(shortlist::Improve::initial_complete)))
+    }
+
+    pub(super) fn into_candidates(self) -> Vec<Candidate<'a>> {
+        self.run.scorer.best
+    }
+
+    pub(super) fn from_run(mut run: Run<'a>, shortlist: Option<usize>) -> Result<Self, ScoreError> {
+        let bundle = run.scorer.bundle;
+        let id = run.scorer.state.resonator_id;
+        let request = &run.scorer.request;
 
         // With five required pieces no other Echo fits.
         if let Some((set, 5)) = run.scorer.constraints.required {

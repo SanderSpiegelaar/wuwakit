@@ -1,12 +1,12 @@
 use super::*;
 use std::time::Instant;
 
-fn bundle() -> GameDataBundle {
+pub(super) fn bundle() -> GameDataBundle {
     let path = std::env::var("WUWA_PROBE_BUNDLE").unwrap();
     wuwakit_schema::parse_bundle(&std::fs::read_to_string(path).unwrap()).unwrap()
 }
 
-fn bag(b: &GameDataBundle, size: usize, mut seed: u64) -> SolverSnapshot {
+pub(super) fn bag(b: &GameDataBundle, size: usize, mut seed: u64) -> SolverSnapshot {
     let (_, mut s) = fixture();
     let mut draw = |n: usize| {
         seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);

@@ -77,6 +77,10 @@ impl<'a> Improve<'a> {
             visited: Default::default(),
         }
     }
+    pub(super) fn initial_complete(&self) -> bool {
+        !matches!(self.phase, Phase::Rate { .. } | Phase::Initial)
+    }
+
     pub(super) fn len(&self) -> usize {
         self.all.len()
     }
@@ -654,7 +658,7 @@ impl<'a> Improve<'a> {
                 .step_by(chunk)
                 .map(|start| {
                     let mut local =
-                        Run::new(s.bundle, s.snapshot, s.state.resonator_id, s.request)?.scorer;
+                        Run::new(s.bundle, s.snapshot, s.state.resonator_id, &s.request)?.scorer;
                     for i in start..(start + chunk).min(total) {
                         self.complete(i, &run.weapons, &mut local)?;
                     }
@@ -673,7 +677,7 @@ impl<'a> Improve<'a> {
                 .par_iter_mut()
                 .map(|start| {
                     let mut local =
-                        Run::new(s.bundle, s.snapshot, s.state.resonator_id, s.request)?.scorer;
+                        Run::new(s.bundle, s.snapshot, s.state.resonator_id, &s.request)?.scorer;
                     while !start.tick(&self.all, &self.pairs, &mut local)? {}
                     Ok(local.best)
                 })
