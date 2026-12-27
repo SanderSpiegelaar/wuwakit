@@ -333,30 +333,29 @@ async fn start(paths: &Paths, base: Option<&Url>) -> Result<Patch> {
         }
         result => result?,
     };
-    let (patch, keep) = match next {
-        Some(patch) => {
-            let keep = match current {
-                // The same version with a new manifest leaves the rollback version alone.
-                Some(p) if p.version == patch.version => {
-                    previous.clone().filter(|v| *v != patch.version)
-                }
-                other => other.map(|p| p.version),
-            };
-            (patch, keep)
-        }
-        None => {
-            let patch = current.context("No cached patch")?;
-            let keep = previous.clone().filter(|v| *v != patch.version);
-            (patch, keep)
-        }
+    let keep = match (&next, &current) {
+        (Some(next), Some(old)) if next.version != old.version => Some(old.version.clone()),
+        // Refreshing the same version leaves the rollback version alone.
+        (_, Some(old)) => previous.clone().filter(|v| *v != old.version),
+        _ => None,
     };
-    if active.as_ref() != Some(&patch.version) || previous != keep {
-        store.activate(patch.version.clone(), keep.clone()).await?;
+    let patch = next
+        .as_ref()
+        .or(current.as_ref())
+        .context("No cached patch")?;
+    if (active.as_ref() != Some(&patch.version) || previous != keep)
+        && let Err(error) = store.activate(patch.version.clone(), keep.clone()).await
+    {
+        if let Some(current) = current {
+            tracing::warn!(%error, "Patch activation failed, using verified cache");
+            return Ok(current);
+        }
+        return Err(error);
     }
     if prune(&root, &patch.version, keep.as_deref()).is_err() {
         tracing::warn!("Patch cache cleanup failed");
     }
-    Ok(patch)
+    next.or(current).context("No cached patch")
 }
 
 #[cfg(test)]

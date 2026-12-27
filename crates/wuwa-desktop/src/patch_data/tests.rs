@@ -278,3 +278,30 @@ async fn crash_before_sqlite_switch_leaves_only_the_old_version_active() -> Resu
     assert!(!staged.exists());
     Ok(())
 }
+
+#[tokio::test]
+async fn failed_activation_keeps_cache_for_retry() -> Result<()> {
+    let local = tempfile::tempdir()?;
+    install(local.path(), FIRST).await?;
+    install(local.path(), SECOND).await?;
+    let paths = Paths::acquire(local.path())?;
+    let db = tokio_rusqlite::rusqlite::Connection::open(paths.data.join("state.db"))?;
+    db.execute_batch("CREATE TRIGGER full_disk BEFORE UPDATE OF active_version ON settings BEGIN SELECT RAISE(FAIL, 'full'); END;")?;
+    let patch = serve(&paths, THIRD, BUNDLE, Bundle, FILES).await?;
+    assert_eq!(patch.version, SECOND);
+    assert_eq!(
+        Store::open(&paths).await?.versions().await?,
+        (Some(SECOND.into()), Some(FIRST.into()))
+    );
+    assert!(paths.data.join("patches").join(FIRST).exists());
+    db.execute_batch("DROP TRIGGER full_disk")?;
+    drop(paths);
+    let paths = Paths::acquire(local.path())?;
+    assert_eq!(
+        serve(&paths, THIRD, BUNDLE, Bundle, &FILES[..1])
+            .await?
+            .version,
+        THIRD
+    );
+    Ok(())
+}
