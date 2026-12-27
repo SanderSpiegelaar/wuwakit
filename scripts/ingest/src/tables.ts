@@ -18,6 +18,10 @@ export const tables = {
   "weapon/weaponexpitem": row({ BasicExp: number, Cost: number }),
   "phantom/phantomexpitem": Schema.Struct({ ItemId: number, Exp: number }),
   "role/roleinfo": row({
+    RoleHeadIconLarge: Schema.optional(string),
+    RoleHeadIconCircle: Schema.optional(string),
+    RoleHeadIconBig: Schema.optional(string),
+    RoleHeadIcon: Schema.optional(string),
     Name: string,
     IsTrial: Schema.Boolean,
     RoleType: number,
@@ -104,6 +108,9 @@ export const tables = {
     WeaknessRatio: numbers,
   }),
   "weapon/weaponconf": Schema.Struct({
+    IconMiddle: Schema.optional(string),
+    IconSmall: Schema.optional(string),
+    IconBig: Schema.optional(string),
     ItemId: number,
     IsShow: Schema.Boolean,
     WeaponName: string,
@@ -193,6 +200,8 @@ export const tables = {
     EffectDescriptionParam: strings,
   }),
   "phantom/phantomfettergroup": row({
+    FetterElementPath: Schema.optional(string),
+    AimModelElementPath: Schema.optional(string),
     FetterGroupName: string,
     FetterMap: pairs,
   }),
@@ -202,6 +211,10 @@ export const tables = {
     Value: number,
   }),
   "phantom/phantomitem": Schema.Struct({
+    Icon: Schema.optional(string),
+    IconMiddle: Schema.optional(string),
+    IconSmall: Schema.optional(string),
+    IconBig: Schema.optional(string),
     ItemId: number,
     MonsterId: number,
     ParentMonsterId: number,

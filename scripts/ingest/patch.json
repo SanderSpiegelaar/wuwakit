@@ -1,10 +1,12 @@
 {
-  "version": "4.0.8-1",
-  "previousVersion": null,
+  "version": "4.0.8-2",
+  "previousVersion": "4.0.8-1",
   "removedEntities": [],
   "patch": "4.0",
   "gameVersion": "4.0.0",
   "resourceVersion": "4.0.8",
+  "alt3ri": "136df8c2c260797662aebbc2717dba735a09303d",
+  "tools_assets": "265a11bf5a5d95d74d2e940c1207cf903d25374a",
   "arikatsu": "fb2fb23e26d5b6ccbae1c5a871e5262ce4704344",
   "wuthering_tools": "3f0ba84fa68385f545011fa40c25f399db400dae"
 }
