@@ -5,4 +5,4 @@ export type ActivityYield = { activityId: number, waveplatesPerRun: number,
 /**
  * Highest sourced SOL3 Phase.
  */
-sol3Phase: number, drops: Array<MaterialYield>, };
+sol3Phase: number, patch: string, sampleSize: number, drops: Array<MaterialYield>, };

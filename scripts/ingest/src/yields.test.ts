@@ -2,6 +2,7 @@ import { Effect } from "effect";
 import { expect, test } from "vitest";
 import type { GameDataBundle } from "../../../packages/shared-types/src/generated/GameDataBundle";
 import golden from "../../../tests/golden/bundle/valid.json";
+import content from "../content/yields.json";
 import patch from "../patch.json";
 import { normalizeYields, yieldCoverage } from "./yields";
 
@@ -47,6 +48,8 @@ test("uses the highest sampled phase and the price of this exchange", () => {
       {
         activityId: 2,
         waveplatesPerRun: 60,
+        patch: sample.patch,
+        sampleSize: 400,
         sol3Phase: 8,
         drops: [{ ...sample.drops[0], source: "kuro" }],
       },
@@ -55,11 +58,45 @@ test("uses the highest sampled phase and the price of this exchange", () => {
   });
 });
 
+test("the historical Forgery rates match the pooled claim totals", () => {
+  const sums = [1, 2, 3, 4, 5, 6].map((column) =>
+    content.forgeryTotals.reduce((sum, row) => sum + Number(row[column]), 0)
+  );
+  expect(sums).toEqual([550, 2_200_000, 113, 934, 4400, 3522]);
+  const { yields } = Effect.runSync(
+    normalizeYields({
+      "exchangereward/exchangereward": content.samples.map(
+        ({ activityId }) => ({
+          Id: activityId,
+          Cost: [{ Key: 5, Value: 40 }],
+          RewardId: [{ Key: 1, Value: activityId }],
+        })
+      ),
+      "drop/droppackage": content.samples.map(({ activityId, drops }) => ({
+        Id: activityId,
+        DropPreview: drops.map(({ itemId }) => ({ Key: itemId, Value: 0 })),
+      })),
+    })
+  );
+  expect(yields).toHaveLength(5);
+  for (const activity of yields) {
+    expect(activity).toMatchObject({
+      patch: "2.1-2.5",
+      sampleSize: 550,
+      sol3Phase: 7,
+      drops: sums.slice(1).map((count) => ({
+        source: "data_gathering",
+        expectedQuantityPerRun: count / 550,
+      })),
+    });
+  }
+});
+
 test.each([
   { sampleSize: 399 },
   { patch: "0.0" },
   { claim: "double" },
-  { source: "data_gathering" },
+  { source: "wiki" },
   { source: "" },
   { sol3Phase: 0 },
   { rewardLevel: 2 },

@@ -36,6 +36,8 @@
       "activityId": 8,
       "waveplatesPerRun": 40,
       "sol3Phase": 7,
+      "patch": "2.1-2.5",
+      "sampleSize": 550,
       "drops": [{ "itemId": 7, "expectedQuantityPerRun": 1.5, "source": " " }]
     }
   ],

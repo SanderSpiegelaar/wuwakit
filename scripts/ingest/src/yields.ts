@@ -19,7 +19,7 @@ const samples = Schema.Array(
     activityId: Schema.Int,
     rewardLevel: Schema.Int,
     sol3Phase: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 8 })),
-    patch: Schema.Literal(patch.patch),
+    patch: Schema.Literals([patch.patch, "2.1-2.5"]),
     claim: Schema.Literal("ordinary_single"),
     sampleSize: Schema.Int.check(Schema.isGreaterThanOrEqualTo(400)),
     source: Schema.Literals(sources.allowed),
@@ -91,6 +91,8 @@ export const normalizeYields = Effect.fnUntraced(function* (
       activities.set(activityId, {
         activityId,
         sol3Phase,
+        patch: sample.patch,
+        sampleSize: sample.sampleSize,
         waveplatesPerRun: exchange.cost,
         drops: sample.drops.map((drop) => ({ ...drop, source })),
       });
