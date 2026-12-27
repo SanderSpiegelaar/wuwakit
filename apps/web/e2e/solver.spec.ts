@@ -117,4 +117,12 @@ test("the worker matches native squad DPS and stays interactive during search", 
       })
   );
   expect(elapsed).toBeLessThan(100);
+  await run(requests.teams, echoes.slice(0, 40));
+  await page
+    .getByRole("button", { name: "Keep best team" })
+    .click({ timeout: 5000 });
+  await expect(solution).toContainText("outcome");
+  expect(JSON.parse(await solution.innerText()).result).toMatchObject({
+    searchLimits: { exhaustive: false },
+  });
 });

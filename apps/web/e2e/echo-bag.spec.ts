@@ -32,7 +32,15 @@ test("copied filters reopen on a narrow screen", async ({
   await page.goto("/echoes?level=1oops&owner=xyz");
   const table = page.getByRole("table");
   await expect(table).toHaveAttribute("aria-rowcount", "3");
-  await page.getByRole("searchbox").fill("100");
+  await page.getByText("#1001", { exact: true }).click();
+  await expect(page.locator("tr:focus")).toContainText("#1001");
+  await page.getByRole("banner").click({ position: { x: 2, y: 2 } });
+  const search = page.getByRole("searchbox");
+  await search.click();
+  await search.pressSequentially("1002");
+  await expect(table).toHaveAttribute("aria-rowcount", "2");
+  await expect(search).toBeFocused();
+  await search.fill("100");
   await page
     .getByRole("combobox", { name: "Sonata", exact: true })
     .selectOption("2");
