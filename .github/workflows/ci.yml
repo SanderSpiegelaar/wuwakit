@@ -5,6 +5,11 @@ on:
   push:
     branches: [ main ]
   workflow_dispatch:
+    inputs:
+      all-os:
+        description: Also test Windows and macOS on paid GitHub runners
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -13,13 +18,16 @@ concurrency:
   group: ci-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# Leave room for GPUI and its test binaries on hosted runners.
+# `zoomies` is our own Linux runner. Its image has no Rust, so jobs install the pinned rustup.
 env:
+  # Leave room for GPUI and its test binaries.
   CARGO_PROFILE_DEV_DEBUG: "0"
+  RUSTUP_VERSION: 1.29.4
+  RUSTUP_SHA256: dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13
 
 jobs:
   changes:
-    runs-on: ubuntu-24.04
+    runs-on: zoomies
     outputs:
       skip-rust: ${{ steps.diff.outputs.skip-rust }}
     steps:
@@ -44,7 +52,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["ubuntu-24.04","windows-2025","macos-15"]' || '["ubuntu-24.04","windows-2025"]') }}
+        os: ${{ fromJSON(inputs.all-os && '["zoomies","windows-2025","macos-15"]' || '["zoomies"]') }}
     runs-on: ${{ matrix.os }}
     env:
       OCR_SHA256: b5f833dfc5d0eb71da397b4efa06ebeee9b431b690a47d6af40d77d8eabc557f
@@ -56,6 +64,16 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y pkg-config libfontconfig-dev libwayland-dev libx11-xcb-dev libxkbcommon-x11-dev
+      - name: Install rustup
+        if: runner.os == 'Linux'
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/rustup-init" \
+            "https://static.rust-lang.org/rustup/archive/$RUSTUP_VERSION/x86_64-unknown-linux-gnu/rustup-init"
+          echo "$RUSTUP_SHA256  $RUNNER_TEMP/rustup-init" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/rustup-init"
+          "$RUNNER_TEMP/rustup-init" -y --no-modify-path --default-toolchain none
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          "$HOME/.cargo/bin/rustup" toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - uses: taiki-e/install-action@fa9a24974447b01f323a039fb99616ba813a2037 # v2.91.10
         with:
@@ -108,11 +126,21 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   web:
-    runs-on: ubuntu-24.04
+    runs-on: zoomies
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Install rustup
+        if: runner.os == 'Linux'
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/rustup-init" \
+            "https://static.rust-lang.org/rustup/archive/$RUSTUP_VERSION/x86_64-unknown-linux-gnu/rustup-init"
+          echo "$RUSTUP_SHA256  $RUNNER_TEMP/rustup-init" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/rustup-init"
+          "$RUNNER_TEMP/rustup-init" -y --no-modify-path --default-toolchain none
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          "$HOME/.cargo/bin/rustup" toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - uses: taiki-e/install-action@fa9a24974447b01f323a039fb99616ba813a2037 # v2.91.10
         with:
@@ -134,7 +162,7 @@ jobs:
   required:
     needs: [ changes, rust, web ]
     if: always()
-    runs-on: ubuntu-24.04
+    runs-on: zoomies
     steps:
       - run: |
           test "${{ needs.changes.result }}" = success
