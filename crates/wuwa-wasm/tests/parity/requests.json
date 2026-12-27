@@ -113,5 +113,64 @@
     "instanceId": "00000000-0000-4000-8000-000000000005",
     "costLimit": 12,
     "shortlist": null
+  },
+  "teams": {
+    "kind": "teamSearch",
+    "squads": [
+      {
+        "scenario": "augusta",
+        "stage": null,
+        "weight": 2,
+        "overrides": []
+      },
+      {
+        "scenario": "mortefi",
+        "stage": null,
+        "weight": 1,
+        "overrides": []
+      }
+    ]
+  },
+  "bottlenecks": {
+    "kind": "bottlenecks",
+    "squad": {
+      "scenario": "augusta",
+      "stage": null,
+      "weight": 2,
+      "overrides": [
+        {
+          "resonatorId": 1306,
+          "costLimit": 12,
+          "energyRegenFloorPct": 180,
+          "critRateFloorPct": null,
+          "include": [],
+          "exclude": []
+        }
+      ]
+    }
+  },
+  "ranking": {
+    "kind": "ranking",
+    "squads": [
+      {
+        "scenario": "team",
+        "weight": 1,
+        "stage": null
+      }
+    ],
+    "balances": []
+  },
+  "schedule": {
+    "kind": "schedule",
+    "squads": [
+      {
+        "scenario": "team",
+        "weight": 1,
+        "stage": null
+      }
+    ],
+    "balances": [],
+    "waveplatesPerDay": 240,
+    "days": 7
   }
 }

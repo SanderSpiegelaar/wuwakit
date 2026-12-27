@@ -8,7 +8,7 @@
       "ascension": 6,
       "resonanceChain": 0,
       "forte": {
-        "normal": 10,
+        "normal": 9,
         "skill": 10,
         "circuit": 10,
         "liberation": 10,
@@ -90,21 +90,24 @@
       "weaponId": 21010046,
       "rank": 1,
       "level": 90,
-      "ascension": 6
+      "ascension": 6,
+      "equippedBy": 1306
     },
     {
       "instanceId": "00000000-0000-4000-8000-000000000002",
       "weaponId": 21030084,
       "rank": 1,
       "level": 90,
-      "ascension": 6
+      "ascension": 6,
+      "equippedBy": 1204
     },
     {
       "instanceId": "00000000-0000-4000-8000-000000000003",
       "weaponId": 21050024,
       "rank": 1,
       "level": 90,
-      "ascension": 6
+      "ascension": 6,
+      "equippedBy": 1503
     }
   ],
   "echoes": [

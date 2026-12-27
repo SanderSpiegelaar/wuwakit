@@ -4,7 +4,7 @@
       {
         "count": 1,
         "entryIndex": 0,
-        "expected": 1151.83614594399,
+        "expected": 1071.051257880045,
         "hitId": 1306001001,
         "resonatorId": 1306
       }
@@ -13,15 +13,15 @@
     "resonatorId": 1306,
     "resonators": [
       {
-        "damage": 1151.83614594399,
-        "dps": 460.734458377596,
+        "damage": 1071.051257880045,
+        "dps": 428.42050315201794,
         "resonatorId": 1306
       }
     ],
-    "score": 460.734458377596,
+    "score": 428.42050315201794,
     "skills": [
       {
-        "damage": 1151.83614594399,
+        "damage": 1071.051257880045,
         "resonatorId": 1306,
         "skill": {
           "kind": "forte",
@@ -153,9 +153,17 @@
       }
     ],
     "stageBuffsNotCalculated": false,
-    "teamDps": 460.734458377596,
+    "teamDps": 428.42050315201794,
     "usedDefaultEnemyBaseDef": false
   },
+  "bottlenecks": [
+    {
+      "current": 100.0,
+      "issue": "ER_SHORTFALL",
+      "resonator": 1306,
+      "target": 180.0
+    }
+  ],
   "draws": "7cb06e7e8d2d71b095fcc2849d6768155794b5ce0e834cd92ecc8db66dea1bc3",
   "exact": {
     "fits": [
@@ -354,6 +362,67 @@
     "teamDps": 185.08272255647998,
     "usedDefaultEnemyBaseDef": false
   },
+  "ranking": {
+    "activities": [],
+    "budget": {
+      "days": 0,
+      "schedule": [],
+      "waveplatesPerDay": 0
+    },
+    "ranking": [
+      {
+        "action": {
+          "forte": "normal",
+          "kind": "forte",
+          "resonatorId": 1306,
+          "toLevel": 10
+        },
+        "deterministic": true,
+        "dpsGainPer60Wp": 0.7478490057277641,
+        "rank": 1,
+        "remainingWaveplates": 320
+      }
+    ],
+    "unavailable": [],
+    "upgrades": {
+      "blocked": [],
+      "currentDps": 213.82340430056,
+      "free": [],
+      "ranked": [
+        {
+          "action": {
+            "forte": "normal",
+            "kind": "forte",
+            "resonatorId": 1306,
+            "toLevel": 10
+          },
+          "deterministic": true,
+          "estimate": {
+            "alsoNeeded": [],
+            "assumedZero": [
+              7
+            ],
+            "cost": {
+              "kind": "estimated",
+              "waveplates": 320
+            },
+            "requirements": [
+              {
+                "itemId": 7,
+                "quantity": 12
+              }
+            ],
+            "runs": {
+              "8": 8
+            }
+          },
+          "gainPct": 3.9885280305480753,
+          "resonatorId": 1306
+        }
+      ],
+      "unranked": []
+    }
+  },
   "sampled": {
     "fits": [
       {
@@ -386,8 +455,8 @@
           "echoExpEstimated": true,
           "estimated": true,
           "expectedEchoExp": 0,
-          "expectedGainPct": 17.538714239630316,
-          "expectedGainPctStandardError": 0.04248951059314099,
+          "expectedGainPct": 17.53871423963033,
+          "expectedGainPctStandardError": 0.04248951059314112,
           "expectedTuners": 30,
           "noBaseline": false,
           "shortlistTruncated": false,
@@ -398,7 +467,7 @@
           "echoExpEstimated": true,
           "estimated": false,
           "expectedEchoExp": 0,
-          "expectedGainPct": 13.893820952282532,
+          "expectedGainPct": 13.89382095228255,
           "expectedTuners": 10,
           "noBaseline": false,
           "shortlistTruncated": false,
@@ -436,8 +505,106 @@
     "outcome": "advice",
     "verdict": null
   },
+  "schedule": {
+    "activities": [
+      {
+        "resonatorId": 1306,
+        "runs": {
+          "8": 6
+        }
+      },
+      {
+        "resonatorId": 1306,
+        "runs": {
+          "8": 2
+        }
+      }
+    ],
+    "budget": {
+      "days": 7,
+      "schedule": [
+        {
+          "action": {
+            "forte": "normal",
+            "kind": "forte",
+            "resonatorId": 1306,
+            "toLevel": 10
+          },
+          "day": 1,
+          "waveplates": 240
+        },
+        {
+          "action": {
+            "forte": "normal",
+            "kind": "forte",
+            "resonatorId": 1306,
+            "toLevel": 10
+          },
+          "day": 2,
+          "waveplates": 80
+        }
+      ],
+      "waveplatesPerDay": 240
+    },
+    "ranking": [
+      {
+        "action": {
+          "forte": "normal",
+          "kind": "forte",
+          "resonatorId": 1306,
+          "toLevel": 10
+        },
+        "deterministic": true,
+        "dpsGainPer60Wp": 0.7478490057277641,
+        "rank": 1,
+        "remainingWaveplates": 320
+      }
+    ],
+    "unavailable": [],
+    "upgrades": {
+      "blocked": [],
+      "currentDps": 213.82340430056,
+      "free": [],
+      "ranked": [
+        {
+          "action": {
+            "forte": "normal",
+            "kind": "forte",
+            "resonatorId": 1306,
+            "toLevel": 10
+          },
+          "deterministic": true,
+          "estimate": {
+            "alsoNeeded": [],
+            "assumedZero": [
+              7
+            ],
+            "cost": {
+              "kind": "estimated",
+              "waveplates": 320
+            },
+            "requirements": [
+              {
+                "itemId": 7,
+                "quantity": 12
+              }
+            ],
+            "runs": {
+              "8": 8
+            }
+          },
+          "gainPct": 3.9885280305480753,
+          "resonatorId": 1306
+        }
+      ],
+      "unranked": []
+    }
+  },
   "search": {
-    "current": null,
+    "current": {
+      "currentDps": 339.21048746519995,
+      "dpsGainPct": 41.556944116109
+    },
     "loadout": {
       "echoInstanceIds": [
         "00000000-0000-4000-8000-000000000004",
@@ -450,7 +617,7 @@
       "weaponInstanceId": "00000000-0000-4000-8000-000000000001"
     },
     "outcome": "found",
-    "proposedDps": 516.393654691668,
+    "proposedDps": 480.176000177094,
     "shortlistTruncated": false
   },
   "team": {
@@ -458,7 +625,7 @@
       {
         "count": 1,
         "entryIndex": 0,
-        "expected": 1151.83614594399,
+        "expected": 1071.051257880045,
         "hitId": 1306001001,
         "resonatorId": 1306
       },
@@ -481,8 +648,8 @@
     "resonatorId": 1306,
     "resonators": [
       {
-        "damage": 1151.83614594399,
-        "dps": 153.578152792532,
+        "damage": 1071.051257880045,
+        "dps": 142.80683438400598,
         "resonatorId": 1306
       },
       {
@@ -496,10 +663,10 @@
         "resonatorId": 1503
       }
     ],
-    "score": 153.578152792532,
+    "score": 142.80683438400598,
     "skills": [
       {
-        "damage": 1151.83614594399,
+        "damage": 1071.051257880045,
         "resonatorId": 1306,
         "skill": {
           "kind": "forte",
@@ -827,8 +994,82 @@
       }
     ],
     "stageBuffsNotCalculated": false,
-    "teamDps": 254.33139460469198,
+    "teamDps": 243.56007619616597,
     "usedDefaultEnemyBaseDef": false
+  },
+  "teams": {
+    "loadouts": [
+      {
+        "echoInstanceIds": [
+          "00000000-0000-4000-8000-000000000004",
+          "00000000-0000-4000-8000-000000000005",
+          null,
+          null,
+          null
+        ],
+        "resonatorId": 1306,
+        "weaponInstanceId": "00000000-0000-4000-8000-000000000001"
+      },
+      {
+        "echoInstanceIds": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "resonatorId": 1204,
+        "weaponInstanceId": "00000000-0000-4000-8000-000000000002"
+      }
+    ],
+    "outcome": "found",
+    "squads": [
+      {
+        "bottlenecks": [],
+        "currentDps": 339.21048746519995,
+        "dpsGainPct": 41.556944116109,
+        "optimalConflictFreeDps": 480.176000177094,
+        "recommendedSwaps": [
+          {
+            "from": null,
+            "instanceId": "00000000-0000-4000-8000-000000000004",
+            "itemKind": "echo",
+            "to": 1306,
+            "toSlot": 1
+          },
+          {
+            "from": null,
+            "instanceId": "00000000-0000-4000-8000-000000000005",
+            "itemKind": "echo",
+            "to": 1306,
+            "toSlot": 2
+          }
+        ],
+        "searchLimits": {
+          "exhaustive": false,
+          "shortlistSize": 64
+        },
+        "stageBuffsNotCalculated": false,
+        "team": [
+          1306
+        ]
+      },
+      {
+        "bottlenecks": [],
+        "currentDps": 185.08272255647998,
+        "dpsGainPct": 0.0,
+        "optimalConflictFreeDps": 185.08272255647998,
+        "recommendedSwaps": [],
+        "searchLimits": {
+          "exhaustive": false,
+          "shortlistSize": 64
+        },
+        "stageBuffsNotCalculated": false,
+        "team": [
+          1204
+        ]
+      }
+    ]
   },
   "verina": {
     "hits": [

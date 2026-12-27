@@ -1,5 +1,6 @@
 //! Browser bindings for the solver, validation, and converters.
 
+mod interchange;
 mod session;
 mod wire;
 

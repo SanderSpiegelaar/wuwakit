@@ -41,3 +41,30 @@ test("release WASM agrees with native solver results and ordered draws", () => {
     session.free();
   }
 }, 20_000);
+
+test("cancel retains the best conflict-free team assignment so far", () => {
+  initSync({ module: read("../../pkg/wuwakit_wasm_bg.wasm") });
+  const session = new Session(parity_bundle());
+  try {
+    session.loadAccount(
+      read("account.json").toString(),
+      Uint32Array.of(1306, 1204)
+    );
+    session.start(JSON.stringify(requests.teams));
+    expect(session.step(30)).toBe(false);
+    expect(session.progress()).toBeGreaterThan(0);
+    session.cancel();
+    const best = session.result();
+    expect(best.outcome).toBe("found");
+    expect(best.squads).toHaveLength(2);
+    for (const squad of best.squads) {
+      expect(squad.searchLimits.exhaustive).toBe(false);
+      expect(squad.optimalConflictFreeDps).toBeGreaterThan(0);
+    }
+    expect(best.loadouts).toEqual(
+      JSON.parse(read("expected.json").toString()).teams.loadouts
+    );
+  } finally {
+    session.free();
+  }
+});
