@@ -342,7 +342,7 @@ fn displaced_echo_keeps_explicit_owner_in_either_order() {
 }
 
 #[test]
-fn six_explicit_echo_claims_reject_the_whole_import() {
+fn overfilled_export_keeps_only_confirmed_slots() {
     let (patch, doc) = fixtures();
     let mut records = empty(&doc);
     for id in 1..=6 {
@@ -351,8 +351,16 @@ fn six_explicit_echo_claims_reject_the_whole_import() {
         echo.equipped_slot = None;
         records.echoes.push(echo);
     }
-    let plan = plan_import(wos(&records), &doc, &patch);
-    assert!(plan.errors.iter().any(|e| e.message.contains("1204")));
-    assert_eq!(plan.after, doc);
-    assert!(plan.apply(&doc, &[], &patch).is_err());
+    for slot in [None, Some(1)] {
+        records.echoes[0].equipped_slot = slot;
+        for current in [&empty(&doc), &records] {
+            let after = plan_import(wos(&records), current, &patch)
+                .apply(current, &[], &patch)
+                .unwrap();
+            assert_eq!(after.echoes.len(), 6);
+            assert_eq!(after.echoes[0].equipped_slot, slot);
+            assert_eq!(after.echoes[0].equipped_by, slot.map(|_| Some(1204)));
+            assert!(after.echoes[1..].iter().all(|e| e.equipped_by.is_none()));
+        }
+    }
 }
