@@ -74,19 +74,23 @@ Test a lost response, followed by a newer local edit, followed by a retry of the
 
 ### BACK-09 measurements
 
-Dev deployment `hearty-robin-567`. Deployment class **pending**. All dashes mean unmeasured. Keep the current limits until the dev run confirms the peak of each counter stays at or below 50%. The WEB page size is pending.
+Measured on 27 December 2026 on the dev deployment `hearty-robin-567`, class `s16`. The whole run used 17 MB of database I/O.
+
+- **Batch limits stay at 250 changes and 500 cleared rows.** The largest share of any transaction limit is 13% (ranges).
+- **Web pages hold 100 Echoes.** One changed Echo then reads 56 KB again, against 282 KB for pages of 500. Loading all 3,000 Echoes reads 1.7 MB at every page size.
+- **Replacing a row costs one extra range, and deleting costs one.**
 
 | Operation | Ranges | Docs read | Docs written | Bytes read | Bytes written | Wall ms |
 | --- | --- | --- | --- | --- | --- | --- |
-| First 250 Echoes | — | — | — | — | — | — |
-| Replace 250 Echoes | — | — | — | — | — | — |
-| First upload, peak | — | — | — | — | — | — |
-| First upload, total | — | — | — | — | — | — |
-| Clear 500 Echoes | — | — | — | — | — | — |
-| Edit one Echo | — | — | — | — | — | — |
-| Refresh 100 | — | — | — | — | — | — |
-| Refresh 250 | — | — | — | — | — | — |
-| Refresh 500 | — | — | — | — | — | — |
+| First 250 Echoes | 256/4096 (6.25%) | 2/32000 (0.01%) | 252/16000 (1.57%) | 370/16777216 (0.00%) | 150638/16777216 (0.90%) | 915.0 |
+| Replace 250 Echoes | 506/4096 (12.35%) | 502/32000 (1.57%) | 252/16000 (1.57%) | 281910/16777216 (1.68%) | 150641/16777216 (0.90%) | 908.0 |
+| First upload, peak | 256/4096 (6.25%) | 4/32000 (0.01%) | 252/16000 (1.57%) | 796/16777216 (0.00%) | 150641/16777216 (0.90%) | 915.0 |
+| First upload, total | 8518 | 70 | 8400 | 14286 | 3658392 | 23783.0 |
+| Clear 500 Echoes | 528/4096 (12.89%) | 1000/32000 (3.13%) | 500/16000 (3.13%) | 563000/16777216 (3.36%) | 0/16777216 (0.00%) | 344.0 |
+| Edit one Echo | 8/4096 (0.20%) | 4/32000 (0.01%) | 3/16000 (0.02%) | 1536/16777216 (0.01%) | 989/16777216 (0.01%) | 33.0 |
+| Refresh 100 (0.00563% of 1 GB) | 27/4096 (0.66%) | 100/32000 (0.31%) | 0/16000 (0.00%) | 56300/16777216 (0.34%) | 0/16777216 (0.00%) | 787.4 |
+| Refresh 250 (0.01408% of 1 GB) | 27/4096 (0.66%) | 250/32000 (0.78%) | 0/16000 (0.00%) | 140750/16777216 (0.84%) | 0/16777216 (0.00%) | 818.0 |
+| Refresh 500 (0.02815% of 1 GB) | 27/4096 (0.66%) | 500/32000 (1.56%) | 0/16000 (0.00%) | 281500/16777216 (1.68%) | 0/16777216 (0.00%) | 855.3 |
 
 From the repository root with the Convex CLI signed in, run one copy at a time.
 

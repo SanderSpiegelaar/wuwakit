@@ -20,7 +20,9 @@ const tenant = { userId: v.literal(userId) };
 const tokenHash = "!BACK-09-NOT-A-TOKEN!";
 
 function devOnly() {
-  if (env.CONVEX_CLOUD_URL !== "https://hearty-robin-567.convex.cloud") {
+  if (
+    env.CONVEX_CLOUD_URL !== "https://hearty-robin-567.eu-west-1.convex.cloud"
+  ) {
     throw new Error("BACK-09 requires hearty-robin-567");
   }
 }

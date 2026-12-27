@@ -12,7 +12,10 @@ test("BACK-09 refuses other deployments and other tenants, even on cleanup", asy
   await expect(
     t.mutation(step, { userId, operation: "pair", offset: 0 })
   ).rejects.toThrow("hearty-robin");
-  vi.stubEnv("CONVEX_CLOUD_URL", "https://hearty-robin-567.convex.cloud");
+  vi.stubEnv(
+    "CONVEX_CLOUD_URL",
+    "https://hearty-robin-567.eu-west-1.convex.cloud"
+  );
   const foreign = "alice" as typeof userId;
   for (const operation of ["pair", "diff", "unpair", "clear"] as const) {
     // biome-ignore lint/performance/noAwaitInLoops: test each boundary independently.
@@ -46,7 +49,10 @@ test("BACK-09 refuses other deployments and other tenants, even on cleanup", asy
 });
 
 test("BACK-09 recovers interrupted uploads, refreshes the first page and clears only its rows", async () => {
-  vi.stubEnv("CONVEX_CLOUD_URL", "https://hearty-robin-567.convex.cloud");
+  vi.stubEnv(
+    "CONVEX_CLOUD_URL",
+    "https://hearty-robin-567.eu-west-1.convex.cloud"
+  );
   const t = setup();
   const other = await t.run((ctx) =>
     ctx.db.insert("echoes", {
