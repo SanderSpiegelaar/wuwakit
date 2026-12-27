@@ -103,9 +103,9 @@ test("catalog names and icons follow the active publication", async ({
   baseURL,
   page,
 }) => {
-  const { user } = await setup(context, baseURL);
+  const { user, refreshAll } = await setup(context, baseURL);
   const version = "4.0-1";
-  await user.run(async (ctx) => {
+  const publication = await user.run(async (ctx) => {
     await ctx.db.insert(
       "echoes",
       accountRow(await requireUserId(ctx), {
@@ -135,11 +135,11 @@ test("catalog names and icons follow the active publication", async ({
         })
       )
     );
-    await ctx.db.insert("gameVersions", {
+    return ctx.db.insert("gameVersions", {
       version,
       isActive: true,
       releasedAt: 1,
-      gameDataUrl: "https://assets.example/4.0/bundle.json",
+      gameDataUrl: "",
       gameDataHash: "test",
     });
   });
@@ -157,5 +157,12 @@ test("catalog names and icons follow the active publication", async ({
   await expect(row).toContainText("Havoc Eclipse");
   await expect(row).toContainText("Rover");
   await expect(row).toContainText("ATK 5%");
+  await expect(row.locator("img")).toHaveCount(0);
+  await user.run((ctx) =>
+    ctx.db.patch("gameVersions", publication, {
+      gameDataUrl: "https://assets.example/4.0/bundle.json",
+    })
+  );
+  await refreshAll();
   await expect(row.locator("img")).toHaveAttribute("src", src);
 });
