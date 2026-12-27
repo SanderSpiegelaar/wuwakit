@@ -67,6 +67,14 @@ pub struct ItemMove {
     pub from: Option<Option<u32>>,
     #[serde(deserialize_with = "Deserialize::deserialize")]
     pub to: Option<u32>,
+    // Only equipped Echoes have a destination slot. Slot 1 is the main Echo.
+    #[serde(
+        default,
+        deserialize_with = "crate::account::observed",
+        skip_serializing_if = "Option::is_none"
+    )]
+    #[ts(optional)]
+    pub to_slot: Option<u8>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]

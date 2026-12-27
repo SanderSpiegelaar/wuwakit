@@ -81,25 +81,36 @@ fn replay(snapshot: &SolverSnapshot, result: &MultiTeamResult) {
         panic!("{result:?}")
     };
     let mut owners = BTreeMap::new();
-    for (id, owner) in snapshot
+    for (id, owner, slot) in snapshot
         .weapons
         .iter()
-        .map(|w| (w.instance_id, &w.owner))
-        .chain(snapshot.echoes.iter().map(|e| (e.instance_id, &e.owner)))
+        .map(|w| (w.instance_id, &w.owner, None))
+        .chain(
+            snapshot
+                .echoes
+                .iter()
+                .map(|e| (e.instance_id, &e.owner, e.slot)),
+        )
     {
         owners.insert(
             id,
-            match owner {
-                EquipmentOwner::Unknown => None,
-                EquipmentOwner::Unequipped => Some(None),
-                EquipmentOwner::Equipped(id) => Some(Some(*id)),
-            },
+            (
+                match owner {
+                    EquipmentOwner::Unknown => None,
+                    EquipmentOwner::Unequipped => Some(None),
+                    EquipmentOwner::Equipped(id) => Some(Some(*id)),
+                },
+                slot,
+            ),
         );
     }
     let mut expected = owners.clone();
-    for owner in expected.values_mut() {
-        if owner.is_some_and(|id| loadouts.iter().any(|l| Some(l.resonator_id) == id)) {
-            *owner = Some(None);
+    for e in &snapshot.echoes {
+        if loadouts
+            .iter()
+            .any(|l| e.owner == EquipmentOwner::Equipped(l.resonator_id))
+        {
+            expected.insert(e.instance_id, (Some(None), None));
         }
     }
     let mut used = BTreeSet::new();
@@ -109,9 +120,23 @@ fn replay(snapshot: &SolverSnapshot, result: &MultiTeamResult) {
         echo_instance_ids,
     } in loadouts
     {
-        for id in std::iter::once(weapon_instance_id).chain(echo_instance_ids.iter().flatten()) {
-            assert!(used.insert(*id));
-            expected.insert(*id, Some(Some(*resonator_id)));
+        let owner = Some(Some(*resonator_id));
+        // Replay one weapon exchange at a time, independently of the solver's chain walk.
+        assert!(used.insert(*weapon_instance_id));
+        if let Some(old) = snapshot
+            .weapons
+            .iter()
+            .find(|w| expected[&w.instance_id].0 == owner)
+        {
+            let donor = expected[weapon_instance_id].0.flatten();
+            expected.insert(old.instance_id, (Some(donor), None));
+        }
+        expected.insert(*weapon_instance_id, (owner, None));
+        for (i, id) in echo_instance_ids.iter().enumerate() {
+            if let Some(id) = id {
+                assert!(used.insert(*id));
+                expected.insert(*id, (owner, Some(i as u8 + 1)));
+            }
         }
     }
     let mut moved = BTreeSet::new();
@@ -127,7 +152,9 @@ fn replay(snapshot: &SolverSnapshot, result: &MultiTeamResult) {
                     .iter()
                     .any(|w| w.instance_id == m.instance_id)
             );
-            assert_eq!(owners.insert(m.instance_id, Some(m.to)), Some(m.from));
+            let target = (Some(m.to), m.to_slot);
+            assert_ne!(owners[&m.instance_id], target);
+            assert_eq!(owners.insert(m.instance_id, target).unwrap().0, m.from);
         }
     }
     assert_eq!(owners, expected);
@@ -398,6 +425,8 @@ fn team_scoring_uses_real_provider_gear_and_the_squads_stage() {
     let MultiTeamResult::Found { squads, .. } = result else {
         unreachable!()
     };
+    assert!(!squads[0].stage_buffs_not_calculated);
+    assert!(squads[1].stage_buffs_not_calculated);
     let before = squads[0].current_dps.unwrap();
     assert!(squads[0].optimal_conflict_free_dps > before);
     assert!(squads[0].dps_gain_pct.unwrap() > 0.);
@@ -505,4 +534,82 @@ fn equal_team_damage_goes_to_the_better_support_build() {
     };
     let selected = loadouts.iter().find(|l| l.resonator_id == support).unwrap();
     assert_eq!(selected.echo_instance_ids[0], Some(s.echoes[0].instance_id));
+}
+
+#[test]
+fn main_slot_swap_preserves_other_slots_and_resolves_unknown_slots() {
+    let (b, mut s) = small(2);
+    s.echoes.truncate(4);
+    for (item, slot) in s.echoes.iter_mut().zip([Some(2), Some(1), Some(5), None]) {
+        item.owner = EquipmentOwner::Equipped(AUGUSTA);
+        item.slot = slot;
+    }
+    let rules = [(
+        AUGUSTA + 10000,
+        Search {
+            cost_limit: 0,
+            ..Default::default()
+        },
+    )];
+    let teams = [
+        squad("team-0"),
+        Squad {
+            overrides: &rules,
+            ..squad("team-1")
+        },
+    ];
+    let result = MultiSearch::new(&b, &s, &teams).unwrap().finish().unwrap();
+    let MultiTeamResult::Found {
+        ref squads,
+        ref loadouts,
+    } = result
+    else {
+        panic!("{result:?}")
+    };
+    assert_eq!(
+        loadouts[0].echo_instance_ids[0],
+        Some(s.echoes[0].instance_id)
+    );
+    assert_eq!(squads[0].recommended_swaps.len(), 3);
+    replay(&s, &result);
+}
+
+#[test]
+fn weapon_chain_returns_the_free_weapon_to_the_outside_owner() {
+    let (b, mut s) = small(3);
+    s.echoes.clear();
+    let pins = [[s.weapons[1].instance_id], [s.weapons[2].instance_id]];
+    let a = [(
+        AUGUSTA,
+        Search {
+            include: &pins[0],
+            ..Default::default()
+        },
+    )];
+    let z = [(
+        AUGUSTA + 10000,
+        Search {
+            include: &pins[1],
+            ..Default::default()
+        },
+    )];
+    let teams = [
+        Squad {
+            overrides: &a,
+            ..squad("team-0")
+        },
+        Squad {
+            overrides: &z,
+            ..squad("team-1")
+        },
+    ];
+    for donor in [
+        EquipmentOwner::Equipped(AUGUSTA + 20000),
+        EquipmentOwner::Unequipped,
+        EquipmentOwner::Unknown,
+    ] {
+        s.weapons[2].owner = donor;
+        let result = MultiSearch::new(&b, &s, &teams).unwrap().finish().unwrap();
+        replay(&s, &result);
+    }
 }

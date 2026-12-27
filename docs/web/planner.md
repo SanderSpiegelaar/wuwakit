@@ -29,7 +29,7 @@ Use the Vercel AI SDK, which runs in the browser and does not need Vercel hostin
 | --- | --- |
 | `schemaVersion`, `patch` | Diagnostic format and the game version used for calculations |
 | `activeEndgame` | [Current cycles](../backend/game-data.md#convex-tables), end times, stage resistances, buffs |
-| `squadDiagnostics` | Team members, `currentDps`, `optimalConflictFreeDps`, `dpsGainPct`, bottlenecks with actual and target values, and recommended swaps with item reference and owners. Disclose [search limits](../core/optimizer.md#simultaneous-teams). |
+| `squadDiagnostics` | Team members, `currentDps`, `optimalConflictFreeDps`, `stageBuffsNotCalculated`, `dpsGainPct`, bottlenecks with actual and target values, and recommended swaps with item reference and owners. Disclose [search limits](../core/optimizer.md#simultaneous-teams). |
 | `topUnrolledEchoCandidates` | Echo reference, Sonata, level, best fit, computed upgrade chance, and expected costs where available |
 | `waveplateRoiRanking` | Rank, action, `dpsGainPer60Wp`, units, and `deterministic` flag |
 | `conveneState` | Per pool: pity, whether it is exact, and guarantee, from [Convene history](../backend/sync.md#convene-history) |
@@ -44,7 +44,7 @@ Exclude raw logs, credentials, account identifiers, screenshots, and unrelated i
 
 ### Field paths
 
-The complete [synthetic diagnostic](../../tests/golden/diagnostic/complete.json) covers these paths. `[]` denotes a list and `*` a map key. Each action can omit unused sections. Always send the version, patch and coverage. Omit unknown locks. A null swap owner means the bag and an absent one is unknown. Current DPS and gain are null without a complete current build, a null verdict means no recommendation, and a null guarantee means unknown. When pity is inexact it is a lower bound.
+The complete [synthetic diagnostic](../../tests/golden/diagnostic/complete.json) covers these paths. `[]` denotes a list and `*` a map key. Each action can omit unused sections. Always send the version, patch and coverage. Omit unknown locks. A null swap owner means the bag and an absent source is unknown. An Echo going to a Resonator includes `toSlot` (1 to 5, main first), including when only the slot changes or its old slot is unknown. A chosen stage sets `stageBuffsNotCalculated` to true. Current DPS and gain are null without a complete current build, a null verdict means no recommendation, and a null guarantee means unknown. When pity is inexact it is a lower bound.
 
 | Parent | Keys |
 | --- | --- |
@@ -55,10 +55,10 @@ The complete [synthetic diagnostic](../../tests/golden/diagnostic/complete.json)
 | `activeEndgame.towerOfAdversity.stageResistances`, `activeEndgame.whimperingWastes.stageResistances`, `activeEndgame.doubledPawnsMatrix.stageResistances` | `*` |
 | `activeEndgame.towerOfAdversity.stageResistances.*.resistances`, `activeEndgame.whimperingWastes.stageResistances.*.resistances`, `activeEndgame.doubledPawnsMatrix.stageResistances.*.resistances` | `*` |
 | `builds[].sonatas` | `*` |
-| `squadDiagnostics[]` | `team[]`, `currentDps`, `optimalConflictFreeDps`, `dpsGainPct`, `bottlenecks[]`, `recommendedSwaps[]`, `searchLimits` |
+| `squadDiagnostics[]` | `team[]`, `currentDps`, `optimalConflictFreeDps`, `stageBuffsNotCalculated`, `dpsGainPct`, `bottlenecks[]`, `recommendedSwaps[]`, `searchLimits` |
 | `squadDiagnostics[].searchLimits` | `exhaustive`, `shortlistSize` |
 | `squadDiagnostics[].bottlenecks[]` | `resonator`, `issue`, `current`, `target`, `deltaPct` |
-| `squadDiagnostics[].recommendedSwaps[]` | `itemKind`, `instanceId`, `from`, `to` |
+| `squadDiagnostics[].recommendedSwaps[]` | `itemKind`, `instanceId`, `from`, `to`, `toSlot` |
 | `topUnrolledEchoCandidates[]` | `instanceId`, `sonata`, `level`, `bestFit`, `verdict`, `locked`, `nextTune`, `fullTuning` |
 | `topUnrolledEchoCandidates[].nextTune`, `topUnrolledEchoCandidates[].fullTuning` | `upgradeProbability`, `estimated`, `expectedGainPct`, `shortlistTruncated`, `noBaseline`, `expectedTuners`, `expectedEchoExp`, `echoExpEstimated` |
 | `topUnrolledEchoCandidates[].fullTuning` | `upgradeProbabilityStandardError`, `expectedGainPctStandardError` |

@@ -32,7 +32,7 @@ Assign gear to two or three weighted squads, up to nine Resonators. Maximize the
 
 1. Generate a ranked shortlist of Echo sets per character and candidate weapon. The draft starts at `K = 64` for each weapon, so one strong weapon cannot fill the list.
 2. Build a first assignment by searching one Resonator at a time over the items still free. Then run branch-and-bound across the lists to improve it. Reject any assignment that reuses a physical Echo or weapon instance. See [identity limits](account.md#identity-and-updates).
-3. Return per-squad current and proposed DPS, signed differences, and item moves with source and destination owners.
+3. Return per-squad current and proposed DPS, signed differences, and item moves with source and destination owners. Include the destination slot for each Echo being equipped. Preserve interchangeable slots where possible. If the owner stays the same, report a move when the slot changes or the old slot is unknown. When a squad takes an outside Resonator’s weapon, follow the swaps and give that Resonator the freed weapon.
 
 A truncated shortlist can exclude the best feasible combination. Describe optimality within the candidates searched. If neither step finds an assignment, report that none was found within the shortlist. Check small inventories against exhaustive search, including one where both squads want the same item and the best compromise uses a weaker individual build.
 

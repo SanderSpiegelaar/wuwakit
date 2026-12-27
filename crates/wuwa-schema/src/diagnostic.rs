@@ -192,6 +192,7 @@ pub struct SquadDiagnostic {
     #[serde(deserialize_with = "Deserialize::deserialize")]
     pub dps_gain_pct: Option<f64>,
     pub optimal_conflict_free_dps: f64,
+    pub stage_buffs_not_calculated: bool,
     pub bottlenecks: Vec<Bottleneck>,
     pub recommended_swaps: Vec<ItemMove>,
     pub search_limits: SearchLimits,

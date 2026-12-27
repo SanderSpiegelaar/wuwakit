@@ -119,6 +119,7 @@ fn required_flags_and_nullable_values_cannot_be_omitted() {
         "/topUnrolledEchoCandidates/0/fullTuning/estimated",
         "/topUnrolledEchoCandidates/0/verdict",
         "/conveneState/0/pityExact",
+        "/squadDiagnostics/0/stageBuffsNotCalculated",
         "/squadDiagnostics/0/currentDps",
         "/squadDiagnostics/0/dpsGainPct",
         "/squadDiagnostics/0/recommendedSwaps/0/to",
