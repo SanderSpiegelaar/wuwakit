@@ -6,6 +6,11 @@ import { echoItem, resonatorState, statKey, weaponItem } from "./wos";
 
 const accountFields = { userId: v.string(), updatedAt: v.number() };
 
+export const materialBalance = v.object({
+  itemId: v.number(),
+  quantity: v.number(),
+});
+
 export const publicVersion = v.object({
   version: v.string(),
   manifestUrl: v.optional(v.string()),
@@ -145,6 +150,10 @@ export default defineSchema({
   })
     .index("by_device_batch", ["deviceId", "batchId"])
     .index("by_device_created", ["deviceId", "createdAt"]),
+  materials: defineTable({ ...materialBalance.fields, ...accountFields }).index(
+    "by_user_item",
+    ["userId", "itemId"]
+  ),
   echoes: defineTable({ ...echoItem.fields, ...accountFields })
     .index("by_user_instance", ["userId", "instanceId"])
     .index("by_user_fingerprint", ["userId", "fingerprint"]),
