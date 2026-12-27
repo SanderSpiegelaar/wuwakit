@@ -10,7 +10,11 @@ use wuwakit_schema::{
     matching::{CaptureSession, ItemMatch},
 };
 
-use crate::store::{Item, ScreenGroup, Store};
+use crate::store::{
+    Item, ScreenGroup,
+    ScreenGroup::{EchoSlot, EquipmentOwner},
+    Store,
+};
 
 type Times = BTreeMap<ScreenGroup, i64>;
 
@@ -84,12 +88,62 @@ fn key(upsert: &Upsert) -> &str {
     }
 }
 
-fn placement_time(times: &Times) -> Option<i64> {
+fn restore_legacy_times(times: &mut Times, pending: bool) {
     use ScreenGroup::*;
-    [EchoBag, ResonatorEchoes, WeaponInventory]
+    if times.contains_key(&EquipmentOwner) {
+        return;
+    }
+    let Some(last) = [EchoBag, ResonatorEchoes, WeaponInventory]
         .into_iter()
         .filter_map(|group| times.get(&group).copied())
         .max()
+    else {
+        return;
+    };
+    times.insert(EquipmentOwner, last);
+    if !times.contains_key(&WeaponInventory) {
+        let slot = if pending {
+            times.get(&ResonatorEchoes).copied().unwrap_or(last)
+        } else {
+            last
+        };
+        times.entry(EchoSlot).or_insert(slot);
+    }
+}
+
+impl Observation {
+    fn record_placement(&self, times: &mut Times, time: i64) {
+        let (owner, slot) = match self {
+            Self::Echo(e) => (e.equipped_by, e.equipped_slot),
+            Self::Weapon(w) => (w.equipped_by, None),
+        };
+        // Distinguish an unread owner from a legacy row with only screen times.
+        let last = times.entry(EquipmentOwner).or_insert(i64::MIN);
+        if owner.is_some() {
+            *last = time.max(*last);
+        }
+        if slot.is_some() {
+            let last = times.entry(EchoSlot).or_insert(time);
+            *last = time.max(*last);
+        }
+    }
+}
+
+fn lose_place(item: &mut Upsert, times: &mut Times, time: i64) {
+    // A later bag reading can confirm the owner independently of this slot.
+    match item {
+        Upsert::Echo { record, .. } => {
+            record.equipped_slot = None;
+            times.insert(EchoSlot, time);
+            if times.get(&EquipmentOwner) > Some(&time) {
+                return;
+            }
+            record.equipped_by = None;
+        }
+        Upsert::Weapon { record, .. } => record.equipped_by = None,
+        Upsert::Resonator { .. } => unreachable!(),
+    }
+    times.insert(EquipmentOwner, time);
 }
 
 impl<'a> Inventory<'a> {
@@ -105,7 +159,11 @@ impl<'a> Inventory<'a> {
             session: CaptureSession::default(),
             selected: None,
         };
-        for item in inventory.store.items().await? {
+        for pending in inventory.pending.values_mut() {
+            restore_legacy_times(&mut pending.screen_times, true);
+        }
+        for mut item in inventory.store.items().await? {
+            restore_legacy_times(&mut item.screen_times, false);
             inventory.apply(item);
         }
         Ok(inventory)
@@ -161,7 +219,7 @@ impl<'a> Inventory<'a> {
     async fn commit(
         &mut self,
         mut changes: Vec<Upsert>,
-        mut times: Times,
+        times: Times,
         resolved: Option<Uuid>,
     ) -> Result<bool> {
         // Schema merges return displaced records first and the observed item last.
@@ -174,50 +232,22 @@ impl<'a> Inventory<'a> {
             {
                 return Ok(false);
             }
-            // A bag can confirm the owner without seeing the pending Echo's slot.
-            let slot_time = times.remove(&ScreenGroup::EchoSlot).or_else(|| {
-                // Older pending rows only recorded the screen that showed the slot.
-                resolved.and_then(|_| times.get(&ScreenGroup::ResonatorEchoes).copied())
-            });
-            let placement = slot_time.or_else(|| placement_time(&times));
-            // A newer screen already placed this item, so this reading moves nothing.
-            let placed = placement_time(&screen_times) > placement;
-            if placed {
-                match target {
-                    Upsert::Echo { record, .. } => {
-                        let id = record.instance_id;
-                        if let Some(old) = self.echoes.iter().find(|e| e.instance_id == id) {
-                            record.equipped_by = old.equipped_by;
-                            record.equipped_slot = old.equipped_slot;
-                        }
-                    }
-                    Upsert::Weapon { record, .. } => {
-                        let id = record.instance_id;
-                        if let Some(old) = self.weapons.iter().find(|w| w.instance_id == id) {
-                            record.equipped_by = old.equipped_by;
-                        }
-                    }
-                    Upsert::Resonator { .. } => {}
-                }
-            }
-            screen_times.extend(&times);
-            for other in displaced.iter().filter(|_| !placed) {
+            screen_times.extend(times);
+            for other in displaced {
                 let mut prior = self.times[key(other)].clone();
-                if placement_time(&prior) > placement {
-                    match target {
-                        Upsert::Echo { record, .. } => {
-                            record.equipped_by = None;
-                            record.equipped_slot = None;
-                        }
-                        Upsert::Weapon { record, .. } => record.equipped_by = None,
-                        Upsert::Resonator { .. } => unreachable!(),
+                let field = match (&*target, &mut *other) {
+                    (Upsert::Echo { record, .. }, Upsert::Echo { record: old, .. }) => {
+                        // The schema clears both fields. The owner may be newer than the slot.
+                        old.equipped_by = record.equipped_by;
+                        EchoSlot
                     }
+                    (Upsert::Weapon { .. }, Upsert::Weapon { .. }) => EquipmentOwner,
+                    _ => unreachable!(),
+                };
+                if prior.get(&field) > screen_times.get(&field) {
+                    lose_place(target, &mut screen_times, prior[&field]);
                 } else {
-                    // Losing the place is news too. An older reading must not restore it.
-                    for (&group, &time) in &times {
-                        let last = prior.entry(group).or_insert(time);
-                        *last = time.max(*last);
-                    }
+                    lose_place(other, &mut prior, screen_times[&field]);
                     items.push(Item {
                         upsert: other.clone(),
                         screen_times: prior,
@@ -332,6 +362,7 @@ impl<'a> Inventory<'a> {
         if times.insert(group, time).is_some_and(|last| last > time) {
             return Ok(Outcome::Ignored);
         }
+        read.record_placement(&mut times, time);
         let old = existing.map(|(_, p)| &p.observation);
         let observation = match read {
             Observation::Echo(e) => {
@@ -342,10 +373,6 @@ impl<'a> Inventory<'a> {
                 if continuous && e.match_item(prior, Some(session)) == ItemMatch::Wait {
                     self.selected = None;
                     return Ok(Outcome::Ignored);
-                }
-                if e.equipped_slot.is_some() {
-                    let last = times.entry(EchoSlot).or_insert(time);
-                    *last = time.max(*last);
                 }
                 let changed = checked(e.merge(id, prior, self.patch))?;
                 PendingItem::Echo(
@@ -397,8 +424,10 @@ impl<'a> Inventory<'a> {
             }
         };
         let is_echo = matches!(read, Observation::Echo(_));
-        let changes = self.merge(id, read)?;
-        if !self.commit(changes, [(group, time)].into(), None).await? {
+        let mut times = [(group, time)].into();
+        read.record_placement(&mut times, time);
+        let changes = self.merge(id, read, &mut times)?;
+        if !self.commit(changes, times, None).await? {
             return Ok(Outcome::Ignored);
         }
         self.session.seen.insert(id);
@@ -406,7 +435,36 @@ impl<'a> Inventory<'a> {
         Ok(Outcome::Saved(id))
     }
 
-    fn merge(&self, id: Uuid, read: Observation) -> Result<Vec<Upsert>> {
+    fn merge(&self, id: Uuid, mut read: Observation, times: &mut Times) -> Result<Vec<Upsert>> {
+        // Ignore stale fields before the schema decides which other item to displace.
+        if let Some(prior) = self.times.get(&id.to_string()) {
+            let stale_owner = prior.get(&EquipmentOwner) > times.get(&EquipmentOwner);
+            if stale_owner {
+                times.remove(&EquipmentOwner);
+            }
+            match &mut read {
+                Observation::Echo(e) => {
+                    let owner = self
+                        .echoes
+                        .iter()
+                        .find(|e| e.instance_id == id)
+                        .and_then(|e| e.equipped_by);
+                    let moved = e.equipped_by.is_some() && e.equipped_by != owner;
+                    if stale_owner {
+                        e.equipped_by = None;
+                    }
+                    if (stale_owner && moved) || prior.get(&EchoSlot) > times.get(&EchoSlot) {
+                        e.equipped_slot = None;
+                        times.remove(&EchoSlot);
+                    }
+                    if moved && !stale_owner && owner.is_some() && e.equipped_slot.is_none() {
+                        times.insert(EchoSlot, times[&EquipmentOwner]);
+                    }
+                }
+                Observation::Weapon(w) if stale_owner => w.equipped_by = None,
+                Observation::Weapon(_) => {}
+            }
+        }
         Ok(match read {
             Observation::Echo(e) => {
                 let mut changes = checked(e.merge(id, &self.echoes, self.patch))?;
@@ -457,10 +515,10 @@ impl<'a> Inventory<'a> {
                 "Item already exists"
             );
         }
-        let changes = self.merge(id, read)?;
+        let mut times = pending.screen_times.clone();
+        let changes = self.merge(id, read, &mut times)?;
         ensure!(
-            self.commit(changes, pending.screen_times.clone(), Some(pending_id))
-                .await?,
+            self.commit(changes, times, Some(pending_id)).await?,
             "A newer reading superseded this match"
         );
         if self.selected == Some(pending_id) {

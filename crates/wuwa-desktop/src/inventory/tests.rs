@@ -591,7 +591,79 @@ async fn contradictory_tune_clears_pending_selection() -> Result<()> {
 }
 
 #[tokio::test]
-async fn owner_only_bag_cannot_refresh_pending_slot() -> Result<()> {
+async fn bag_confirms_owner_without_refreshing_slot() -> Result<()> {
+    for holder_time in [1, 3] {
+        let f = Fixture::new().await?;
+        let mut inv = f.open().await?;
+        inv.scan(1, reading(1, 0)).await?;
+        let holder = inv.scan(holder_time, reading(1204, 25)).await?;
+        inv.end_session();
+        let Outcome::Pending(p) = inv
+            .observe(ResonatorEchoes, 2, Observation::Echo(reading(1204, 5)))
+            .await?
+        else {
+            panic!()
+        };
+        let bag = |level| {
+            Observation::Echo(EchoObservation {
+                equipped_slot: None,
+                ..reading(1204, level)
+            })
+        };
+        if holder_time == 1 {
+            assert_eq!(
+                inv.observe(EchoBag, 3, bag(25)).await?,
+                Outcome::Saved(holder)
+            );
+        }
+        assert_eq!(inv.observe(EchoBag, 4, bag(5)).await?, Outcome::Pending(p));
+        let new = f.open().await?.answer(p, None).await?;
+        let inv = f.open().await?;
+        assert_eq!(
+            inv.item(holder).equipped_slot,
+            (holder_time == 3).then_some(1)
+        );
+        assert_eq!(inv.item(new).equipped_slot, (holder_time == 1).then_some(1));
+        assert_eq!(inv.item(holder).equipped_by, Some(Some(1204)));
+        assert_eq!(inv.item(new).equipped_by, Some(Some(1204)));
+    }
+    Ok(())
+}
+
+#[tokio::test]
+async fn bag_confirmed_owner_survives_either_answer_order() -> Result<()> {
+    for reverse in [false, true] {
+        let f = Fixture::new().await?;
+        let mut inv = f.open().await?;
+        let (_, a) = pending_echo(&mut inv).await?;
+        let Outcome::Pending(b) = inv
+            .observe(ResonatorEchoes, 3, Observation::Echo(reading(1204, 25)))
+            .await?
+        else {
+            panic!()
+        };
+        let mut bag = reading(1204, 5);
+        bag.equipped_slot = None;
+        assert_eq!(
+            inv.observe(EchoBag, 4, Observation::Echo(bag)).await?,
+            Outcome::Pending(a)
+        );
+        for id in if reverse { [b, a] } else { [a, b] } {
+            f.open().await?.answer(id, None).await?;
+        }
+        let mut inv = f.open().await?;
+        assert_eq!(inv.item(a).equipped_by, Some(Some(1204)));
+        assert_eq!(inv.item(a).equipped_slot, None);
+        assert_eq!(inv.item(b).equipped_slot, Some(1));
+        assert_eq!(inv.scan(5, reading(1, 25)).await?, b);
+        assert_eq!(inv.scan(2, reading(1204, 5)).await?, a);
+        assert_eq!(inv.item(a).equipped_slot, None);
+    }
+    Ok(())
+}
+
+#[tokio::test]
+async fn legacy_rows_use_screen_times_for_placement() -> Result<()> {
     let f = Fixture::new().await?;
     let mut inv = f.open().await?;
     inv.scan(1, reading(1, 0)).await?;
@@ -603,15 +675,95 @@ async fn owner_only_bag_cannot_refresh_pending_slot() -> Result<()> {
     else {
         panic!()
     };
-    let mut bag = reading(1204, 5);
-    bag.equipped_slot = None;
-    assert_eq!(
-        inv.observe(EchoBag, 4, Observation::Echo(bag)).await?,
-        Outcome::Pending(p)
-    );
-    let mut inv = f.open().await?;
-    let new = inv.answer(p, None).await?;
+    f.db.execute(
+        r#"UPDATE items SET screen_times = '{"resonatorEchoes":3}' WHERE id = ?1"#,
+        [holder.to_string()],
+    )?;
+    f.db.execute(
+        r#"UPDATE pending_matches SET screen_times = '{"resonatorEchoes":2,"echoBag":4}'"#,
+        [],
+    )?;
+    f.open().await?.answer(p, None).await?;
+    let inv = f.open().await?;
     assert_eq!(inv.item(holder).equipped_slot, Some(1));
-    assert_eq!(inv.item(new).equipped_slot, None);
+    assert_eq!(inv.item(p).equipped_slot, None);
+    assert_eq!(inv.item(p).equipped_by, Some(Some(1204)));
+    Ok(())
+}
+
+#[tokio::test]
+async fn unknown_owner_does_not_refresh_weapon_placement() -> Result<()> {
+    for pending_first in [true, false] {
+        let f = Fixture::new().await?;
+        let mut inv = f.open().await?;
+        let read = |rank, owner: Option<u32>| {
+            Observation::Weapon(WeaponObservation {
+                weapon_id: Some(2),
+                level: Some(1),
+                ascension: Some(0),
+                rank: Some(rank),
+                equipped_by: owner.map(Some),
+            })
+        };
+        let Outcome::Saved(base) = inv.observe(WeaponInventory, 1, read(1, Some(1))).await? else {
+            panic!()
+        };
+        inv.end_session();
+        let Outcome::Pending(p) = inv.observe(WeaponInventory, 2, read(2, Some(1204))).await?
+        else {
+            panic!()
+        };
+        assert_eq!(
+            inv.observe(WeaponInventory, 3, read(1, Some(1))).await?,
+            Outcome::Saved(base)
+        );
+        let time = if pending_first { 4 } else { 1 };
+        let Outcome::Saved(holder) = inv
+            .observe(WeaponInventory, time, read(3, Some(1204)))
+            .await?
+        else {
+            panic!()
+        };
+        inv.end_session();
+        let (rank, expected, winner) = if pending_first {
+            (2, Outcome::Pending(p), holder)
+        } else {
+            (3, Outcome::Saved(holder), p)
+        };
+        assert_eq!(
+            inv.observe(WeaponInventory, 5, read(rank, None)).await?,
+            expected
+        );
+        f.open().await?.answer(p, None).await?;
+        let inv = f.open().await?;
+        for w in inv.weapons().iter().filter(|w| w.instance_id != base) {
+            assert_eq!(
+                w.equipped_by,
+                (w.instance_id == winner).then_some(Some(1204))
+            );
+        }
+    }
+    Ok(())
+}
+
+#[tokio::test]
+async fn unknown_owner_does_not_confirm_displaced_echo() -> Result<()> {
+    let f = Fixture::new().await?;
+    let mut inv = f.open().await?;
+    let a = inv.scan(1, reading(1204, 5)).await?;
+    let bag = EchoObservation {
+        equipped_by: None,
+        equipped_slot: None,
+        ..reading(1204, 5)
+    };
+    assert_eq!(
+        inv.observe(EchoBag, 3, Observation::Echo(bag)).await?,
+        Outcome::Saved(a)
+    );
+    let b = f.open().await?.scan(2, reading(1204, 0)).await?;
+    let inv = f.open().await?;
+    assert_eq!(inv.item(a).equipped_by, None);
+    assert_eq!(inv.item(a).equipped_slot, None);
+    assert_eq!(inv.item(b).equipped_slot, Some(1));
     Ok(())
 }
