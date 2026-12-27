@@ -7,7 +7,7 @@ import type { ValidationCode } from "../packages/shared-types/src/generated/Vali
 import { internal } from "./_generated/api";
 import type { MutationCtx } from "./_generated/server";
 import { internalMutation, internalQuery } from "./_generated/server";
-import { accountRow } from "./account";
+import { writeItem } from "./account";
 import { resolveDevice } from "./devices";
 import {
   echoError,
@@ -165,12 +165,7 @@ async function applyChange(ctx: MutationCtx, userId: string, item: Change) {
     }
     return;
   }
-  const row = accountRow(userId, item.record);
-  if (previous) {
-    await ctx.db.replace(previous._id, row);
-  } else {
-    await ctx.db.insert(kind === "resonator" ? "resonators" : table, row);
-  }
+  await writeItem(ctx, userId, item.record, previous?._id);
 }
 
 const cleanup = v.object({

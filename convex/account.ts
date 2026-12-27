@@ -2,13 +2,22 @@ import {
   paginationOptsValidator,
   paginationResultValidator,
 } from "convex/server";
-import type { Infer } from "convex/values";
-import { v } from "convex/values";
-import type { QueryCtx } from "./_generated/server";
-import { query } from "./_generated/server";
+import type { Infer, Validator } from "convex/values";
+import { ConvexError, compareValues, v } from "convex/values";
+import { validate } from "convex-helpers/validators";
+import type { Id } from "./_generated/dataModel";
+import type { MutationCtx, QueryCtx } from "./_generated/server";
+import { mutation, query } from "./_generated/server";
 import { requireUserId } from "./auth";
+import { currentDevice } from "./devices";
 import { conveneCoverage, convenePull } from "./schema";
-import { echoItem, resonatorState, weaponItem } from "./wos";
+import {
+  checkInventory,
+  echoItem,
+  echoSlot,
+  resonatorState,
+  weaponItem,
+} from "./wos";
 
 type Item = Infer<typeof echoItem | typeof weaponItem | typeof resonatorState>;
 
@@ -32,6 +41,157 @@ function recordOnly<
 }) {
   return record;
 }
+
+type InventoryTable = "echoes" | "weapons" | "resonators";
+
+function itemTable(item: Item): InventoryTable {
+  if ("resonatorId" in item) {
+    return "resonators";
+  }
+  return "echoId" in item ? "echoes" : "weapons";
+}
+
+export async function writeItem(
+  ctx: MutationCtx,
+  userId: string,
+  item: Item,
+  previous?: Id<InventoryTable>
+) {
+  const row = accountRow(userId, item);
+  if (previous) {
+    await ctx.db.replace(previous, row);
+  } else {
+    await ctx.db.insert(itemTable(item), row);
+  }
+}
+
+export const IMPORT_LIMIT = 3000;
+
+function records<T extends Item>(
+  table: InventoryTable,
+  validator: Validator<T, "required", string>,
+  entries: unknown[]
+): T[] {
+  return entries.map((entry, index) => {
+    if (!validate(validator, entry)) {
+      throw new ConvexError({
+        code: "INVALID_RECORD",
+        table,
+        index,
+        reason: "INVALID_FIELD",
+      });
+    }
+    return entry;
+  });
+}
+
+export async function saveImport(
+  ctx: MutationCtx,
+  userId: string,
+  input: Record<InventoryTable, unknown[]>
+) {
+  if (await currentDevice(ctx, userId)) {
+    throw new ConvexError({ code: "DEVICE_PAIRED" });
+  }
+  if (
+    input.echoes.length + input.weapons.length + input.resonators.length >
+    IMPORT_LIMIT
+  ) {
+    throw new ConvexError({ code: "TOO_MANY_RECORDS" });
+  }
+  const echoes = records("echoes", echoItem, input.echoes);
+  const weapons = records("weapons", weaponItem, input.weapons);
+  const resonators = records("resonators", resonatorState, input.resonators);
+  const claims = checkInventory({ echoes, weapons, resonators });
+  if (claims.reason) {
+    throw new ConvexError({ code: "INVALID_RECORD", ...claims });
+  }
+
+  const [oldEchoes, oldWeapons, oldResonators] = await Promise.all([
+    ctx.db
+      .query("echoes")
+      .withIndex("by_user_instance", (q) => q.eq("userId", userId))
+      .collect(),
+    ctx.db
+      .query("weapons")
+      .withIndex("by_user_instance", (q) => q.eq("userId", userId))
+      .collect(),
+    ctx.db
+      .query("resonators")
+      .withIndex("by_user_resonator", (q) => q.eq("userId", userId))
+      .collect(),
+  ]);
+  const { ids, slots, owners } = claims;
+  const existing = new Map(
+    [...oldEchoes, ...oldWeapons].map((row) => [row.instanceId, row])
+  );
+  const roster = new Map(oldResonators.map((row) => [row.resonatorId, row]));
+  for (const [table, items] of [
+    ["echoes", echoes],
+    ["weapons", weapons],
+  ] as const) {
+    const index = items.findIndex((item) => {
+      const row = existing.get(item.instanceId);
+      return row && itemTable(row) !== table;
+    });
+    if (index >= 0) {
+      throw new ConvexError({
+        code: "INVALID_RECORD",
+        table,
+        index,
+        reason: "DUPLICATE_INSTANCE_ID",
+      });
+    }
+  }
+  // An explicit replacement already describes the final position, including swaps.
+  const writes: Promise<void>[] = [];
+  for (const row of oldEchoes) {
+    const slot = echoSlot(row);
+    if (!ids.has(row.instanceId) && slot !== undefined && slots.has(slot)) {
+      writes.push(
+        ctx.db.patch(row._id, {
+          equippedBy: undefined,
+          equippedSlot: undefined,
+          updatedAt: Date.now(),
+        })
+      );
+    }
+  }
+  for (const row of oldWeapons) {
+    if (
+      !ids.has(row.instanceId) &&
+      typeof row.equippedBy === "number" &&
+      owners.has(row.equippedBy)
+    ) {
+      writes.push(
+        ctx.db.patch(row._id, { equippedBy: undefined, updatedAt: Date.now() })
+      );
+    }
+  }
+  for (const item of [...echoes, ...weapons, ...resonators]) {
+    const row =
+      "instanceId" in item
+        ? existing.get(item.instanceId)
+        : roster.get(item.resonatorId);
+    if (!row || compareValues(recordOnly(row), item) !== 0) {
+      writes.push(writeItem(ctx, userId, item, row?._id));
+    }
+  }
+  await Promise.all(writes);
+  return writes.length;
+}
+
+export const applyImport = mutation({
+  // Check each element in the handler so malformed records also get an index.
+  args: {
+    echoes: v.array(v.any()),
+    weapons: v.array(v.any()),
+    resonators: v.array(v.any()),
+  },
+  returns: v.number(),
+  handler: async (ctx, input) =>
+    saveImport(ctx, await requireUserId(ctx), input),
+});
 
 const args = { paginationOpts: paginationOptsValidator };
 
