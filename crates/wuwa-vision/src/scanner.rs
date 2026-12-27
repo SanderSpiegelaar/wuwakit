@@ -52,6 +52,7 @@ pub struct Scanner {
     screen: Option<ScreenState>,
     candidate: Option<(ScreenState, Duration)>,
     reading: Option<(Arc<Observation>, Duration)>,
+    last_bag: Option<Arc<Observation>>,
     committed: Option<Arc<Observation>>,
     editing: Editing,
 }
@@ -126,6 +127,11 @@ impl Scanner {
         }
         if self.reading.as_ref().map(|(v, _)| v.as_ref()) != value.as_ref() {
             self.reading = value.map(|v| (Arc::new(v), at));
+            if screen == ScreenState::EchoBag
+                && let Some((value, _)) = &self.reading
+            {
+                self.last_bag = Some(value.clone());
+            }
         }
         if editing(screen) {
             self.editing = Editing::Unsettled;
@@ -156,6 +162,16 @@ impl Scanner {
             self.editing = Editing::Outside;
         }
         if self.screen != Some(screen) {
+            if editing(screen)
+                && self.screen == Some(ScreenState::EchoBag)
+                && self.committed.is_some()
+                && self.last_bag != self.committed
+            {
+                events.push(Event::SessionEnded);
+            }
+            if screen != ScreenState::EchoBag {
+                self.last_bag = None;
+            }
             self.screen = Some(screen);
             self.committed = None;
             events.push(Event::ScreenChanged(screen));
