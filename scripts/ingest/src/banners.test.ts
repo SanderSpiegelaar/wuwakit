@@ -46,6 +46,20 @@ test("rejects overlapping items regardless of order and duplicate Convex keys", 
   expect(() => checkBanners([opening, other], bundle, [])).toThrow("Duplicate");
 });
 
+test("rejects different featured sets that overlap only after regional conversion", () => {
+  const next = {
+    ...switchRow,
+    startsAt: opening.endsAt,
+    startsBasis: "utc",
+  };
+  const resonators = [...opening.featuredIds, ...next.featuredIds].map(
+    (id) => ({ id })
+  );
+  expect(() =>
+    checkBanners([opening, next], { entities: { resonators, weapons: [] } }, [])
+  ).toThrow("Overlapping");
+});
+
 test.each([
   ["America", 15],
   ["Europe", 9],

@@ -52,6 +52,7 @@ pub struct Scanner {
     screen: Option<ScreenState>,
     candidate: Option<(ScreenState, Duration)>,
     reading: Option<(Arc<Observation>, Duration)>,
+    last_bag: Option<Arc<Observation>>,
     committed: Option<Arc<Observation>>,
     editing: Editing,
 }
@@ -126,6 +127,11 @@ impl Scanner {
         }
         if self.reading.as_ref().map(|(v, _)| v.as_ref()) != value.as_ref() {
             self.reading = value.map(|v| (Arc::new(v), at));
+            if screen == ScreenState::EchoBag
+                && let Some((value, _)) = &self.reading
+            {
+                self.last_bag = Some(value.clone());
+            }
         }
         if editing(screen) {
             self.editing = Editing::Unsettled;
@@ -156,6 +162,16 @@ impl Scanner {
             self.editing = Editing::Outside;
         }
         if self.screen != Some(screen) {
+            if editing(screen)
+                && self.screen == Some(ScreenState::EchoBag)
+                && self.committed.is_some()
+                && self.last_bag != self.committed
+            {
+                events.push(Event::SessionEnded);
+            }
+            if screen != ScreenState::EchoBag {
+                self.last_bag = None;
+            }
             self.screen = Some(screen);
             self.committed = None;
             events.push(Event::ScreenChanged(screen));
@@ -329,6 +345,48 @@ mod tests {
             echo_id: Some(1),
             ..Default::default()
         }))
+    }
+
+    #[test]
+    fn last_readable_bag_selection_controls_the_upgrade_session() {
+        for (committed, levels, ends) in [
+            (true, &[15][..], true),
+            (true, &[15, 5], false),
+            (true, &[], false),
+            (false, &[15], false),
+        ] {
+            let mut s = Scanner::default();
+            if committed {
+                feed(&mut s, 0, EchoBag, bag(1, 5));
+                assert_eq!(
+                    s.tick(ms(100)),
+                    [ScreenChanged(EchoBag), Observed(bag(1, 5).into())]
+                );
+            }
+            for &level in levels {
+                assert!(feed(&mut s, 110, EchoBag, bag(1, level)).is_empty());
+            }
+            for state in [EchoBag, Unknown] {
+                assert!(
+                    s.sample(ms(120), &screen(state), || Ok(None))
+                        .unwrap()
+                        .is_empty()
+                );
+            }
+            assert!(feed(&mut s, 130, EchoTune, panel()).is_empty());
+            assert!(feed(&mut s, 150, EchoUpgrade, panel()).is_empty());
+            let mut expected = vec![];
+            if ends {
+                expected.push(SessionEnded);
+            }
+            expected.extend([ScreenChanged(EchoUpgrade), Observed(panel().into())]);
+            assert_eq!(s.tick(ms(250)), expected);
+            assert!(feed(&mut s, 260, EchoTune, panel()).is_empty());
+            assert_eq!(
+                s.tick(ms(360)),
+                [ScreenChanged(EchoTune), Observed(panel().into())]
+            );
+        }
     }
 
     #[test]

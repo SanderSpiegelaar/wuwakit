@@ -51,11 +51,7 @@ function checkIntervals(row: Row, prior: readonly Row[]) {
     }
     for (const other of prior) {
       const window = interval(other, utcOffsetMinutes);
-      if (
-        start < window.end &&
-        window.start < end &&
-        row.featuredIds.some((id) => other.featuredIds.includes(id))
-      ) {
+      if (start < window.end && window.start < end) {
         throw new Error(
           `Overlapping banners in ${row.cardPoolType} at ${row.startsAt}`
         );
