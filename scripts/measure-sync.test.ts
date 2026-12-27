@@ -60,7 +60,14 @@ test.each([true, false])(
         stdout.end(
           JSON.stringify({
             deploymentClass: "test",
-            samples: [{ operation: "diff", count: 500, metrics, ms: 1 }],
+            samples: [
+              {
+                operation: phase === "import" ? "import" : "diff",
+                count: 500,
+                metrics,
+                ms: 1,
+              },
+            ],
           })
         );
         child.emit("close", phase === "edit" && fail ? 1 : 0);
@@ -74,7 +81,11 @@ test.each([true, false])(
     expect(
       output.mock.calls.some(([line]) => line.includes("Refresh 500"))
     ).toBe(!fail);
-    expect(phases).toEqual(["cleanup", "upload", "edit", "cleanup"]);
+    expect(phases).toEqual(
+      fail
+        ? ["cleanup", "upload", "edit", "cleanup"]
+        : ["cleanup", "upload", "edit", "import", "cleanup"]
+    );
     expect(kill).toHaveBeenCalledTimes(48);
   }
 );
