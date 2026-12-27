@@ -35,7 +35,9 @@ async function accountRows(
         ctx.db
           .query("convenePulls")
           .withIndex("by_user_pool", (q) => q.eq("userId", userId)),
-        // BACK-11 adds materials here.
+        ctx.db
+          .query("materials")
+          .withIndex("by_user_item", (q) => q.eq("userId", userId)),
       ];
   const tables = [
     ctx.db

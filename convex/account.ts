@@ -10,12 +10,14 @@ import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { mutation, query } from "./_generated/server";
 import { requireUserId } from "./auth";
 import { currentDevice } from "./devices";
-import { conveneCoverage, convenePull } from "./schema";
+import { activeRow } from "./gameData";
+import { conveneCoverage, convenePull, materialBalance } from "./schema";
 import {
   checkInventory,
   echoItem,
   echoSlot,
   resonatorState,
+  uint,
   weaponItem,
 } from "./wos";
 
@@ -191,6 +193,76 @@ export const applyImport = mutation({
   returns: v.number(),
   handler: async (ctx, input) =>
     saveImport(ctx, await requireUserId(ctx), input),
+});
+
+function patchItem(ctx: QueryCtx, version: string, itemId: number) {
+  return ctx.db
+    .query("gameEntities")
+    .withIndex("by_version_kind_game_id", (q) =>
+      q.eq("version", version).eq("kind", "item").eq("gameId", itemId)
+    )
+    .unique();
+}
+
+export const setMaterial = mutation({
+  args: { itemId: v.number(), quantity: v.union(v.number(), v.null()) },
+  returns: v.null(),
+  handler: async (ctx, { itemId, quantity }) => {
+    const userId = await requireUserId(ctx);
+    if (!uint(itemId, 0xff_ff_ff_ff, 1)) {
+      throw new ConvexError({ code: "INVALID_ITEM_ID" });
+    }
+    const row = await ctx.db
+      .query("materials")
+      .withIndex("by_user_item", (q) =>
+        q.eq("userId", userId).eq("itemId", itemId)
+      )
+      .unique();
+    // A player can still clear an item removed by a later patch.
+    if (quantity === null) {
+      if (row) {
+        await ctx.db.delete(row._id);
+      }
+      return;
+    }
+    if (!uint(quantity, Number.MAX_SAFE_INTEGER)) {
+      throw new ConvexError({ code: "INVALID_QUANTITY" });
+    }
+    const active = await activeRow(ctx);
+    if (!(active && (await patchItem(ctx, active.version, itemId)))) {
+      throw new ConvexError({ code: "UNKNOWN_ITEM" });
+    }
+    const balance = { quantity, updatedAt: Date.now() };
+    if (row) {
+      await ctx.db.patch(row._id, balance);
+    } else {
+      await ctx.db.insert("materials", { userId, itemId, ...balance });
+    }
+  },
+});
+
+export const listMaterials = query({
+  args: {},
+  returns: v.array(materialBalance),
+  handler: async (ctx) => {
+    const userId = await requireUserId(ctx);
+    const active = await activeRow(ctx);
+    if (!active) {
+      return [];
+    }
+    const rows = await ctx.db
+      .query("materials")
+      .withIndex("by_user_item", (q) => q.eq("userId", userId))
+      .collect();
+    const balances = await Promise.all(
+      rows.map(async ({ itemId, quantity }) =>
+        (await patchItem(ctx, active.version, itemId))
+          ? [{ itemId, quantity }]
+          : []
+      )
+    );
+    return balances.flat();
+  },
 });
 
 const args = { paginationOpts: paginationOptsValidator };
