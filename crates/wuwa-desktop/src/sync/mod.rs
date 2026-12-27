@@ -99,14 +99,10 @@ impl Sender {
         self.writes.mark_changed();
         let mut failures = 0;
         loop {
-            if failures == 0 {
-                while self.writes.has_changed()? {
-                    self.writes.borrow_and_update();
-                    tokio::select! {
-                        _ = self.writes.changed() => self.writes.mark_changed(),
-                        _ = tokio::time::sleep(Duration::from_millis(500)) => break,
-                    }
-                }
+            if failures == 0 && self.writes.has_changed()? {
+                // Group writes from the first change so continuous scans cannot delay delivery.
+                tokio::time::sleep(Duration::from_millis(500)).await;
+                self.writes.borrow_and_update();
             }
             let Some(batch) = self.store.batch(self.patch.clone()).await? else {
                 self.status.send_replace(Status::UpToDate);

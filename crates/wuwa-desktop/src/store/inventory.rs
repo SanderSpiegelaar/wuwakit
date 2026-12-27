@@ -59,13 +59,15 @@ impl Store {
                     (serde_json::to_string(&kind)?, &id),
                 )?;
                 ensure!(removed == 1, "Item no longer exists");
-                tx.execute(
+                let queued = tx.execute(
                     "INSERT INTO outbox (write_id, change_json)
                         SELECT randomblob(16), ?1 FROM settings WHERE paired",
                     [serde_json::to_string(&Change::Remove { kind, id })?],
                 )?;
                 tx.commit()?;
-                changed.send_replace(());
+                if queued != 0 {
+                    changed.send_replace(());
+                }
                 Ok(())
             })
             .await?

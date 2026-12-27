@@ -570,3 +570,48 @@ async fn late_reading_does_not_restore_a_lost_slot() -> Result<()> {
     assert_eq!(inv.item(b).equipped_by, Some(None));
     Ok(())
 }
+
+#[tokio::test]
+async fn contradictory_tune_clears_pending_selection() -> Result<()> {
+    let f = Fixture::new().await?;
+    let mut inv = f.open().await?;
+    let (_, p) = pending_echo(&mut inv).await?;
+    let mut other = reading(1204, 5);
+    other.echo_id = Some(4);
+    assert_eq!(
+        inv.observe(EchoTune, 3, Observation::Echo(other)).await?,
+        Outcome::Ignored
+    );
+    assert_eq!(inv.observe(EchoTune, 4, tune()).await?, Outcome::Ignored);
+    assert_eq!(
+        inv.pending()[&p].observation.read(),
+        Observation::Echo(reading(1204, 5))
+    );
+    Ok(())
+}
+
+#[tokio::test]
+async fn owner_only_bag_cannot_refresh_pending_slot() -> Result<()> {
+    let f = Fixture::new().await?;
+    let mut inv = f.open().await?;
+    inv.scan(1, reading(1, 0)).await?;
+    let holder = inv.scan(3, reading(1204, 25)).await?;
+    inv.end_session();
+    let Outcome::Pending(p) = inv
+        .observe(ResonatorEchoes, 2, Observation::Echo(reading(1204, 5)))
+        .await?
+    else {
+        panic!()
+    };
+    let mut bag = reading(1204, 5);
+    bag.equipped_slot = None;
+    assert_eq!(
+        inv.observe(EchoBag, 4, Observation::Echo(bag)).await?,
+        Outcome::Pending(p)
+    );
+    let mut inv = f.open().await?;
+    let new = inv.answer(p, None).await?;
+    assert_eq!(inv.item(holder).equipped_slot, Some(1));
+    assert_eq!(inv.item(new).equipped_slot, None);
+    Ok(())
+}

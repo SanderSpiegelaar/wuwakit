@@ -161,7 +161,7 @@ impl<'a> Inventory<'a> {
     async fn commit(
         &mut self,
         mut changes: Vec<Upsert>,
-        times: Times,
+        mut times: Times,
         resolved: Option<Uuid>,
     ) -> Result<bool> {
         // Schema merges return displaced records first and the observed item last.
@@ -174,8 +174,14 @@ impl<'a> Inventory<'a> {
             {
                 return Ok(false);
             }
+            // A bag can confirm the owner without seeing the pending Echo's slot.
+            let slot_time = times.remove(&ScreenGroup::EchoSlot).or_else(|| {
+                // Older pending rows only recorded the screen that showed the slot.
+                resolved.and_then(|_| times.get(&ScreenGroup::ResonatorEchoes).copied())
+            });
+            let placement = slot_time.or_else(|| placement_time(&times));
             // A newer screen already placed this item, so this reading moves nothing.
-            let placed = placement_time(&screen_times) > placement_time(&times);
+            let placed = placement_time(&screen_times) > placement;
             if placed {
                 match target {
                     Upsert::Echo { record, .. } => {
@@ -197,7 +203,7 @@ impl<'a> Inventory<'a> {
             screen_times.extend(&times);
             for other in displaced.iter().filter(|_| !placed) {
                 let mut prior = self.times[key(other)].clone();
-                if placement_time(&prior) > placement_time(&times) {
+                if placement_time(&prior) > placement {
                     match target {
                         Upsert::Echo { record, .. } => {
                             record.equipped_by = None;
@@ -334,7 +340,12 @@ impl<'a> Inventory<'a> {
                     _ => &[],
                 };
                 if continuous && e.match_item(prior, Some(session)) == ItemMatch::Wait {
+                    self.selected = None;
                     return Ok(Outcome::Ignored);
+                }
+                if e.equipped_slot.is_some() {
+                    let last = times.entry(EchoSlot).or_insert(time);
+                    *last = time.max(*last);
                 }
                 let changed = checked(e.merge(id, prior, self.patch))?;
                 PendingItem::Echo(
