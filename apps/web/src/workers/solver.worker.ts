@@ -13,15 +13,25 @@ const ready = init({
 
 let session: Session | undefined;
 
+let comparisonRequest: string | null = null;
 let gaps: Solution["gaps"] = [];
 
 function step(): Step {
   if (!session) {
     throw new Error("Bundle unavailable");
   }
-  return session.step(1024)
-    ? { result: session.result(), gaps }
-    : { progress: session.progress() };
+  if (!session.step(1024)) {
+    return { progress: session.progress() };
+  }
+  const result = session.result();
+  if (comparisonRequest !== null && result.outcome === "found") {
+    const comparison = session.comparison(
+      comparisonRequest,
+      JSON.stringify(result.loadout)
+    );
+    return { result, gaps, comparison };
+  }
+  return { result, gaps };
 }
 
 const api = {
@@ -33,7 +43,7 @@ const api = {
     session = next;
     return transfer(bytes, [bytes]);
   },
-  start({ account, requested, request }: Input) {
+  start({ account, requested, request, compare }: Input) {
     if (!session) {
       throw new Error("Bundle unavailable");
     }
@@ -59,7 +69,9 @@ const api = {
       return { result: null, document, gaps };
     }
     gaps = session.loadAccount(account, Uint32Array.from(requested));
-    session.start(JSON.stringify(request));
+    const json = JSON.stringify(request);
+    comparisonRequest = compare && request.kind === "search" ? json : null;
+    session.start(json);
     return step();
   },
   step,
