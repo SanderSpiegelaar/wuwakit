@@ -11,10 +11,27 @@ type Slots<'a> = [&'a SolverEcho; 5];
 enum Phase {
     Rate { weapon: usize, best: f64 },
     Initial,
-    Required { index: usize },
+    Required { weapon: usize, index: usize },
     Plans { weapon: usize, index: usize },
     Swaps { index: usize },
     Done,
+}
+
+impl Phase {
+    // All weapons together can exceed usize on wasm32.
+    fn after_layout(weapon: usize, index: usize, layouts: usize) -> Self {
+        if index + 1 == layouts {
+            Self::Required {
+                weapon: weapon + 1,
+                index: 0,
+            }
+        } else {
+            Self::Required {
+                weapon,
+                index: index + 1,
+            }
+        }
+    }
 }
 
 struct Start<'a> {
@@ -221,9 +238,9 @@ impl<'a> Improve<'a> {
         }
     }
     /// One layout per weapon, main slot and set of fillers. The last filler digit means none.
-    fn completions(&self, run: &Run<'a>) -> usize {
+    fn layouts_per_weapon(&self) -> usize {
         if (2..=5).contains(&self.required.len()) {
-            run.weapons.len() * 5 * (self.fillers.len() + 1).pow(self.free)
+            5 * (self.fillers.len() + 1).pow(self.free)
         } else {
             0
         }
@@ -232,7 +249,7 @@ impl<'a> Improve<'a> {
     fn complete(
         &self,
         mut index: usize,
-        weapons: &[&SolverWeapon],
+        weapon: &SolverWeapon,
         scorer: &mut Scorer<'a>,
     ) -> Result<(), ScoreError> {
         let mut slots = [self.required[0]; 5];
@@ -259,7 +276,7 @@ impl<'a> Improve<'a> {
         }
         slots.swap(0, main);
         slots[1..].sort_unstable_by_key(|e| e.instance_id);
-        scorer.visit(weapons[index], slots).map(|_| ())
+        scorer.visit(weapon, slots).map(|_| ())
     }
 
     fn plans(&mut self, run: &Run<'a>) -> Result<(), ScoreError> {
@@ -576,14 +593,18 @@ impl<'a> Improve<'a> {
                     if self.limit < 5 || run.weapons.is_empty() {
                         return Ok(true);
                     }
-                    self.phase = Phase::Required { index: 0 };
+                    self.phase = Phase::Required {
+                        weapon: 0,
+                        index: 0,
+                    };
                 }
             }
-            Phase::Required { index } => {
-                let i = *index;
-                *index += 1;
-                if i < self.completions(run) {
-                    self.complete(i, &run.weapons, &mut run.scorer)?;
+            Phase::Required { weapon, index } => {
+                let (w, i) = (*weapon, *index);
+                let layouts = self.layouts_per_weapon();
+                if layouts > 0 && w < run.weapons.len() {
+                    self.complete(i, run.weapons[w], &mut run.scorer)?;
+                    self.phase = Phase::after_layout(w, i, layouts);
                 } else {
                     if let Some(best) = run.scorer.best.first() {
                         let weapon = *run
@@ -658,8 +679,11 @@ impl<'a> Improve<'a> {
     #[cfg(not(target_arch = "wasm32"))]
     pub(super) fn parallel(&mut self, run: &mut Run<'a>) -> Result<(), ScoreError> {
         use rayon::prelude::*;
-        if let Phase::Required { index } = self.phase {
-            let total = self.completions(run);
+        if let Phase::Required { weapon, index } = self.phase
+            && let Some(&w) = run.weapons.get(weapon)
+            && self.layouts_per_weapon() > 0
+        {
+            let total = self.layouts_per_weapon();
             let s = &run.scorer;
             let chunk = (total - index)
                 .div_ceil(4 * rayon::current_num_threads())
@@ -671,7 +695,7 @@ impl<'a> Improve<'a> {
                     let mut local =
                         Run::new(s.bundle, s.snapshot, s.state.resonator_id, &s.request)?.scorer;
                     for i in start..(start + chunk).min(total) {
-                        self.complete(i, &run.weapons, &mut local)?;
+                        self.complete(i, w, &mut local)?;
                     }
                     Ok(local.best)
                 })
@@ -679,7 +703,10 @@ impl<'a> Improve<'a> {
             for candidate in results?.into_iter().flatten() {
                 candidate.retain(&mut run.scorer.best, run.scorer.request.top);
             }
-            self.phase = Phase::Required { index: total };
+            self.phase = Phase::Required {
+                weapon: weapon + 1,
+                index: 0,
+            };
         }
         while matches!(self.phase, Phase::Swaps { .. }) {
             let s = &run.scorer;
@@ -763,4 +790,21 @@ impl<'a> Start<'a> {
         }
         Ok(false)
     }
+}
+
+#[test]
+fn required_indices_fit_wasm32() {
+    let layouts = 5 * 101_usize.pow(3);
+    let boundary = u64::from(u32::MAX) + 1;
+    let weapon = (boundary / layouts as u64) as usize;
+    let index = (boundary % layouts as u64) as usize;
+    assert!(matches!(Phase::after_layout(weapon, index - 1, layouts),
+        Phase::Required { weapon: 833, index: i } if i == index));
+    assert!(matches!(
+        Phase::after_layout(weapon, layouts - 1, layouts),
+        Phase::Required {
+            weapon: 834,
+            index: 0
+        }
+    ));
 }
