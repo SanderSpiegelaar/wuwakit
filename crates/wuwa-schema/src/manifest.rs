@@ -169,8 +169,11 @@ pub fn validate_manifest(
                 message: "ID absent from this entity kind in the bundle".into(),
             });
         }
-        if icon.hash.trim().is_empty() {
-            return Err(invalid(format!("iconHashes[{i}].hash"), "Empty icon hash"));
+        if icon.hash.len() != 16 || !icon.hash.bytes().all(|b| b.is_ascii_hexdigit()) {
+            return Err(invalid(
+                format!("iconHashes[{i}].hash"),
+                "Expected 16 hexadecimal digits",
+            ));
         }
     }
     Ok(())

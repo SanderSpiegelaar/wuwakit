@@ -207,6 +207,13 @@ impl ImportPlan {
             )]);
         }
 
+        if let Some(owner) = overfilled(&records.echoes).first() {
+            return Err(vec![error(
+                "echoes",
+                &format!("Resonator {owner} cannot equip more than five Echoes"),
+            )]);
+        }
+
         let mut targets = HashSet::new();
         // Both item kinds use the same CORE-11 API. Direct and exact rows claim their
         // stored copy first, whatever the row order. Each copy matches one row.
@@ -312,7 +319,9 @@ impl ImportPlan {
                     let index = stored.iter().position(|old| old.instance_id == id).unwrap();
                     if output[index].equipped_by == stored[index].equipped_by
                         $(&& output[index].$slot == stored[index].$slot)? {
-                        output[index].equipped_by = change.equipped_by;
+                        if !claimed.contains(&id) {
+                            output[index].equipped_by = change.equipped_by;
+                        }
                         $(output[index].$slot = change.$slot;)?
                     }
                 }
