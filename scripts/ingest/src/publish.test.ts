@@ -24,6 +24,8 @@ import {
   storage,
 } from "./publish";
 
+import { scannerFiles } from "./scanner";
+
 const bundle = golden as unknown as GameDataBundle;
 const [sample] = entities;
 const [metadata] = versions;
@@ -378,4 +380,137 @@ test.each([
   );
   expect(result.status).toBe(1);
   expect(result.stderr).toContain(message);
+});
+
+const generate = vi.hoisted(() => vi.fn());
+vi.mock("node:child_process", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("node:child_process")>()),
+  execFileSync: generate,
+}));
+
+const templates = "[18446744073709551615]";
+function runScanner(
+  target: Awaited<ReturnType<typeof mock>>["target"],
+  fault = ""
+) {
+  const [item] = bundle.entities.items;
+  if (!item) {
+    throw new Error("Missing sample");
+  }
+  const key = `icons/${hash}.webp`;
+  const manifest = JSON.stringify({
+    hashAlgorithm: { name: "dct", version: 1 },
+    models: [{ sha256: hash }],
+    templateBundle: { sha256: hash },
+  });
+  const files = new Map([
+    [`dist/${key}`, bytes],
+    [`dist/${version}/inference.onnx`, Buffer.from("model")],
+    ["scripts/ingest/Apache-2.0.txt", Buffer.from("license")],
+    [`dist/${version}/LICENSE.txt`, Buffer.from("license")],
+    [`dist/${version}/panel-hashes.json`, Buffer.from(templates)],
+    [
+      `dist/${version}/scanner-manifest.json`,
+      Buffer.from(
+        fault === "changed hashAlgorithm"
+          ? manifest.replace("dct", "other")
+          : manifest
+      ),
+    ],
+  ]);
+  if (fault === "missing icon") {
+    files.delete(`dist/${key}`);
+  }
+  read.mockReset().mockImplementation((path: string) => {
+    const data = files.get(path);
+    return data ? Promise.resolve(data) : Promise.reject(new Error(path));
+  });
+  generate
+    .mockReset()
+    .mockReturnValue(JSON.stringify({ manifest, templates, hash }));
+  if (fault === "wrong model hash") {
+    generate.mockImplementationOnce(() => {
+      throw new Error("OCR model SHA-256 mismatch");
+    });
+  }
+  return Effect.runPromise(
+    Effect.gen(function* () {
+      yield* checkedIcons(
+        {
+          ...bundle,
+          entities: {
+            items: [{ ...item, entity: { ...item.entity, assetKeys: [key] } }],
+            resonators: [],
+            weapons: [],
+            echoes: [],
+            sonatas: [],
+          },
+        },
+        [
+          {
+            id: fault === "unknown entity" ? "missing" : item.entity.slug,
+            assets: [{ key, source: "alt3ri" }],
+          },
+        ],
+        false,
+        "dist"
+      );
+      const scanner = yield* scannerFiles(version, target.publicUrl, false);
+      yield* publish(release, target, scanner);
+    })
+  );
+}
+
+test.each([
+  ["missing icon", "Missing or corrupt icon"],
+  ["unknown entity", "mismatched icon"],
+  ["wrong model hash", "model SHA-256"],
+  ["changed hashAlgorithm", "scanner-manifest.json"],
+] as const)("scanner stops before any write for %s", async (fault, message) => {
+  const server = await mock("success");
+  try {
+    await expect(runScanner(server.target, fault)).rejects.toThrow(message);
+    expect(server.objects.size).toBe(0);
+    expect(server.writes).toEqual([]);
+    expect(server.state.active).toBe("4.0.7-1");
+  } finally {
+    server.close();
+  }
+});
+
+test("scanner replay only adds four assets and resends the full version", async () => {
+  const server = await mock("success");
+  const { objects, target, writes, state } = server;
+  try {
+    const prefix = `game-data/${version}`;
+    objects.set(`/private/${prefix}/${hash}.json`, bytes);
+    objects.set(`/private/versions/${version}.sha256`, Buffer.from(hash));
+    await runScanner(target);
+    await runScanner(target);
+    expect(objects.size).toBe(6);
+    expect(
+      objects
+        .get(`/private/${prefix}/scanner/${hash}/panel-hashes.json`)
+        ?.toString()
+    ).toBe(templates);
+    expect(writes).toEqual([
+      "gameVersions",
+      "activate",
+      "gameVersions",
+      "activate",
+    ]);
+    expect(state.active).toBe(version);
+    expect(state.versions).toEqual([
+      {
+        version,
+        releasedAt,
+        gameDataHash: hash,
+        gameDataUrl: `${target.publicUrl.href}${prefix}/${hash}.json`,
+        manifestHash: hash,
+        manifestUrl: `${target.publicUrl.href}${prefix}/scanner/${hash}/scanner-manifest.json`,
+      },
+    ]);
+  } finally {
+    server.close();
+  }
 });

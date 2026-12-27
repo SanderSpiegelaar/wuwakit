@@ -29,6 +29,10 @@ static ROWS: LazyLock<Vec<Template>> =
 
 // Icon references plus the Echo Bag subset of the 4.0.8-3 catalog and roll tables.
 pub(super) static BUNDLE: LazyLock<GameDataBundle> = LazyLock::new(|| {
+    if let Some(dir) = std::env::var_os("SCANNER_DIST") {
+        let json = std::fs::read_to_string(Path::new(&dir).join("game-data.json")).unwrap();
+        return wuwakit_schema::parse_bundle(&json).unwrap();
+    }
     let mut b: GameDataBundle =
         serde_json::from_str(include_str!("../../../../tests/golden/bundle/valid.json")).unwrap();
     let e = &mut b.entities;
@@ -92,6 +96,7 @@ fn load(omit: Option<(EntityKind, u32)>) -> Manifest {
         .collect();
     let mut data: ScannerManifest =
         serde_json::from_str(include_str!("../../../../tests/golden/manifest/valid.json")).unwrap();
+    data.game_version = BUNDLE.patch.clone();
     data.legal_rolls.main_stats = BUNDLE.echo_tables.main_stats.clone();
     data.legal_rolls.substats = BUNDLE.echo_tables.substats.clone();
     data.icon_hashes = rows
@@ -117,7 +122,25 @@ fn load(omit: Option<(EntityKind, u32)>) -> Manifest {
     active.unwrap()
 }
 
-pub(super) static ACTIVE: LazyLock<Manifest> = LazyLock::new(|| load(None));
+pub(super) static ACTIVE: LazyLock<Manifest> = LazyLock::new(|| {
+    let Some(dir) = std::env::var_os("SCANNER_DIST") else {
+        return load(None);
+    };
+    let dir = Path::new(&dir);
+    let read = |name| std::fs::read_to_string(dir.join(name)).unwrap();
+    let json = read("scanner-manifest.json");
+    let templates = read("panel-hashes.json");
+    let mut active = None;
+    Manifest::install(
+        &mut active,
+        &json,
+        &sha(json.as_bytes()),
+        &BUNDLE,
+        Some(templates.as_bytes()),
+    )
+    .unwrap();
+    active.unwrap()
+});
 
 #[test]
 fn bad_update_preserves_last_good_patch() {

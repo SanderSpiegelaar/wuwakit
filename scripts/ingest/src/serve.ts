@@ -3,19 +3,32 @@ import cors from "../cors.json";
 import { contentType, sha256 } from "./publish";
 
 const path =
-  /^\/game-data\/(?<version>\d+\.\d+\.\d+-[1-9]\d*)\/(?:(?<bundle>[a-f0-9]{64})\.json|icons\/(?<icon>[a-f0-9]{64})\.(?<format>webp|png))$/u;
+  /^\/game-data\/(?<version>\d+\.\d+\.\d+-[1-9]\d*)\/(?:(?<bundle>[a-f0-9]{64})\.json|icons\/(?<icon>[a-f0-9]{64})\.(?<format>webp|png)|scanner\/[a-f0-9]{64}\/(?<scanner>panel-hashes\.json|scanner-manifest\.json|inference\.onnx|LICENSE\.txt))$/u;
 export async function serveAsset(request: Request, root = "dist") {
-  const match = path.exec(new URL(request.url).pathname)?.groups;
+  const { pathname } = new URL(request.url);
+  const match = path.exec(pathname)?.groups;
   if (!(match && ["GET", "HEAD"].includes(request.method))) {
     return new Response(null, { status: 404 });
   }
-  const name = match.bundle
-    ? "game-data.json"
-    : `icons/${match.icon}.${match.format}`;
+  if (match.scanner) {
+    const keys = await readFile(
+      `${root}/${match.version}/scanner-keys.txt`,
+      "utf8"
+    ).catch(() => "");
+    if (!keys.split("\n").includes(pathname.slice(1))) {
+      return new Response(null, { status: 404 });
+    }
+  }
+  const name =
+    match.scanner ??
+    (match.bundle ? "game-data.json" : `icons/${match.icon}.${match.format}`);
   const bytes = await readFile(`${root}/${match.version}/${name}`).catch(
     () => null
   );
-  if (!bytes || sha256(bytes) !== (match.bundle ?? match.icon)) {
+  if (
+    !bytes ||
+    (!match.scanner && sha256(bytes) !== (match.bundle ?? match.icon))
+  ) {
     return new Response(null, { status: 404 });
   }
   const headers = new Headers({
