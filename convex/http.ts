@@ -7,7 +7,6 @@ import { api, internal } from "./_generated/api";
 import type { ActionCtx } from "./_generated/server";
 import { env, httpAction } from "./_generated/server";
 import { authComponent, authOptions, createAuth } from "./auth";
-
 import { hashToken } from "./devices";
 import { activation, batch, wellFormed } from "./ingest";
 import { parseDiff } from "./sync";

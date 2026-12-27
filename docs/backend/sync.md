@@ -65,6 +65,7 @@ change    { kind: "echo" | "weapon" | "resonator", op: "upsert" | "remove",
 - `record` is the whole merged record. It replaces the stored row. A field that is absent is unknown, also when the old row had a value.
 - The desktop sends one batch at a time in queue order. It keeps a batch, with the same `batchId`, until it gets a 200 or 400. One writer in a fixed order needs no server-side time comparison.
 - A repeated `batchId` from the same device returns the stored result and writes nothing.
+- A `batchId` is at most 1,024 bytes.
 - Changes from one local write, such as both items in a swap, stay in one batch.
 - On a 400, the desktop sets aside the change at `index` and every change from the same local write. It shows them and sends the rest under a new `batchId`. A rejected change disappears when a later change for the same item is accepted. The desktop queues rejected changes again after an app update.
 - Send at most 250 changes per batch. Measure a 3,000-Echo first upload before raising it.
