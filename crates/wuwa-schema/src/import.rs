@@ -207,13 +207,6 @@ impl ImportPlan {
             )]);
         }
 
-        if let Some(owner) = overfilled(&records.echoes).first() {
-            return Err(vec![error(
-                "echoes",
-                &format!("Resonator {owner} cannot equip more than five Echoes"),
-            )]);
-        }
-
         let mut targets = HashSet::new();
         // Both item kinds use the same CORE-11 API. Direct and exact rows claim their
         // stored copy first, whatever the row order. Each copy matches one row.
@@ -325,13 +318,22 @@ impl ImportPlan {
                         $(output[index].$slot = change.$slot;)?
                     }
                 }
-                // A source without slots can overfill an owner. The owners it names are the newer reading.
                 $(for owner in overfilled(output) {
-                    for item in output.iter_mut().filter(|e| {
-                        e.equipped_by == Some(Some(owner)) && !claimed.contains(&e.instance_id)
-                    }) {
-                        item.equipped_by = None;
-                        item.$slot = None;
+                    let owner = Some(Some(owner));
+                    let claims = output.iter().filter(|e| {
+                        e.equipped_by == owner && claimed.contains(&e.instance_id)
+                    }).count();
+                    for item in output.iter_mut().filter(|e| e.equipped_by == owner) {
+                        // Prefer newer claims unless the source itself overfills the owner.
+                        let keep = if (1..=5).contains(&claims) {
+                            claimed.contains(&item.instance_id)
+                        } else {
+                            item.$slot.is_some()
+                        };
+                        if !keep {
+                            item.equipped_by = None;
+                            item.$slot = None;
+                        }
                     }
                 })?
                 for (old, new) in stored.iter().zip(output) {

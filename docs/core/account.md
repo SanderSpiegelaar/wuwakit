@@ -2,7 +2,7 @@
 
 [Project guide](../README.md) · PDF pages 6 to 10, 14, 18, and 19
 
-`wuwa-schema` owns the versioned **WuWa Optimizer Schema (WOS)**. Use the same records for scans, imports, optimization, and generated TypeScript. Keep the schema version separate from the game patch version.
+`wuwa-schema` owns the versioned **WuWa Optimizer Schema (WOS)**. Use the same records for scans, imports, optimization, and generated TypeScript. Keep the schema version separate from the game patch version. The solver accepts older local accounts even when their patch differs from the selected bundle.
 
 ## Proposed records
 
@@ -60,7 +60,11 @@ The fingerprint is SHA-256 over `(echo_id, cost, rarity, sonata_id, level, main_
    One known limit: a [Modifier](https://wutheringwaves.wiki.gg/wiki/Modifier) changes the main stat of an unenhanced 5-star Echo. The first version does not read that screen, so the result counts as a new Echo. The player removes the old copy in the [main window](../desktop/scanner.md#main-window). Asking about every new Echo with a different main stat would interrupt normal farming.
 5. An unclear match goes to a pending list on the client that saw it. It is not synced or used by the solver. The player answers "same item", which updates the stored item and keeps its ID, or "new item", which creates one.
 
-One owner and slot holds one Echo, and one Resonator holds one weapon. When an item is seen in a place that another item claims, the other item's owner and slot become unknown in the same write. Clearing or changing an owner makes the slot unknown, unless the same observation read the slot. Echo Bag shows the owner without the slot. An import without slots can give an owner more than five Echoes. The owner of the ones that the import does not mention then becomes unknown.
+Each Resonator can hold one Echo per slot and one weapon. Track when the scanner last saw the owner and slot separately, including while a match is pending. Echo Bag can confirm an owner without updating the slot. An unread owner leaves the previous reading intact. An explicit empty owner clears both fields.
+
+When another item takes a place, record the loss in the same write so an older reading cannot restore it. A displaced Echo keeps its owner if a later reading confirmed that owner. Changing an owner clears the slot unless the same observation read the slot.
+
+If an import assigns more than five Echoes to one Resonator, keep the ones with known slots and mark the others’ owner unknown. If only the combination with older records exceeds five, the imported owner claims take precedence.
 
 Test a swap between two Resonators, revisiting one item, two equal copies, tuning one copy, a Transducer change, and two identical weapons. Preserve the other copy and its owner.
 
