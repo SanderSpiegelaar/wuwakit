@@ -56,6 +56,19 @@ fn stat_name(key: StatKey) -> Checked<&'static str> {
         .ok_or_else(|| error(InvalidField, "key", "Unsupported stat"))
 }
 
+// The bundle names both Rover bodies alike. IDs follow RoleBody in the game's roleinfo
+// table: MaleM or FemaleM (resource 4.0.8).
+const ROVERS: [(&str, u32); 8] = [
+    ("RoverAeroFemale", 1408),
+    ("RoverAeroMale", 1406),
+    ("RoverHavocFemale", 1604),
+    ("RoverHavocMale", 1605),
+    ("RoverSpectroFemale", 1502),
+    ("RoverSpectroMale", 1501),
+    ("Roverelectrofemale", 1310),
+    ("Roverelectromale", 1309),
+];
+
 struct Names<I>(BTreeMap<&'static str, I>);
 impl<I: Copy + Eq> Names<I> {
     fn new<'a>(kind: &str, rows: impl Iterator<Item = (I, &'a Entity)> + Clone) -> Self {
@@ -115,10 +128,17 @@ struct Catalog {
 impl Catalog {
     fn new(bundle: &GameDataBundle) -> Self {
         let e = &bundle.entities;
+        let mut resonators =
+            Names::new("resonators", e.resonators.iter().map(|r| (r.id, &r.entity)));
+        resonators.0.extend(
+            ROVERS
+                .into_iter()
+                .filter(|(_, id)| e.resonators.iter().any(|r| r.id == *id)),
+        );
         Self {
             echoes: Names::new("echoes", e.echoes.iter().map(|r| (r.id, &r.entity))),
             sonatas: Names::new("sonatas", e.sonatas.iter().map(|r| (r.id, &r.entity))),
-            resonators: Names::new("resonators", e.resonators.iter().map(|r| (r.id, &r.entity))),
+            resonators,
             weapons: Names::new("weapons", e.weapons.iter().map(|r| (r.id, &r.entity))),
         }
     }

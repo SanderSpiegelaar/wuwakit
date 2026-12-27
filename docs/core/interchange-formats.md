@@ -16,10 +16,10 @@ Checked read-only against `dist/4.0.8-3/game-data.json` (patch `4.0`, WOS 1). Th
 | --- | --- | --- | --- |
 | `echoes/index.ts` mainEchoesData key/name | 250/252 | Hoartoise → 390070105 | FractsidusThruster, PhantomKronaclaw |
 | `echoes/stats.ts` echoSetLabelMap | 39/39 | FreezingFrost → 1 | None |
-| `characters/characters.ts` characterPickerRoster key/name | 59/67 | Aemeath → 1210 | Eight Rover variants |
+| `characters/characters.ts` characterPickerRoster key/name | 67/67 | Aemeath → 1210 | None |
 | `weapons/weapons.ts` weapon lists key/name | 128/128 | EmeraldOfGenesis → 21020015 | None |
 
-Tools imports `Phantom: X` as the unique base Echo named X and exports the base key. Of 42 skins, 37 match directly. Four more use the exact base labels `Nightmare: Crownless`, `Nightmare: Inferno Rider`, `Twin Nova: Collapsar Blade` and `Twin Nova: Nebulous Cannon`. The bundle has only `Reminiscence: Kronaclaw` for Kronaclaw and no Fractsidus Thruster. Each Rover element has two rows with the same English name and no gender field. Leave these keys unresolved.
+Tools imports `Phantom: X` as the unique base Echo named X and exports the base key. Of 42 skins, 37 match directly. Four more use the exact base labels `Nightmare: Crownless`, `Nightmare: Inferno Rider`, `Twin Nova: Collapsar Blade` and `Twin Nova: Nebulous Cannon`. The bundle has only `Reminiscence: Kronaclaw` for Kronaclaw and no Fractsidus Thruster. Each Rover element has two rows with the same English name. The eight Rover keys map by ID, taken from `RoleBody` (`MaleM` or `FemaleM`) in the game’s `roleinfo` table, resource 4.0.8.
 
 The nine weapon aliases use the exact labels `Sword#18`, `Broadblade#41`, `Rectifier#25`, `Pistols#26`, `Gauntlets#21D` and `Originite: Type I`, `II`, `III`, `V`. Require a unique bundle row for each alias.
 

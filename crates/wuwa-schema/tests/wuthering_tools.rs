@@ -352,3 +352,19 @@ fn export_reports_incomplete_cards_and_rejects_ambiguous_names() {
         .insert("en".into(), "aemeath".into());
     assert_eq!(export(&doc, &b).unwrap_err()[0].code, UnknownPatchId);
 }
+
+#[test]
+fn rover_bodies_keep_their_own_id() {
+    let mut b = bundle();
+    for id in [1406, 1408] {
+        let mut row = b.entities.resonators[0].clone();
+        row.id = id;
+        row.entity.names.insert("en".into(), "Rover: Aero".into());
+        b.entities.resonators.push(row);
+    }
+    let (mut doc, _) = read(&SAMPLE.replace("Aemeath", "RoverAeroFemale"), &b);
+    assert_eq!(doc.resonators[0].resonator_id, 1408);
+    assert_eq!(doc.echoes[0].equipped_by, Some(Some(1408)));
+    doc.echoes.clear();
+    assert!(export(&doc, &b).unwrap().json.contains("RoverAeroFemale"));
+}
