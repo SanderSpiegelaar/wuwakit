@@ -141,6 +141,12 @@ fn load(omit: Option<(EntityKind, u32)>) -> Manifest {
             base_id,
             hash: hash.into(),
         }));
+    // A second weapon shares Variation's art, as some four-star pairs do.
+    data.icon_hashes.push(IconHash {
+        kind: Weapon,
+        base_id: 21050084,
+        hash: WEAPONS[0].5.into(),
+    });
     let bytes = serde_json::to_vec(&rows).unwrap();
     data.template_bundle.as_mut().unwrap().sha256 = sha(&bytes);
     let json = serde_json::to_string(&data).unwrap();

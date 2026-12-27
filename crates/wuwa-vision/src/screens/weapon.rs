@@ -186,6 +186,6 @@ fn matches_icon(image: &Image, art: Rect, manifest: &Manifest, id: u32) -> bool 
             rival = rival.min(d)
         }
     }
-    // The 4.0.8-4 stills differ by 2–6 bits. Ties cannot confirm a name.
-    distance <= 6 && distance < rival
+    // The 4.0.8-4 stills differ by 2–6 bits. Some exact names share art.
+    distance <= 6 && distance <= rival
 }

@@ -42,6 +42,7 @@ pub(crate) fn panel(
     reading: EchoObservation,
     cost: u8,
     open: usize,
+    slots: usize,
     patch: &GameDataBundle,
 ) -> Option<EchoObservation> {
     let valid = patch
@@ -52,6 +53,7 @@ pub(crate) fn panel(
             row.cost == cost
                 && patch.echo_tables.costs.iter().any(|costs| {
                     costs.rarity_stars == row.rarity_stars
+                        && costs.slot_unlock_levels.len() == slots
                         && costs
                             .slot_unlock_levels
                             .partition_point(|&unlock| unlock <= row.level)
@@ -130,8 +132,11 @@ mod tests {
             ..reading.clone()
         };
         let cost = reading.cost.unwrap();
-        assert_eq!(panel(hidden.clone(), cost, 2, &patch), Some(hidden.clone()));
-        assert!(panel(hidden, cost, 3, &patch).is_none());
+        assert_eq!(
+            panel(hidden.clone(), cost, 2, 5, &patch),
+            Some(hidden.clone())
+        );
+        assert!(panel(hidden, cost, 3, 5, &patch).is_none());
         let roll = |value| StatRoll {
             key: CritRate,
             value,

@@ -79,7 +79,8 @@ impl Image<'_> {
                 0x0060466666662c00,
             ),
             (ResonatorForte, 0x0046660000040600, 551, 0x0046660000000600),
-            (ResonatorChain, 0x00183c1800412400, 673, 0x00180c0842022400),
+            // Chain tab consensus across both portraits and 1080p–2160p scales.
+            (ResonatorChain, 0x00183c1800412400, 673, 0x00181c1842020400),
         ] {
             if (header ^ icon).count_ones() > 6 {
                 continue;
