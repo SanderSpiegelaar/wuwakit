@@ -639,6 +639,10 @@ fn schedule(
             return Err(invalid("upgradeCosts.steps"));
         }
         member.carry_exp(bundle, &step, &price);
+        // A higher gain may have held this step's stock on an earlier day.
+        result
+            .unavailable
+            .retain(|(id, target, _)| key(&(*id, *target)) != key(&(owner, action)));
         let (updated, _, next) =
             rank(bundle, snapshot, teams, &calendar.owned, &calendar.previous)?;
         choice = next;
