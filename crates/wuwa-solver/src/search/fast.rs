@@ -268,7 +268,23 @@ impl<'a> FastSearch<'a> {
         request: &'a Search<'a>,
         shortlist: Option<usize>,
     ) -> Result<Self, ScoreError> {
-        Self::from_run(Run::new(bundle, snapshot, id, request)?, shortlist)
+        let mut run = Run::new(bundle, snapshot, id, request)?;
+        // Team searches enter through from_run and need every physical copy.
+        if request.top == 1 {
+            let owner = EquipmentOwner::Equipped(id);
+            let key = |w: &SolverWeapon| (w.weapon_id, w.level, w.ascension, w.rank);
+            run.weapons.sort_unstable_by_key(|w| {
+                (
+                    key(w),
+                    !request.include.contains(&w.instance_id),
+                    w.owner != owner,
+                    w.instance_id,
+                )
+            });
+            run.weapons.dedup_by_key(|w| key(w));
+            run.weapons.sort_unstable_by_key(|w| w.instance_id);
+        }
+        Self::from_run(run, shortlist)
     }
 
     // A full team list can skip local swaps, but still needs the Sonata plans.

@@ -219,9 +219,9 @@ fn dominance_compares_different_levels_across_unrelated_uuids() {
     b.echo_tables.main_stats.push(lower.clone());
     s.echoes.truncate(1);
     s.echoes[0].instance_id = Uuid::from_u128(4);
-    for id in [1, 2, 3, 5, 6, 7, 8] {
+    for id in [9, 2, 3, 5, 6, 7, 8] {
         let mut item = copy(&template, id);
-        item.substats = if id == 1 {
+        item.substats = if id == 9 {
             item.level = lower.level;
             item.main_stat = *lower
                 .variable
@@ -482,3 +482,71 @@ fn several_required_echoes_and_a_required_weapon_match_the_full_search() {
 
 #[path = "multi.rs"]
 mod multi;
+
+#[test]
+fn duplicate_weapons_take_one_pass_and_match_exhaustive() {
+    let (b, mut s) = fixture();
+    let run = |s: &SolverSnapshot, req: Search| {
+        let mut fast = FastSearch::new(&b, s, AUGUSTA, &req, None).unwrap();
+        assert!(fast.step(10000).unwrap());
+        let work = fast.evaluations();
+        assert_eq!(
+            fast.cancel().unwrap(),
+            exhaustive(&b, s, AUGUSTA, &req).unwrap()
+        );
+        work
+    };
+    let single = run(&s, Search::default());
+    let worn = s.weapons[0].instance_id;
+    for id in [2, 1] {
+        let mut w = fixture().1.weapons.remove(0);
+        w.instance_id = Uuid::from_u128(id);
+        w.owner = EquipmentOwner::Unequipped;
+        s.weapons.push(w);
+    }
+    assert_eq!(run(&s, Search::default()), single);
+    run(
+        &s,
+        Search {
+            exclude: &[worn],
+            ..Default::default()
+        },
+    );
+    run(
+        &s,
+        Search {
+            include: &[Uuid::from_u128(2)],
+            ..Default::default()
+        },
+    );
+    run(
+        &s,
+        Search {
+            top: 3,
+            ..Default::default()
+        },
+    );
+}
+
+#[test]
+fn dominance_preserves_lowest_id_on_score_ties() {
+    let (mut b, mut s) = fixture();
+    b.resonator_defaults[0].required_sonata_id = None;
+    b.resonator_defaults[0].score = DefaultScore::StatWeights {
+        weights: [(EnergyRegen, 1.)].into(),
+    };
+    let mut template = s.echoes.pop().unwrap();
+    template.substats = vec![data::roll(EnergyRegen, 8.), data::roll(CritRate, 8.1)];
+    s.echoes = (1..=6).map(|id| copy(&template, id)).collect();
+    s.echoes[0].substats.pop();
+    let req = Search {
+        cost_limit: template.cost,
+        ..Default::default()
+    };
+    let exact = exhaustive(&b, &s, AUGUSTA, &req).unwrap();
+    let fast = FastSearch::new(&b, &s, AUGUSTA, &req, None)
+        .unwrap()
+        .finish()
+        .unwrap();
+    assert_eq!(fast.builds[0].loadout, exact.builds[0].loadout);
+}
