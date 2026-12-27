@@ -422,7 +422,9 @@ async fn known_pending_accepts_both_answers() -> Result<()> {
         let (a, p) = upgraded(&mut inv).await?;
         let id = inv.answer(p, same.then_some(a)).await?;
         assert_eq!(id, if same { a } else { p });
-        assert_eq!(inv.item(id).equipped_by, Some(Some(1204)));
+        // A was seen on 1 after the pending reading, so the answer does not move it.
+        let owner = if same { 1 } else { 1204 };
+        assert_eq!(inv.item(id).equipped_by, Some(Some(owner)));
         assert!(f.open().await?.pending().is_empty());
     }
     Ok(())
@@ -449,9 +451,11 @@ async fn partial_pending_requires_unique_agreement() -> Result<()> {
     };
     assert_ne!(p, q);
     read.locked = None;
-    inv.observe(ResonatorEchoes, 5, Observation::Echo(read))
-        .await?;
-    assert_eq!(inv.pending().len(), 3);
+    for time in 5..8 {
+        inv.observe(ResonatorEchoes, time, Observation::Echo(read.clone()))
+            .await?;
+        assert_eq!(inv.pending().len(), 3);
+    }
     Ok(())
 }
 
@@ -545,5 +549,24 @@ async fn dismiss_forgets_pending_without_sync() -> Result<()> {
     assert_eq!(inv.observe(EchoTune, 3, tune()).await?, Outcome::Ignored);
     assert!(f.open().await?.pending().is_empty());
     assert_eq!(f.writes()?.len(), 1);
+    Ok(())
+}
+
+#[tokio::test]
+async fn late_reading_does_not_restore_a_lost_slot() -> Result<()> {
+    let f = Fixture::new().await?;
+    let mut inv = f.open().await?;
+    let a = inv.scan(1, reading(1, 5)).await?;
+    let b = inv.scan(4, reading(1, 0)).await?;
+    let mut bag = reading(1, 0);
+    bag.equipped_by = Some(None);
+    bag.equipped_slot = None;
+    assert_eq!(inv.scan(5, bag).await?, b);
+    inv.observe(EchoBag, 3, Observation::Echo(reading(1, 5)))
+        .await?;
+    let inv = f.open().await?;
+    let a = inv.item(a);
+    assert_eq!((a.equipped_by, a.equipped_slot), (None, None));
+    assert_eq!(inv.item(b).equipped_by, Some(None));
     Ok(())
 }

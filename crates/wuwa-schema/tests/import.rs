@@ -250,3 +250,33 @@ fn identical_copies_repeat_with_fresh_ids() {
     assert!(again.changed.is_empty());
     assert_eq!(again.apply(&saved, &[], &patch).unwrap(), saved);
 }
+
+#[test]
+fn identical_copies_keep_their_owners_in_any_row_order() {
+    let (patch, doc) = fixtures();
+    let mut stored = empty(&doc);
+    for (id, owner) in [(5, 1204), (6, 1)] {
+        let mut item = doc.echoes[0].clone();
+        item.instance_id = Uuid::from_u128(id);
+        item.equipped_by = Some(Some(owner));
+        item.equipped_slot = None;
+        stored.echoes.push(item);
+    }
+    let mut records = stored.clone();
+    records.echoes[0].instance_id = Uuid::from_u128(7);
+    records.echoes[0].equipped_by = None;
+    records.echoes[1].instance_id = Uuid::from_u128(8);
+    records.echoes[1].equipped_by = Some(Some(1204));
+    for _ in 0..2 {
+        let plan = plan_import(
+            ImportSource::Observations {
+                records: records.clone(),
+                unsupported_fields: vec![],
+            },
+            &stored,
+            &patch,
+        );
+        assert_eq!(plan.apply(&stored, &[], &patch).unwrap(), stored);
+        records.echoes.reverse();
+    }
+}

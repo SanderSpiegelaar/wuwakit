@@ -386,9 +386,9 @@ async fn update_retries_current_writes_once() -> Result<()> {
     db.execute("UPDATE settings SET app_version='old'", [])?;
     let store = Store::open(&server.paths).await?;
     let next = store.batch("4".into()).await?.unwrap();
-    assert_eq!(next.ids, ["3", "1", "2"]);
+    assert_eq!(next.ids, ["3", "1", "2", "4"]);
     store.reject(next.id, 1, "invalid".into()).await?;
     let store = Store::open(&server.paths).await?;
-    assert_eq!(store.batch("4".into()).await?.unwrap().ids, ["3"]);
+    assert_eq!(store.batch("4".into()).await?.unwrap().ids, ["3", "4"]);
     Ok(())
 }

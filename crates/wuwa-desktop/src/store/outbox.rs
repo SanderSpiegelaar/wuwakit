@@ -113,22 +113,23 @@ pub(super) fn retry_after_update(tx: &Transaction) -> rusqlite::Result<()> {
     {
         return Ok(());
     }
-    // A swap is safe to replay only while every member still reflects local state.
+    // Every queued record is the current local state, so members of one write may split.
+    // A newer queued change replaces a member. Its partner must still go out.
     tx.execute_batch(
-        "WITH stale AS (
-            SELECT r.write_id FROM rejected_changes r
-            LEFT JOIN items i ON i.kind = r.change_json ->> 'kind' AND i.id = r.change_json ->> 'id'
-            WHERE i.record IS NOT (r.change_json -> 'record')
-               OR EXISTS (
-                   SELECT 1 FROM outbox o WHERE o.seq > r.seq
-                   AND o.change_json ->> 'kind' = r.change_json ->> 'kind'
-                   AND o.change_json ->> 'id' = r.change_json ->> 'id'
-               )
-         )
-         INSERT INTO outbox (write_id, change_json)
-         SELECT write_id, change_json FROM rejected_changes
-         WHERE write_id NOT IN (SELECT write_id FROM stale) ORDER BY seq;
-         DELETE FROM rejected_changes WHERE write_id IN (SELECT write_id FROM outbox);",
+        "INSERT INTO outbox (write_id, change_json)
+         SELECT r.write_id, r.change_json FROM rejected_changes r
+         LEFT JOIN items i ON i.kind = r.change_json ->> 'kind' AND i.id = r.change_json ->> 'id'
+         WHERE i.record IS (r.change_json -> 'record')
+           AND NOT EXISTS (
+               SELECT 1 FROM outbox o WHERE o.seq > r.seq
+               AND o.change_json ->> 'kind' = r.change_json ->> 'kind'
+               AND o.change_json ->> 'id' = r.change_json ->> 'id'
+           )
+         ORDER BY r.seq;
+         DELETE FROM rejected_changes AS r WHERE EXISTS (
+             SELECT 1 FROM outbox o
+             WHERE o.write_id = r.write_id AND o.change_json = r.change_json
+         );",
     )
 }
 

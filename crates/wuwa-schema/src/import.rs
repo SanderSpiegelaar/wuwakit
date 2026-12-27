@@ -213,14 +213,21 @@ impl ImportPlan {
                     exact.extend(records.$field.iter().map(|r| r.instance_id).filter(known).map(|id| (id, id)));
                     free.retain(|old| !exact.contains_key(&old.instance_id));
                 }
-                for item in &records.$field {
-                    let row = item.instance_id;
-                    if exact.contains_key(&row) {
-                        continue;
-                    }
-                    if let ItemMatch::Known(id) = ($observe)(item.clone()).match_item(&free, None) {
-                        exact.insert(row, id);
-                        free.retain(|old| old.instance_id != id);
+                // The same owner tells identical copies apart, so those rows choose first.
+                for same_owner in [true, false] {
+                    for item in &records.$field {
+                        let row = item.instance_id;
+                        if exact.contains_key(&row) {
+                            continue;
+                        }
+                        let ItemMatch::Known(id) = ($observe)(item.clone()).match_item(&free, None) else {
+                            continue;
+                        };
+                        let owner = free.iter().find(|old| old.instance_id == id).and_then(|old| old.equipped_by);
+                        if !same_owner || (owner.is_some() && owner == item.equipped_by) {
+                            exact.insert(row, id);
+                            free.retain(|old| old.instance_id != id);
+                        }
                     }
                 }
                 for (i, item) in records.$field.into_iter().enumerate() {
@@ -235,9 +242,13 @@ impl ImportPlan {
                         Some(&id) => ItemMatch::Known(id),
                         None => read.match_item(&free, None),
                     };
+                    let mut new = false;
                     let id = match found {
                         ItemMatch::Known(id) => id,
-                        ItemMatch::New => row,
+                        ItemMatch::New => {
+                            new = true;
+                            row
+                        }
                         ItemMatch::Unclear(candidates) => {
                             let Some(choice) = choices.remove(&row) else {
                                 // Even an unanswered observation must be legal on its own.
@@ -247,13 +258,16 @@ impl ImportPlan {
                             };
                             match choice {
                                 Answer::Same(id) if candidates.contains(&id) => id,
-                                Answer::New(id) => id,
+                                Answer::New(id) => {
+                                    new = true;
+                                    id
+                                }
                                 Answer::Same(_) => return Err(vec![error(&path, "Answer is not a candidate")]),
                             }
                         }
                         ItemMatch::Wait => return Err(vec![error(&path, "Missing item identity")]),
                     };
-                    if id == row && !exact.contains_key(&row) && known(&row) {
+                    if new && known(&row) {
                         return Err(vec![error(&path, "New item requires an unused ID")]);
                     }
                     let changes = read.merge(id, stored, bundle).map_err(|e| at(&path, e))?;

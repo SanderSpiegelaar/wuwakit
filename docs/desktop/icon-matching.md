@@ -10,7 +10,7 @@ Run VIS-09 as usual. Also run the following command against the same directory c
 cargo run -p wuwakit-vision --release --example panel_hashes -- dist/4.0.8-3 > panel-hashes.json
 ```
 
-Publish the output bytes unchanged as the manifest's `templateBundle` with their SHA-256. The JSON contains 64-bit integers that JavaScript numbers cannot preserve. The scanner checks each template against the manifest's kind, base ID and whole-icon DCT hash. All 360 entries agreed with VIS-09 locally. A manifest loads only when each Echo, Sonata and Resonator in it has a template. Without templates, only button and empty-slot detection work. No icon files belong in Git.
+Publish the output bytes unchanged as the manifest's `templateBundle` with their SHA-256. The JSON contains 64-bit integers that JavaScript numbers cannot preserve. The scanner checks each template against the manifest's kind, base ID and whole-icon DCT hash. All 360 entries agreed with VIS-09 locally. A manifest loads only when each Echo, Sonata and Resonator in it has a template, and each Phantom its own. Without templates, only button and empty-slot detection work. No icon files belong in Git.
 
 The generator uses Echo `IconBig` (including Phantom owners), Sonata `FetterElementPath` and Resonator `RoleHeadIcon`. The three DCT strips cover the left half, center half and right half of the normalized crop. Eight 64-bit masks capture two brightness levels and six signed channel differences. Distances sum differing bits. The runner-up must have a different base ID.
 

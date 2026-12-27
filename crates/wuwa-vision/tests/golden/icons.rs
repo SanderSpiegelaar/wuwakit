@@ -38,6 +38,8 @@ static BUNDLE: LazyLock<GameDataBundle> = LazyLock::new(|| {
             Echo => {
                 let mut x = e.echoes[0].clone();
                 x.id = id;
+                let art = ROWS.iter().filter(|r| (r.kind, r.base_id) == (Echo, id));
+                x.phantoms = vec![x.phantoms[0].clone(); art.count() - 1];
                 e.echoes.push(x);
             }
             Sonata => {
@@ -109,6 +111,13 @@ fn bad_update_preserves_last_good_patch() {
         .filter(|t| (t.kind, t.base_id) != (ROWS[0].kind, ROWS[0].base_id))
         .collect();
     let partial = serde_json::to_vec(&partial).unwrap();
+    // Crownless keeps only its Phantom.
+    let phantom: Vec<_> = ROWS
+        .iter()
+        .filter(|t| t.hash != "95748bca6d6e8954")
+        .collect();
+    assert_eq!(phantom.len(), ROWS.len() - 1);
+    let phantom = serde_json::to_vec(&phantom).unwrap();
     for (input, digest, templates) in [
         (json.clone(), "0".repeat(64), bytes.as_slice()),
         (json.clone(), sha(json.as_bytes()), &[][..]),
@@ -116,6 +125,11 @@ fn bad_update_preserves_last_good_patch() {
             json.replace(&sha(&bytes), &sha(&partial)),
             String::new(),
             &partial,
+        ),
+        (
+            json.replace(&sha(&bytes), &sha(&phantom)),
+            String::new(),
+            &phantom,
         ),
         (json.replace("dct", "unknown"), String::new(), &bytes),
         (

@@ -4,8 +4,8 @@ use self_cell::self_cell;
 use wasm_bindgen::prelude::*;
 use wuwakit_formulas::{effects::Build, scenario::ScenarioPlan};
 use wuwakit_schema::{
-    GameDataBundle, Loadout, SolverRequest, SolverSnapshot, ValidationCode::*, bundle::BundleError,
-    validate_bundle,
+    BuildResult, GameDataBundle, Loadout, SolverRequest, SolverSnapshot, ValidationCode::*,
+    bundle::BundleError, validate_bundle,
 };
 use wuwakit_solver::search::{
     FastSearch, Search,
@@ -100,6 +100,17 @@ impl Inputs {
                         MissingField,
                         "include",
                         "Record absent from snapshot",
+                    ));
+                }
+                let weapons = snapshot
+                    .weapons
+                    .iter()
+                    .filter(|w| include.contains(&w.instance_id));
+                if weapons.count() > 1 || include.iter().any(|id| exclude.contains(id)) {
+                    return Err(error(
+                        InvalidField,
+                        "include",
+                        "Items cannot be used together",
                     ));
                 }
                 Plan::Search(
@@ -298,6 +309,21 @@ impl Session {
             snapshot,
             request: decode(json)?,
         };
+        if let SolverRequest::Search { resonator_id, .. } = &input.request
+            && input
+                .snapshot
+                .resonators
+                .iter()
+                .any(|r| r.resonator_id == *resonator_id)
+            && !input
+                .bundle
+                .resonator_defaults
+                .iter()
+                .any(|d| d.resonator_id == *resonator_id)
+        {
+            self.state = State::Done(output(&BuildResult::UnsupportedResonator {})?);
+            return Ok(());
+        }
         let plan = Prepared::try_new(input, Inputs::prepare)?;
         self.state = State::Running(Job::try_new(plan, |p| p.start().map(Some))?);
         Ok(())

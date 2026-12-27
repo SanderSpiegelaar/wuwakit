@@ -174,10 +174,30 @@ impl<'a> Inventory<'a> {
             {
                 return Ok(false);
             }
+            // A newer screen already placed this item, so this reading moves nothing.
+            let placed = placement_time(&screen_times) > placement_time(&times);
+            if placed {
+                match target {
+                    Upsert::Echo { record, .. } => {
+                        let id = record.instance_id;
+                        if let Some(old) = self.echoes.iter().find(|e| e.instance_id == id) {
+                            record.equipped_by = old.equipped_by;
+                            record.equipped_slot = old.equipped_slot;
+                        }
+                    }
+                    Upsert::Weapon { record, .. } => {
+                        let id = record.instance_id;
+                        if let Some(old) = self.weapons.iter().find(|w| w.instance_id == id) {
+                            record.equipped_by = old.equipped_by;
+                        }
+                    }
+                    Upsert::Resonator { .. } => {}
+                }
+            }
             screen_times.extend(&times);
-            for other in displaced {
-                let prior = &self.times[key(other)];
-                if placement_time(prior) > placement_time(&times) {
+            for other in displaced.iter().filter(|_| !placed) {
+                let mut prior = self.times[key(other)].clone();
+                if placement_time(&prior) > placement_time(&times) {
                     match target {
                         Upsert::Echo { record, .. } => {
                             record.equipped_by = None;
@@ -187,9 +207,14 @@ impl<'a> Inventory<'a> {
                         Upsert::Resonator { .. } => unreachable!(),
                     }
                 } else {
+                    // Losing the place is news too. An older reading must not restore it.
+                    for (&group, &time) in &times {
+                        let last = prior.entry(group).or_insert(time);
+                        *last = time.max(*last);
+                    }
                     items.push(Item {
                         upsert: other.clone(),
-                        screen_times: prior.clone(),
+                        screen_times: prior,
                     });
                 }
             }
@@ -280,12 +305,18 @@ impl<'a> Inventory<'a> {
                 ItemMatch::Known(_) => return self.accept(read, matched, group, time).await,
                 _ => {}
             }
-            let mut compatible = self
+            let same = self
                 .pending
                 .iter()
-                .filter(|(_, p)| p.observation.matches(&read));
-            let first = compatible.next();
-            first.filter(|_| compatible.next().is_none())
+                .find(|(_, p)| p.observation.read() == read);
+            same.or_else(|| {
+                let mut compatible = self
+                    .pending
+                    .iter()
+                    .filter(|(_, p)| p.observation.matches(&read));
+                let first = compatible.next();
+                first.filter(|_| compatible.next().is_none())
+            })
         };
         let (id, mut times, candidates) = match (existing, &matched) {
             (Some((&id, p)), _) => (id, p.screen_times.clone(), p.candidates.clone()),

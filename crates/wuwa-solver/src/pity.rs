@@ -80,15 +80,25 @@ pub fn pity(
     let position = |p: &&ConvenePull| (p.pulled_at, p.time_ordinal);
     history.sort_unstable_by_key(position);
     history.dedup();
-    // Ordinals count from 0 within one time. A jump means a pull is missing.
-    let mut next = (i64::MIN, 0);
-    if history.iter().any(|p| {
-        let expected = if p.pulled_at == next.0 { next.1 } else { 0 };
-        next = (p.pulled_at, p.time_ordinal.saturating_add(1));
-        p.time_ordinal != expected
-    }) {
-        return unknown;
+    // Ordinals count from 0 within one time. A jump means a pull is missing before it,
+    // and a repeat means two pulls claim one place. Trust only what follows the last one.
+    let mut trusted = 0;
+    for (i, pull) in history.iter().enumerate() {
+        let expected = match i.checked_sub(1).map(|i| history[i]) {
+            Some(prev) if prev.pulled_at == pull.pulled_at => {
+                if prev.time_ordinal == pull.time_ordinal {
+                    trusted = i + 1;
+                    continue;
+                }
+                prev.time_ordinal + 1
+            }
+            _ => 0,
+        };
+        if pull.time_ordinal != expected {
+            trusted = i;
+        }
     }
+    history.drain(..trusted);
 
     // shortcut: until banners identify a collab, only the latest banner proves shared pity.
     if matches!(card_pool_type, 10 | 11) {

@@ -235,13 +235,16 @@ fn impossible_streak_at_pool_limit_does_not_prove_a_guarantee() {
 fn missing_ordinal_may_hide_a_five() {
     let mut last = pull(1, 1000, 0);
     last.time_ordinal = 2;
-    assert_eq!(
-        pity(
-            &rules(1),
-            &coverage(1),
-            &[pull(1, 1000, 1306), last],
-            &[banner(1)]
-        ),
-        state(0, false, None)
-    );
+    let run = |pulls: &[ConvenePull]| pity(&rules(1), &coverage(1), pulls, &[banner(1)]);
+    let broken = [pull(1, 1000, 1306), last.clone()];
+    assert_eq!(run(&broken), state(1, false, None));
+    let later = [
+        pull(1, 1000, 0),
+        last,
+        pull(1, 2000, 1306),
+        pull(1, 3000, 0),
+    ];
+    assert_eq!(run(&later), state(1, true, Some(false)));
+    let conflict = [pull(1, 1000, 1306), pull(1, 1000, 0), pull(1, 2000, 0)];
+    assert_eq!(run(&conflict), state(1, false, None));
 }

@@ -6,7 +6,7 @@ use image::{
 };
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use wuwakit_schema::bundle::entities::Element;
 use wuwakit_schema::{GameDataBundle, ScannerManifest, manifest::EntityKind, parse_manifest};
 
@@ -133,6 +133,17 @@ impl Manifest {
                             .any(|t| t.kind == i.kind && t.base_id == i.base_id)
                 }) {
                     return Err("incomplete panel templates".into());
+                }
+                // Each Phantom has its own art under the base ID.
+                for echo in &bundle.entities.echoes {
+                    let art: HashSet<_> = rows
+                        .iter()
+                        .filter(|t| t.kind == EntityKind::Echo && t.base_id == echo.id)
+                        .map(|t| &t.hash)
+                        .collect();
+                    if !art.is_empty() && art.len() <= echo.phantoms.len() {
+                        return Err(format!("incomplete Phantom templates for Echo {}", echo.id));
+                    }
                 }
                 rows
             }

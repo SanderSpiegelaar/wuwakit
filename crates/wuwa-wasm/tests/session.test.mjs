@@ -329,3 +329,121 @@ test("pity uses the session bundle and preserves unknown guarantees", () => {
     session.free();
   }
 });
+
+test("evaluation accepts a team and rejects impossible builds", () => {
+  const bundle = fixture();
+  const mate = 1204;
+  bundle.scenarios[0].resonatorIds.push(mate);
+  const [echo] = account.echoes;
+  const [entity] = bundle.entities.echoes;
+  bundle.entities.echoes.push({
+    ...entity,
+    id: 1,
+    cost: 4,
+    entity: { ...entity.entity, slug: "echo-1", effects: [] },
+  });
+  const id = (n) => `00000000-0000-4000-8000-0000000000${n}`;
+  const session = new Session(JSON.stringify(bundle));
+  try {
+    session.loadAccount(
+      JSON.stringify({
+        ...account,
+        resonators: [
+          ...account.resonators,
+          { ...account.resonators[0], resonatorId: mate },
+        ],
+        weapons: [
+          ...account.weapons,
+          { ...account.weapons[0], instanceId: id(20), weaponId: 21_030_015 },
+        ],
+        echoes: [
+          echo,
+          ...[10, 11, 12, 13].map((n) => ({
+            ...echo,
+            instanceId: id(n),
+            echoId: 1,
+            cost: 4,
+            mainStat: { key: "crit_rate", value: 22 },
+          })),
+        ],
+      }),
+      [resonatorId, mate]
+    );
+    const run = (change) => {
+      session.start(
+        JSON.stringify({
+          kind: "evaluate",
+          scenario: "solo",
+          stage: null,
+          loadout: {
+            resonatorId,
+            weaponInstanceId,
+            echoInstanceIds: [id(10), id(11), id(12), null, null],
+          },
+          teammates: [],
+          ...change,
+        })
+      );
+      assert.equal(session.step(1), true);
+      return session.result();
+    };
+    const teammate = {
+      resonatorId: mate,
+      weaponInstanceId: id(20),
+      echoInstanceIds: [instanceId, null, null, null, null],
+    };
+    assert.deepEqual(run({}).missingBuilds, [mate]);
+    assert.deepEqual(run({ teammates: [teammate] }).missingBuilds, []);
+    assert.throws(
+      () =>
+        run({
+          teammates: [
+            { ...teammate, echoInstanceIds: [id(10), null, null, null, null] },
+          ],
+        }),
+      { code: "INVALID_SLOT" }
+    );
+    assert.throws(
+      () =>
+        run({
+          loadout: {
+            resonatorId,
+            weaponInstanceId,
+            echoInstanceIds: [id(10), id(11), id(12), id(13), null],
+          },
+        }),
+      { code: "INVALID_FIELD", path: "echoInstanceIds" }
+    );
+    const search = {
+      kind: "search",
+      resonatorId: mate,
+      scenario: null,
+      stage: null,
+      costLimit: 12,
+      energyRegenFloorPct: null,
+      critRateFloorPct: null,
+      include: [],
+      exclude: [],
+      shortlist: null,
+    };
+    session.start(JSON.stringify(search));
+    assert.equal(session.step(1), true);
+    assert.deepEqual(session.result(), { outcome: "unsupportedResonator" });
+    for (const include of [[weaponInstanceId, id(20)], [id(10)]]) {
+      assert.throws(
+        () =>
+          session.start(
+            JSON.stringify({
+              ...search,
+              resonatorId,
+              include,
+              exclude: [id(10)],
+            })
+          ),
+        { code: "INVALID_FIELD", path: "include" }
+      );
+    }
+  } finally {
+    session.free();
+  }
+});
