@@ -148,6 +148,7 @@ export default defineSchema({
     applied: v.array(v.string()),
     createdAt: v.number(),
   })
+    .index("by_user", ["userId"])
     .index("by_device_batch", ["deviceId", "batchId"])
     .index("by_device_created", ["deviceId", "createdAt"]),
   materials: defineTable({ ...materialBalance.fields, ...accountFields }).index(
