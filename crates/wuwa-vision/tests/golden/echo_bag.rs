@@ -13,7 +13,7 @@ use wuwakit_vision::{
 };
 
 pub(super) struct Reader {
-    ocr: Ocr,
+    pub(super) ocr: Ocr,
     times: Vec<Duration>,
 }
 

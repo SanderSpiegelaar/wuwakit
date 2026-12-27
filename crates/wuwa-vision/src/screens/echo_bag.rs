@@ -11,8 +11,8 @@ use image::{ImageBuffer, Rgb};
 use std::error::Error;
 use wuwakit_schema::{EchoObservation, GameDataBundle, StatKey, StatRoll, ValidationError};
 
-type Result<T> = std::result::Result<T, Box<dyn Error>>;
-type Pixels<'a> = ImageBuffer<Rgb<u8>, &'a [u8]>;
+pub(super) type Result<T> = std::result::Result<T, Box<dyn Error>>;
+pub(super) type Pixels<'a> = ImageBuffer<Rgb<u8>, &'a [u8]>;
 
 /// Returns None for an obstructed, unrecognized or inconsistent panel.
 /// Instance matching belongs to the capture session, after stable reads.
@@ -168,8 +168,19 @@ pub fn read_with_reason(
     Ok(crate::validate::echo(observation, patch).map_err(Deferred::Invalid))
 }
 
-fn text(ocr: &mut Ocr, image: &Pixels<'_>, mut r: Rect, pad: usize) -> Result<String> {
-    let ink = |x: &usize| (r.top..r.bottom).any(|y| image.get_pixel(*x as u32, y as u32)[0] > 220);
+fn text(ocr: &mut Ocr, image: &Pixels<'_>, r: Rect, pad: usize) -> Result<String> {
+    trimmed_text(ocr, image, r, pad, 220)
+}
+
+pub(super) fn trimmed_text(
+    ocr: &mut Ocr,
+    image: &Pixels<'_>,
+    mut r: Rect,
+    pad: usize,
+    threshold: u8,
+) -> Result<String> {
+    let ink =
+        |x: &usize| (r.top..r.bottom).any(|y| image.get_pixel(*x as u32, y as u32)[0] > threshold);
     let mut cols = r.left..r.right;
     let Some(first) = cols.find(ink) else {
         return Ok(String::new());
@@ -182,7 +193,7 @@ fn text(ocr: &mut Ocr, image: &Pixels<'_>, mut r: Rect, pad: usize) -> Result<St
     Ok(ocr.read(image, r)?.text.clone())
 }
 
-fn stat(label: &str, raw: &str) -> Option<StatRoll> {
+pub(super) fn stat(label: &str, raw: &str) -> Option<StatRoll> {
     use StatKey::*;
     let (key, number) = if let Some(n) = raw.strip_suffix('%') {
         let (whole, tenth) = n.split_once('.')?;

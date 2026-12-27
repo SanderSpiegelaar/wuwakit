@@ -37,10 +37,77 @@ pub(crate) fn echo(
     Ok(reading)
 }
 
+// Validate the hidden level against possible curves without reporting a guess.
+pub(crate) fn panel(
+    reading: EchoObservation,
+    cost: u8,
+    open: usize,
+    patch: &GameDataBundle,
+) -> Option<EchoObservation> {
+    let valid = patch
+        .echo_tables
+        .main_stats
+        .iter()
+        .filter(|row| {
+            row.cost == cost
+                && patch.echo_tables.costs.iter().any(|costs| {
+                    costs.rarity_stars == row.rarity_stars
+                        && costs
+                            .slot_unlock_levels
+                            .partition_point(|&unlock| unlock <= row.level)
+                            == open
+                })
+                && reading.level.is_none_or(|level| level == row.level)
+        })
+        .any(|row| {
+            echo(
+                EchoObservation {
+                    rarity: Some(row.rarity_stars),
+                    level: Some(row.level),
+                    ..reading.clone()
+                },
+                patch,
+            )
+            .is_ok()
+        });
+    valid.then_some(reading)
+}
+
+// The modal has no catalog ID for EchoObservation::merge. All rolls must
+// belong to a single rarity, even though the modal does not identify it.
+pub(crate) fn new_rolls(rolls: &[wuwakit_schema::StatRoll], patch: &GameDataBundle) -> bool {
+    !rolls.is_empty()
+        && patch.echo_tables.costs.iter().any(|costs| {
+            let rarity = costs.rarity_stars;
+            rolls.len() <= costs.slot_unlock_levels.len()
+                && rolls.iter().enumerate().all(|(i, roll)| {
+                    !rolls[..i].iter().any(|r| r.key == roll.key)
+                        && patch.echo_tables.substats.iter().any(|tier| {
+                            tier.rarity_stars == rarity
+                                && tier.key == roll.key
+                                && tier.values.contains(&roll.value)
+                        })
+                })
+        })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use wuwakit_schema::{StatKey::CritRate, StatRoll, ValidationCode::*};
+
+    #[test]
+    fn result_requires_distinct_exact_tiers() {
+        let patch: GameDataBundle =
+            serde_json::from_str(include_str!("../../../tests/golden/bundle/valid.json")).unwrap();
+        let roll = StatRoll {
+            key: CritRate,
+            value: 8.6,
+        };
+        assert!(new_rolls(&[roll], &patch));
+        assert!(!new_rolls(&[roll, roll], &patch));
+        assert!(!new_rolls(&[StatRoll { value: 8.5, ..roll }], &patch));
+    }
 
     #[test]
     fn validates_the_whole_reading() {
@@ -56,6 +123,15 @@ mod tests {
             main_stat: Some(curve.variable[0]),
             ..Default::default()
         };
+        let hidden = EchoObservation {
+            level: None,
+            rarity: None,
+            cost: None,
+            ..reading.clone()
+        };
+        let cost = reading.cost.unwrap();
+        assert_eq!(panel(hidden.clone(), cost, 2, &patch), Some(hidden.clone()));
+        assert!(panel(hidden, cost, 3, &patch).is_none());
         let roll = |value| StatRoll {
             key: CritRate,
             value,
