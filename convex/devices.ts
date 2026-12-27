@@ -3,7 +3,7 @@ import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { action, internalMutation, mutation, query } from "./_generated/server";
-import { requireUserId } from "./auth";
+import { authComponent, requireUserId } from "./auth";
 
 export function resolveDevice(ctx: QueryCtx, tokenHash: string) {
   return ctx.db
@@ -204,5 +204,56 @@ export const pair = action({
       paired = await ctx.runMutation(internal.devices.advancePair, step);
     }
     return token;
+  },
+});
+
+export const deleteAccountStep = internalMutation({
+  args: {},
+  returns: v.boolean(),
+  handler: async (ctx) => {
+    const userId = await requireUserId(ctx);
+    const device = await currentDevice(ctx, userId);
+    if (device) {
+      await ctx.db.delete("syncTokens", device._id);
+    }
+    if (await clearPairingStep(ctx, userId, false)) {
+      return false;
+    }
+    // Include batches from older devices whose scheduled cleanup hasn't run.
+    const batches = await ctx.db
+      .query("syncBatches")
+      .withIndex("by_user", (q) => q.eq("userId", userId))
+      .take(500);
+    if (batches.length) {
+      await Promise.all(
+        batches.map((row) => ctx.db.delete("syncBatches", row._id))
+      );
+      return false;
+    }
+
+    // Keep the empty reads and auth removal atomic. A concurrent write forces
+    // a retry here or must recheck the deleted session or device itself.
+    const adapter = authComponent.adapter(ctx)({});
+    const where = [{ field: "userId", value: userId }];
+    await adapter.deleteMany({ model: "session", where });
+    await adapter.deleteMany({ model: "account", where });
+    await adapter.delete({
+      model: "user",
+      where: [{ field: "id", value: userId }],
+    });
+    return true;
+  },
+});
+
+export const deleteAccount = action({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx): Promise<null> => {
+    let done = false;
+    while (!done) {
+      // biome-ignore lint/performance/noAwaitInLoops: each chunk needs its own transaction.
+      done = await ctx.runMutation(internal.devices.deleteAccountStep, {});
+    }
+    return null;
   },
 });
