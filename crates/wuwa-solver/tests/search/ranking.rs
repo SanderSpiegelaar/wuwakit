@@ -508,3 +508,57 @@ fn seven_potions_cover_two_levels_and_charge_seven_fees() {
     assert_eq!(p.budget.schedule[0].waveplates, 160);
     assert_eq!(p.budget.schedule[1].waveplates, 120);
 }
+
+#[test]
+fn weapon_exp_covers_the_next_level_but_stops_at_ascension() {
+    let (mut b, mut s) = fixture();
+    let w = &mut s.weapons[0];
+    w.level = 78;
+    w.ascension = 5;
+    let weapon_id = w.weapon_id;
+    let levels = &mut b
+        .entities
+        .weapons
+        .iter_mut()
+        .find(|w| w.id == weapon_id)
+        .unwrap()
+        .levels;
+    for (level, ascension) in [(78, 5), (79, 5), (80, 5), (80, 6), (81, 6)] {
+        let mut row = levels[0].clone();
+        row.level = level;
+        row.ascension = ascension;
+        row.base_atk_points = f64::from(level + ascension) * 5.;
+        levels.push(row);
+    }
+    b.upgrade_costs.exp_items = vec![ExpItem {
+        item_id: 43020004,
+        kind: ExpKind::Weapon,
+        exp_per_item: 20000,
+        shell_credits_per_item: Some(8000),
+    }];
+    let level = |to_level| UpgradeTarget::WeaponLevel {
+        weapon_id,
+        to_level,
+    };
+    let ascend = UpgradeTarget::WeaponAscension {
+        weapon_id,
+        to_ascension: 6,
+    };
+    b.upgrade_costs.steps = [81, 80, 79]
+        .map(|n| UpgradeCost {
+            exp: 5000,
+            ..step(level(n), vec![])
+        })
+        .into();
+    b.upgrade_costs.steps.push(step(ascend, vec![]));
+    // One core covers both levels before ascension. The other 10,000 EXP expires.
+    let p = run(&b, &s, &[item(43020004, 1), item(2, 8000)], 240);
+    assert_eq!(
+        p.budget
+            .schedule
+            .iter()
+            .map(|r| r.action)
+            .collect::<Vec<_>>(),
+        [level(79), level(80), ascend]
+    );
+}
