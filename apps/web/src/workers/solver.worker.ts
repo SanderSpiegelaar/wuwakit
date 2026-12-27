@@ -1,5 +1,5 @@
-import { expose } from "comlink";
-import init, { add } from "wuwakit-wasm";
+import { expose, transfer } from "comlink";
+import init, { add, Session } from "wuwakit-wasm";
 
 const ready = init({
   module_or_path: new URL(
@@ -8,7 +8,17 @@ const ready = init({
   ),
 });
 
+let session: Session | undefined;
+
 const api = {
+  async loadBundle(bytes: ArrayBuffer) {
+    await ready;
+    const json = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    const next = new Session(json);
+    session?.free();
+    session = next;
+    return transfer(bytes, [bytes]);
+  },
   async add(a: number, b: number) {
     await ready;
     return add(a, b);

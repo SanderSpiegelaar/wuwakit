@@ -1,0 +1,62 @@
+"use client";
+
+import { Button } from "@workspace/ui/components/button";
+import { ConvexClient } from "convex/browser";
+import { useEffect, useState } from "react";
+import { runtime } from "@/lib/runtime";
+import { api } from "../../../../convex/_generated/api";
+import type { Patch } from "./cache";
+import { loader } from "./load";
+
+export function useGameData() {
+  const [patch, setPatch] = useState<Patch | null>();
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    if (attempt > 0) {
+      setPatch(undefined);
+    }
+    const data = loader((next) => setPatch(next ?? null));
+    let closed = false;
+    let client: ConvexClient | undefined;
+    runtime.runPromise(data.restore).then(() => {
+      const url = process.env.NEXT_PUBLIC_CONVEX_URL;
+      if (closed || !url) {
+        return;
+      }
+      client = new ConvexClient(url);
+      client.onUpdate(
+        api.gameData.activeVersion,
+        {},
+        (version) => {
+          runtime.runFork(data.update(version));
+        },
+        () => runtime.runFork(data.update(null))
+      );
+    });
+    return () => {
+      closed = true;
+      data.close();
+      client?.close();
+    };
+  }, [attempt]);
+
+  return { patch, retry: () => setAttempt((n) => n + 1) };
+}
+
+export function GameDataStatus() {
+  const { patch, retry } = useGameData();
+  return (
+    <div role="status">
+      {!!patch && <span>Game data · Patch {patch.version}</span>}
+      {patch === null && (
+        <>
+          Game data unavailable.{" "}
+          <Button onClick={retry} variant="outline">
+            Retry
+          </Button>
+        </>
+      )}
+    </div>
+  );
+}

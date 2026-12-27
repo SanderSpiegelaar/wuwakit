@@ -1,4 +1,5 @@
 import { Cpu } from "lucide-react";
+import { GameDataStatus } from "@/game-data/status";
 import { SolverCheck } from "./solver-check";
 
 export default function Page() {
@@ -20,6 +21,7 @@ export default function Page() {
           <SolverCheck />
         </div>
       </section>
+      <GameDataStatus />
     </>
   );
 }
