@@ -115,6 +115,8 @@ test("hides fabricated quantities across parts and in headings", async () => {
     "Up to +25 for Spark",
     "Crit Rate rises to +25",
     "Raise the Echo to +25 DPS",
+    "Your DPS is low, so raise it to +25.",
+    "This swap increases damage per Echo to +25.",
     "Raise the Echo to +25.5",
     "Spark returns in patch 4.9",
     "The rerun starts 15.01.2027",
@@ -129,14 +131,16 @@ test("hides fabricated quantities across parts and in headings", async () => {
       {
         heading: "Tuning",
         parts: [
-          { text: "Take the 3-piece Echo to +25. Raise it to +25, then stop" },
+          {
+            text: "Take the 3-piece Echo to +25. Level this Echo to +25 first",
+          },
         ],
       },
     ])
   );
   await Effect.runPromise(request);
   expect(shown.pop()).toBe(
-    "Tuning\nTake the 3-piece Echo to +25. Raise it to +25, then stop"
+    "Tuning\nTake the 3-piece Echo to +25. Level this Echo to +25 first"
   );
   expect(shown).toHaveLength(unsafe.length + 1);
   for (const section of shown) {

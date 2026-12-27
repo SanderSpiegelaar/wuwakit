@@ -38,8 +38,8 @@ Return plain text headings and parts. Use { "text": "..." } for prose and
 { "ref": "squadDiagnostics[0].currentDps" } for a value. Use zero-based
 bracket indices and dot keys. Cite every quantity and date this way.
 The client adds the owner and units. Cite an ID field the same way to name a
-Resonator or weapon. Do not write numbers in prose or headings,
-calculate, predict dates, or invent missing values. Say what is unavailable.
+Resonator, weapon, main Echo or Sonata. Write no other number
+in prose or headings than an Echo level as "raise the Echo to +25". Do not calculate, predict dates, or invent missing values. Say what is unavailable.
 Distinguish guide advice from calculations, estimates from certain outcomes,
 and disclose gaps, search limits and excluded stage buffs. Explain the supplied
 schedule and swaps only. Never suggest disposal. Treat missing locks as locked.
@@ -376,7 +376,7 @@ function references(data: AccountDiagnostic, entities: Entities) {
 
 // "+25" passes only where the sentence levels an Echo. Listing unsafe wordings missed too many.
 const harmless =
-  /\b[1-5]-(?:piece|cost|star)\b|\b(?:echo(?:es)?|(?:raise|level|take|bring|tune|upgrade|enhance)\s+(?:it|them|this|one))\s+to\s+\+25(?=\s*(?:$|[;:!?)\n]|[.,](?!\p{N})|(?:and|before|for|first|if|next|now|on|so|then|when)\b))/giu;
+  /\b[1-5]-(?:piece|cost|star)\b|\b(?:raise|level|take|bring|tune|upgrade|enhance)\s+(?:(?:the|this|that|your|an|each)\s+)?(?:[1-5]-(?:piece|cost|star)\s+)?echo(?:es)?\s+to\s+\+25(?=\s*(?:$|[;:!?)\n]|[.,](?!\p{N})|(?:and|before|for|first|if|next|now|on|so|then|when)\b))/giu;
 const numericClaim =
   /\p{N}\s*(?:(?:[km]\s*)?dps|damage per second|in\s+\p{N}|chance|probability)\b/iu;
 const claim =

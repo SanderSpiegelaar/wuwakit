@@ -117,6 +117,8 @@ export function solverClient(connect: (crash: () => void) => Connection) {
       const failed = new Promise<never>((_, reject) => {
         lose = reject;
       });
+      // Closing after a failed start has nobody left to tell.
+      failed.catch(() => undefined);
       function crash() {
         if (connection !== current) {
           return;
