@@ -63,6 +63,45 @@ test("only complete providers are enabled and test utilities stay out of auth", 
   });
 });
 
+test("provider tokens are discarded on first and later sign-ins", async () => {
+  localEnv();
+  await setup().run(async (ctx) => {
+    const { internalAdapter } = await createAuth(ctx).$context;
+    const tokens = {
+      accessToken: "access",
+      refreshToken: "refresh",
+      idToken: "id",
+      accessTokenExpiresAt: new Date(),
+      refreshTokenExpiresAt: new Date(),
+    };
+    const cleared = Object.fromEntries(
+      Object.keys(tokens).map((key) => [key, null])
+    );
+    const created = await internalAdapter.createAccount({
+      ...tokens,
+      userId: "user",
+      providerId: "discord",
+      accountId: "alice",
+    });
+    const stored = () =>
+      ctx.runQuery(components.betterAuth.adapter.findOne, {
+        model: "account",
+        where: [{ field: "accountId", value: "alice" }],
+      });
+    expect(await stored()).toMatchObject({ providerId: "discord", ...cleared });
+    // A row saved before tokens were discarded.
+    await ctx.runMutation(components.betterAuth.adapter.updateOne, {
+      input: {
+        model: "account",
+        where: [{ field: "_id", value: created.id }],
+        update: { accessToken: "old", refreshToken: "old", idToken: "old" },
+      },
+    });
+    await internalAdapter.updateAccount(created.id, tokens);
+    expect(await stored()).toMatchObject({ providerId: "discord", ...cleared });
+  });
+});
+
 test("wildcards cannot be trusted origins", async () => {
   localEnv();
   vi.stubEnv("SITE_URL", "https://*.example.com");

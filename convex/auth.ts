@@ -17,6 +17,20 @@ function provider(clientId?: string, clientSecret?: string) {
     : undefined;
 }
 
+// The app never calls Discord or Google after sign-in. Clearing on update
+// also removes tokens stored by earlier sign-ins.
+const discardTokens = {
+  before: async () => ({
+    data: {
+      accessToken: null,
+      refreshToken: null,
+      idToken: null,
+      accessTokenExpiresAt: null,
+      refreshTokenExpiresAt: null,
+    },
+  }),
+};
+
 export function authOptions(ctx: GenericCtx<DataModel>) {
   const baseURL = env.SITE_URL;
   const secret = env.BETTER_AUTH_SECRET;
@@ -38,6 +52,9 @@ export function authOptions(ctx: GenericCtx<DataModel>) {
     secret,
     trustedOrigins: [baseURL],
     database: authComponent.adapter(ctx),
+    databaseHooks: {
+      account: { create: discardTokens, update: discardTokens },
+    },
     socialProviders: {
       ...(discord && { discord }),
       ...(google && { google }),
