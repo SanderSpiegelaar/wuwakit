@@ -40,7 +40,7 @@ function numberFilter(max: number, none = false) {
   });
 }
 const statKey = parseAsStringLiteral(Object.keys(stats));
-const searchText = /^[\p{L}\p{M}\p{N} #.'’%_-]{0,80}$/u;
+const searchText = /^[\p{L}\p{M}\p{N} #.:'’%_-]{0,80}$/u;
 const uuid = /[a-f\d]{8}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{12}/iu;
 export function validSearch(text: string) {
   return searchText.test(text) && !uuid.test(text);

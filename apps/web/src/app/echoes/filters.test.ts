@@ -79,6 +79,7 @@ test("malformed query values are ignored", () => {
   expect(filters.owner.parse("-1")).toBeNull();
   expect(filters.sonata.parse("1.2")).toBeNull();
   expect(filters.main.parse("bogus")).toBeNull();
+  expect(filters.q.parse("Nightmare: Crownless")).toBe("Nightmare: Crownless");
   expect(filters.q.parse('{"echoId":10}')).toBeNull();
   expect(filters.q.parse("00000000-0000-4000-8000-000000000001")).toBeNull();
 });

@@ -4,6 +4,7 @@ import dates from "../content/cycle-dates.json";
 import patch from "../patch.json";
 import type { ReadPage } from "./cycle-stages";
 import { dpmatrix, dungeonLevels, toa, whiwa } from "./cycle-stages";
+import { PublishError } from "./publish";
 
 const modes = {
   toa: "tower_of_adversity",
@@ -172,7 +173,7 @@ async function collect(
 export function refresh(
   read: ReadPage,
   input: unknown,
-  upload?: (body: string) => Effect.Effect<unknown, Error>
+  upload?: (body: string) => Effect.Effect<unknown, PublishError>
 ) {
   return Effect.forEach(
     ["toa", "whiwa", "dpmatrix"] as const,
@@ -180,7 +181,7 @@ export function refresh(
       Effect.gen(function* () {
         const { report, rows, errors } = yield* Effect.tryPromise({
           try: () => collect(mode, read, input),
-          catch: (error) => new Error(String(error)),
+          catch: (error) => new PublishError({ message: String(error) }),
         });
         if (upload && rows.length) {
           yield* upload(JSON.stringify({ table: "endgameCycles", rows }));
