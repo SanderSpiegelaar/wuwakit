@@ -375,3 +375,175 @@ async fn missing_selection_cannot_tune_the_previous_echo() -> Result<()> {
     assert_eq!(inv.item(id).substats, Some(vec![]));
     Ok(())
 }
+
+async fn pending_echo(inv: &mut Inventory<'_>) -> Result<(Uuid, Uuid)> {
+    let a = inv.scan(1, reading(1, 0)).await?;
+    inv.end_session();
+    let Outcome::Pending(p) = inv
+        .observe(ResonatorEchoes, 2, Observation::Echo(reading(1204, 5)))
+        .await?
+    else {
+        panic!()
+    };
+    Ok((a, p))
+}
+
+async fn upgraded(inv: &mut Inventory<'_>) -> Result<(Uuid, Uuid)> {
+    let (a, p) = pending_echo(inv).await?;
+    inv.observe(EchoBag, 3, Observation::Echo(reading(1, 0)))
+        .await?;
+    assert_eq!(
+        inv.observe(EchoUpgrade, 4, Observation::Echo(reading(1, 5)))
+            .await?,
+        Outcome::Saved(a)
+    );
+    Ok((a, p))
+}
+
+#[tokio::test]
+async fn known_echo_keeps_tune_selection() -> Result<()> {
+    let f = Fixture::new().await?;
+    let mut inv = f.open().await?;
+    let (a, p) = upgraded(&mut inv).await?;
+    assert_eq!(inv.scan(5, reading(1, 5)).await?, a);
+    assert_eq!(inv.observe(EchoTune, 6, tune()).await?, Outcome::Saved(a));
+    assert_eq!(
+        inv.pending()[&p].observation.read(),
+        Observation::Echo(reading(1204, 5))
+    );
+    Ok(())
+}
+
+#[tokio::test]
+async fn known_pending_accepts_both_answers() -> Result<()> {
+    for same in [false, true] {
+        let f = Fixture::new().await?;
+        let mut inv = f.open().await?;
+        let (a, p) = upgraded(&mut inv).await?;
+        let id = inv.answer(p, same.then_some(a)).await?;
+        assert_eq!(id, if same { a } else { p });
+        assert_eq!(inv.item(id).equipped_by, Some(Some(1204)));
+        assert!(f.open().await?.pending().is_empty());
+    }
+    Ok(())
+}
+
+#[tokio::test]
+async fn partial_pending_requires_unique_agreement() -> Result<()> {
+    let f = Fixture::new().await?;
+    let mut inv = f.open().await?;
+    let (_, p) = pending_echo(&mut inv).await?;
+    let mut read = reading(1204, 5);
+    read.cost = None;
+    assert_eq!(
+        inv.observe(ResonatorEchoes, 3, Observation::Echo(read.clone()))
+            .await?,
+        Outcome::Pending(p)
+    );
+    read.locked = Some(false);
+    let Outcome::Pending(q) = inv
+        .observe(ResonatorEchoes, 4, Observation::Echo(read.clone()))
+        .await?
+    else {
+        panic!()
+    };
+    assert_ne!(p, q);
+    read.locked = None;
+    inv.observe(ResonatorEchoes, 5, Observation::Echo(read))
+        .await?;
+    assert_eq!(inv.pending().len(), 3);
+    Ok(())
+}
+
+#[tokio::test]
+async fn ignored_read_clears_selection() -> Result<()> {
+    let f = Fixture::new().await?;
+    let mut inv = f.open().await?;
+    inv.scan(10, reading(1, 5)).await?;
+    inv.scan(11, reading(1204, 0)).await?;
+    assert_eq!(
+        inv.observe(ResonatorEchoes, 9, Observation::Echo(reading(1, 5)))
+            .await?,
+        Outcome::Ignored
+    );
+    assert_eq!(
+        inv.observe(EchoUpgrade, 12, Observation::Echo(reading(1204, 5)))
+            .await?,
+        Outcome::Ignored
+    );
+    Ok(())
+}
+
+#[tokio::test]
+async fn older_echo_cannot_take_newer_slot() -> Result<()> {
+    let f = Fixture::new().await?;
+    let mut inv = f.open().await?;
+    let holder = inv.scan(4, reading(1, 5)).await?;
+    let other = inv.scan(3, reading(1, 0)).await?;
+    let inv = f.open().await?;
+    assert_eq!(inv.item(holder).equipped_by, Some(Some(1)));
+    assert_eq!(
+        (inv.item(other).equipped_by, inv.item(other).equipped_slot),
+        (None, None)
+    );
+    Ok(())
+}
+
+#[tokio::test]
+async fn newer_weapon_holder_survives_answers() -> Result<()> {
+    for choice in [None, Some(0), Some(1)] {
+        let f = Fixture::new().await?;
+        let mut inv = f.open().await?;
+        let read = |rank, owner| {
+            Observation::Weapon(WeaponObservation {
+                weapon_id: Some(2),
+                level: Some(1),
+                ascension: Some(0),
+                rank: Some(rank),
+                equipped_by: Some(Some(owner)),
+            })
+        };
+        let Outcome::Saved(a) = inv.observe(WeaponInventory, 1, read(1, 1)).await? else {
+            panic!()
+        };
+        inv.add_copy(a).await?;
+        inv.end_session();
+        let Outcome::Pending(p) = inv.observe(WeaponInventory, 3, read(2, 1204)).await? else {
+            panic!()
+        };
+        let same = choice.map(|i| inv.pending()[&p].candidates[i]);
+        inv.session
+            .seen
+            .extend(inv.pending()[&p].candidates.clone());
+        let Outcome::Saved(holder) = inv.observe(WeaponInventory, 4, read(3, 1204)).await? else {
+            panic!()
+        };
+        let mut inv = f.open().await?;
+        let id = inv.answer(p, same).await?;
+        let inv = f.open().await?;
+        assert!(
+            inv.weapons()
+                .iter()
+                .any(|w| w.instance_id == id && w.equipped_by.is_none())
+        );
+        assert!(
+            inv.weapons()
+                .iter()
+                .any(|w| w.instance_id == holder && w.equipped_by == Some(Some(1204)))
+        );
+    }
+    Ok(())
+}
+
+#[tokio::test]
+async fn dismiss_forgets_pending_without_sync() -> Result<()> {
+    let f = Fixture::new().await?;
+    let mut inv = f.open().await?;
+    let (_, p) = pending_echo(&mut inv).await?;
+    inv.dismiss(p).await?;
+    assert!(inv.pending().is_empty());
+    assert_eq!(inv.observe(EchoTune, 3, tune()).await?, Outcome::Ignored);
+    assert!(f.open().await?.pending().is_empty());
+    assert_eq!(f.writes()?.len(), 1);
+    Ok(())
+}

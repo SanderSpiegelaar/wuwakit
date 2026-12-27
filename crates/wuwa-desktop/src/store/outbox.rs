@@ -25,20 +25,26 @@ impl Store {
                 let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
                 let saved = tx
                     .query_row(
-                        "SELECT batch_id, batch_body FROM outbox ORDER BY seq LIMIT 1",
-                        [],
+                        "SELECT batch_id, batch_body, batch_body ->> 'schemaVersion' IS ?1
+                         FROM outbox ORDER BY seq LIMIT 1",
+                        [WOS_SCHEMA_VERSION],
                         |r| {
                             Ok((
                                 r.get::<_, Option<String>>(0)?,
                                 r.get::<_, Option<String>>(1)?,
+                                r.get::<_, bool>(2)?,
                             ))
                         },
                     )
                     .optional()?;
                 let (id, body) = match saved {
                     None => return Ok(None),
-                    Some((Some(id), Some(body))) => (id, body),
-                    Some((None, None)) => {
+                    Some((Some(id), Some(body), true)) => (id, body),
+                    Some((Some(_), Some(_), false) | (None, None, _)) => {
+                        // A change to the record schema must also migrate outbox.change_json.
+                        if let Some((Some(id), _, _)) = saved {
+                            tx.execute("UPDATE outbox SET batch_id=NULL, batch_body=NULL WHERE batch_id=?1",[id])?;
+                        }
                         let Some(batch) = claim(&tx, &patch)? else {
                             tx.commit()?;
                             return Ok(None);
@@ -97,6 +103,33 @@ impl Store {
             .await?;
         Ok(())
     }
+}
+
+pub(super) fn retry_after_update(tx: &Transaction) -> rusqlite::Result<()> {
+    if tx.execute(
+        "UPDATE settings SET app_version=?1 WHERE app_version IS NOT ?1",
+        [env!("CARGO_PKG_VERSION")],
+    )? == 0
+    {
+        return Ok(());
+    }
+    // A swap is safe to replay only while every member still reflects local state.
+    tx.execute_batch(
+        "WITH stale AS (
+            SELECT r.write_id FROM rejected_changes r
+            LEFT JOIN items i ON i.kind = r.change_json ->> 'kind' AND i.id = r.change_json ->> 'id'
+            WHERE i.record IS NOT (r.change_json -> 'record')
+               OR EXISTS (
+                   SELECT 1 FROM outbox o WHERE o.seq > r.seq
+                   AND o.change_json ->> 'kind' = r.change_json ->> 'kind'
+                   AND o.change_json ->> 'id' = r.change_json ->> 'id'
+               )
+         )
+         INSERT INTO outbox (write_id, change_json)
+         SELECT write_id, change_json FROM rejected_changes
+         WHERE write_id NOT IN (SELECT write_id FROM stale) ORDER BY seq;
+         DELETE FROM rejected_changes WHERE write_id IN (SELECT write_id FROM outbox);",
+    )
 }
 
 fn reject_write(tx: &Transaction, write: &[u8], reason: &str) -> rusqlite::Result<()> {

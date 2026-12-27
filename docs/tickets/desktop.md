@@ -189,6 +189,7 @@ Today `wuwa-desktop` opens one GPUI window with a label, and `wuwa-logs` is empt
 **Do.**
 - Show the observed item beside each possible stored item and mark the values that differ. There can be several candidates.
 - "Same item" updates the chosen item and keeps its ID. "New item" creates one.
+- "Dismiss" removes only that pending match, leaving stored items and sync unchanged.
 - Check the candidates again when the player answers. One may have changed or been removed since the scan.
 - Show the number of open matches in the sidebar. Never interrupt play with a dialog.
 

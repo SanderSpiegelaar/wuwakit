@@ -128,11 +128,12 @@ fn migrate(db: &mut rusqlite::Connection) -> Result<()> {
     match version {
         0 => tx.execute_batch(include_str!("v1.sql"))?,
         1 => {}
-        2 => return Ok(()),
+        2 => {}
         _ => anyhow::bail!("Unsupported state.db schema version {version}"),
     }
-    tx.execute_batch(
-        "CREATE UNIQUE INDEX echo_slot ON items (
+    if version < 2 {
+        tx.execute_batch(
+            "CREATE UNIQUE INDEX echo_slot ON items (
            json_extract(record, '$.equippedBy'), json_extract(record, '$.equippedSlot')
          ) WHERE kind = 'echo';
          CREATE UNIQUE INDEX weapon_owner ON items (
@@ -140,7 +141,12 @@ fn migrate(db: &mut rusqlite::Connection) -> Result<()> {
          ) WHERE kind = 'weapon';
          ALTER TABLE outbox ADD COLUMN batch_body TEXT;
          PRAGMA user_version = 2;",
-    )?;
+        )?;
+    }
+    if !tx.column_exists(None, "settings", "app_version")? {
+        tx.execute_batch("ALTER TABLE settings ADD COLUMN app_version TEXT")?;
+    }
+    outbox::retry_after_update(&tx)?;
     tx.commit()?;
     Ok(())
 }
