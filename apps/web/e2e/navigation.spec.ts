@@ -18,6 +18,8 @@ for (const width of [375, 1280]) {
   test(`navigate by keyboard at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 812 });
     await page.goto("/");
+    // Before hydration, Enter reloads the page and drops the focus.
+    await expect(page.getByText("Game data is not loaded yet.")).toBeVisible();
     const nav = page.getByRole("navigation", { name: "Main" });
     await page.keyboard.press("Tab");
     for (const name of ["Solver", "Echo bag", "Devices", "AI provider"]) {
