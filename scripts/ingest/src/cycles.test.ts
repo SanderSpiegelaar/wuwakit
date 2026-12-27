@@ -3,7 +3,7 @@ import { Effect } from "effect";
 import { expect, test, vi } from "vitest";
 import { batch, wellFormed } from "../../../convex/ingest";
 import samples from "../samples/cycles.json";
-import { cycleUpload } from "./cycle-upload";
+import { batchUpload } from "./batch-upload";
 import { dungeonPath, refresh } from "./cycles";
 
 const missingStages = /levels.*0.*stages/u;
@@ -28,7 +28,7 @@ test("trimmed Encore pages produce one valid batch per mode, even when next Towe
       refresh(
         read,
         config,
-        cycleUpload(
+        batchUpload(
           (path, body) =>
             new Request(`https://example.invalid/api/ingest/${path}`, {
               method: "POST",
