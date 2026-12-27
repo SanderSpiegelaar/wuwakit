@@ -8,6 +8,7 @@ export default function ImportFixture({ revision }: { revision?: string }) {
     <>
       <input
         aria-label="Import fixture"
+        className="w-full"
         onChange={async (event) => {
           const file = event.target.files?.[0];
           if (file) {

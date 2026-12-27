@@ -20,7 +20,7 @@ for (const width of [375, 1280]) {
     await page.goto("/");
     const nav = page.getByRole("navigation", { name: "Main" });
     await page.keyboard.press("Tab");
-    for (const name of ["Solver", "Echo bag", "Devices"]) {
+    for (const name of ["Solver", "Echo bag", "Devices", "AI provider"]) {
       // biome-ignore lint/performance/noAwaitInLoops: Each Tab starts from the previous link.
       await page.keyboard.press("Tab");
       const link = nav.getByRole("link", { name });
