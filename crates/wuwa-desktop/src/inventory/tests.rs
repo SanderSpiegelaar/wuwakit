@@ -663,35 +663,6 @@ async fn bag_confirmed_owner_survives_either_answer_order() -> Result<()> {
 }
 
 #[tokio::test]
-async fn legacy_rows_use_screen_times_for_placement() -> Result<()> {
-    let f = Fixture::new().await?;
-    let mut inv = f.open().await?;
-    inv.scan(1, reading(1, 0)).await?;
-    let holder = inv.scan(3, reading(1204, 25)).await?;
-    inv.end_session();
-    let Outcome::Pending(p) = inv
-        .observe(ResonatorEchoes, 2, Observation::Echo(reading(1204, 5)))
-        .await?
-    else {
-        panic!()
-    };
-    f.db.execute(
-        r#"UPDATE items SET screen_times = '{"resonatorEchoes":3}' WHERE id = ?1"#,
-        [holder.to_string()],
-    )?;
-    f.db.execute(
-        r#"UPDATE pending_matches SET screen_times = '{"resonatorEchoes":2,"echoBag":4}'"#,
-        [],
-    )?;
-    f.open().await?.answer(p, None).await?;
-    let inv = f.open().await?;
-    assert_eq!(inv.item(holder).equipped_slot, Some(1));
-    assert_eq!(inv.item(p).equipped_slot, None);
-    assert_eq!(inv.item(p).equipped_by, Some(Some(1204)));
-    Ok(())
-}
-
-#[tokio::test]
 async fn unknown_owner_does_not_refresh_weapon_placement() -> Result<()> {
     for pending_first in [true, false] {
         let f = Fixture::new().await?;
@@ -765,5 +736,47 @@ async fn unknown_owner_does_not_confirm_displaced_echo() -> Result<()> {
     assert_eq!(inv.item(a).equipped_by, None);
     assert_eq!(inv.item(a).equipped_slot, None);
     assert_eq!(inv.item(b).equipped_slot, Some(1));
+    Ok(())
+}
+
+#[tokio::test]
+async fn owner_change_after_the_slot_reading_drops_the_slot() -> Result<()> {
+    let f = Fixture::new().await?;
+    let mut inv = f.open().await?;
+    let bag = |owner| EchoObservation {
+        equipped_by: owner,
+        equipped_slot: None,
+        ..reading(1, 5)
+    };
+    let Outcome::Saved(id) = inv
+        .observe(EchoBag, 1, Observation::Echo(bag(None)))
+        .await?
+    else {
+        panic!()
+    };
+    inv.end_session();
+    let partial = |slot| {
+        Observation::Echo(EchoObservation {
+            cost: None,
+            equipped_slot: slot,
+            ..reading(1204, 5)
+        })
+    };
+    let Outcome::Pending(p) = inv.observe(ResonatorEchoes, 2, partial(Some(1))).await? else {
+        panic!()
+    };
+    let other = bag(Some(Some(1)));
+    assert_eq!(
+        inv.observe(EchoBag, 3, Observation::Echo(other)).await?,
+        Outcome::Saved(id)
+    );
+    assert_eq!(
+        inv.observe(EchoBag, 4, partial(None)).await?,
+        Outcome::Pending(p)
+    );
+    f.open().await?.answer(p, Some(id)).await?;
+    let inv = f.open().await?;
+    assert_eq!(inv.item(id).equipped_by, Some(Some(1204)));
+    assert_eq!(inv.item(id).equipped_slot, None);
     Ok(())
 }

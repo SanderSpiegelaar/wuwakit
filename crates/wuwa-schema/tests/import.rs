@@ -363,4 +363,9 @@ fn overfilled_export_keeps_only_confirmed_slots() {
             assert!(after.echoes[1..].iter().all(|e| e.equipped_by.is_none()));
         }
     }
+    // A file that says nothing about this owner changes nothing.
+    let after = plan_import(wos(&empty(&doc)), &records, &patch)
+        .apply(&records, &[], &patch)
+        .unwrap();
+    assert_eq!(after.echoes, records.echoes);
 }

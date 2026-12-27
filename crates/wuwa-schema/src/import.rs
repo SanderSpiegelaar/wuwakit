@@ -323,9 +323,12 @@ impl ImportPlan {
                     let claims = output.iter().filter(|e| {
                         e.equipped_by == owner && claimed.contains(&e.instance_id)
                     }).count();
+                    if claims == 0 {
+                        continue;
+                    }
                     for item in output.iter_mut().filter(|e| e.equipped_by == owner) {
                         // Prefer newer claims unless the source itself overfills the owner.
-                        let keep = if (1..=5).contains(&claims) {
+                        let keep = if claims <= 5 {
                             claimed.contains(&item.instance_id)
                         } else {
                             item.$slot.is_some()

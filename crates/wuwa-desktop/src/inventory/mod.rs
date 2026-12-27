@@ -88,38 +88,14 @@ fn key(upsert: &Upsert) -> &str {
     }
 }
 
-fn restore_legacy_times(times: &mut Times, pending: bool) {
-    use ScreenGroup::*;
-    if times.contains_key(&EquipmentOwner) {
-        return;
-    }
-    let Some(last) = [EchoBag, ResonatorEchoes, WeaponInventory]
-        .into_iter()
-        .filter_map(|group| times.get(&group).copied())
-        .max()
-    else {
-        return;
-    };
-    times.insert(EquipmentOwner, last);
-    if !times.contains_key(&WeaponInventory) {
-        let slot = if pending {
-            times.get(&ResonatorEchoes).copied().unwrap_or(last)
-        } else {
-            last
-        };
-        times.entry(EchoSlot).or_insert(slot);
-    }
-}
-
 impl Observation {
     fn record_placement(&self, times: &mut Times, time: i64) {
         let (owner, slot) = match self {
             Self::Echo(e) => (e.equipped_by, e.equipped_slot),
             Self::Weapon(w) => (w.equipped_by, None),
         };
-        // Distinguish an unread owner from a legacy row with only screen times.
-        let last = times.entry(EquipmentOwner).or_insert(i64::MIN);
         if owner.is_some() {
+            let last = times.entry(EquipmentOwner).or_insert(time);
             *last = time.max(*last);
         }
         if slot.is_some() {
@@ -159,11 +135,7 @@ impl<'a> Inventory<'a> {
             session: CaptureSession::default(),
             selected: None,
         };
-        for pending in inventory.pending.values_mut() {
-            restore_legacy_times(&mut pending.screen_times, true);
-        }
-        for mut item in inventory.store.items().await? {
-            restore_legacy_times(&mut item.screen_times, false);
+        for item in inventory.store.items().await? {
             inventory.apply(item);
         }
         Ok(inventory)
@@ -453,7 +425,10 @@ impl<'a> Inventory<'a> {
                     if stale_owner {
                         e.equipped_by = None;
                     }
-                    if (stale_owner && moved) || prior.get(&EchoSlot) > times.get(&EchoSlot) {
+                    // A slot read before the item sat on another owner is out of date.
+                    if (moved && prior.get(&EquipmentOwner) > times.get(&EchoSlot))
+                        || prior.get(&EchoSlot) > times.get(&EchoSlot)
+                    {
                         e.equipped_slot = None;
                         times.remove(&EchoSlot);
                     }
