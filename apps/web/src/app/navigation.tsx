@@ -1,6 +1,6 @@
 "use client";
 
-import { AudioLines, Cpu, MonitorSmartphone } from "lucide-react";
+import { AudioLines, Cpu, KeyRound, MonitorSmartphone } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -8,6 +8,7 @@ const pages = [
   { href: "/", name: "Solver", icon: Cpu },
   { href: "/echoes", name: "Echo bag", icon: AudioLines },
   { href: "/devices", name: "Devices", icon: MonitorSmartphone },
+  { href: "/provider", name: "AI provider", icon: KeyRound },
 ];
 
 export function Navigation() {
