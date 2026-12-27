@@ -23,8 +23,19 @@ async function accountRows(
   ctx: QueryCtx,
   userId: string,
   limit: number,
-  _sameGameAccount = false
+  sameGameAccount = false
 ) {
+  const history = sameGameAccount
+    ? []
+    : [
+        ctx.db
+          .query("convenePulls")
+          .withIndex("by_user_pool", (q) => q.eq("userId", userId)),
+        ctx.db
+          .query("conveneCoverage")
+          .withIndex("by_user_pool", (q) => q.eq("userId", userId)),
+        // BACK-11 adds materials here.
+      ];
   const tables = [
     ctx.db
       .query("echoes")
@@ -35,8 +46,8 @@ async function accountRows(
     ctx.db
       .query("resonators")
       .withIndex("by_user_resonator", (q) => q.eq("userId", userId)),
+    ...history,
   ];
-  // BACK-08 and BACK-11 append pulls, coverage and materials when !sameGameAccount.
   for (const table of tables) {
     // biome-ignore lint/performance/noAwaitInLoops: stop at the first nonempty table to bound each read.
     const rows = await table.take(limit);

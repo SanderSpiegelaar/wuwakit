@@ -78,8 +78,8 @@ export const resonatorState = v.object({
 
 export const uuid =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
-const digest = /^[0-9a-f]{64}$/u;
-function uint(value: number | undefined, max = 255, min = 0) {
+export const digest = /^[0-9a-f]{64}$/u;
+export function uint(value: number | undefined, max = 255, min = 0) {
   return (
     value === undefined ||
     (Number.isInteger(value) && value >= min && value <= max)
