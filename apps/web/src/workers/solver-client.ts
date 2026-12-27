@@ -5,6 +5,7 @@ import { Atom } from "effect/reactivity";
 import type { AccountExport } from "../../../../packages/shared-types/src/generated/AccountExport";
 import type { Bottleneck } from "../../../../packages/shared-types/src/generated/Bottleneck";
 import type { BuildResult } from "../../../../packages/shared-types/src/generated/BuildResult";
+import type { ConveneState } from "../../../../packages/shared-types/src/generated/ConveneState";
 import type { ImportPlan } from "../../../../packages/shared-types/src/generated/ImportPlan";
 import type { MultiTeamResult } from "../../../../packages/shared-types/src/generated/MultiTeamResult";
 import type { ScenarioResult } from "../../../../packages/shared-types/src/generated/ScenarioResult";
@@ -73,6 +74,7 @@ export class SolverError extends Data.TaggedError("SolverError")<{
 export interface Connection {
   cancel: () => Promise<void>;
   loadBundle: (bytes: ArrayBuffer) => Promise<ArrayBuffer>;
+  pity: (history: string) => Promise<ConveneState>;
   start: (input: Input) => Promise<Step>;
   step: (keepBest: boolean) => Promise<Step>;
   terminate: () => void;
@@ -289,6 +291,23 @@ export function solverClient(connect: (crash: () => void) => Connection) {
         throw error;
       }
     },
+    pity(patch: Patch, history: string) {
+      const current = active;
+      if (
+        current?.patch.hash !== patch.hash ||
+        current.patch.version !== patch.version
+      ) {
+        return Effect.fail(new SolverError({ message: "Bundle unavailable" }));
+      }
+      // This read-only call leaves the search cursor untouched.
+      return Effect.tryPromise({
+        try: async () => (await current.worker.session()).pity(history),
+        catch: (cause) => {
+          current.worker.failed(cause);
+          return new SolverError({ message: "Pity unavailable", cause });
+        },
+      });
+    },
     solve,
     stopTeamSearch(key: string) {
       const job = queue.get(key);
@@ -301,5 +320,5 @@ export function solverClient(connect: (crash: () => void) => Connection) {
 
 export const Solver =
   Context.Service<
-    Pick<ReturnType<typeof solverClient>, "solve" | "stopTeamSearch">
+    Pick<ReturnType<typeof solverClient>, "pity" | "solve" | "stopTeamSearch">
   >("web/Solver");
