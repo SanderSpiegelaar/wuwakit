@@ -9,6 +9,8 @@ use std::{
 };
 use wuwakit_vision::frame::{ColorEncoding, Frame, PixelFormat};
 
+#[path = "golden/icons.rs"]
+mod icons;
 #[path = "golden/screen.rs"]
 mod screen;
 
