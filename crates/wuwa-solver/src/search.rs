@@ -104,13 +104,23 @@ fn diagnostics(snapshot: &SolverSnapshot) -> Vec<UnknownField> {
     fields
 }
 
-fn current_build<'a>(
+pub(crate) fn current_build<'a>(
     bundle: &'a GameDataBundle,
     snapshot: &'a SolverSnapshot,
     id: u32,
 ) -> Option<Build<'a>> {
     let state = snapshot.resonators.iter().find(|r| r.resonator_id == id)?;
     let weapon = snapshot.equipped_weapon(id)?;
+    equipped_build(bundle, snapshot, state, weapon)
+}
+
+pub(crate) fn equipped_build<'a>(
+    bundle: &'a GameDataBundle,
+    snapshot: &'a SolverSnapshot,
+    state: &'a SolverResonator,
+    weapon: &'a SolverWeapon,
+) -> Option<Build<'a>> {
+    let id = state.resonator_id;
     let mut echoes: Vec<_> = snapshot
         .echoes
         .iter()
