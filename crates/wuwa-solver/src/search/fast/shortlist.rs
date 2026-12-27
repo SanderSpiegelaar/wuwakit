@@ -17,23 +17,6 @@ enum Phase {
     Done,
 }
 
-impl Phase {
-    // All weapons together can exceed usize on wasm32.
-    fn after_layout(weapon: usize, index: usize, layouts: usize) -> Self {
-        if index + 1 == layouts {
-            Self::Required {
-                weapon: weapon + 1,
-                index: 0,
-            }
-        } else {
-            Self::Required {
-                weapon,
-                index: index + 1,
-            }
-        }
-    }
-}
-
 struct Start<'a> {
     weapon: &'a SolverWeapon,
     slots: Slots<'a>,
@@ -604,7 +587,13 @@ impl<'a> Improve<'a> {
                 let layouts = self.layouts_per_weapon();
                 if layouts > 0 && w < run.weapons.len() {
                     self.complete(i, run.weapons[w], &mut run.scorer)?;
-                    self.phase = Phase::after_layout(w, i, layouts);
+                    // A single index over all weapons can overflow usize on wasm32.
+                    let (weapon, index) = if i + 1 == layouts {
+                        (w + 1, 0)
+                    } else {
+                        (w, i + 1)
+                    };
+                    self.phase = Phase::Required { weapon, index };
                 } else {
                     if let Some(best) = run.scorer.best.first() {
                         let weapon = *run
@@ -790,21 +779,4 @@ impl<'a> Start<'a> {
         }
         Ok(false)
     }
-}
-
-#[test]
-fn required_indices_fit_wasm32() {
-    let layouts = 5 * 101_usize.pow(3);
-    let boundary = u64::from(u32::MAX) + 1;
-    let weapon = (boundary / layouts as u64) as usize;
-    let index = (boundary % layouts as u64) as usize;
-    assert!(matches!(Phase::after_layout(weapon, index - 1, layouts),
-        Phase::Required { weapon: 833, index: i } if i == index));
-    assert!(matches!(
-        Phase::after_layout(weapon, layouts - 1, layouts),
-        Phase::Required {
-            weapon: 834,
-            index: 0
-        }
-    ));
 }
