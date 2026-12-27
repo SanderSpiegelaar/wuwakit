@@ -1,47 +1,21 @@
 "use client";
 
 import { Button } from "@workspace/ui/components/button";
+import type { GameDataBundle } from "../../../../../packages/shared-types/src/generated/GameDataBundle";
 import type { ImportAnswer } from "../../../../../packages/shared-types/src/generated/ImportAnswer";
 import type { ImportPlan } from "../../../../../packages/shared-types/src/generated/ImportPlan";
 import type { ImportSource } from "../../../../../packages/shared-types/src/generated/ImportSource";
+import { describe, display, itemName, label, visible } from "./display";
 import { changes, records } from "./plan";
 import { useReview } from "./use-review";
 
-function display(value: unknown): string {
-  if (value === undefined) {
-    return "Unknown";
-  }
-  if (value === null) {
-    return "Unequipped";
-  }
-  if (Array.isArray(value)) {
-    return value.map(display).join(", ") || "None";
-  }
-  if (typeof value === "object") {
-    return Object.entries(value)
-      .map(([key, item]) => `${key} ${display(item)}`)
-      .join(", ");
-  }
-  return String(value);
-}
-
-function label(field: string) {
-  if (field === "equippedBy") {
-    return "Owner";
-  }
-  if (field === "equippedSlot") {
-    return "Slot";
-  }
-  return (
-    field.charAt(0).toUpperCase() + field.slice(1).replaceAll(/[A-Z]/gu, " $&")
-  );
-}
-
 function Questions({
   base,
+  bundle,
   answers,
   choose,
 }: {
+  bundle: GameDataBundle | undefined;
   base: ImportPlan;
   answers: ImportAnswer[];
   choose: (answers: ImportAnswer[]) => void;
@@ -61,7 +35,8 @@ function Questions({
     return (
       <label className="block space-y-2" key={row}>
         <span>
-          Is this the same {match.row.kind}? {display(incoming.get(row))}
+          Is this the same {match.row.kind}?{" "}
+          {describe(incoming.get(row), bundle)}
         </span>
         <select
           className="bg-background block min-h-11 w-full rounded-md border p-2"
@@ -80,7 +55,7 @@ function Questions({
           <option value="">Choose an item</option>
           {match.candidates.map((id) => (
             <option key={id} value={id}>
-              Same item · {display(stored.get(id))}
+              Same item · {describe(stored.get(id), bundle)}
             </option>
           ))}
           <option value="new">New item</option>
@@ -90,7 +65,13 @@ function Questions({
   });
 }
 
-function Changes({ plan }: { plan: ImportPlan }) {
+function Changes({
+  plan,
+  bundle,
+}: {
+  plan: ImportPlan;
+  bundle: GameDataBundle | undefined;
+}) {
   const rows = changes(plan);
   const unresolved = plan.matches.filter((match) => match.kind === "unclear");
   let summary =
@@ -101,18 +82,21 @@ function Changes({ plan }: { plan: ImportPlan }) {
   return (
     <>
       <p role="status">{summary}</p>
-      {rows.map(({ kind, id, fields, added }) => (
+      {rows.map(({ kind, id, item, fields, added }) => (
         <section className="border-t py-3" key={id}>
           <h3 className="font-medium">
-            {added ? "New" : "Updated"} {kind} · {id}
+            {added ? "New" : "Updated"} {kind} · {itemName(item, bundle)}
           </h3>
           <ul>
-            {fields.map(({ field, before, after }) => (
-              <li key={field}>
-                {label(field)} · {!added && <>{display(before)} to </>}
-                {display(after)}
-              </li>
-            ))}
+            {fields
+              .filter(({ field }) => visible(field))
+              .map(({ field, before, after }) => (
+                <li key={field}>
+                  {label(field)} ·{" "}
+                  {!added && <>{display(field, before, bundle)} to </>}
+                  {display(field, after, bundle)}
+                </li>
+              ))}
           </ul>
         </section>
       ))}
@@ -154,13 +138,16 @@ export function ImportReview({
           <Questions
             answers={review.answers}
             base={preview.base}
+            bundle={preview.bundle}
             choose={review.setAnswers}
           />
         </fieldset>
       )}
       {!!error && <p role="alert">{error}</p>}
       {!!busy && <p role="status">Checking import…</p>}
-      {!!plan && !(busy || error) && <Changes plan={plan} />}
+      {!!plan && !(busy || error) && (
+        <Changes bundle={preview?.bundle} plan={plan} />
+      )}
       <div className="flex flex-wrap gap-2">
         <Button
           disabled={!ready || busy || saving || !!error || !!ambiguities.length}

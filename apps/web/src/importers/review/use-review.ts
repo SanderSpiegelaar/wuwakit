@@ -3,9 +3,11 @@ import { RegistryContext } from "@effect/atom-react";
 import { Effect } from "effect";
 import { use, useEffect, useId, useRef, useState } from "react";
 import { readLocal, saveLocalAccount, subscribe } from "@/account/local";
+import { readCache } from "@/game-data/cache";
 import { ActivePatch } from "@/game-data/status";
 import { runtime } from "@/lib/runtime";
 import { Solver } from "@/workers/solver-client";
+import type { GameDataBundle } from "../../../../../packages/shared-types/src/generated/GameDataBundle";
 import type { ImportAnswer } from "../../../../../packages/shared-types/src/generated/ImportAnswer";
 import type { ImportPlan } from "../../../../../packages/shared-types/src/generated/ImportPlan";
 import type { ImportSource } from "../../../../../packages/shared-types/src/generated/ImportSource";
@@ -14,6 +16,7 @@ import { applicable } from "./plan";
 interface Preview {
   answers: ImportAnswer[];
   base: ImportPlan;
+  bundle?: GameDataBundle;
   plan: ImportPlan;
   revision?: string;
 }
@@ -83,7 +86,13 @@ export function useReview(source: ImportSource) {
       const { result: base } = yield* review(seed, []);
       const kept = applicable(base, answers);
       const plan = kept.length ? (yield* review(base, kept)).result : base;
-      return { revision, base, plan, answers: kept };
+      const entries = yield* Effect.tryPromise(readCache);
+      const bytes = entries.find(
+        (entry) => entry.patch.hash === patch.hash
+      )?.bytes;
+      const bundle: GameDataBundle | undefined =
+        bytes && JSON.parse(new TextDecoder().decode(bytes));
+      return { revision, base, plan, answers: kept, bundle };
     });
     runtime.runPromise(check, { signal: controller.signal }).then(
       (next) => {

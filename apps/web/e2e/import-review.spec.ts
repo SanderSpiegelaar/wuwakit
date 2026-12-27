@@ -98,9 +98,9 @@ test("equal copies survive a repeat with fresh IDs", async ({ page }) => {
     ...empty,
     weapons: [copy, { ...copy, instanceId: other }],
   });
-  await expect(page.getByRole("heading", { name: "New weapon" })).toHaveCount(
-    2
-  );
+  await expect(
+    page.getByRole("heading", { name: "New weapon · Blade" })
+  ).toHaveCount(2);
   await save(page);
   const before = await stored(page);
   expect(JSON.parse(before).weapons).toHaveLength(2);
@@ -120,10 +120,12 @@ test("review a match or owner loss and rematch after another tab saves", async (
   await review(page, original);
   await save(page);
   await review(page, { ...empty, weapons: [upgraded] });
-  const choice = page.getByRole("combobox", { name: "same weapon" });
+  const choice = page.getByRole("combobox", {
+    name: "Is this the same weapon? Blade · Level 1",
+  });
   await expect(saveButton(page)).toBeDisabled();
   await choice.selectOption("new");
-  await expect(page.getByText("Owner · 1 to Unknown")).toBeVisible();
+  await expect(page.getByText("Owner · Spark to Unknown")).toBeVisible();
   await choice.selectOption(weapon.instanceId);
   await expect(page.getByText("Rank · 1 to 2")).toBeVisible();
   const tab = await context.newPage();

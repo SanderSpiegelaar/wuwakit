@@ -47,6 +47,7 @@ export function changes(plan: ImportPlan) {
     return {
       kind,
       id,
+      item: next ?? old,
       added: !old,
       fields: [...fields].flatMap((field) =>
         JSON.stringify(old?.[field]) === JSON.stringify(next?.[field])

@@ -24,7 +24,7 @@ const plan: ImportPlan = {
 };
 
 test("a displaced Echo shows both lost fields and leaves unchanged values out", () => {
-  expect(changes(plan)).toEqual([
+  expect(changes(plan)).toMatchObject([
     {
       kind: "echo",
       id: "stored",
