@@ -72,6 +72,35 @@ change    { kind: "echo" | "weapon" | "resonator", op: "upsert" | "remove",
 
 Test a lost response, followed by a newer local edit, followed by a retry of the first batch. The newer edit must survive.
 
+### BACK-09 measurements
+
+Dev deployment `hearty-robin-567`. Deployment class **pending**. All dashes mean unmeasured. Keep the current limits until the dev run confirms the peak of each counter stays at or below 50%. The WEB page size is pending.
+
+| Operation | Ranges | Docs read | Docs written | Bytes read | Bytes written | Wall ms |
+| --- | --- | --- | --- | --- | --- | --- |
+| First 250 Echoes | — | — | — | — | — | — |
+| Replace 250 Echoes | — | — | — | — | — | — |
+| First upload, peak | — | — | — | — | — | — |
+| First upload, total | — | — | — | — | — | — |
+| Clear 500 Echoes | — | — | — | — | — | — |
+| Edit one Echo | — | — | — | — | — | — |
+| Refresh 100 | — | — | — | — | — | — |
+| Refresh 250 | — | — | — | — | — | — |
+| Refresh 500 | — | — | — | — | — | — |
+
+From the repository root with the Convex CLI signed in, run one copy at a time.
+
+```sh
+bun --no-env-file x convex dev --once --env-file scripts/back09.target
+bun --no-env-file scripts/measure-sync.mjs hearty-robin-567
+```
+
+The internal runner accepts only `!BACK-09-SYNTHETIC-ONLY!`. It clears that account before and after the run. Rerun after interruption. A non-digest device marker lets the real sync mutations resolve only that account after an ownership check. No bearer token hashes to that marker. The internal list and clearing functions share the code that runs after sign-in. Session lookup is excluded.
+
+The first upload comprises 14 inventory batches (3,000 five-substat Echoes, 300 weapons and 50 Resonators) and 20 batches of 250 pulls. Each counter shows usage, the backend limit and percentage. Peaks are per column. Totals span transactions and have no single transaction limit. Wall time includes the action’s mutation round trip, or CLI startup through live delivery for the edit’s refresh. It cannot establish the one-second user-code budget. Compare replace with insert and subtract the two indexed reads (device and Echoes) from the clearing step to check ranges per write.
+
+All three sizes watch the same bag through CLI subscriptions before one existing Echo changes. Refresh percentages use the free plan’s monthly 1 GB. Budget about 120 MB including crash recovery, allowing 2 KB per row for five passes over 8,350 rows (upload and two reads per clearing), 9,000 initial page reads and headroom for receipts, replacements and refreshes. The running total sums reported database bytes, excluding any retries or failed transactions whose counters never returned.
+
 ### Pulls payload
 
 ```text

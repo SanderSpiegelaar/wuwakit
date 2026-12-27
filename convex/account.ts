@@ -4,6 +4,7 @@ import {
 } from "convex/server";
 import type { Infer } from "convex/values";
 import { v } from "convex/values";
+import type { QueryCtx } from "./_generated/server";
 import { query } from "./_generated/server";
 import { requireUserId } from "./auth";
 import { conveneCoverage, convenePull } from "./schema";
@@ -39,13 +40,21 @@ export const listEchoes = query({
   returns: paginationResultValidator(echoItem),
   handler: async (ctx, { paginationOpts }) => {
     const userId = await requireUserId(ctx);
-    const result = await ctx.db
-      .query("echoes")
-      .withIndex("by_user_instance", (q) => q.eq("userId", userId))
-      .paginate(paginationOpts);
-    return { ...result, page: result.page.map(recordOnly) };
+    return echoPage(ctx, userId, paginationOpts);
   },
 });
+
+export async function echoPage(
+  ctx: QueryCtx,
+  userId: string,
+  paginationOpts: Infer<typeof paginationOptsValidator>
+) {
+  const result = await ctx.db
+    .query("echoes")
+    .withIndex("by_user_instance", (q) => q.eq("userId", userId))
+    .paginate(paginationOpts);
+  return { ...result, page: result.page.map(recordOnly) };
+}
 
 export const listWeapons = query({
   args,

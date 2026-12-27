@@ -125,20 +125,31 @@ export const beginPair = internalMutation({
   },
 });
 
+export async function clearPairingStep(
+  ctx: MutationCtx,
+  userId: string,
+  sameGameAccount?: boolean
+) {
+  if (await currentDevice(ctx, userId)) {
+    throw new ConvexError("Already paired");
+  }
+  const rows = await accountRows(ctx, userId, 500, sameGameAccount);
+  if (rows.length) {
+    if (sameGameAccount === undefined) {
+      throw new ConvexError("Inventory changed");
+    }
+    await Promise.all(rows.map((row) => ctx.db.delete(row._id)));
+    return rows.length;
+  }
+  return 0;
+}
+
 export const advancePair = internalMutation({
   args: { ...confirmation, deviceName: v.string(), tokenHash: v.string() },
   returns: v.boolean(),
   handler: async (ctx, { sameGameAccount, deviceName, tokenHash }) => {
     const userId = await requireUserId(ctx);
-    if (await currentDevice(ctx, userId)) {
-      throw new ConvexError("Already paired");
-    }
-    const rows = await accountRows(ctx, userId, 500, sameGameAccount);
-    if (rows.length) {
-      if (sameGameAccount === undefined) {
-        throw new ConvexError("Inventory changed");
-      }
-      await Promise.all(rows.map((row) => ctx.db.delete(row._id)));
+    if (await clearPairingStep(ctx, userId, sameGameAccount)) {
       return false;
     }
     await ctx.db.insert("syncTokens", {
