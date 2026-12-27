@@ -264,11 +264,27 @@ fn real_forgery_plan() {
         w.instance_id = Uuid::from_u128(id.into());
         s.weapons.push(w);
     }
-    let p = run(&b, &s, &[], 240);
-    assert!(
-        p.upgrades.current_dps > 0. && !p.ranking.is_empty() && !p.upgrades.unranked.is_empty()
-    );
-    assert!(!p.budget.schedule.is_empty());
+    let squads = [Squad {
+        scenario: &b.scenarios[0].id,
+        stage: None,
+        weight: 1.,
+        overrides: &[],
+    }];
+    for days in [7, 30] {
+        let start = std::time::Instant::now();
+        let p = plan(&b, &s, &squads, &[], 240, days).unwrap();
+        let elapsed = start.elapsed();
+        assert!(
+            p.upgrades.current_dps > 0. && !p.ranking.is_empty() && !p.upgrades.unranked.is_empty()
+        );
+        let mut daily = vec![0; days as usize];
+        for row in &p.budget.schedule {
+            daily[row.day as usize - 1] += row.waveplates;
+        }
+        let total: u32 = daily.iter().sum();
+        assert!(total > 360 && daily.iter().all(|&spent| spent <= 240));
+        eprintln!("{days} days in {elapsed:?}, {total} WP, {daily:?}");
+    }
 }
 
 #[test]
@@ -338,6 +354,18 @@ fn only_the_best_free_upgrade_can_spend_the_shared_balance() {
     assert_eq!(p.budget.schedule[0].waveplates, 80);
     b.upgrade_costs.steps.reverse();
     assert_eq!(p, run(&b, &s, &[item(7, 3)], 240));
+
+    // The idle skill could take the last item, but contributes no DPS.
+    // Keep that item for the node, which now needs three of its four.
+    b.upgrade_costs.steps = vec![
+        step(idle, vec![item(7, 1)]),
+        step(z, vec![item(7, 4)]),
+        step(a, vec![item(7, 3)]),
+    ];
+    let p = run(&b, &s, &[item(7, 4)], 240);
+    assert_eq!(p.upgrades.free[1].action, idle);
+    assert_eq!(p.ranking[0].remaining_waveplates, 80);
+    assert_eq!(p.budget.schedule[0].waveplates, 80);
 }
 
 #[test]
