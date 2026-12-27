@@ -264,11 +264,27 @@ fn real_forgery_plan() {
         w.instance_id = Uuid::from_u128(id.into());
         s.weapons.push(w);
     }
-    let p = run(&b, &s, &[], 240);
-    assert!(
-        p.upgrades.current_dps > 0. && !p.ranking.is_empty() && !p.upgrades.unranked.is_empty()
-    );
-    assert!(!p.budget.schedule.is_empty());
+    let squads = [Squad {
+        scenario: &b.scenarios[0].id,
+        stage: None,
+        weight: 1.,
+        overrides: &[],
+    }];
+    for days in [7, 30] {
+        let start = std::time::Instant::now();
+        let p = plan(&b, &s, &squads, &[], 240, days).unwrap();
+        let elapsed = start.elapsed();
+        assert!(
+            p.upgrades.current_dps > 0. && !p.ranking.is_empty() && !p.upgrades.unranked.is_empty()
+        );
+        let mut daily = vec![0; days as usize];
+        for row in &p.budget.schedule {
+            daily[row.day as usize - 1] += row.waveplates;
+        }
+        let total: u32 = daily.iter().sum();
+        assert!(total > 360 && daily.iter().all(|&spent| spent <= 240));
+        eprintln!("{days} days in {elapsed:?}, {total} WP, {daily:?}");
+    }
 }
 
 #[test]
@@ -295,4 +311,87 @@ fn one_sample_of_claims_and_combined_credit_drops() {
     assert_eq!(p.ranking[0].remaining_waveplates, 44000);
     assert_eq!(p.activities[0].runs, [(8, 550), (42, 550)].into());
     assert_eq!(p.budget.schedule.len(), 1);
+}
+
+#[test]
+fn successive_forte_levels_share_fractional_drops_across_days() {
+    let (mut b, s) = fixture();
+    let a = forte(Forte::Normal, 2);
+    let z = forte(Forte::Normal, 3);
+    b.upgrade_costs.steps = vec![step(z, vec![item(7, 11)]), step(a, vec![item(7, 10)])];
+    // Six runs per day at 1.5 each. Run seven finishes A, leaving half
+    // an item. Seven more finish Z, split five and two across days 2 and 3.
+    let p = run(&b, &s, &[], 240);
+    assert_eq!(p.upgrades.blocked, [(AUGUSTA, z)]);
+    assert_eq!(p.ranking.len(), 1);
+    assert_eq!(
+        p.budget
+            .schedule
+            .iter()
+            .map(|r| (r.day, r.action, r.waveplates))
+            .collect::<Vec<_>>(),
+        [(1, a, 240), (2, a, 40), (2, z, 200), (3, z, 80)]
+    );
+}
+
+#[test]
+fn only_the_best_free_upgrade_can_spend_the_shared_balance() {
+    let (mut b, s) = fixture();
+    let a = forte(Forte::Normal, 2);
+    let z = UpgradeTarget::MinorNode {
+        resonator_id: AUGUSTA,
+        node_index: 4,
+    };
+    let idle = forte(Forte::Skill, 2);
+    b.upgrade_costs.steps = [idle, z, a].map(|t| step(t, vec![item(7, 3)])).into();
+    // Three items pay for Normal. The node needs two more runs at 1.5 each.
+    let p = run(&b, &s, &[item(7, 3)], 240);
+    assert_eq!(p.upgrades.free.len(), 1);
+    assert_eq!(p.upgrades.free[0].action, a);
+    assert_eq!(p.ranking[0].action, z);
+    assert_eq!(p.ranking[0].remaining_waveplates, 80);
+    assert_eq!(p.budget.schedule[0].action, z);
+    assert_eq!(p.budget.schedule[0].waveplates, 80);
+    b.upgrade_costs.steps.reverse();
+    assert_eq!(p, run(&b, &s, &[item(7, 3)], 240));
+
+    // The idle skill could take the last item, but contributes no DPS.
+    // Keep that item for the node, which now needs three of its four.
+    b.upgrade_costs.steps = vec![
+        step(idle, vec![item(7, 1)]),
+        step(z, vec![item(7, 4)]),
+        step(a, vec![item(7, 3)]),
+    ];
+    let p = run(&b, &s, &[item(7, 4)], 240);
+    assert_eq!(p.upgrades.free[1].action, idle);
+    assert_eq!(p.ranking[0].remaining_waveplates, 80);
+    assert_eq!(p.budget.schedule[0].waveplates, 80);
+}
+
+#[test]
+fn minor_nodes_require_their_column_ascension_and_lower_node() {
+    let (mut b, mut s) = fixture();
+    let levels = &mut b.entities.resonators[0].levels;
+    for ascension in 1..6 {
+        let mut row = levels[0].clone();
+        row.ascension = ascension;
+        levels.push(row);
+    }
+    for (i, min) in [3, 5, 2, 4, 2, 4, 3, 5].into_iter().enumerate() {
+        let node = UpgradeTarget::MinorNode {
+            resonator_id: AUGUSTA,
+            node_index: i as u8,
+        };
+        b.upgrade_costs.steps = vec![step(node, vec![item(7, 1)])];
+        s.resonators[0].minor_nodes = [true; 8];
+        s.resonators[0].minor_nodes[i] = false;
+        s.resonators[0].ascension = min - 1;
+        assert_eq!(run(&b, &s, &[], 240).upgrades.blocked, [(AUGUSTA, node)]);
+        s.resonators[0].ascension = min;
+        assert_eq!(run(&b, &s, &[], 240).ranking[0].action, node);
+        if i % 2 == 1 {
+            s.resonators[0].minor_nodes[i - 1] = false;
+            assert_eq!(run(&b, &s, &[], 240).upgrades.blocked, [(AUGUSTA, node)]);
+        }
+    }
 }

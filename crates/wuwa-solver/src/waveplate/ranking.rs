@@ -1,6 +1,6 @@
 //! Marginal gains on equipped squads and a budget for the ranked steps.
 use super::*;
-use crate::search::{current_build, equipped_build, multi::Squad};
+use crate::search::{equipped_build, multi::Squad};
 use wuwakit_formulas::scenario::{ScenarioPlan, ScoreError};
 use wuwakit_schema::{
     EquipmentOwner, ScheduledUpgrade, SolverForte, SolverResonator, SolverSnapshot, SolverWeapon,
@@ -147,7 +147,8 @@ fn apply(
             if r.minor_nodes[i] {
                 return Skip;
             }
-            if r.ascension < 2 || (i % 2 == 1 && (r.ascension < 3 || !r.minor_nodes[i - 1])) {
+            const MIN_ASCENSION: [u8; 8] = [3, 5, 2, 4, 2, 4, 3, 5];
+            if r.ascension < MIN_ASCENSION[i] || (i % 2 == 1 && !r.minor_nodes[i - 1]) {
                 return Blocked;
             }
             r.minor_nodes[i] = true;
@@ -195,8 +196,32 @@ fn key((owner, action): &(u32, UpgradeTarget)) -> (u32, u8, u8, u8) {
     (*owner, kind, column, level)
 }
 
-/// Score each legal next step independently against the weighted current team total.
-/// The schedule follows paid ranks only. Free alternatives keep their own bills.
+struct Team<'a> {
+    scenario: ScenarioPlan<'a>,
+    weight: f64,
+    members: Vec<Member<'a>>,
+}
+
+struct Member<'a> {
+    state: SolverResonator,
+    weapon: SolverWeapon,
+    steps: Vec<&'a UpgradeCost>,
+}
+
+fn copy_member(r: &SolverResonator, w: &SolverWeapon) -> (SolverResonator, SolverWeapon) {
+    (
+        SolverResonator {
+            forte: SolverForte { ..r.forte },
+            ..*r
+        },
+        SolverWeapon {
+            owner: EquipmentOwner::Equipped(r.resonator_id),
+            ..*w
+        },
+    )
+}
+
+/// Report today's marginal gains, then simulate completions on the equipped squads.
 pub fn plan(
     bundle: &GameDataBundle,
     snapshot: &SolverSnapshot,
@@ -209,8 +234,7 @@ pub fn plan(
     let mut squads: Vec<_> = squads.iter().collect();
     squads.sort_by_key(|s| s.scenario);
     let mut seen = BTreeSet::new();
-    let mut upgrades = Ranking::default();
-    let mut gains = Vec::new();
+    let mut teams = Vec::new();
     for squad in squads {
         if !squad.weight.is_finite() || squad.weight <= 0. {
             return Err(invalid("squads.weight"));
@@ -227,15 +251,8 @@ pub fn plan(
         let scenario = ScenarioPlan::new(bundle, target, squad.scenario, squad.stage)?
             .with_unlocks(&snapshot.unlocks)
             .for_team();
-        let builds = ids
-            .iter()
-            .map(|&id| {
-                current_build(bundle, snapshot, id).ok_or_else(|| invalid("snapshot.equipment"))
-            })
-            .collect::<Result<Vec<_>, _>>()?;
-        let baseline = scenario.score(&builds)?;
-        upgrades.current_dps += baseline * squad.weight;
-        for (index, id) in ids.into_iter().enumerate() {
+        let mut members = Vec::new();
+        for id in ids {
             if !seen.insert(id) {
                 return Err(invalid("squads.members"));
             }
@@ -243,17 +260,76 @@ pub fn plan(
                 .resonators
                 .iter()
                 .find(|r| r.resonator_id == id)
-                .unwrap();
-            let weapon = snapshot.equipped_weapon(id).unwrap();
-            for step in &bundle.upgrade_costs.steps {
-                let mut r = SolverResonator {
-                    forte: SolverForte { ..state.forte },
-                    ..*state
-                };
-                let mut w = SolverWeapon {
-                    owner: EquipmentOwner::Equipped(id),
-                    ..*weapon
-                };
+                .ok_or_else(|| invalid("snapshot.equipment"))?;
+            let weapon = snapshot
+                .equipped_weapon(id)
+                .ok_or_else(|| invalid("snapshot.equipment"))?;
+            // Skipped steps belong to other equipment or are already complete.
+            let steps = bundle
+                .upgrade_costs
+                .steps
+                .iter()
+                .filter(|step| {
+                    let (mut r, mut w) = copy_member(state, weapon);
+                    !matches!(
+                        apply(bundle, &mut r, &mut w, step.target),
+                        Eligibility::Skip
+                    )
+                })
+                .collect();
+            let (state, weapon) = copy_member(state, weapon);
+            members.push(Member {
+                state,
+                weapon,
+                steps,
+            });
+        }
+        teams.push(Team {
+            scenario,
+            weight: squad.weight,
+            members,
+        });
+    }
+    let (upgrades, ranking) = rank(bundle, snapshot, &teams, &owned, &Counts::new())?;
+    let mut result = Plan {
+        upgrades,
+        ranking,
+        budget: WaveplateBudget {
+            waveplates_per_day,
+            days,
+            schedule: vec![],
+        },
+        activities: vec![],
+        unavailable: vec![],
+    };
+    schedule(bundle, snapshot, &mut teams, owned, &mut result)?;
+    Ok(result)
+}
+
+fn rank(
+    bundle: &GameDataBundle,
+    snapshot: &SolverSnapshot,
+    teams: &[Team<'_>],
+    owned: &Counts,
+    previous: &Counts,
+) -> Result<(Ranking, Vec<WaveplateRank>), ScoreError> {
+    let mut upgrades = Ranking::default();
+    let mut gains = Vec::new();
+    for team in teams {
+        let builds = team
+            .members
+            .iter()
+            .map(|member| {
+                equipped_build(bundle, snapshot, &member.state, &member.weapon)
+                    .ok_or_else(|| invalid("snapshot.equipment"))
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        let baseline = team.scenario.score(&builds)?;
+        upgrades.current_dps += baseline * team.weight;
+        for (index, member) in team.members.iter().enumerate() {
+            let id = member.state.resonator_id;
+            for &step in &member.steps {
+                let (mut r, mut w) = copy_member(&member.state, &member.weapon);
                 match apply(bundle, &mut r, &mut w, step.target) {
                     Eligibility::Skip => continue,
                     Eligibility::Blocked => {
@@ -265,7 +341,7 @@ pub fn plan(
                 let mut changed = builds.clone();
                 changed[index] = equipped_build(bundle, snapshot, &r, &w)
                     .ok_or_else(|| invalid("upgradeCosts.steps"))?;
-                let delta = (scenario.score(&changed)? - baseline) * squad.weight;
+                let delta = (team.scenario.score(&changed)? - baseline) * team.weight;
                 gains.push((id, step, delta));
             }
         }
@@ -274,9 +350,45 @@ pub fn plan(
         return Err(invalid("squads.weight"));
     }
     upgrades.blocked.sort_by_key(key);
-    gains.sort_by_key(|(id, step, _)| key(&(*id, step.target)));
+    price_upgrades(bundle, upgrades, gains, owned, previous)
+}
+
+fn price_upgrades(
+    bundle: &GameDataBundle,
+    mut upgrades: Ranking,
+    mut gains: Vec<(u32, &UpgradeCost, f64)>,
+    owned: &Counts,
+    previous: &Counts,
+) -> Result<(Ranking, Vec<WaveplateRank>), ScoreError> {
+    gains.sort_by(|a, b| {
+        b.2.total_cmp(&a.2)
+            .then_with(|| key(&(a.0, a.1.target)).cmp(&key(&(b.0, b.1.target))))
+    });
+    // Reserve today's useful free steps before quoting any paid alternative.
+    // The simulation spends actual stock only when it completes a step.
+    let mut available = owned.clone();
+    let mut deferred = Vec::new();
+    for (id, step, delta) in gains {
+        if delta > 0. && upgrades.current_dps > 0. {
+            let estimate =
+                estimate_owned(bundle, step, &available, previous).map_err(ScoreError::Invalid)?;
+            if matches!(estimate.cost, Cost::Estimated { waveplates: 0 }) {
+                spend(bundle, &mut available, &estimate).map_err(ScoreError::Invalid)?;
+                upgrades.free.push(Upgrade {
+                    resonator_id: id,
+                    action: step.target,
+                    gain_pct: Some(delta / upgrades.current_dps * 100.),
+                    deterministic: true,
+                    estimate,
+                });
+                continue;
+            }
+        }
+        deferred.push((id, step, delta));
+    }
+    deferred.sort_by_key(|(id, step, _)| key(&(*id, step.target)));
     let mut paid = Vec::new();
-    for (resonator_id, step, delta) in gains {
+    for (resonator_id, step, delta) in deferred {
         let gain_pct = if upgrades.current_dps > 0. {
             Some(delta / upgrades.current_dps * 100.)
         } else {
@@ -287,7 +399,8 @@ pub fn plan(
             action: step.target,
             gain_pct,
             deterministic: true,
-            estimate: estimate(bundle, step, balances).map_err(ScoreError::Invalid)?,
+            estimate: estimate_owned(bundle, step, &available, previous)
+                .map_err(ScoreError::Invalid)?,
         };
         match (&upgrade.estimate.cost, gain_pct) {
             (Cost::Estimated { waveplates: 0 }, _) => upgrades.free.push(upgrade),
@@ -304,31 +417,18 @@ pub fn plan(
         }
     }
     paid.sort_by(|a, b| b.0.total_cmp(&a.0));
-    let mut result = Plan {
-        upgrades,
-        ranking: vec![],
-        budget: WaveplateBudget {
-            waveplates_per_day,
-            days,
-            schedule: vec![],
-        },
-        activities: vec![],
-        unavailable: vec![],
-    };
-    let mut steps = Vec::new();
+    let mut ranking = Vec::new();
     for (roi, remaining_waveplates, step, upgrade) in paid {
-        result.ranking.push(WaveplateRank {
-            rank: result.ranking.len() as u32 + 1,
+        ranking.push(WaveplateRank {
+            rank: ranking.len() as u32 + 1,
             action: step.target,
             dps_gain_per60_wp: roi,
             remaining_waveplates,
             deterministic: upgrade.deterministic,
         });
-        steps.push((upgrade.resonator_id, step));
-        result.upgrades.ranked.push(upgrade);
+        upgrades.ranked.push(upgrade);
     }
-    schedule(bundle, owned, steps, &mut result).map_err(ScoreError::Invalid)?;
-    Ok(result)
+    Ok((upgrades, ranking))
 }
 
 // Reserve every lower-tier requirement before synthesizing only what is needed.
@@ -372,64 +472,151 @@ fn consume(
     Err(overflow())
 }
 
+fn spend(
+    bundle: &GameDataBundle,
+    owned: &mut Counts,
+    price: &Estimate,
+) -> Result<(), ValidationError> {
+    for need in &price.also_needed {
+        let stock = owned.entry(need.item_id).or_default();
+        *stock = stock.checked_add(need.quantity).ok_or_else(overflow)?;
+    }
+    let mut bill: Counts = price
+        .requirements
+        .iter()
+        .map(|m| (m.item_id, m.quantity))
+        .collect();
+    while let Some((id, quantity)) = bill.pop_first() {
+        consume(bundle, owned, &bill, id, quantity)?;
+    }
+    Ok(())
+}
+
+fn next(upgrades: &Ranking) -> Option<(u32, UpgradeTarget)> {
+    upgrades
+        .free
+        .first()
+        .filter(|u| u.gain_pct.is_some_and(|g| g > 0.))
+        .or_else(|| upgrades.ranked.first())
+        .map(|u| (u.resonator_id, u.action))
+}
+
 fn schedule(
     bundle: &GameDataBundle,
-    mut owned: Counts,
-    steps: Vec<(u32, &UpgradeCost)>,
+    snapshot: &SolverSnapshot,
+    teams: &mut [Team<'_>],
+    owned: Counts,
     result: &mut Plan,
-) -> Result<(), ValidationError> {
-    let budget = &mut result.budget;
-    let mut day = 1;
-    let mut remaining = budget.waveplates_per_day;
-    let mut previous = Counts::new();
-    for (owner, step) in steps {
+) -> Result<(), ScoreError> {
+    let mut calendar = Calendar {
+        day: 1,
+        remaining: result.budget.waveplates_per_day,
+        owned,
+        previous: Counts::new(),
+    };
+    let mut pending: BTreeSet<_> = result
+        .upgrades
+        .ranked
+        .iter()
+        .map(|u| key(&(u.resonator_id, u.action)))
+        .collect();
+    let mut choice = next(&result.upgrades);
+    while let Some((owner, action)) = choice {
+        if calendar.day > result.budget.days {
+            break;
+        }
+        let member = teams
+            .iter_mut()
+            .flat_map(|team| &mut team.members)
+            .find(|member| member.state.resonator_id == owner)
+            .unwrap();
+        let step = member
+            .steps
+            .iter()
+            .find(|step| step.target == action)
+            .unwrap();
+        if !calendar.complete(bundle, owner, step, result)? {
+            break;
+        }
+        if !matches!(
+            apply(bundle, &mut member.state, &mut member.weapon, action),
+            Eligibility::Ready
+        ) {
+            return Err(invalid("upgradeCosts.steps"));
+        }
+        let (updated, _) = rank(bundle, snapshot, teams, &calendar.owned, &calendar.previous)?;
+        choice = next(&updated);
+        for u in updated.unranked {
+            if pending.remove(&key(&(u.resonator_id, u.action))) {
+                result
+                    .unavailable
+                    .push((u.resonator_id, u.action, u.estimate));
+            }
+        }
+    }
+    Ok(())
+}
+
+struct Calendar {
+    day: u32,
+    remaining: u32,
+    owned: Counts,
+    previous: Counts,
+}
+
+impl Calendar {
+    fn complete(
+        &mut self,
+        bundle: &GameDataBundle,
+        owner: u32,
+        step: &UpgradeCost,
+        result: &mut Plan,
+    ) -> Result<bool, ScoreError> {
+        let budget = &mut result.budget;
         let mut last_day = None;
-        while day <= budget.days {
-            let price = estimate_owned(bundle, step, &owned, &previous)?;
+        loop {
+            let price = estimate_owned(bundle, step, &self.owned, &self.previous)
+                .map_err(ScoreError::Invalid)?;
             if matches!(price.cost, Cost::NotRankable { .. }) {
                 result.unavailable.push((owner, step.target, price));
-                break;
+                return Ok(false);
             }
             if price.runs.is_empty() {
-                for need in price.also_needed {
-                    let stock = owned.entry(need.item_id).or_default();
-                    *stock = stock.checked_add(need.quantity).ok_or_else(overflow)?;
-                }
-                let mut bill: Counts = price
-                    .requirements
-                    .into_iter()
-                    .map(|m| (m.item_id, m.quantity))
-                    .collect();
-                while let Some((id, quantity)) = bill.pop_first() {
-                    consume(bundle, &mut owned, &bill, id, quantity)?;
-                }
-                break;
+                spend(bundle, &mut self.owned, &price).map_err(ScoreError::Invalid)?;
+                return Ok(true);
             }
             let activity = bundle
                 .yields
                 .iter()
                 .filter(|a| price.runs.contains_key(&a.activity_id))
-                .min_by_key(|a| (u32::from(a.waveplates_per_run) > remaining, a.activity_id))
-                .ok_or_else(overflow)?;
+                .min_by_key(|a| {
+                    (
+                        u32::from(a.waveplates_per_run) > self.remaining,
+                        a.activity_id,
+                    )
+                })
+                .ok_or_else(|| ScoreError::Invalid(overflow()))?;
             let cost = u32::from(activity.waveplates_per_run);
-            if cost > remaining {
-                if remaining == budget.waveplates_per_day || day == budget.days {
-                    return Ok(());
+            if cost > self.remaining {
+                if self.remaining == budget.waveplates_per_day || self.day == budget.days {
+                    return Ok(false);
                 }
-                day += 1;
-                remaining = budget.waveplates_per_day;
+                self.day += 1;
+                self.remaining = budget.waveplates_per_day;
                 continue;
             }
-            let done = previous.entry(activity.activity_id).or_default();
+            let done = self.previous.entry(activity.activity_id).or_default();
             for (id, gain) in drops(activity, 1, *done) {
-                let stock = owned.entry(id).or_default();
-                *stock = stock.checked_add(gain).ok_or_else(overflow)?;
+                let stock = self.owned.entry(id).or_default();
+                *stock = stock
+                    .checked_add(gain)
+                    .ok_or_else(|| ScoreError::Invalid(overflow()))?;
             }
             *done += 1;
-            remaining -= cost;
-            if last_day != Some(day) {
+            self.remaining -= cost;
+            if last_day != Some(self.day) {
                 budget.schedule.push(ScheduledUpgrade {
-                    day,
+                    day: self.day,
                     action: step.target,
                     waveplates: 0,
                 });
@@ -437,7 +624,7 @@ fn schedule(
                     resonator_id: owner,
                     runs: BTreeMap::new(),
                 });
-                last_day = Some(day);
+                last_day = Some(self.day);
             }
             budget.schedule.last_mut().unwrap().waveplates += cost;
             *result
@@ -449,5 +636,4 @@ fn schedule(
                 .or_default() += 1;
         }
     }
-    Ok(())
 }
