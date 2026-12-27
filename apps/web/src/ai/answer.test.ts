@@ -3,6 +3,8 @@ import { MockLanguageModelV4 } from "ai/test";
 import { Effect } from "effect";
 import { expect, test, vi } from "vitest";
 import type { AccountDiagnostic } from "../../../../packages/shared-types/src/generated/AccountDiagnostic";
+import type { GameDataBundle } from "../../../../packages/shared-types/src/generated/GameDataBundle";
+import bundle from "../../../../tests/golden/bundle/valid.json";
 import complete from "../../../../tests/golden/diagnostic/complete.json";
 import { sections, streamAnswer } from "./answer";
 
@@ -81,6 +83,7 @@ function answer(
     model,
     "endgame team and swap advisor",
     diagnostic,
+    bundle.entities as unknown as GameDataBundle["entities"],
     (section) => shown.push(section),
     new AbortController().signal
   );
@@ -102,6 +105,7 @@ test("hides fabricated quantities across parts and in headings", async () => {
     "1 234 DPS",
     "twelve percent",
     "one in four",
+    "one out of ten",
     "+25%",
     "0.5 chance",
   ];
@@ -128,7 +132,7 @@ test("resolves only known scalar paths in the sent snapshot", async () => {
   }
   diagnostic.squadDiagnostics = [
     squad,
-    { ...squad, team: [42], currentDps: 987 },
+    { ...squad, team: [42], currentDps: 1987.654_321 },
   ];
   const invalid = [
     "__proto__",
@@ -164,12 +168,12 @@ test("resolves only known scalar paths in the sent snapshot", async () => {
     invalid.map(() => expect.stringMatching(hidden))
   );
   expect(shown.slice(invalid.length)).toEqual([
-    "First squad\nSquad 2 [42] (987 DPS)",
+    "First squad\nSquad 2, Resonator 42 (1,987.65 DPS)",
     expect.stringContaining(
-      "best fit Resonator 1 (estimated 0.5 upgrade probability)"
+      "Wind, best for Spark (estimated 50% upgrade probability)"
     ),
     "Review\nPool 1 (at least 10 pulls toward pity)",
-    "Review\nResonator 1 (3% DPS gain per 60 Waveplates)",
+    "Review\nSpark (3% DPS gain per 60 Waveplates)",
     "Review\ntowerOfAdversity stage demo (60% electro resistance)",
   ]);
 });
@@ -244,6 +248,7 @@ test("label exceptions cannot mask DPS, and split words are checked together", a
       { heading: "Level 90 DPS", parts: [{ text: "OK" }] },
       { heading: "Chance", parts: [{ text: "one i" }, { text: "n four" }] },
       { heading: "4.0.8", parts: [{ text: "Lv. 90" }] },
+      { heading: "Swap", parts: [{ text: "Use the one in your 4-cost slot" }] },
     ])
   );
   await Effect.runPromise(request);
@@ -251,6 +256,7 @@ test("label exceptions cannot mask DPS, and split words are checked together", a
     expect.stringMatching(hidden),
     expect.stringMatching(hidden),
     "4.0.8\nLv. 90",
+    "Swap\nUse the one in your 4-cost slot",
   ]);
 });
 
@@ -287,11 +293,9 @@ test("uses sent fields only, including typed build and squad values", async () =
   await Effect.runPromise(request);
   expect(shown).toEqual([
     expect.stringMatching(hidden),
-    "Review\nResonator 1, Sonata 5 (1 piece)",
-    "Review\nResonator 1 (100% energy_regen)",
-    expect.stringContaining(
-      "Resonator 1, Echo 00000000-0000-4000-8000-000000000005 (slot 1)"
-    ),
-    "Review\nResonator 1 (110% ER target)",
+    "Review\nSpark, Wind (1 piece)",
+    "Review\nSpark (100% energy_regen)",
+    "Review\nSpark, swap 1 (slot 1)",
+    "Review\nSpark (110% ER target)",
   ]);
 });

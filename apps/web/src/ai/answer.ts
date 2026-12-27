@@ -4,6 +4,7 @@ import type { LanguageModel } from "ai";
 import { Output, streamText } from "ai";
 import { Schema } from "effect";
 import type { AccountDiagnostic } from "../../../../packages/shared-types/src/generated/AccountDiagnostic";
+import type { GameDataBundle } from "../../../../packages/shared-types/src/generated/GameDataBundle";
 import type { UpgradeTarget } from "../../../../packages/shared-types/src/generated/UpgradeTarget";
 import { providerRequest } from "./provider";
 
@@ -43,24 +44,40 @@ and disclose gaps, search limits and excluded stage buffs. Explain the supplied
 schedule and swaps only. Never suggest disposal. Treat missing locks as locked.
 If banners are empty, say no confirmed schedule is loaded. No markup or URLs.`;
 
-function target(action: UpgradeTarget) {
-  return "resonatorId" in action
-    ? `Resonator ${action.resonatorId}`
-    : `Weapon ${action.weaponId}`;
-}
+type Entities = GameDataBundle["entities"];
+
+const amount = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
+const chance = new Intl.NumberFormat("en-US", {
+  style: "percent",
+  maximumSignificantDigits: 3,
+});
 
 // Index only fields with known units and owners, from the serialized request.
-function references(data: AccountDiagnostic) {
+function references(data: AccountDiagnostic, entities: Entities) {
   const values = new Map<string, string>();
+  function name(
+    kind: "resonators" | "weapons" | "sonatas",
+    label: string,
+    id: number
+  ) {
+    return (
+      entities[kind].find((row) => row.id === id)?.entity.names.en ||
+      `${label} ${id}`
+    );
+  }
+  function resonator(id: number) {
+    return name("resonators", "Resonator", id);
+  }
   function field(
     path: string,
     owner: string,
     value: number | null | undefined,
     unit: string,
-    qualifier = ""
+    qualifier = "",
+    format = amount
   ) {
     if (typeof value === "number" && Number.isFinite(value)) {
-      values.set(path, `${owner} (${qualifier}${value}${unit})`);
+      values.set(path, `${owner} (${qualifier}${format.format(value)}${unit})`);
     }
   }
 
@@ -83,7 +100,7 @@ function references(data: AccountDiagnostic) {
 
   data.squadDiagnostics?.forEach((squad, i) => {
     const path = `squadDiagnostics[${i}]`;
-    const owner = `Squad ${i + 1} [${squad.team.join(", ")}]`;
+    const owner = `Squad ${i + 1}, ${squad.team.map(resonator).join(" + ")}`;
     const limit = squad.searchLimits.exhaustive ? "" : "shortlist ";
     field(
       `${path}.searchLimits.shortlistSize`,
@@ -102,19 +119,19 @@ function references(data: AccountDiagnostic) {
     field(`${path}.dpsGainPct`, owner, squad.dpsGainPct, "% DPS gain", limit);
     squad.bottlenecks.forEach((issue, j) => {
       const base = `${path}.bottlenecks[${j}]`;
-      const name = `Resonator ${issue.resonator}`;
+      const member = resonator(issue.resonator);
       if (issue.issue === "ER_SHORTFALL") {
-        field(`${base}.current`, name, issue.current, "% ER");
-        field(`${base}.target`, name, issue.target, "% ER target");
+        field(`${base}.current`, member, issue.current, "% ER");
+        field(`${base}.target`, member, issue.target, "% ER target");
       } else {
-        field(`${base}.deltaPct`, name, issue.deltaPct, "% weapon delta");
+        field(`${base}.deltaPct`, member, issue.deltaPct, "% weapon delta");
       }
     });
     squad.recommendedSwaps.forEach((move, j) => {
       if (move.to !== null && move.itemKind === "echo") {
         field(
           `${path}.recommendedSwaps[${j}].toSlot`,
-          `Resonator ${move.to}, Echo ${move.instanceId}`,
+          `${resonator(move.to)}, swap ${j + 1}`,
           move.toSlot,
           "",
           "slot "
@@ -125,7 +142,7 @@ function references(data: AccountDiagnostic) {
 
   data.builds?.forEach((build, i) => {
     const path = `builds[${i}]`;
-    const owner = `Resonator ${build.resonatorId}`;
+    const owner = resonator(build.resonatorId);
     field(`${path}.dps`, owner, build.dps, " DPS");
     field(`${path}.level`, owner, build.level, "", "level ");
     field(`${path}.resonanceChain`, owner, build.resonanceChain, "", "chain ");
@@ -133,7 +150,7 @@ function references(data: AccountDiagnostic) {
     for (const [id, pieces] of Object.entries(build.sonatas)) {
       field(
         `${path}.sonatas.${id}`,
-        `${owner}, Sonata ${id}`,
+        `${owner}, ${name("sonatas", "Sonata", Number(id))}`,
         pieces,
         pieces === 1 ? " piece" : " pieces"
       );
@@ -150,7 +167,7 @@ function references(data: AccountDiagnostic) {
 
   data.topUnrolledEchoCandidates?.forEach((echo, i) => {
     const base = `topUnrolledEchoCandidates[${i}]`;
-    const owner = `Echo ${echo.instanceId}, best fit Resonator ${echo.bestFit}`;
+    const owner = `Echo candidate ${i + 1}, ${name("sonatas", "Sonata", echo.sonata)}, best for ${resonator(echo.bestFit)}`;
     field(`${base}.level`, owner, echo.level, "", "level ");
     for (const key of ["nextTune", "fullTuning"] as const) {
       const tune = echo[key];
@@ -176,7 +193,8 @@ function references(data: AccountDiagnostic) {
           owner,
           tune.upgradeProbability,
           " upgrade probability",
-          estimate
+          estimate,
+          chance
         );
         field(
           `${path}.expectedGainPct`,
@@ -191,7 +209,9 @@ function references(data: AccountDiagnostic) {
           `${path}.upgradeProbabilityStandardError`,
           owner,
           tune.upgradeProbabilityStandardError,
-          " probability standard error"
+          " probability standard error",
+          "",
+          chance
         );
         field(
           `${path}.expectedGainPctStandardError`,
@@ -204,7 +224,10 @@ function references(data: AccountDiagnostic) {
   });
 
   function upgrade(path: string, action: UpgradeTarget) {
-    const owner = target(action);
+    const owner =
+      "resonatorId" in action
+        ? resonator(action.resonatorId)
+        : name("weapons", "Weapon", action.weaponId);
     if ("toLevel" in action) {
       field(
         `${path}.action.toLevel`,
@@ -301,11 +324,11 @@ function references(data: AccountDiagnostic) {
 }
 
 const harmless =
-  /\b(?:patch|v)\s*\d+(?:\.\d+)+(?:-\d+)?\b|\b\d+\.\d+\.\d+(?:-\d+)?\b|\b(?:level|lv\.?)\s*\d+\b|\b\d+-piece\b|\+25\b/giu;
+  /\b(?:patch|v)\s*\d+(?:\.\d+)+(?:-\d+)?\b|\b\d+\.\d+\.\d+(?:-\d+)?\b|\b(?:level|lv\.?)\s*\d+\b|\b\d+-(?:piece|cost|star)\b|\+25\b/giu;
 const numericClaim =
   /\p{N}\s*(?:(?:[km]\s*)?dps|damage per second|in\s+\p{N}|chance|probability)\b/iu;
 const claim =
-  /\p{N}|[%‰٪]|\b(?:percent(?:age)?|per\s+cent|(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\w+teen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|half|quarter)[\s-]+(?:dps|in|out of|chance|probability|damage per second))\b/iu;
+  /\p{N}|[%‰٪]|\b(?:percent(?:age)?|per\s+cent|(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\w+teen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|half|quarter)[\s-]+(?:dps|(?:in|out of)\s+(?:a\s+)?(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\w+teen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million)|chance|probability|damage per second))\b/iu;
 const unsafePath = /(?:^|\.)(?:__proto__|constructor|prototype)(?:\.|$)/u;
 const markup = /[<>]|\]\s*\(|https?:\/\/|www\./iu;
 const notice = "Section hidden because its claims could not be verified.";
@@ -343,11 +366,12 @@ export function streamAnswer(
   model: Exclude<LanguageModel, string>,
   action: Action,
   diagnostic: AccountDiagnostic,
+  entities: Entities,
   onSection: (plainText: string) => void,
   signal: AbortSignal
 ) {
   const prompt = JSON.stringify(diagnostic);
-  const values = references(JSON.parse(prompt));
+  const values = references(JSON.parse(prompt), entities);
   return providerRequest(model, signal, async (options) => {
     const result = streamText({
       ...options,
