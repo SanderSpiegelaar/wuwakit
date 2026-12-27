@@ -54,8 +54,9 @@ pub struct Scanner {
     reading: Option<(Arc<Observation>, Duration)>,
     /// Last readable selection since an Echo panel settled, even if it never settled.
     last_bag: Option<Arc<Observation>>,
-    /// Selection the current session belongs to.
-    session_bag: Option<Arc<Observation>>,
+    /// Selection emitted since then. An upgrade changes the Echo, so an older one
+    /// cannot prove that a brief visit selected the same copy.
+    emitted_bag: Option<Arc<Observation>>,
     committed: Option<Arc<Observation>>,
     editing: Editing,
 }
@@ -164,13 +165,13 @@ impl Scanner {
             }
             self.editing = Editing::Outside;
         }
-        if editing(screen)
-            && let Some(bag) = self.last_bag.take()
-            && self.session_bag.as_ref() != Some(&bag)
-        {
-            self.session_bag = Some(bag);
-            events.push(Event::SessionEnded);
-            self.committed = None;
+        if editing(screen) {
+            let selected = self.last_bag.take();
+            let emitted = self.emitted_bag.take();
+            if selected.is_some() && selected != emitted {
+                events.push(Event::SessionEnded);
+                self.committed = None;
+            }
         }
         if self.screen != Some(screen) {
             if screen != ScreenState::EchoBag {
@@ -189,7 +190,7 @@ impl Scanner {
             if self.committed.as_ref() != Some(value) {
                 self.committed = Some(value.clone());
                 if screen == ScreenState::EchoBag {
-                    self.session_bag = Some(value.clone());
+                    self.emitted_bag = Some(value.clone());
                 }
                 events.push(Event::Observation(value.clone()));
             }
@@ -402,8 +403,8 @@ mod tests {
     }
 
     #[test]
-    fn brief_bag_visit_between_upgrades_ends_only_another_copys_session() {
-        for (level, ends) in [(Some(15), true), (Some(5), false), (None, false)] {
+    fn any_brief_readable_bag_visit_between_upgrades_ends_the_session() {
+        for level in [Some(15), Some(5), None] {
             let mut s = Scanner::default();
             feed(&mut s, 0, EchoBag, bag(1, 5));
             s.tick(ms(100));
@@ -414,17 +415,13 @@ mod tests {
                 .unwrap();
             assert!(visit.is_empty());
             assert!(feed(&mut s, 450, EchoUpgrade, panel()).is_empty());
-            let expected = if ends {
+            let expected = if level.is_some() {
                 vec![SessionEnded, Observed(panel().into())]
             } else {
                 vec![]
             };
             assert_eq!(s.tick(ms(550)), expected);
             assert!(s.tick(ms(700)).is_empty());
-            // Going back to the first copy is a change only after another copy's session.
-            assert!(feed(&mut s, 800, EchoBag, bag(1, 5)).is_empty());
-            assert!(feed(&mut s, 850, EchoUpgrade, panel()).is_empty());
-            assert_eq!(s.tick(ms(950)), expected);
         }
     }
 
