@@ -10,6 +10,24 @@ import { api } from "../../../../../convex/_generated/api";
 import { PersonalView } from "../account";
 import { useDeviceAction } from "../devices/use-device-action";
 
+function BrowserData() {
+  return (
+    <p>
+      Your AI provider settings, including the API key, and an imported account
+      stay in this browser. Clear them on the{" "}
+      <Link className="underline" href="/provider">
+        AI provider
+      </Link>{" "}
+      and{" "}
+      <Link className="underline" href="/echoes">
+        Echo bag
+      </Link>{" "}
+      pages. Discord or Google may still list WuWaKit as a connected app until
+      you remove it there. WuWaKit does not keep their access tokens.
+    </p>
+  );
+}
+
 function Confirmation({ onDeleted }: { onDeleted: () => void }) {
   const [confirmation, setConfirmation] = useState("");
   const remove = useAction(api.devices.deleteAccount);
@@ -37,6 +55,7 @@ function Confirmation({ onDeleted }: { onDeleted: () => void }) {
         Your desktop keeps its local data. Copies in Convex backups expire on
         their usual schedule.
       </p>
+      <BrowserData />
       <label className="block space-y-2">
         <span>Type DELETE to confirm</span>
         <Input
@@ -81,6 +100,7 @@ export default function DeleteAccount() {
           Your login and synced data are gone. Your desktop still has its local
           data.
         </p>
+        <BrowserData />
         {status === "failed" && (
           <Button onClick={signOut}>Retry sign-out</Button>
         )}

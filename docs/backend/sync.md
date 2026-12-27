@@ -14,7 +14,7 @@
 
 ## Pairing and isolation
 
-Web sign-in uses Better Auth through `@convex-dev/better-auth`. The providers are Discord and Google. Web queries and mutations must derive account scope from the signed-in session.
+Web sign-in uses Better Auth through `@convex-dev/better-auth`. The providers are Discord and Google. Their access, refresh and ID tokens are discarded at sign-in and never stored. Web queries and mutations must derive account scope from the signed-in session.
 
 A signed-in player creates a named device sync token. Convex stores its SHA-256 hash. The desktop stores the token via `keyring` in Windows Credential Manager, macOS Keychain, or Linux Secret Service. Resolve the bearer token to its user on every sync request. Ignore client-supplied ownership claims.
 
@@ -139,7 +139,7 @@ The draft in `convex/schema.ts` adds `userId` to each row. Use [WOS fields](../c
 | Table | Other fields | Proposed indexes and keys |
 | --- | --- | --- |
 | `syncTokens` | `tokenHash`, `deviceName`, `createdAt`, `lastUsedAt` | `by_token_hash(tokenHash)`, `by_user(userId)` |
-| `syncBatches` | `deviceId` (the `syncTokens` row ID), `batchId`, stored result, `createdAt` | `by_device_batch(deviceId, batchId)`. Storing a new batch deletes rows older than seven days. |
+| `syncBatches` | `deviceId` (the `syncTokens` row ID), `batchId`, stored result, `createdAt` | `by_device_batch(deviceId, batchId)`. Storing a new batch deletes the device's rows older than seven days. A daily job deletes every row older than 30 days. |
 | `echoes` | Echo record, `updatedAt` | `by_user_instance(userId, instanceId)` is the write key. `by_user_fingerprint(userId, fingerprint)` finds matches and is not unique. |
 | `resonators` | Resonator record, `updatedAt` | `by_user_resonator(userId, resonatorId)` |
 | `weapons` | Weapon record, `updatedAt` | `by_user_instance(userId, instanceId)` |

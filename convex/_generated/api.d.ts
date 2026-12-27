@@ -10,6 +10,7 @@
 
 import type * as account from "../account.js";
 import type * as auth from "../auth.js";
+import type * as crons from "../crons.js";
 import type * as devices from "../devices.js";
 import type * as gameData from "../gameData.js";
 import type * as http from "../http.js";
@@ -28,6 +29,7 @@ import type {
 declare const fullApi: ApiFromModules<{
   account: typeof account;
   auth: typeof auth;
+  crons: typeof crons;
   devices: typeof devices;
   gameData: typeof gameData;
   http: typeof http;

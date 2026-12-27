@@ -193,6 +193,23 @@ export const clearBatches = internalMutation({
   handler: prune,
 });
 
+// Longer than the seven days above: a computer that was off can still repeat its last batch.
+export const clearOldBatches = internalMutation({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx) => {
+    const before = Date.now() - 30 * 24 * 60 * 60 * 1000;
+    const rows = await ctx.db
+      .query("syncBatches")
+      .withIndex("by_creation_time", (q) => q.lt("_creationTime", before))
+      .take(250);
+    await Promise.all(rows.map((row) => ctx.db.delete("syncBatches", row._id)));
+    if (rows.length === 250) {
+      await ctx.scheduler.runAfter(0, internal.sync.clearOldBatches, {});
+    }
+  },
+});
+
 export const applyDiff = internalMutation({
   args: {
     tokenHash: v.string(),

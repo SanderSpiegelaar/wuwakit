@@ -3,7 +3,7 @@ import { getConvexSize } from "convex/values";
 import { convexTest } from "convex-test";
 import { assert, expect, test, vi } from "vitest";
 import type { DiffRequest } from "../packages/shared-types/src/generated/DiffRequest";
-import { api } from "./_generated/api";
+import { api, internal } from "./_generated/api";
 import schema from "./schema";
 import { asUser, setup } from "./test.setup";
 
@@ -330,6 +330,40 @@ test.each(["revoke", "replace"])(
     }
   }
 );
+
+test("the daily job clears receipts after 30 days without a new sync", async () => {
+  vi.useFakeTimers();
+  try {
+    const t = setup();
+    const alice = await pair(t);
+    await t.run(async (ctx) => {
+      const token = await ctx.db.get("syncTokens", alice.deviceId);
+      assert(token);
+      await Promise.all(
+        Array.from({ length: 251 }, (_, i) =>
+          ctx.db.insert("syncBatches", {
+            userId: token.userId,
+            deviceId: token._id,
+            batchId: String(i),
+            applied: [],
+            createdAt: Date.now(),
+          })
+        )
+      );
+    });
+    const clear = async () => {
+      await t.mutation(internal.sync.clearOldBatches);
+      await t.finishAllScheduledFunctions(vi.runAllTimers);
+      return t.run((ctx) => ctx.db.query("syncBatches").collect());
+    };
+    vi.setSystemTime(Date.now() + 29 * 86_400_000);
+    expect(await clear()).toHaveLength(251);
+    vi.setSystemTime(Date.now() + 2 * 86_400_000);
+    expect(await clear()).toEqual([]);
+  } finally {
+    vi.useRealTimers();
+  }
+});
 
 test("250 complete Echo inserts and replacements fit transaction limits", async () => {
   const t = convexTest({
