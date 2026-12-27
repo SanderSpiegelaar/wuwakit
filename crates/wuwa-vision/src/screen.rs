@@ -58,7 +58,7 @@ impl Image<'_> {
             return Unknown;
         }
         // 8x8 white header and highlighted gold tab masks from the SDR stills.
-        // EchoTune and ResonatorEchoes await confirmed header/tab pairs.
+        // ResonatorEchoes awaits a confirmed header/tab pair.
         let header = self.mask(70, 63, 40, 40, 8, false);
         // Require both "Tuning Successful" and "Tap anywhere to close",
         // sampled as wide 16x4 masks.
@@ -70,6 +70,7 @@ impl Image<'_> {
         for (state, icon, y, tab) in [
             (EchoBag, 0x18006299383c0000_u64, 302, 0x100464991c3c0800_u64),
             (WeaponInventory, 0x004224121c366200, 176, 0x004a2450386e6600),
+            (EchoTune, 0x1fef60bfff00ffff, 285, 0x1fef60ffff00ffff),
             (EchoUpgrade, 0x1c3e621c38663e1c, 159, 0x183e661c38663c18),
             (
                 ResonatorAttributes,
@@ -110,7 +111,16 @@ pub fn classify(frame: &Frame) -> Screen {
         height,
         pixels: rgb.as_chunks::<3>().0,
     };
-    let state = image.state();
+    let mut state = image.state();
+    let center = width * 500 / height;
+    let upgraded = state == ScreenState::Unknown
+        && width >= height
+        && height >= 100
+        && (image.mask(center, 325, 130, 38, 16, false) ^ 0x002231625af60000).count_ones() <= 5
+        && (image.mask(center, 930, 230, 18, 16, false) ^ 0xabdf939f88bf0001).count_ones() <= 10;
+    if upgraded {
+        state = ScreenState::EchoUpgrade;
+    }
     let bag = if state == ScreenState::EchoBag {
         EchoBag::locate(&image)
     } else {
@@ -126,6 +136,6 @@ pub fn classify(frame: &Frame) -> Screen {
     Screen {
         state,
         bag,
-        obstructed,
+        obstructed: obstructed || upgraded,
     }
 }

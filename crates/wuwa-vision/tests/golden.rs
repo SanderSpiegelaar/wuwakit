@@ -16,6 +16,9 @@ mod echo_bag;
 mod icons;
 #[path = "golden/screen.rs"]
 mod screen;
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "golden/tuning.rs"]
+mod tuning;
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 
@@ -277,17 +280,21 @@ fn replay() -> Result<()> {
         }
         screen::check(&png, &frame, &label, &recognized);
         #[cfg(not(target_arch = "wasm32"))]
-        if let Some(reader) = &mut bag_reader
-            && matches!(label.screen, ScreenState::EchoBag)
-        {
-            reader.check(&frame, &label, &png)?;
+        if let Some(reader) = &mut bag_reader {
+            match label.screen {
+                ScreenState::EchoBag => reader.check(&frame, &label, &png)?,
+                ScreenState::EchoUpgrade | ScreenState::EchoTune | ScreenState::TuneResult => {
+                    tuning::check(&frame, &label, &png, &mut reader.ocr)?
+                }
+                _ => {}
+            }
         }
         passed += 1;
     }
     #[cfg(not(target_arch = "wasm32"))]
     match bag_reader {
         Some(reader) => reader.report(),
-        None => println!("Echo Bag records: not checked, OCR_MODEL is not set"),
+        None => println!("Echo Bag and tuning records: not checked, OCR_MODEL is not set"),
     }
     println!("Screens: {passed} passed, {pending} pending, {missing} missing");
     Ok(())
