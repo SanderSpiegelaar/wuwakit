@@ -18,7 +18,7 @@ import { PersonalView } from "../account";
 import { EmptyState } from "../empty-state";
 import { catalog, flag, iconUrl, owner, stat, substats } from "./display";
 
-const pageSize = 250;
+const pageSize = 100;
 
 function useAllPages<Q extends PaginatedQueryReference>(
   query: Q,

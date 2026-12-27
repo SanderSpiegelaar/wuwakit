@@ -51,7 +51,7 @@ export function GameDataStatus() {
       {!!patch && <span>Game data · Patch {patch.version}</span>}
       {patch === null && (
         <>
-          Game data unavailable.{" "}
+          Game data is not loaded yet.{" "}
           <Button onClick={retry} variant="outline">
             Retry
           </Button>

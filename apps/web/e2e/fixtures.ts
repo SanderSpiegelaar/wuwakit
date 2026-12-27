@@ -17,6 +17,8 @@ export const test = base.extend<{ browserErrors: undefined }>({
           errors.push(message.text());
         }
       });
+      // Accept Convex without answering. Tests with a backend add their own route.
+      await context.routeWebSocket("ws://127.0.0.1:3210/**", () => undefined);
       context.on("weberror", (event) => errors.push(event.error().message));
       await use(undefined);
       expect(errors, "Unexpected browser errors").toEqual([]);
