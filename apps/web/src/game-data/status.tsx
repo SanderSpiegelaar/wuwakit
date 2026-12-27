@@ -3,7 +3,8 @@
 import { Button } from "@workspace/ui/components/button";
 import { ConvexClient } from "convex/browser";
 import dynamic from "next/dynamic";
-import { useEffect, useState } from "react";
+import type { ReactNode } from "react";
+import { createContext, useEffect, useState } from "react";
 import { runtime } from "@/lib/runtime";
 import { api } from "../../../../convex/_generated/api";
 import type { Patch } from "./cache";
@@ -59,20 +60,25 @@ const SolverFixture =
       )
     : undefined;
 
-export function GameDataStatus() {
+export const ActivePatch = createContext<Patch | null | undefined>(undefined);
+
+export function GameDataStatus({ children }: { children: ReactNode }) {
   const { patch, retry } = useGameData();
   return (
-    <div role="status">
-      {!!patch && <span>Game data · Patch {patch.version}</span>}
-      {!!(SolverFixture && patch) && <SolverFixture patch={patch} />}
-      {patch === null && (
-        <>
-          Game data is not loaded yet.{" "}
-          <Button onClick={retry} variant="outline">
-            Retry
-          </Button>
-        </>
-      )}
-    </div>
+    <ActivePatch value={patch}>
+      {children}
+      <div role="status">
+        {!!patch && <span>Game data · Patch {patch.version}</span>}
+        {!!(SolverFixture && patch) && <SolverFixture patch={patch} />}
+        {patch === null && (
+          <>
+            Game data is not loaded yet.{" "}
+            <Button onClick={retry} variant="outline">
+              Retry
+            </Button>
+          </>
+        )}
+      </div>
+    </ActivePatch>
   );
 }
