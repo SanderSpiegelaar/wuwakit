@@ -61,17 +61,22 @@ function failure(error: unknown, started: boolean) {
     : "Could not connect. The provider may block requests from this origin. Local calculations are still available.";
 }
 
-export function streamProvider(
+type RequestOptions = Pick<
+  Parameters<typeof streamText>[0],
+  "model" | "abortSignal" | "maxRetries" | "onError" | "onWarning"
+>;
+
+export function providerRequest(
   model: Exclude<LanguageModel, string>,
-  prompt: string,
-  onText: (delta: string) => void,
-  signal: AbortSignal
+  signal: AbortSignal,
+  run: (options: RequestOptions) => Promise<void>
 ) {
   return Effect.suspend(() => {
     let started = false;
+    let providerError: unknown;
     return Effect.tryPromise({
       try: async (cancel) => {
-        const { fullStream } = streamText({
+        await run({
           model: wrapLanguageModel({
             model,
             middleware: {
@@ -83,34 +88,52 @@ export function streamProvider(
               },
             },
           }),
-          prompt,
           abortSignal: AbortSignal.any([signal, cancel]),
           maxRetries: 0,
           // SDK defaults log raw provider errors and warnings.
-          onError: () => undefined,
+          onError: ({ error }) => {
+            providerError = error;
+          },
           onWarning: () => undefined,
         });
-        for await (const part of fullStream) {
-          signal.throwIfAborted();
-          switch (part.type) {
-            case "error":
-              return Effect.fail(failure(part.error, started));
-            case "text-delta":
-              onText(part.text);
-              break;
-            case "finish":
-              if (part.finishReason === "stop") {
-                return Effect.void;
-              }
-              break;
-            default:
-              break;
-          }
+        signal.throwIfAborted();
+        if (providerError !== undefined) {
+          throw providerError;
         }
-        throw new Error("Stream incomplete.");
       },
       catch: (error) =>
-        signal.aborted ? "Cancelled." : failure(error, started),
-    }).pipe(Effect.flatten);
+        signal.aborted
+          ? "Cancelled."
+          : failure(providerError ?? error, started),
+    });
+  });
+}
+
+export function streamProvider(
+  model: Exclude<LanguageModel, string>,
+  prompt: string,
+  onText: (delta: string) => void,
+  signal: AbortSignal
+) {
+  return providerRequest(model, signal, async (options) => {
+    const { fullStream } = streamText({ ...options, prompt });
+    for await (const part of fullStream) {
+      signal.throwIfAborted();
+      switch (part.type) {
+        case "error":
+          throw part.error;
+        case "text-delta":
+          onText(part.text);
+          break;
+        case "finish":
+          if (part.finishReason === "stop") {
+            return;
+          }
+          break;
+        default:
+          break;
+      }
+    }
+    throw new Error("Stream incomplete.");
   });
 }
