@@ -1,0 +1,415 @@
+{
+  "build_db": {
+    "scrapedAt": 1798394098187,
+    "guides": [
+      {
+        "schema_version": 2,
+        "name": "Augusta",
+        "source": {
+          "last_review_patch": "3.6"
+        },
+        "echo_sets": [
+          {
+            "set_name": "Crown of Valor"
+          }
+        ],
+        "endgame_stat_targets": [
+          {
+            "stat": "Energy Regen",
+            "min": 116
+          }
+        ],
+        "echo_stats": {
+          "substats": {
+            "phases": [
+              {
+                "priorities": [
+                  {
+                    "stats": [
+                      {
+                        "name": "Energy Regen"
+                      }
+                    ]
+                  },
+                  {
+                    "stats": [
+                      {
+                        "name": "CRIT Rate"
+                      },
+                      {
+                        "name": "CRIT DMG"
+                      }
+                    ]
+                  },
+                  {
+                    "stats": [
+                      {
+                        "name": "ATK%"
+                      },
+                      {
+                        "name": "Heavy Attack DMG%"
+                      }
+                    ]
+                  },
+                  {
+                    "stats": [
+                      {
+                        "name": "ATK"
+                      }
+                    ]
+                  },
+                  {
+                    "stats": [
+                      {
+                        "name": "Resonance Skill DMG%"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "weapons": [
+          {
+            "name": "Thunderflare Dominion",
+            "performance": [
+              {
+                "pct": 100.0,
+                "scenario": null
+              }
+            ]
+          },
+          {
+            "name": "Verdant Summit",
+            "performance": [
+              {
+                "pct": 93.6,
+                "scenario": null
+              }
+            ]
+          },
+          {
+            "name": "Ages of Harvest",
+            "performance": [
+              {
+                "pct": 82.0,
+                "scenario": null
+              }
+            ]
+          }
+        ],
+        "synergies": [
+          {
+            "characters": [
+              {
+                "name": "Iuno"
+              },
+              {
+                "name": "Lynae"
+              },
+              {
+                "name": "Rebecca"
+              },
+              {
+                "name": "Mortefi"
+              }
+            ]
+          },
+          {
+            "characters": [
+              {
+                "name": "The Shorekeeper"
+              },
+              {
+                "name": "Verina"
+              },
+              {
+                "name": "Mornye"
+              }
+            ]
+          }
+        ],
+        "ratings": {
+          "roles": [
+            {
+              "tower_of_adversity": {
+                "tier": "T1"
+              },
+              "whimpering_wastes": {
+                "tier": "T1.5"
+              },
+              "value": {
+                "tier": "T1.5"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "schema_version": 2,
+        "name": "Mortefi",
+        "source": {
+          "last_review_patch": "3.7"
+        },
+        "echo_sets": [
+          {
+            "set_name": "Moonlit Clouds"
+          },
+          {
+            "set_name": "Empyrean Anthem"
+          }
+        ],
+        "endgame_stat_targets": [
+          {
+            "stat": "Energy Regen",
+            "min": 115
+          }
+        ],
+        "echo_stats": {
+          "substats": {
+            "phases": [
+              {
+                "priorities": [
+                  {
+                    "stats": [
+                      {
+                        "name": "Energy Regen"
+                      }
+                    ]
+                  },
+                  {
+                    "stats": [
+                      {
+                        "name": "CRIT Rate"
+                      },
+                      {
+                        "name": "CRIT DMG"
+                      }
+                    ]
+                  },
+                  {
+                    "stats": [
+                      {
+                        "name": "ATK%"
+                      }
+                    ]
+                  },
+                  {
+                    "stats": [
+                      {
+                        "name": "ATK"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "weapons": [
+          {
+            "name": "Static Mist",
+            "performance": [
+              {
+                "pct": 100.0,
+                "scenario": null
+              }
+            ]
+          },
+          {
+            "name": "Spectrum Blaster",
+            "performance": [
+              {
+                "pct": 106.7,
+                "scenario": null
+              }
+            ]
+          },
+          {
+            "name": "The Last Dance",
+            "performance": [
+              {
+                "pct": 105.7,
+                "scenario": null
+              }
+            ]
+          }
+        ],
+        "synergies": [
+          {
+            "characters": [
+              {
+                "name": "Augusta"
+              }
+            ]
+          },
+          {
+            "characters": [
+              {
+                "name": "Galbrena"
+              }
+            ]
+          },
+          {
+            "characters": [
+              {
+                "name": "Jiyan"
+              }
+            ]
+          },
+          {
+            "characters": [
+              {
+                "name": "Phoebe"
+              }
+            ]
+          },
+          {
+            "characters": [
+              {
+                "name": "Zani"
+              }
+            ]
+          },
+          {
+            "characters": [
+              {
+                "name": "Verina"
+              }
+            ]
+          },
+          {
+            "characters": [
+              {
+                "name": "The Shorekeeper"
+              }
+            ]
+          }
+        ],
+        "ratings": {
+          "roles": [
+            {
+              "tower_of_adversity": {
+                "tier": "T1"
+              },
+              "whimpering_wastes": {
+                "tier": "T2"
+              },
+              "value": {
+                "tier": "T1.5"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "schema_version": 2,
+        "name": "Verina",
+        "source": {
+          "last_review_patch": "3.6"
+        },
+        "echo_sets": [
+          {
+            "set_name": "Rejuvenating Glow"
+          },
+          {
+            "set_name": "Flower of Tinged Yearning"
+          }
+        ],
+        "endgame_stat_targets": [
+          {
+            "stat": "Energy Regen",
+            "min": 220
+          }
+        ],
+        "echo_stats": {
+          "substats": {
+            "phases": [
+              {
+                "priorities": [
+                  {
+                    "stats": [
+                      {
+                        "name": "Energy Regen"
+                      }
+                    ]
+                  },
+                  {
+                    "stats": [
+                      {
+                        "name": "CRIT Rate"
+                      },
+                      {
+                        "name": "CRIT DMG"
+                      }
+                    ]
+                  },
+                  {
+                    "stats": [
+                      {
+                        "name": "ATK%"
+                      }
+                    ]
+                  },
+                  {
+                    "stats": [
+                      {
+                        "name": "ATK"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "weapons": [
+          {
+            "name": "Variation",
+            "performance": [
+              {
+                "pct": 1.0,
+                "scenario": null
+              }
+            ]
+          },
+          {
+            "name": "Rectifier#25",
+            "performance": [
+              {
+                "pct": 2.0,
+                "scenario": null
+              }
+            ]
+          },
+          {
+            "name": "Call of the Abyss",
+            "performance": [
+              {
+                "pct": 3.0,
+                "scenario": null
+              }
+            ]
+          }
+        ],
+        "synergies": [],
+        "ratings": {
+          "roles": [
+            {
+              "tower_of_adversity": {
+                "tier": "T0.5"
+              },
+              "whimpering_wastes": {
+                "tier": "T0.5"
+              },
+              "value": {
+                "tier": "T0.5"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}
