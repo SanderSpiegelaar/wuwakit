@@ -352,9 +352,10 @@ WEB-05, WEB-22, and WEB-23 do not depend on the dashboard. Start them early, bec
 **Do.**
 - Offer "Save to account" by the [saving rules](../web/dashboard.md#browser-imports). Review against the account records, not the local ones, and send the accepted merged records to `convex/account.ts:applyImport`.
 - With a paired desktop, explain why saving is unavailable and keep the local save.
-- Handle a refusal because of size, or because a desktop was paired during the review. Nothing is written in either case.
+- Send a larger import in parts of at most 500 records. Show how many parts were saved when one fails, and offer to send the import again.
+- Stop when a desktop was paired during the review. The refused part writes nothing.
 
-**Done when.** `e2e/save-import.spec.ts` covers a save, the same save again with no change, an import above the limit, and a desktop paired between review and save.
+**Done when.** `e2e/save-import.spec.ts` covers a save, the same save again with no change, an import of more than one part, a part that fails and is sent again, and a desktop paired between review and save.
 
 ## WEB-20 · Read the five Echoes from an Abby card
 **Phase** 4 · **Size** L · **Needs** WEB-05, WEB-06, WEB-17

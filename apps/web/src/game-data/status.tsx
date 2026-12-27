@@ -2,10 +2,10 @@
 
 import { Button } from "@workspace/ui/components/button";
 import { ConvexClient } from "convex/browser";
+import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { runtime } from "@/lib/runtime";
 import { api } from "../../../../convex/_generated/api";
-import { SolverFixture } from "../../e2e/solver-fixture";
 import type { Patch } from "./cache";
 import { loader } from "./load";
 
@@ -51,14 +51,20 @@ export function useGameData() {
   return { patch, retry: () => setAttempt((n) => n + 1) };
 }
 
+// A separate file that only the browser tests download.
+const SolverFixture =
+  process.env.NEXT_PUBLIC_SOLVER_E2E === "1"
+    ? dynamic(() =>
+        import("../../e2e/solver-fixture").then((m) => m.SolverFixture)
+      )
+    : undefined;
+
 export function GameDataStatus() {
   const { patch, retry } = useGameData();
   return (
     <div role="status">
       {!!patch && <span>Game data · Patch {patch.version}</span>}
-      {process.env.NEXT_PUBLIC_SOLVER_E2E === "1" && patch && (
-        <SolverFixture patch={patch} />
-      )}
+      {!!(SolverFixture && patch) && <SolverFixture patch={patch} />}
       {patch === null && (
         <>
           Game data is not loaded yet.{" "}

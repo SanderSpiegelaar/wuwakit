@@ -41,6 +41,7 @@ async function fixture() {
   const first = run().catch((error: Error) => error.message);
   await vi.waitUntil(() => worker.step.mock.calls.length > 0);
   return {
+    client,
     first,
     run,
     worker,
@@ -89,4 +90,21 @@ test("a new version with identical bytes invalidates old requests", async () => 
   candidate.worker.activate({ ...patch, version: "4.0.0-2" });
   expect(await first).toContain("Bundle changed");
   await expect(run()).rejects.toThrow("Bundle unavailable");
+});
+
+test("a Rust panic or a failed cancel replaces the worker", async () => {
+  const { client, connect, controller, first, registry, worker } =
+    await fixture();
+  worker.cancel.mockRejectedValueOnce(new Error("recursive use of an object"));
+  controller.abort();
+  await first;
+  await vi.waitUntil(() => worker.terminate.mock.calls.length > 0);
+  worker.start.mockRejectedValueOnce(
+    Object.assign(new Error("unreachable"), { name: "RuntimeError" })
+  );
+  const retry = () =>
+    Effect.runPromise(client.solve("row", patch, input, registry));
+  await expect(retry()).rejects.toThrow("crashed");
+  expect(await retry()).toEqual(done);
+  expect(connect).toHaveBeenCalledTimes(3);
 });

@@ -63,6 +63,7 @@ export function solverClient(connect: (crash: () => void) => Connection) {
     let bytes = initial;
     let connection: Connection | undefined;
     let ready: Promise<Connection> | undefined;
+    let crashed: () => void = () => undefined;
     function open(buffer: ArrayBuffer) {
       let fail: (error: Error) => void;
       const failed = new Promise<never>((_, reject) => {
@@ -82,6 +83,7 @@ export function solverClient(connect: (crash: () => void) => Connection) {
       }
       const current = connect(crash);
       connection = current;
+      crashed = crash;
       return Promise.race([current.loadBundle(buffer), failed]).then(
         (verified) => {
           bytes = verified;
@@ -122,9 +124,15 @@ export function solverClient(connect: (crash: () => void) => Connection) {
         const current = connection;
         current?.cancel().catch(() => {
           if (current === connection) {
-            worker.terminate();
+            crashed();
           }
         });
+      },
+      failed(error: unknown) {
+        // A Rust panic leaves the session locked, so only a new worker can continue.
+        if (error instanceof Error && error.name === "RuntimeError") {
+          crashed();
+        }
       },
     };
     return worker;
@@ -137,9 +145,10 @@ export function solverClient(connect: (crash: () => void) => Connection) {
       return;
     }
     const [key, job] = first;
+    const { worker } = active;
     const current = () => queue.get(key)?.sequence === job.sequence;
     try {
-      const session = await active.worker.session();
+      const session = await worker.session();
       if (!current()) {
         return;
       }
@@ -153,6 +162,7 @@ export function solverClient(connect: (crash: () => void) => Connection) {
         job.finish(step);
       }
     } catch (error) {
+      worker.failed(error);
       if (current()) {
         job.finish(new SolverError({ message: "Solver failed", cause: error }));
       }
