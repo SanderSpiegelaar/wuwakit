@@ -2,11 +2,16 @@
 import { Context, Data, Effect } from "effect";
 import type { AtomRegistry } from "effect/reactivity";
 import { Atom } from "effect/reactivity";
+import type { AccountExport } from "../../../../packages/shared-types/src/generated/AccountExport";
+import type { Bottleneck } from "../../../../packages/shared-types/src/generated/Bottleneck";
 import type { BuildResult } from "../../../../packages/shared-types/src/generated/BuildResult";
+import type { ImportPlan } from "../../../../packages/shared-types/src/generated/ImportPlan";
+import type { MultiTeamResult } from "../../../../packages/shared-types/src/generated/MultiTeamResult";
 import type { ScenarioResult } from "../../../../packages/shared-types/src/generated/ScenarioResult";
 import type { SolverRequest } from "../../../../packages/shared-types/src/generated/SolverRequest";
 import type { TuningResult } from "../../../../packages/shared-types/src/generated/TuningResult";
 import type { UnknownField } from "../../../../packages/shared-types/src/generated/UnknownField";
+import type { WaveplatePlan } from "../../../../packages/shared-types/src/generated/WaveplatePlan";
 import type { WosDocument } from "../../../../packages/shared-types/src/generated/WosDocument";
 import type { Patch } from "../game-data/cache";
 
@@ -22,25 +27,40 @@ export interface BuildSheet {
   score: number;
 }
 
-export interface Input {
+export interface Input<R extends SolverRequest | null = SolverRequest | null> {
   account: string;
   compare?: boolean;
-  request: SolverRequest | null;
+  request: R;
   requested: number[];
 }
 
-export type Solution =
-  | { document: WosDocument; gaps: UnknownField[]; result: null }
-  | {
-      gaps: UnknownField[];
-      comparison?: {
-        current: BuildSheet | null;
-        proposed: BuildSheet;
-        missing: number[];
+interface Results {
+  applyImport: WosDocument;
+  bottlenecks: Bottleneck[];
+  evaluate: ScenarioResult;
+  export: AccountExport;
+  import: ImportPlan;
+  ranking: WaveplatePlan;
+  reviewImport: ImportPlan;
+  schedule: WaveplatePlan;
+  search: BuildResult;
+  teamSearch: MultiTeamResult;
+  tune: TuningResult;
+}
+
+export type Solution<R extends SolverRequest | null = SolverRequest | null> =
+  R extends SolverRequest
+    ? {
         gaps: UnknownField[];
-      };
-      result: ScenarioResult | BuildResult | TuningResult;
-    };
+        comparison?: {
+          current: BuildSheet | null;
+          proposed: BuildSheet;
+          missing: number[];
+          gaps: UnknownField[];
+        };
+        result: Results[R["kind"]];
+      }
+    : { document: WosDocument; gaps: UnknownField[]; result: null };
 
 export type Step = { progress: number } | Solution;
 
@@ -53,7 +73,7 @@ export interface Connection {
   cancel: () => Promise<void>;
   loadBundle: (bytes: ArrayBuffer) => Promise<ArrayBuffer>;
   start: (input: Input) => Promise<Step>;
-  step: () => Promise<Step>;
+  step: (keepBest: boolean) => Promise<Step>;
   terminate: () => void;
 }
 
@@ -64,6 +84,7 @@ export const progress = Atom.family((_: string) =>
 interface Job {
   finish: (value: Solution | SolverError) => void;
   input: Input;
+  keepBest: boolean;
   report: (value: number | null) => void;
   sequence: number;
 }
@@ -178,7 +199,7 @@ export function solverClient(connect: (crash: () => void) => Connection) {
       while (current() && "progress" in step) {
         job.report(step.progress);
         // biome-ignore lint/performance/noAwaitInLoops: Each step advances the same Rust cursor.
-        step = await session.step();
+        step = await session.step(job.keepBest);
       }
       if (current() && "result" in step) {
         job.finish(step);
@@ -210,6 +231,53 @@ export function solverClient(connect: (crash: () => void) => Connection) {
     }
   }
 
+  function solve<R extends SolverRequest | null>(
+    key: string,
+    patch: Patch,
+    input: Input<R>,
+    registry: AtomRegistry.AtomRegistry
+  ): Effect.Effect<Solution<R>, SolverError>;
+  function solve(
+    key: string,
+    patch: Patch,
+    input: Input,
+    registry: AtomRegistry.AtomRegistry
+  ) {
+    return Effect.callback<Solution, SolverError>((resume) => {
+      if (
+        active?.patch.hash !== patch.hash ||
+        active.patch.version !== patch.version
+      ) {
+        return resume(
+          Effect.fail(new SolverError({ message: "Bundle unavailable" }))
+        );
+      }
+      const previous = queue.get(key);
+      if (previous) {
+        remove(key, previous);
+        previous.finish(new SolverError({ message: "Superseded" }));
+      }
+      sequence += 1;
+      const job: Job = {
+        sequence,
+        keepBest: false,
+        input,
+        report: (value) => registry.set(progress(key), value),
+        finish: (value) =>
+          resume(
+            value instanceof SolverError
+              ? Effect.fail(value)
+              : Effect.succeed(value)
+          ),
+      };
+      queue.set(key, job);
+      if (queue.size === 1) {
+        void pump();
+      }
+      return Effect.sync(() => remove(key, job));
+    });
+  }
+
   return {
     async prepare(bytes: ArrayBuffer) {
       const worker = stage(bytes);
@@ -220,47 +288,17 @@ export function solverClient(connect: (crash: () => void) => Connection) {
         throw error;
       }
     },
-    solve(
-      key: string,
-      patch: Patch,
-      input: Input,
-      registry: AtomRegistry.AtomRegistry
-    ) {
-      return Effect.callback<Solution, SolverError>((resume) => {
-        if (
-          active?.patch.hash !== patch.hash ||
-          active.patch.version !== patch.version
-        ) {
-          return resume(
-            Effect.fail(new SolverError({ message: "Bundle unavailable" }))
-          );
-        }
-        const previous = queue.get(key);
-        if (previous) {
-          remove(key, previous);
-          previous.finish(new SolverError({ message: "Superseded" }));
-        }
-        sequence += 1;
-        const job: Job = {
-          sequence,
-          input,
-          report: (value) => registry.set(progress(key), value),
-          finish: (value) =>
-            resume(
-              value instanceof SolverError
-                ? Effect.fail(value)
-                : Effect.succeed(value)
-            ),
-        };
-        queue.set(key, job);
-        if (queue.size === 1) {
-          void pump();
-        }
-        return Effect.sync(() => remove(key, job));
-      });
+    solve,
+    stopTeamSearch(key: string) {
+      const job = queue.get(key);
+      if (job?.input.request?.kind === "teamSearch") {
+        job.keepBest = true;
+      }
     },
   };
 }
 
 export const Solver =
-  Context.Service<Pick<ReturnType<typeof solverClient>, "solve">>("web/Solver");
+  Context.Service<
+    Pick<ReturnType<typeof solverClient>, "solve" | "stopTeamSearch">
+  >("web/Solver");

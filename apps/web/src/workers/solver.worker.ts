@@ -16,11 +16,13 @@ let session: Session | undefined;
 let comparisonRequest: string | null = null;
 let gaps: Solution["gaps"] = [];
 
-function step(): Step {
+function step(keepBest = false): Step {
   if (!session) {
     throw new Error("Bundle unavailable");
   }
-  if (!session.step(1024)) {
+  if (keepBest) {
+    session.cancel();
+  } else if (!session.step(1024)) {
     return { progress: session.progress() };
   }
   const result = session.result();

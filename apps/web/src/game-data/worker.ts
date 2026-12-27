@@ -16,7 +16,7 @@ const client = solverClient((crash) => {
   return {
     loadBundle: (bytes) => solver.loadBundle(transfer(bytes, [bytes])),
     start: (input) => solver.start(input),
-    step: () => solver.step(),
+    step: (keepBest) => solver.step(keepBest),
     cancel: () => solver.cancel(),
     terminate: () => worker.terminate(),
   };

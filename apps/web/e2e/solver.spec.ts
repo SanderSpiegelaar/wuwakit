@@ -54,7 +54,11 @@ test("the worker matches native squad DPS and stays interactive during search", 
   await page.goto("/");
   const fixture = page.getByLabel("Solver fixture");
   const solution = page.getByTestId("solution");
-  function run(request: unknown, bag = account.echoes) {
+  function run(
+    request: unknown,
+    bag = account.echoes,
+    stopAfterProgress = false
+  ) {
     return fixture.setInputFiles({
       name: "request.json",
       mimeType: "application/json",
@@ -63,6 +67,7 @@ test("the worker matches native squad DPS and stays interactive during search", 
           account: JSON.stringify({ ...account, echoes: bag }),
           requested: [1306, 1204, 1503],
           request,
+          stopAfterProgress,
         })
       ),
     });
@@ -117,10 +122,7 @@ test("the worker matches native squad DPS and stays interactive during search", 
       })
   );
   expect(elapsed).toBeLessThan(100);
-  await run(requests.teams, echoes.slice(0, 40));
-  await page
-    .getByRole("button", { name: "Keep best team" })
-    .click({ timeout: 5000 });
+  await run(requests.teams, echoes, true);
   await expect(solution).toContainText("outcome");
   expect(JSON.parse(await solution.innerText()).result).toMatchObject({
     searchLimits: { exhaustive: false },
