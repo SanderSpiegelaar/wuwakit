@@ -1,30 +1,28 @@
 import { transfer, wrap } from "comlink";
 import { Layer } from "effect";
 import type { SolverApi } from "../workers/solver.worker";
+import { Solver, solverClient } from "../workers/solver-client";
 import { BundleWorker } from "./load";
 
-export const bundleWorker = Layer.succeed(BundleWorker, {
-  async prepare(bytes) {
-    // Stage in a separate worker so rejected or superseded loads cannot replace the live session.
-    const worker = new Worker(
-      new URL("../workers/solver.worker.ts", import.meta.url),
-      { type: "module" }
-    );
-    try {
-      const failed = new Promise<never>((_, reject) => {
-        const fail = () => reject(new Error("Solver failed to load"));
-        worker.onerror = fail;
-        worker.onmessageerror = fail;
-      });
-      const solver = wrap<SolverApi>(worker);
-      const verified = await Promise.race([
-        solver.loadBundle(transfer(bytes, [bytes])),
-        failed,
-      ]);
-      return { bytes: verified, worker };
-    } catch (error) {
-      worker.terminate();
-      throw error;
-    }
-  },
+// Promote the loader's verified worker, so every view shares its already parsed session.
+const client = solverClient((crash) => {
+  const worker = new Worker(
+    new URL("../workers/solver.worker.ts", import.meta.url),
+    { type: "module" }
+  );
+  worker.onerror = crash;
+  worker.onmessageerror = crash;
+  const solver = wrap<SolverApi>(worker);
+  return {
+    loadBundle: (bytes) => solver.loadBundle(transfer(bytes, [bytes])),
+    start: (input) => solver.start(input),
+    step: () => solver.step(),
+    cancel: () => solver.cancel(),
+    terminate: () => worker.terminate(),
+  };
 });
+
+export const bundleWorker = Layer.merge(
+  Layer.succeed(BundleWorker, client),
+  Layer.succeed(Solver, client)
+);

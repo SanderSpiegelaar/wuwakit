@@ -1,0 +1,92 @@
+// @effect-diagnostics unstableApiUsage:off
+import { Effect } from "effect";
+import { AtomRegistry } from "effect/reactivity";
+import { expect, test, vi } from "vitest";
+import type { Input, Step } from "./solver-client";
+import { progress, solverClient } from "./solver-client";
+
+const patch = { version: "4.0.0-1", hash: "abc" };
+const input: Input = {
+  account: "{}",
+  requested: [1306],
+  request: { kind: "tune", instanceId: "1", costLimit: 12, shortlist: null },
+};
+const done: Step = { result: { outcome: "fullyTuned" }, gaps: [] };
+
+async function fixture() {
+  let resolveStep: (value: Step) => void = () => undefined;
+  const pending = new Promise<Step>((resolve) => {
+    resolveStep = resolve;
+  });
+  const registry = AtomRegistry.make();
+  registry.mount(progress("row"));
+  const worker = {
+    loadBundle: vi.fn(async (bytes: ArrayBuffer) => bytes),
+    start: vi
+      .fn(async (): Promise<Step> => done)
+      .mockResolvedValueOnce({ progress: 42 }),
+    step: vi.fn(() => pending),
+    cancel: vi.fn(async () => undefined),
+    terminate: vi.fn(),
+  };
+  const connect = vi.fn((_crash: () => void) => worker);
+  const client = solverClient(connect);
+  const candidate = await client.prepare(new ArrayBuffer(8));
+  candidate.worker.activate(patch);
+  const controller = new AbortController();
+  const run = (key = "row") =>
+    Effect.runPromise(client.solve(key, patch, input, registry), {
+      signal: controller.signal,
+    });
+  const first = run().catch((error: Error) => error.message);
+  await vi.waitUntil(() => worker.step.mock.calls.length > 0);
+  return {
+    first,
+    run,
+    worker,
+    controller,
+    connect,
+    pending,
+    resolveStep,
+    registry,
+    candidate,
+  };
+}
+
+test("a superseded result cannot replace the latest or advance another calculation", async () => {
+  const { first, run, pending, resolveStep, worker, registry } =
+    await fixture();
+  const other = run("squad");
+  expect(await run()).toEqual(done);
+  expect(await first).toContain("Superseded");
+  expect(await other).toEqual(done);
+  resolveStep({ result: { outcome: "noTuningData" }, gaps: [] });
+  await pending;
+  expect(worker.step).toHaveBeenCalledTimes(1);
+  expect(registry.get(progress("row"))).toBeNull();
+});
+
+test("interrupt cancels the Rust cursor and clears progress", async () => {
+  const { controller, first, worker, registry } = await fixture();
+  expect(registry.get(progress("row"))).toBe(42);
+  controller.abort();
+  await first;
+  expect(worker.cancel).toHaveBeenCalledOnce();
+  expect(registry.get(progress("row"))).toBeNull();
+});
+
+test("a crash rejects pending work and the next request restores the verified bundle", async () => {
+  const { connect, first, run, worker } = await fixture();
+  connect.mock.calls[0]?.[0]();
+  expect(await first).toContain("crashed");
+  expect(await run()).toEqual(done);
+  expect(connect).toHaveBeenCalledTimes(2);
+  expect(worker.loadBundle).toHaveBeenCalledTimes(2);
+});
+
+test("a new version with identical bytes invalidates old requests", async () => {
+  const { candidate, first, run } = await fixture();
+  candidate.worker.activate({ ...patch, version: "4.0.0-2" });
+  expect(await first).toContain("Bundle changed");
+  await expect(run()).rejects.toThrow("Bundle unavailable");
+});

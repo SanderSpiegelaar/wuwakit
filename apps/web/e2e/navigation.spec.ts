@@ -11,9 +11,7 @@ test("the first tab skips navigation and reaches the solver", async ({
   await page.keyboard.press("Enter");
   await expect(page.getByRole("main")).toBeFocused();
   await page.keyboard.press("Tab");
-  await expect(
-    page.getByRole("button", { name: "Check solver" })
-  ).toBeFocused();
+  await expect(page.getByRole("link", { name: "View Echo bag" })).toBeFocused();
 });
 
 for (const width of [375, 1280]) {

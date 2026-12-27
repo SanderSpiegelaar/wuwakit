@@ -1,5 +1,7 @@
 import { expose, transfer } from "comlink";
-import init, { add, Session } from "wuwakit-wasm";
+import init, { Session } from "wuwakit-wasm";
+
+import type { Input, Solution, Step } from "./solver-client";
 
 const ready = init({
   module_or_path: new URL(
@@ -10,6 +12,17 @@ const ready = init({
 
 let session: Session | undefined;
 
+let gaps: Solution["gaps"] = [];
+
+function step(): Step {
+  if (!session) {
+    throw new Error("Bundle unavailable");
+  }
+  return session.step(1024)
+    ? { result: session.result(), gaps }
+    : { progress: session.progress() };
+}
+
 const api = {
   async loadBundle(bytes: ArrayBuffer) {
     await ready;
@@ -19,9 +32,17 @@ const api = {
     session = next;
     return transfer(bytes, [bytes]);
   },
-  async add(a: number, b: number) {
-    await ready;
-    return add(a, b);
+  start({ account, requested, request }: Input) {
+    if (!session) {
+      throw new Error("Bundle unavailable");
+    }
+    gaps = session.loadAccount(account, Uint32Array.from(requested));
+    session.start(JSON.stringify(request));
+    return step();
+  },
+  step,
+  cancel() {
+    session?.cancel();
   },
 };
 
