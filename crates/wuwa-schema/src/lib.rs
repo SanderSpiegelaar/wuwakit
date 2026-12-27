@@ -17,6 +17,9 @@ pub use bundle::{GameDataBundle, parse_bundle, validate_bundle};
 mod validation;
 pub use validation::*;
 
+mod diagnostic;
+pub use diagnostic::*;
+
 mod results;
 pub use results::*;
 

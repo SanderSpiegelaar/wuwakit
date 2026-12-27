@@ -44,21 +44,43 @@ Exclude raw logs, credentials, account identifiers, screenshots, and unrelated i
 
 ### Field paths
 
+The complete [synthetic diagnostic](../../tests/golden/diagnostic/complete.json) covers these paths. `[]` denotes a list and `*` a map key. Each action can omit unused sections. Always send the version, patch and coverage. Omit unknown locks. A null swap owner means the bag, a null verdict means no recommendation, and a null guarantee means unknown. When pity is inexact it is a lower bound.
+
 | Parent | Keys |
 | --- | --- |
-| `activeEndgame.towerOfAdversity`, `.whimperingWastes`, `.doubledPawnsMatrix` | `cycleEndsAt`, `hazardBuffs`, `stageResistances` keyed by stage |
-| `squadDiagnostics[]` | `team`, `currentDps`, `optimalConflictFreeDps`, `dpsGainPct`, `bottlenecks`, `recommendedSwaps`, `searchLimits` with `exhaustive` and `shortlistSize` |
-| `squadDiagnostics[].bottlenecks[]` | `resonator` and `issue`. The `ER_SHORTFALL` example has `current` and `target`. The `SUBOPTIMAL_WEAPON_ASSIGNMENT` example has `deltaPct`. |
-| `squadDiagnostics[].recommendedSwaps[]` | `itemKind` of `echo` or `weapon`, [`instanceId`](../core/account.md#identity-and-updates), `from`, `to`. The DPS change belongs to the whole move list and is the squad's `dpsGainPct`. |
-| `topUnrolledEchoCandidates[]` | `instanceId`, `sonata`, `level`, `bestFit`, `verdict`, `locked` or absent when unknown, and `nextTune` and `fullTuning`, each with `upgradeProbability`, `estimated`, `expectedGainPct`, a standard error for each when `estimated`, `shortlistTruncated`, `noBaseline`, `expectedTuners`, and `expectedEchoExp` |
-| `waveplateRoiRanking[]` | `rank`, `action`, `dpsGainPer60Wp` in percent, `remainingWaveplates`, `deterministic` |
-| `conveneState[]` | `cardPoolType`, `pity`, `pityExact`, `guaranteed` as `true`, `false`, or `null`. When `pityExact` is false, `pity` is a lower bound. |
-| `budget` | `waveplatesPerDay`, `days`, `schedule[]` with `day`, `action`, `waveplates` from the [Rust schedule](../core/optimizer.md#waveplate-ranking) |
-| `confirmedBanners[]` | `cardPoolType`, `featuredIds`, `startsAt`, `startsBasis`, `endsAt`, `endsBasis` |
-| `roster` | `ownedIds`, `targetIds` |
-| `builds[]` | `resonatorId`, `level`, `resonanceChain`, `weaponId`, `weaponRank`, `sonatas` with piece counts, `mainEchoId`, `finalStats`, `scenarioId`, `dps`, `unknownFields[]` |
-| `coverage` | `unknownFields[]`, `poolsWithGaps[]`, `unknownMaterials[]`, `truncatedFields[]` for lists shortened to fit the token target |
-| `relevantMetaGuides[]` | The [`metaGuides`](../backend/game-data.md#convex-tables) fields, with `source` |
+| `$` | `schemaVersion`, `patch`, `activeEndgame`, `squadDiagnostics[]`, `topUnrolledEchoCandidates[]`, `waveplateRoiRanking[]`, `conveneState[]`, `budget`, `confirmedBanners[]`, `roster`, `builds[]`, `coverage`, `relevantMetaGuides[]` |
+| `activeEndgame` | `towerOfAdversity`, `whimperingWastes`, `doubledPawnsMatrix` |
+| `activeEndgame.towerOfAdversity`, `activeEndgame.whimperingWastes`, `activeEndgame.doubledPawnsMatrix` | `cycleEndsAt`, `hazardBuffs[]`, `stageResistances` |
+| `activeEndgame.towerOfAdversity.stageResistances.*`, `activeEndgame.whimperingWastes.stageResistances.*`, `activeEndgame.doubledPawnsMatrix.stageResistances.*` | `enemyLevel`, `resistances`, `enemyBaseDef` |
+| `activeEndgame.towerOfAdversity.stageResistances`, `activeEndgame.whimperingWastes.stageResistances`, `activeEndgame.doubledPawnsMatrix.stageResistances` | `*` |
+| `activeEndgame.towerOfAdversity.stageResistances.*.resistances`, `activeEndgame.whimperingWastes.stageResistances.*.resistances`, `activeEndgame.doubledPawnsMatrix.stageResistances.*.resistances` | `*` |
+| `builds[].sonatas` | `*` |
+| `squadDiagnostics[]` | `team[]`, `currentDps`, `optimalConflictFreeDps`, `dpsGainPct`, `bottlenecks[]`, `recommendedSwaps[]`, `searchLimits` |
+| `squadDiagnostics[].searchLimits` | `exhaustive`, `shortlistSize` |
+| `squadDiagnostics[].bottlenecks[]` | `resonator`, `issue`, `current`, `target`, `deltaPct` |
+| `squadDiagnostics[].recommendedSwaps[]` | `itemKind`, `instanceId`, `from`, `to` |
+| `topUnrolledEchoCandidates[]` | `instanceId`, `sonata`, `level`, `bestFit`, `verdict`, `locked`, `nextTune`, `fullTuning` |
+| `topUnrolledEchoCandidates[].nextTune`, `topUnrolledEchoCandidates[].fullTuning` | `upgradeProbability`, `estimated`, `expectedGainPct`, `shortlistTruncated`, `noBaseline`, `expectedTuners`, `expectedEchoExp`, `echoExpEstimated` |
+| `topUnrolledEchoCandidates[].fullTuning` | `upgradeProbabilityStandardError`, `expectedGainPctStandardError` |
+| `waveplateRoiRanking[]` | `rank`, `action`, `dpsGainPer60Wp`, `remainingWaveplates`, `deterministic` |
+| `conveneState[]` | `cardPoolType`, `pity`, `pityExact`, `guaranteed` |
+| `budget` | `waveplatesPerDay`, `days`, `schedule[]` |
+| `budget.schedule[]` | `day`, `action`, `waveplates` |
+| `budget.schedule[].action`, `waveplateRoiRanking[].action` | `kind`, `resonatorId`, `toLevel` |
+| `confirmedBanners[]` | `cardPoolType`, `featuredIds[]`, `startsAt`, `startsBasis`, `endsAt`, `endsBasis` |
+| `roster` | `ownedIds[]`, `targetIds[]` |
+| `builds[]` | `resonatorId`, `level`, `resonanceChain`, `weaponId`, `weaponRank`, `sonatas`, `mainEchoId`, `finalStats[]`, `scenarioId`, `dps`, `unknownFields[]` |
+| `builds[].finalStats[]` | `key`, `value` |
+| `coverage` | `unknownFields[]`, `poolsWithGaps[]`, `unknownMaterials[]`, `truncatedFields[]` |
+| `relevantMetaGuides[]` | `resonatorSlug`, `source`, `patchVersion`, `scrapedAt`, `recommendedSets[]`, `erThreshold`, `substatPriority[]`, `topWeapons[]`, `synergies[]`, `tierRatings`, `summaryNotes` |
+| `relevantMetaGuides[].topWeapons[]` | `slug`, `relativePct` |
+| `relevantMetaGuides[].tierRatings` | `endgame`, `whimperingWastes`, `value` |
+
+- Stages are keyed by stage ID. Resistances are percentages by element. Omit unavailable enemy data. Sonata values are piece counts by ID.
+- `ER_SHORTFALL` has `current` and `target`. `SUBOPTIMAL_WEAPON_ASSIGNMENT` has `deltaPct`. Each [item](../core/account.md#identity-and-updates) is an `echo` or `weapon`. The squad's `dpsGainPct` covers the whole move list.
+- Estimated tuning includes both standard errors. Without a baseline, omit upgrade probability and expected gain.
+- The [Rust schedule](../core/optimizer.md#waveplate-ranking) and ranking share the bundle's upgrade target. The example uses a Resonator level. Gain per 60 Waveplates is a percentage.
+- List fields shortened for the token budget in `coverage.truncatedFields`. Keep the [guide attribution](../backend/game-data.md#convex-tables).
 
 ## Guided actions
 

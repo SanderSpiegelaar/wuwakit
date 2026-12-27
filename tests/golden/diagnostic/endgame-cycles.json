@@ -1,0 +1,32 @@
+[
+  {
+    "mode": "tower_of_adversity",
+    "cycleId": "demo",
+    "startsAt": 1704067200000,
+    "startsBasis": "utc",
+    "endsAt": 1705276800000,
+    "endsBasis": "server",
+    "buffsJson": "[\"Synthetic stage buff\"]",
+    "stagesJson": "{\"demo\":{\"enemyLevel\":70,\"resistances\":{\"electro\":60.0,\"fusion\":10.0},\"enemyBaseDef\":700.0}}"
+  },
+  {
+    "mode": "whimpering_wastes",
+    "cycleId": "demo",
+    "startsAt": 1704067200000,
+    "startsBasis": "utc",
+    "endsAt": 1705276800000,
+    "endsBasis": "server",
+    "buffsJson": "[\"Synthetic stage buff\"]",
+    "stagesJson": "{\"demo\":{\"enemyLevel\":70,\"resistances\":{\"electro\":60.0,\"fusion\":10.0},\"enemyBaseDef\":700.0}}"
+  },
+  {
+    "mode": "doubled_pawns_matrix",
+    "cycleId": "demo",
+    "startsAt": 1704067200000,
+    "startsBasis": "utc",
+    "endsAt": 1705276800000,
+    "endsBasis": "server",
+    "buffsJson": "[\"Synthetic stage buff\"]",
+    "stagesJson": "{\"demo\":{\"enemyLevel\":70,\"resistances\":{\"electro\":60.0,\"fusion\":10.0},\"enemyBaseDef\":700.0}}"
+  }
+]
