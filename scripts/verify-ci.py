@@ -33,9 +33,10 @@ cache = Path.home() / "Library/Caches/wuwakit-ci"
 cache.mkdir(parents=True, exist_ok=True)
 # Use rust-toolchain.toml even when mise exports a different compiler.
 os.environ.pop("RUSTUP_TOOLCHAIN", None)
+os.environ.pop("GIT_LFS_SKIP_SMUDGE", None)
 cargo_home = Path(os.environ.get("CARGO_HOME", Path.home() / ".cargo"))
 os.environ["PATH"] = f"{cargo_home}/bin:{os.environ['PATH']}"
-os.environ.update(CARGO_PROFILE_DEV_DEBUG="0", CARGO_TARGET_DIR=str(cache / "target"))
+os.environ.update(CARGO_PROFILE_DEV_DEBUG="0", CARGO_TARGET_DIR=str(cache / "macos-target"))
 stop = threading.Event()
 signal.signal(signal.SIGINT, lambda *_: stop.set())
 signal.signal(signal.SIGTERM, lambda *_: stop.set())
@@ -44,13 +45,13 @@ passed = set()
 
 
 def check(name, cwd, *commands, data=None):
-    if stop.is_set():
-        return False
     start = time.monotonic()
     path = logs / f"{name}.log"
     with path.open("w") as log:
         try:
             for cmd in commands:
+                if stop.is_set():
+                    return False
                 with sp.Popen(cmd, cwd=cwd, stdout=log, stderr=sp.STDOUT,
                               stdin=sp.PIPE, start_new_session=True) as proc:
                     if data:
@@ -111,8 +112,9 @@ def rust(src):
 def linux(src):
     if not check("linux-image", src, ["docker", "build", "-t", "wuwakit-ci", "-f", "-", "."], data=IMAGE):
         return
-    run = ["docker", "run", "--rm", "--init", "-v", f"{src}:/src",
-           "-v", "wuwakit-registry:/root/.cargo/registry", "-v", "wuwakit-target:/src/target",
+    # OrbStack overlayfs reports zero-length directories, bypassing the unreadable log test.
+    run = ["docker", "run", "--rm", "--init", "--tmpfs", "/tmp", "-v", f"{src}:/src",
+           "-v", "wuwakit-ci-registry:/root/.cargo/registry", "-v", "wuwakit-ci-target:/src/target",
            "-e", "CARGO_PROFILE_DEV_DEBUG", "-e", "OCR_SHA256",
            "-e", "OCR_MODEL=/src/target/en-pp-ocrv5.onnx", "wuwakit-ci"]
     check("linux-rust", src, run + ["just", "verify-rust"])
