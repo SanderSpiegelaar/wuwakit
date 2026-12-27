@@ -1,0 +1,375 @@
+use super::*;
+use crate::{paths::Paths, store::ScreenGroup::*};
+use tempfile::TempDir;
+use tokio_rusqlite::rusqlite::Connection;
+use wuwakit_schema::{Change, StatKey, StatRoll, parse_bundle};
+
+struct Fixture {
+    _dir: TempDir,
+    paths: Paths,
+    patch: GameDataBundle,
+    db: Connection,
+}
+
+impl Fixture {
+    async fn new() -> Result<Self> {
+        let dir = tempfile::tempdir()?;
+        let paths = Paths::acquire(dir.path())?;
+        let mut patch =
+            parse_bundle(include_str!("../../../../tests/golden/bundle/valid.json")).unwrap();
+        for level in [5, 25] {
+            let mut row = patch.echo_tables.main_stats[0].clone();
+            row.level = level;
+            patch.echo_tables.main_stats.push(row);
+        }
+        patch.entities.resonators[1].weapon_type = patch.entities.resonators[0].weapon_type;
+        let db = Connection::open(paths.data.join("state.db"))?;
+        Store::open(&paths).await?.set_paired(true).await?;
+        Ok(Self {
+            _dir: dir,
+            paths,
+            patch,
+            db,
+        })
+    }
+
+    async fn open(&self) -> Result<Inventory<'_>> {
+        Inventory::load(Store::open(&self.paths).await?, &self.patch).await
+    }
+
+    fn writes(&self) -> Result<Vec<(Vec<u8>, Change)>> {
+        let mut query = self
+            .db
+            .prepare("SELECT write_id, change_json FROM outbox ORDER BY seq")?;
+        query
+            .query_map([], |row| Ok((row.get(0)?, row.get::<_, String>(1)?)))?
+            .map(|pair| {
+                let (id, json) = pair?;
+                Ok((id, serde_json::from_str(&json)?))
+            })
+            .collect()
+    }
+}
+
+fn roll(value: f64) -> StatRoll {
+    StatRoll {
+        key: StatKey::CritRate,
+        value,
+    }
+}
+
+fn reading(owner: u32, level: u8) -> EchoObservation {
+    EchoObservation {
+        echo_id: Some(3),
+        sonata_id: Some(5),
+        cost: Some(1),
+        rarity: Some(5),
+        level: Some(level),
+        main_stat: Some(StatRoll {
+            key: StatKey::AtkPct,
+            value: 1.5,
+        }),
+        substats: Some(vec![]),
+        equipped_by: Some(Some(owner)),
+        equipped_slot: Some(1),
+        locked: Some(true),
+        discarded: Some(false),
+    }
+}
+
+fn tune() -> Observation {
+    Observation::Echo(EchoObservation {
+        substats: Some(vec![roll(8.6)]),
+        ..Default::default()
+    })
+}
+
+impl Inventory<'_> {
+    async fn scan(&mut self, time: i64, read: EchoObservation) -> Result<Uuid> {
+        let Outcome::Saved(id) = self
+            .observe(ResonatorEchoes, time, Observation::Echo(read))
+            .await?
+        else {
+            anyhow::bail!("Expected a saved Echo")
+        };
+        Ok(id)
+    }
+
+    fn item(&self, id: Uuid) -> &EchoItem {
+        self.echoes().iter().find(|e| e.instance_id == id).unwrap()
+    }
+}
+
+#[tokio::test]
+async fn swap_shares_one_write_id() -> Result<()> {
+    let f = Fixture::new().await?;
+    let mut inv = f.open().await?;
+    let a = inv.scan(1, reading(1, 0)).await?;
+    let b = inv.scan(2, reading(1204, 5)).await?;
+    assert_eq!(inv.scan(3, reading(1204, 0)).await?, a);
+    let writes = f.writes()?;
+    assert_eq!(writes.len(), 4);
+    assert_eq!(writes[2].0, writes[3].0);
+    assert_ne!(writes[1].0, writes[2].0);
+    let mut inv = f.open().await?;
+    assert_eq!(
+        (inv.item(b).equipped_by, inv.item(b).equipped_slot),
+        (None, None)
+    );
+    assert_eq!(inv.item(a).equipped_by, Some(Some(1204)));
+    assert_eq!(inv.scan(4, reading(1, 5)).await?, b);
+    assert_eq!(inv.scan(5, reading(1, 5)).await?, b);
+    assert_eq!(f.writes()?.len(), 5);
+    assert_eq!(inv.echoes().len(), 2);
+    Ok(())
+}
+
+#[tokio::test]
+async fn two_equal_copies_tune_only_the_selected_one() -> Result<()> {
+    let f = Fixture::new().await?;
+    let mut inv = f.open().await?;
+    let a = inv.scan(1, reading(1, 5)).await?;
+    let b = inv.add_copy(a).await?;
+    let copy = inv.item(b);
+    assert_eq!(
+        (
+            copy.equipped_by,
+            copy.equipped_slot,
+            copy.locked,
+            copy.discarded
+        ),
+        (None, None, None, None)
+    );
+    assert_eq!(inv.scan(2, reading(1204, 5)).await?, b);
+    assert_eq!(inv.observe(EchoTune, 3, tune()).await?, Outcome::Saved(b));
+    let inv = f.open().await?;
+    assert_eq!(inv.item(b).substats, Some(vec![roll(8.6)]));
+    assert_eq!(inv.item(a).substats, Some(vec![]));
+    assert_eq!(inv.item(a).equipped_by, Some(Some(1)));
+    Ok(())
+}
+
+#[tokio::test]
+async fn interrupted_session_makes_later_change_unclear() -> Result<()> {
+    let f = Fixture::new().await?;
+    let mut inv = f.open().await?;
+    let id = inv.scan(1, reading(1, 0)).await?;
+    inv.end_session();
+    assert_eq!(
+        inv.observe(
+            EchoUpgrade,
+            2,
+            Observation::Echo(EchoObservation {
+                level: Some(5),
+                ..Default::default()
+            })
+        )
+        .await?,
+        Outcome::Ignored
+    );
+    let Outcome::Pending(p) = inv
+        .observe(ResonatorEchoes, 3, Observation::Echo(reading(1, 5)))
+        .await?
+    else {
+        panic!()
+    };
+    assert_eq!(inv.pending()[&p].candidates, [id]);
+    inv.remove(id).await?;
+    assert!(inv.answer(p, Some(id)).await.is_err());
+    assert_eq!(inv.answer(p, None).await?, p);
+    assert_eq!(f.open().await?.item(p).level, Some(5));
+    assert!(
+        matches!(&f.writes()?[1].1,Change::Remove{kind:RecordKind::Echo,id:removed} if *removed == id.to_string())
+    );
+    Ok(())
+}
+
+#[tokio::test]
+async fn pending_item_is_not_queued() -> Result<()> {
+    let f = Fixture::new().await?;
+    let mut inv = f.open().await?;
+    let a = inv.scan(1, reading(1, 0)).await?;
+    inv.end_session();
+    let read = Observation::Echo(reading(1, 5));
+    let Outcome::Pending(p) = inv.observe(ResonatorEchoes, 2, read.clone()).await? else {
+        panic!()
+    };
+    let mut inv = f.open().await?;
+    assert_eq!(
+        inv.observe(ResonatorEchoes, 3, read).await?,
+        Outcome::Pending(p)
+    );
+    assert_eq!(inv.observe(EchoTune, 4, tune()).await?, Outcome::Pending(p));
+    let mut inv = f.open().await?;
+    assert_eq!(inv.pending().len(), 1);
+    assert_eq!(inv.item(a).level, Some(0));
+    assert_eq!(f.writes()?.len(), 1);
+    assert_eq!(inv.answer(p, Some(a)).await?, a);
+    assert_eq!(inv.item(a).substats, Some(vec![roll(8.6)]));
+    assert!(f.open().await?.pending().is_empty());
+    assert_eq!(f.writes()?.len(), 2);
+    Ok(())
+}
+
+#[tokio::test]
+async fn older_group_reading_is_ignored() -> Result<()> {
+    let f = Fixture::new().await?;
+    let mut inv = f.open().await?;
+    let id = inv.scan(10, reading(1, 5)).await?;
+    inv.scan(20, reading(1, 5)).await?;
+    let mut inv = f.open().await?;
+    let stale = Observation::Echo(reading(1204, 5));
+    assert_eq!(
+        inv.observe(ResonatorEchoes, 15, stale).await?,
+        Outcome::Ignored
+    );
+    inv.scan(21, reading(1, 5)).await?;
+    assert_eq!(inv.observe(EchoTune, 15, tune()).await?, Outcome::Saved(id));
+    assert_eq!(inv.item(id).equipped_by, Some(Some(1)));
+    assert_eq!(f.writes()?.len(), 2);
+    Ok(())
+}
+
+#[tokio::test]
+async fn failed_save_preserves_memory_disk_and_queue() -> Result<()> {
+    let f = Fixture::new().await?;
+    let mut inv = f.open().await?;
+    inv.scan(1, reading(1, 0)).await?;
+    inv.scan(2, reading(1204, 5)).await?;
+    let before = inv.echoes().to_vec();
+    f.db.execute_batch(
+        "CREATE TRIGGER reject_swap BEFORE INSERT ON outbox
+        WHEN (SELECT count(*) FROM outbox) = 3 BEGIN SELECT RAISE(ABORT, 'queue full'); END;",
+    )?;
+    assert!(
+        inv.scan(3, reading(1204, 0))
+            .await
+            .unwrap_err()
+            .to_string()
+            .contains("queue full")
+    );
+    assert_eq!(inv.echoes(), before);
+    let reopened = f.open().await?;
+    for item in before {
+        assert_eq!(reopened.item(item.instance_id), &item);
+    }
+    assert_eq!(f.writes()?.len(), 2);
+    Ok(())
+}
+
+#[tokio::test]
+async fn identical_weapons_keep_distinct_owners() -> Result<()> {
+    let f = Fixture::new().await?;
+    let mut inv = f.open().await?;
+    let read = |owner| {
+        Observation::Weapon(WeaponObservation {
+            weapon_id: Some(2),
+            level: Some(1),
+            ascension: Some(0),
+            rank: Some(1),
+            equipped_by: Some(Some(owner)),
+        })
+    };
+    let Outcome::Saved(a) = inv.observe(WeaponInventory, 1, read(1)).await? else {
+        panic!()
+    };
+    let b = inv.add_copy(a).await?;
+    assert_eq!(
+        inv.observe(WeaponInventory, 2, read(1204)).await?,
+        Outcome::Saved(b)
+    );
+    assert_eq!(
+        inv.observe(WeaponInventory, 3, read(1)).await?,
+        Outcome::Saved(a)
+    );
+    let inv = f.open().await?;
+    assert_eq!(inv.weapons().len(), 2);
+    assert!(
+        inv.weapons()
+            .iter()
+            .any(|w| w.instance_id == b && w.equipped_by == Some(Some(1204)))
+    );
+    Ok(())
+}
+
+#[tokio::test]
+async fn transducer_change_waits_for_the_player() -> Result<()> {
+    let mut f = Fixture::new().await?;
+    let mut read = reading(1, 25);
+    let mut rolls = vec![roll(7.0)];
+    for key in [
+        StatKey::HpFlat,
+        StatKey::AtkFlat,
+        StatKey::DefFlat,
+        StatKey::CritDmg,
+    ] {
+        let mut tier = f.patch.echo_tables.substats[0].clone();
+        tier.key = key;
+        f.patch.echo_tables.substats.push(tier);
+        rolls.push(StatRoll { key, value: 7.0 });
+    }
+    read.substats = Some(rolls.clone());
+    let mut inv = f.open().await?;
+    let a = inv.scan(1, read.clone()).await?;
+    let b = inv.add_copy(a).await?;
+    read.equipped_by = Some(Some(1204));
+    assert_eq!(inv.scan(2, read.clone()).await?, b);
+    inv.end_session();
+    rolls[0] = roll(8.6);
+    read.substats = Some(rolls);
+    let Outcome::Pending(p) = inv
+        .observe(ResonatorEchoes, 3, Observation::Echo(read))
+        .await?
+    else {
+        panic!()
+    };
+    assert_eq!(inv.pending()[&p].candidates.len(), 2);
+    inv.answer(p, Some(b)).await?;
+    assert_eq!(inv.item(a).equipped_by, Some(Some(1)));
+    assert_eq!(inv.item(a).substats.as_ref().unwrap()[0], roll(7.0));
+    Ok(())
+}
+
+#[tokio::test]
+async fn answer_applies_owner_displacement_in_one_write() -> Result<()> {
+    let f = Fixture::new().await?;
+    let mut inv = f.open().await?;
+    let a = inv.scan(1, reading(1, 0)).await?;
+    let b = inv.scan(2, reading(1204, 25)).await?;
+    inv.end_session();
+    let Outcome::Pending(p) = inv
+        .observe(ResonatorEchoes, 3, Observation::Echo(reading(1204, 5)))
+        .await?
+    else {
+        panic!()
+    };
+    assert_eq!(inv.answer(p, Some(a)).await?, a);
+    let inv = f.open().await?;
+    assert!(inv.pending().is_empty());
+    assert_eq!(inv.item(a).equipped_by, Some(Some(1204)));
+    assert_eq!(
+        (inv.item(b).equipped_by, inv.item(b).equipped_slot),
+        (None, None)
+    );
+    let writes = f.writes()?;
+    assert_eq!(writes.len(), 4);
+    assert_eq!(writes[2].0, writes[3].0);
+    Ok(())
+}
+
+#[tokio::test]
+async fn missing_selection_cannot_tune_the_previous_echo() -> Result<()> {
+    let f = Fixture::new().await?;
+    let mut inv = f.open().await?;
+    let id = inv.scan(1, reading(1, 5)).await?;
+    let mut incomplete = reading(1204, 5);
+    incomplete.sonata_id = None;
+    assert_eq!(
+        inv.observe(EchoBag, 2, Observation::Echo(incomplete))
+            .await?,
+        Outcome::Ignored
+    );
+    assert_eq!(inv.observe(EchoTune, 3, tune()).await?, Outcome::Ignored);
+    assert_eq!(inv.item(id).substats, Some(vec![]));
+    Ok(())
+}

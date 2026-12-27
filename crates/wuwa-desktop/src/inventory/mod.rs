@@ -1,0 +1,467 @@
+//! Single writer for stable readings and player decisions. Run on the Watch worker.
+use std::collections::{BTreeMap, HashMap};
+
+use anyhow::{Result, anyhow, ensure};
+use serde::{Deserialize, Serialize};
+use uuid::Uuid;
+use wuwakit_schema::{
+    EchoItem, EchoObservation, GameDataBundle, RecordKind, ResonatorObservation, ResonatorState,
+    Upsert, ValidationError, WeaponItem, WeaponObservation,
+    matching::{Answer, CaptureSession, ItemMatch},
+};
+
+use crate::store::{Item, ScreenGroup, Store};
+
+type Times = BTreeMap<ScreenGroup, i64>;
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum Observation {
+    Echo(EchoObservation),
+    Weapon(WeaponObservation),
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Pending {
+    pub observation: PendingItem,
+    pub candidates: Vec<Uuid>,
+    pub(crate) screen_times: Times,
+}
+
+#[derive(Debug, PartialEq)]
+pub enum Outcome {
+    Saved(Uuid),
+    Pending(Uuid),
+    Ignored,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
+pub enum PendingItem {
+    Echo(EchoItem),
+    Weapon(WeaponItem),
+}
+
+pub struct Inventory<'a> {
+    store: Store,
+    patch: &'a GameDataBundle,
+    echoes: Vec<EchoItem>,
+    weapons: Vec<WeaponItem>,
+    resonators: Vec<ResonatorState>,
+    times: HashMap<String, Times>,
+    pending: BTreeMap<Uuid, Pending>,
+    session: CaptureSession,
+    selected: Option<Uuid>,
+}
+
+fn checked<T>(result: Result<T, Vec<ValidationError>>) -> Result<T> {
+    result.map_err(|errors| anyhow!("Invalid inventory change: {errors:?}"))
+}
+
+fn echo(record: EchoItem) -> Upsert {
+    Upsert::Echo {
+        id: record.instance_id.to_string(),
+        record,
+    }
+}
+
+fn weapon(record: WeaponItem) -> Upsert {
+    Upsert::Weapon {
+        id: record.instance_id.to_string(),
+        record,
+    }
+}
+
+fn resonator(record: ResonatorState) -> Upsert {
+    Upsert::Resonator {
+        id: record.resonator_id.to_string(),
+        record,
+    }
+}
+
+fn key(upsert: &Upsert) -> &str {
+    match upsert {
+        Upsert::Echo { id, .. } | Upsert::Weapon { id, .. } | Upsert::Resonator { id, .. } => id,
+    }
+}
+
+impl<'a> Inventory<'a> {
+    pub async fn load(store: Store, patch: &'a GameDataBundle) -> Result<Self> {
+        let mut inventory = Self {
+            pending: store.pending().await?,
+            store,
+            patch,
+            echoes: vec![],
+            weapons: vec![],
+            resonators: vec![],
+            times: HashMap::new(),
+            session: CaptureSession::default(),
+            selected: None,
+        };
+        for item in inventory.store.items().await? {
+            inventory.apply(item);
+        }
+        Ok(inventory)
+    }
+
+    pub fn echoes(&self) -> &[EchoItem] {
+        &self.echoes
+    }
+    pub fn weapons(&self) -> &[WeaponItem] {
+        &self.weapons
+    }
+    pub fn resonators(&self) -> &[ResonatorState] {
+        &self.resonators
+    }
+    pub fn pending(&self) -> &BTreeMap<Uuid, Pending> {
+        &self.pending
+    }
+
+    /// Call on pause, stable Unknown, or leaving Upgrade/Tune without a stable final reading.
+    pub fn end_session(&mut self) {
+        self.session = CaptureSession::default();
+        self.selected = None;
+    }
+
+    fn apply(&mut self, item: Item) {
+        let existed = self
+            .times
+            .insert(key(&item.upsert).to_owned(), item.screen_times)
+            .is_some();
+        match item.upsert {
+            Upsert::Echo { record, .. } => {
+                if existed {
+                    self.echoes.retain(|e| e.instance_id != record.instance_id);
+                }
+                self.echoes.push(record);
+            }
+            Upsert::Weapon { record, .. } => {
+                if existed {
+                    self.weapons.retain(|w| w.instance_id != record.instance_id);
+                }
+                self.weapons.push(record);
+            }
+            Upsert::Resonator { record, .. } => {
+                if existed {
+                    self.resonators
+                        .retain(|r| r.resonator_id != record.resonator_id);
+                }
+                self.resonators.push(record);
+            }
+        }
+    }
+
+    async fn commit(
+        &mut self,
+        changes: Vec<Upsert>,
+        times: Times,
+        resolved: Option<Uuid>,
+    ) -> Result<bool> {
+        let mut items = vec![];
+        for upsert in changes {
+            let mut screen_times = self.times.get(key(&upsert)).cloned().unwrap_or_default();
+            if times
+                .iter()
+                .any(|(group, time)| screen_times.get(group).is_some_and(|last| last > time))
+            {
+                return Ok(false);
+            }
+            screen_times.extend(&times);
+            items.push(Item {
+                upsert,
+                screen_times,
+            });
+        }
+        self.store.save_inventory(items.clone(), resolved).await?;
+        for item in items {
+            self.apply(item);
+        }
+        if let Some(id) = resolved {
+            self.pending.remove(&id);
+        }
+        Ok(true)
+    }
+
+    pub async fn observe_resonator(
+        &mut self,
+        group: ScreenGroup,
+        time: i64,
+        read: ResonatorObservation,
+    ) -> Result<bool> {
+        ensure!(
+            matches!(
+                group,
+                ScreenGroup::ResonatorAttributes
+                    | ScreenGroup::ResonatorForte
+                    | ScreenGroup::ResonatorChain
+            ),
+            "Expected Resonator screen"
+        );
+        let Some(id) = read.resonator_id else {
+            return Ok(false);
+        };
+        let mut changes = checked(read.merge(id, &self.resonators, self.patch))?;
+        if changes.is_empty() {
+            changes.extend(
+                self.resonators
+                    .iter()
+                    .find(|r| r.resonator_id == id)
+                    .cloned(),
+            );
+        }
+        let saved = self
+            .commit(
+                changes.into_iter().map(resonator).collect(),
+                [(group, time)].into(),
+                None,
+            )
+            .await?;
+        if saved {
+            self.selected = None;
+        }
+        Ok(saved)
+    }
+
+    pub async fn observe(
+        &mut self,
+        group: ScreenGroup,
+        time: i64,
+        read: Observation,
+    ) -> Result<Outcome> {
+        use ScreenGroup::*;
+        let continuous = matches!(group, EchoUpgrade | EchoTune);
+        let mut session = CaptureSession::default();
+        let session = if continuous {
+            let Some(id) = self.selected else {
+                return Ok(Outcome::Ignored);
+            };
+            session.upgrade_or_tune = Some(id);
+            &session
+        } else {
+            &self.session
+        };
+        let matched = match (&read, group) {
+            (Observation::Echo(e), EchoBag | ResonatorEchoes | EchoUpgrade | EchoTune) => {
+                e.match_item(&self.echoes, Some(session))
+            }
+            (Observation::Weapon(w), WeaponInventory) => w.match_item(&self.weapons, Some(session)),
+            _ => anyhow::bail!("Observation does not match screen"),
+        };
+        if !continuous && matched == ItemMatch::Wait {
+            self.selected = None;
+            return Ok(Outcome::Ignored);
+        }
+        let existing = self.pending.iter().find(|(id, p)| {
+            if continuous {
+                return Some(**id) == self.selected;
+            }
+            p.observation.matches(&read)
+        });
+        let (id, mut times, candidates) = match (existing, &matched) {
+            (Some((&id, p)), _) => (id, p.screen_times.clone(), p.candidates.clone()),
+            (None, ItemMatch::Unclear(ids)) => (Uuid::new_v4(), Times::new(), ids.clone()),
+            _ => return self.accept(read, matched, group, time).await,
+        };
+        if times.insert(group, time).is_some_and(|last| last > time) {
+            return Ok(Outcome::Ignored);
+        }
+        let old = existing.map(|(_, p)| &p.observation);
+        let observation = match read {
+            Observation::Echo(e) => {
+                let prior = match old {
+                    Some(PendingItem::Echo(item)) => std::slice::from_ref(item),
+                    _ => &[],
+                };
+                if continuous && e.match_item(prior, Some(session)) == ItemMatch::Wait {
+                    return Ok(Outcome::Ignored);
+                }
+                let changed = checked(e.merge(id, prior, self.patch))?;
+                PendingItem::Echo(
+                    changed
+                        .into_iter()
+                        .next()
+                        .unwrap_or_else(|| prior[0].clone()),
+                )
+            }
+            Observation::Weapon(w) => {
+                let prior = match old {
+                    Some(PendingItem::Weapon(item)) => std::slice::from_ref(item),
+                    _ => &[],
+                };
+                let changed = checked(w.merge(id, prior, self.patch))?;
+                PendingItem::Weapon(
+                    changed
+                        .into_iter()
+                        .next()
+                        .unwrap_or_else(|| prior[0].clone()),
+                )
+            }
+        };
+        let pending = Pending {
+            observation,
+            candidates,
+            screen_times: times,
+        };
+        self.store.save_pending(id, &pending).await?;
+        self.selected = matches!(pending.observation, PendingItem::Echo(_)).then_some(id);
+        self.pending.insert(id, pending);
+        self.session.seen.insert(id);
+        Ok(Outcome::Pending(id))
+    }
+
+    async fn accept(
+        &mut self,
+        read: Observation,
+        matched: ItemMatch,
+        group: ScreenGroup,
+        time: i64,
+    ) -> Result<Outcome> {
+        let id = match matched {
+            ItemMatch::Known(id) => id,
+            ItemMatch::New => Uuid::new_v4(),
+            _ => {
+                self.selected = None;
+                return Ok(Outcome::Ignored);
+            }
+        };
+        let is_echo = matches!(read, Observation::Echo(_));
+        let changes = match read {
+            Observation::Echo(e) => {
+                let mut changes = checked(e.merge(id, &self.echoes, self.patch))?;
+                if changes.is_empty() {
+                    changes.extend(self.echoes.iter().find(|e| e.instance_id == id).cloned());
+                }
+                changes.into_iter().map(echo).collect()
+            }
+            Observation::Weapon(w) => {
+                let mut changes = checked(w.merge(id, &self.weapons, self.patch))?;
+                if changes.is_empty() {
+                    changes.extend(self.weapons.iter().find(|w| w.instance_id == id).cloned());
+                }
+                changes.into_iter().map(weapon).collect()
+            }
+        };
+        if !self.commit(changes, [(group, time)].into(), None).await? {
+            return Ok(Outcome::Ignored);
+        }
+        self.session.seen.insert(id);
+        self.selected = is_echo.then_some(id);
+        Ok(Outcome::Saved(id))
+    }
+
+    /// None means the player chose a new item. Recheck the chosen candidate against current records.
+    pub async fn answer(&mut self, pending_id: Uuid, same: Option<Uuid>) -> Result<Uuid> {
+        let pending = self
+            .pending
+            .get(&pending_id)
+            .ok_or_else(|| anyhow!("Unknown match"))?;
+        let (id, answer) = match same {
+            Some(id) => {
+                ensure!(pending.candidates.contains(&id), "Not a candidate");
+                (id, Answer::Same(id))
+            }
+            None => (pending_id, Answer::New(pending_id)),
+        };
+        let changes = match pending.observation.read() {
+            Observation::Echo(e) => checked(e.resolve(answer, &self.echoes, None, self.patch))?
+                .into_iter()
+                .map(echo)
+                .collect(),
+            Observation::Weapon(w) => checked(w.resolve(answer, &self.weapons, None, self.patch))?
+                .into_iter()
+                .map(weapon)
+                .collect(),
+        };
+        ensure!(
+            self.commit(changes, pending.screen_times.clone(), Some(pending_id))
+                .await?,
+            "A newer reading superseded this match"
+        );
+        if self.selected == Some(pending_id) {
+            self.selected = Some(id);
+        }
+        if self.session.seen.remove(&pending_id) {
+            self.session.seen.insert(id);
+        }
+        Ok(id)
+    }
+
+    pub async fn add_copy(&mut self, original: Uuid) -> Result<Uuid> {
+        let id = Uuid::new_v4();
+        let changes = if let Some(item) = self.echoes.iter().find(|e| e.instance_id == original) {
+            checked(item.second_copy(id, &self.echoes, self.patch))?
+                .into_iter()
+                .map(echo)
+                .collect()
+        } else {
+            let item = self
+                .weapons
+                .iter()
+                .find(|w| w.instance_id == original)
+                .ok_or_else(|| anyhow!("Unknown item"))?;
+            checked(item.second_copy(id, &self.weapons, self.patch))?
+                .into_iter()
+                .map(weapon)
+                .collect()
+        };
+        self.commit(changes, Times::new(), None).await?;
+        Ok(id)
+    }
+
+    pub async fn remove(&mut self, id: Uuid) -> Result<()> {
+        let kind = if self.echoes.iter().any(|e| e.instance_id == id) {
+            RecordKind::Echo
+        } else {
+            RecordKind::Weapon
+        };
+        self.store.remove_item(kind, id).await?;
+        self.echoes.retain(|e| e.instance_id != id);
+        self.weapons.retain(|w| w.instance_id != id);
+        self.times.remove(&id.to_string());
+        self.session.seen.remove(&id);
+        if self.selected == Some(id) {
+            self.selected = None;
+        }
+        Ok(())
+    }
+}
+
+impl PendingItem {
+    fn matches(&self, read: &Observation) -> bool {
+        let result = match (self, read) {
+            (Self::Echo(e), Observation::Echo(r)) => r.match_item(std::slice::from_ref(e), None),
+            (Self::Weapon(w), Observation::Weapon(r)) => {
+                r.match_item(std::slice::from_ref(w), None)
+            }
+            _ => return false,
+        };
+        matches!(result, ItemMatch::Known(_)) || self.read() == *read
+    }
+
+    fn read(&self) -> Observation {
+        match self {
+            Self::Echo(e) => Observation::Echo(EchoObservation {
+                echo_id: Some(e.echo_id),
+                sonata_id: e.sonata_id,
+                cost: e.cost,
+                rarity: e.rarity,
+                level: e.level,
+                main_stat: e.main_stat,
+                substats: e.substats.clone(),
+                equipped_by: e.equipped_by,
+                equipped_slot: e.equipped_slot,
+                locked: e.locked,
+                discarded: e.discarded,
+            }),
+            Self::Weapon(w) => Observation::Weapon(WeaponObservation {
+                weapon_id: Some(w.weapon_id),
+                level: w.level,
+                ascension: w.ascension,
+                rank: w.rank,
+                equipped_by: w.equipped_by,
+            }),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;
