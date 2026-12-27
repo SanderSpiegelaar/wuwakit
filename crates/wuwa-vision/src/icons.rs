@@ -106,22 +106,24 @@ impl Manifest {
         {
             Some(Owner::Unequipped)
         } else {
-            let badge = badge();
-            // A missing badge must leave the tied Rover portraits in contention.
-            // Removing them would promote a weaker, unrelated portrait.
-            let candidates = self
-                .templates
-                .iter()
-                .filter(|t| t.kind == Resonator)
-                .filter(|t| {
-                    self.rover
-                        .get(&t.base_id)
-                        .is_none_or(|&id| badge.is_none_or(|m| m.id == id))
-                });
-            nearest(fingerprint(&portrait), candidates, 85, 18)
-                .filter(|m| badge.is_some() || !self.rover.contains_key(&m.id))
-                .map(Owner::Equipped)
+            self.portrait(&portrait, badge()).map(Owner::Equipped)
         }
+    }
+
+    pub(crate) fn portrait(&self, portrait: &RgbaImage, badge: Option<Match>) -> Option<Match> {
+        // A missing badge must leave the tied Rover portraits in contention.
+        // Removing them would promote a weaker, unrelated portrait.
+        let candidates = self
+            .templates
+            .iter()
+            .filter(|t| t.kind == Resonator)
+            .filter(|t| {
+                self.rover
+                    .get(&t.base_id)
+                    .is_none_or(|&id| badge.is_none_or(|m| m.id == id))
+            });
+        nearest(fingerprint(portrait), candidates, 85, 18)
+            .filter(|m| badge.is_some() || !self.rover.contains_key(&m.id))
     }
 
     pub fn identify(&self, frame: &Frame, bag: &EchoBag) -> Reading {

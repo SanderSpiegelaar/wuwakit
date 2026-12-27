@@ -333,3 +333,7 @@ fn omitted_fields_are_unconstrained_but_null_and_empty_are_explicit() {
 #[cfg(not(target_arch = "wasm32"))]
 #[path = "golden/weapon.rs"]
 mod weapon;
+
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "golden/resonator.rs"]
+mod resonator;
