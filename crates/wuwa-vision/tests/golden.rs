@@ -244,6 +244,12 @@ fn replay() -> Result<()> {
             png.display()
         );
         let Some(reader) = media(&png)? else {
+            #[cfg(feature = "debug-artifacts")]
+            assert!(
+                !png.starts_with(&golden),
+                "{} is a Git LFS pointer. Run git lfs pull",
+                png.display()
+            );
             println!("missing PNG {} (absent or Git LFS pointer)", png.display());
             missing += 1;
             continue;

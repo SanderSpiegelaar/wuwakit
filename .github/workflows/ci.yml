@@ -46,6 +46,8 @@ jobs:
       matrix:
         os: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["ubuntu-24.04","windows-2025","macos-15"]' || '["ubuntu-24.04","windows-2025"]') }}
     runs-on: ${{ matrix.os }}
+    env:
+      OCR_SHA256: b5f833dfc5d0eb71da397b4efa06ebeee9b431b690a47d6af40d77d8eabc557f
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -59,14 +61,51 @@ jobs:
         with:
           tool: just@1.60.0,cargo-nextest@0.9.154
       - run: just verify-rust
-      - name: Read a golden row with PP-OCRv5
+      # Hash the pointers before hydration. A cold checkout transfers 176,347,304 bytes per runner.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: stills
+        with:
+          path: fixtures/golden/**/*.png
+          key: golden-${{ runner.os }}-${{ hashFiles('fixtures/golden/**/*.png') }}
+      - name: Fetch golden stills from Git LFS
+        if: steps.stills.outputs.cache-hit != 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          clean: false
+          lfs: true
+          persist-credentials: false
+      - if: steps.stills.outputs.cache-hit != 'true'
+        run: git lfs checkout 'fixtures/golden/**'
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/en-pp-ocrv5.onnx
+          key: ocr-${{ runner.os }}-${{ env.OCR_SHA256 }}
+      - name: Set OCR model path
         shell: bash
-        env:
-          OCR_MODEL: ${{ runner.temp }}/en-pp-ocrv5.onnx
+        run: echo "OCR_MODEL=$RUNNER_TEMP/en-pp-ocrv5.onnx" >> "$GITHUB_ENV"
+      - name: Verify or download PP-OCRv5
+        run: cargo run --locked -p wuwakit-vision --example prepare_ocr
+      - name: Replay golden stills and OCR rows
+        run: just verify-vision
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vision-debug-${{ matrix.os }}
+          path: target/vision-debug/
+          retention-days: 3
+          if-no-files-found: ignore
+      - name: Report missing heavy fixtures
+        if: always()
+        shell: bash
         run: |
-          curl --fail --location --retry 3 --output "$OCR_MODEL" \
-            https://huggingface.co/PaddlePaddle/en_PP-OCRv5_mobile_rec_onnx/resolve/3fafbc3b5dcf93dd72add9f48368be8a3a2cd33b/inference.onnx
-          cargo test --locked -p wuwakit-vision --test ocr -- --ignored
+          {
+            echo '### Missing vision cases (fixtures/heavy/, skipped)'
+            for label in fixtures/heavy/clips/*.expected.json; do
+              [[ -f "$label" ]] || continue
+              printf -- '- %s\n' "${label%.expected.json}"
+            done
+            echo '- SDR/HDR pairs 01, 02 and 03, tuning and Resonator EXRs'
+          } >> "$GITHUB_STEP_SUMMARY"
 
   web:
     runs-on: ubuntu-24.04
