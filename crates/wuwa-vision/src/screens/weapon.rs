@@ -133,16 +133,21 @@ pub fn read(
     {
         return Ok(None);
     }
-    let equipped_by = owner(manifest.owner(&panel, left, base, || None), &pixels, strip);
-    let Some(equipped_by) = equipped_by else {
-        return Ok(None);
+    let equipped_by = match manifest.owner(&panel, left, base, || None) {
+        None if manifest.is_rover_owner(&panel, left, base) => None,
+        reading => {
+            let Some(owner) = owner(reading, &pixels, strip) else {
+                return Ok(None);
+            };
+            Some(owner)
+        }
     };
     let reading = WeaponObservation {
         weapon_id: Some(weapon.id),
         level: Some(level),
         ascension: Some(ascension),
         rank: Some(rank),
-        equipped_by: Some(equipped_by),
+        equipped_by,
     };
     Ok(reading
         .clone()

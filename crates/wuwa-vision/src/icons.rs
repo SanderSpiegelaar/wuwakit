@@ -29,6 +29,9 @@ pub struct Reading {
     pub discarded: Option<bool>,
 }
 
+const PORTRAIT_LIMIT: u32 = 85;
+const PORTRAIT_GAP: u32 = 18;
+
 fn nearest<'a>(
     bits: [u64; 11],
     rows: impl Iterator<Item = &'a Template>,
@@ -81,6 +84,10 @@ impl Panel<'_> {
     pub(crate) fn scale(&self, n: usize) -> usize {
         (n * self.width + 547) / 1095
     }
+    fn owner_portrait(&self, left: usize, base: usize) -> RgbaImage {
+        self.crop(left + self.scale(30), base + self.scale(894), 60, 60)
+    }
+
     fn crop(&self, x: usize, y: usize, w: usize, h: usize) -> RgbaImage {
         RgbaImage::from_fn(self.scale(w) as u32, self.scale(h) as u32, |i, j| {
             let [r, g, b] = self.rgb[(y + j as usize) * self.stride + x + i as usize];
@@ -99,7 +106,7 @@ impl Manifest {
     ) -> Option<Owner> {
         // Only sample the portrait square. A flat blue-grey empty slot is positive
         // evidence of no owner. No pixels from the adjacent text enter a hash.
-        let portrait = p.crop(l + p.scale(30), b + p.scale(894), 60, 60);
+        let portrait = p.owner_portrait(l, b);
         if portrait
             .pixels()
             .all(|v| (110..155).contains(&v[0]) && (140..180).contains(&v[1]) && v[2] > v[1])
@@ -108,6 +115,21 @@ impl Manifest {
         } else {
             self.portrait(&portrait, badge()).map(Owner::Equipped)
         }
+    }
+
+    pub(crate) fn is_rover_owner(&self, panel: &Panel, left: usize, base: usize) -> bool {
+        // Weapon panels lack a badge. Let Rover variants tie with each other,
+        // but require the usual margin over every other Resonator.
+        let bits = fingerprint(&panel.owner_portrait(left, base));
+        let portraits = self.templates.iter().filter(|t| t.kind == Resonator);
+        let rovers = portraits
+            .clone()
+            .filter(|t| self.rover.contains_key(&t.base_id));
+        let Some(best) = nearest(bits, rovers, PORTRAIT_LIMIT, 0) else {
+            return false;
+        };
+        let others = portraits.filter(|t| !self.rover.contains_key(&t.base_id));
+        nearest(bits, others, best.distance + PORTRAIT_GAP - 1, 0).is_none()
     }
 
     pub(crate) fn portrait(&self, portrait: &RgbaImage, badge: Option<Match>) -> Option<Match> {
@@ -122,8 +144,13 @@ impl Manifest {
                     .get(&t.base_id)
                     .is_none_or(|&id| badge.is_none_or(|m| m.id == id))
             });
-        nearest(fingerprint(portrait), candidates, 85, 18)
-            .filter(|m| badge.is_some() || !self.rover.contains_key(&m.id))
+        nearest(
+            fingerprint(portrait),
+            candidates,
+            PORTRAIT_LIMIT,
+            PORTRAIT_GAP,
+        )
+        .filter(|m| badge.is_some() || !self.rover.contains_key(&m.id))
     }
 
     pub fn identify(&self, frame: &Frame, bag: &EchoBag) -> Reading {
