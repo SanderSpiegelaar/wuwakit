@@ -10,3 +10,12 @@ publish = false
 
 [workspace.lints.clippy]
 undocumented_unsafe_blocks = "deny"
+
+# The golden replay decodes 4K stills. Unoptimised it takes minutes.
+[profile.dev.package]
+wuwakit-vision.opt-level = 3
+png.opt-level = 3
+fdeflate.opt-level = 3
+simd-adler32.opt-level = 3
+crc32fast.opt-level = 3
+ndarray.opt-level = 3
