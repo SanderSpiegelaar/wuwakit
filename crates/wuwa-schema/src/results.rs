@@ -93,6 +93,7 @@ pub enum Bottleneck {
     },
     SuboptimalWeaponAssignment {
         resonator: u32,
+        instance_id: Uuid,
         delta_pct: f64,
     },
 }

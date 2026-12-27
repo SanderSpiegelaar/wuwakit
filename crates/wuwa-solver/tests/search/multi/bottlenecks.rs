@@ -74,6 +74,7 @@ fn best_free_rank_can_come_from_another_returned_squad() {
         squads[0].bottlenecks,
         [Bottleneck::SuboptimalWeaponAssignment {
             resonator: AUGUSTA,
+            instance_id: s.weapons[1].instance_id,
             delta_pct: (best - current) / current * 100.,
         }]
     );

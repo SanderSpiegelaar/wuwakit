@@ -83,4 +83,4 @@ Keep deterministic and estimated gains distinguishable. Use the ranking to answe
 
 ## Bottlenecks
 
-For each Resonator in a squad, report `ER_SHORTFALL` when Energy Regen is below the chosen floor, with current and target values. Report `SUBOPTIMAL_WEAPON_ASSIGNMENT` when giving the Resonator another owned weapon that is free for that squad raises the squad's current DPS, with the percentage.
+For each Resonator in a squad, report `ER_SHORTFALL` when Energy Regen is below the chosen floor, with current and target values. Report `SUBOPTIMAL_WEAPON_ASSIGNMENT` when giving the Resonator another owned weapon that is free for that squad raises the squad's current DPS, with that weapon and the percentage. A weapon is free unless a member of the same squad wears it.

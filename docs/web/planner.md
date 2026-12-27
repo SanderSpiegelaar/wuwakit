@@ -57,7 +57,7 @@ The complete [synthetic diagnostic](../../tests/golden/diagnostic/complete.json)
 | `builds[].sonatas` | `*` |
 | `squadDiagnostics[]` | `team[]`, `currentDps`, `optimalConflictFreeDps`, `stageBuffsNotCalculated`, `dpsGainPct`, `bottlenecks[]`, `recommendedSwaps[]`, `searchLimits` |
 | `squadDiagnostics[].searchLimits` | `exhaustive`, `shortlistSize` |
-| `squadDiagnostics[].bottlenecks[]` | `resonator`, `issue`, `current`, `target`, `deltaPct` |
+| `squadDiagnostics[].bottlenecks[]` | `resonator`, `issue`, `current`, `target`, `instanceId`, `deltaPct` |
 | `squadDiagnostics[].recommendedSwaps[]` | `itemKind`, `instanceId`, `from`, `to`, `toSlot` |
 | `topUnrolledEchoCandidates[]` | `instanceId`, `sonata`, `level`, `bestFit`, `verdict`, `locked`, `nextTune`, `fullTuning` |
 | `topUnrolledEchoCandidates[].nextTune`, `topUnrolledEchoCandidates[].fullTuning` | `upgradeProbability`, `estimated`, `expectedGainPct`, `shortlistTruncated`, `noBaseline`, `expectedTuners`, `expectedEchoExp`, `echoExpEstimated` |
@@ -77,7 +77,7 @@ The complete [synthetic diagnostic](../../tests/golden/diagnostic/complete.json)
 | `relevantMetaGuides[].tierRatings` | `endgame`, `whimperingWastes`, `value` |
 
 - Stages are keyed by stage ID. Resistances are percentages by element. Omit unavailable enemy data. Sonata values are piece counts by ID.
-- `ER_SHORTFALL` has `current` and `target`. `SUBOPTIMAL_WEAPON_ASSIGNMENT` has `deltaPct`. Each [item](../core/account.md#identity-and-updates) is an `echo` or `weapon`. The squad's `dpsGainPct` covers the whole move list.
+- `ER_SHORTFALL` has `current` and `target`. `SUBOPTIMAL_WEAPON_ASSIGNMENT` has the `instanceId` of the better weapon and `deltaPct`. Each [item](../core/account.md#identity-and-updates) is an `echo` or `weapon`. The squad's `dpsGainPct` covers the whole move list.
 - Estimated tuning includes both standard errors. Without a baseline, omit upgrade probability and expected gain.
 - The [Rust schedule](../core/optimizer.md#waveplate-ranking) and ranking share the bundle's upgrade target. The example uses a Resonator level. Gain per 60 Waveplates is a percentage.
 - List fields shortened for the token budget in `coverage.truncatedFields`. Keep the [guide attribution](../backend/game-data.md#convex-tables).

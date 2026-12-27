@@ -62,6 +62,7 @@
         {
           "resonator": 1,
           "issue": "SUBOPTIMAL_WEAPON_ASSIGNMENT",
+          "instanceId": "00000000-0000-4000-8000-000000000004",
           "deltaPct": 10.0
         }
       ],

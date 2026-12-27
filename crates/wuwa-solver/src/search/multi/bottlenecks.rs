@@ -52,7 +52,7 @@ pub(super) fn report<'a>(
             .filter(|e| e.owner == EquipmentOwner::Equipped(resonator))
             .collect();
         echoes.sort_by_key(|e| (e.slot != Some(1), e.instance_id));
-        let mut best = base;
+        let mut best: Option<(f64, Uuid)> = None;
         let original = builds[i].clone();
         for weapon in &snapshot.weapons {
             // Only current wearers in this squad reserve their weapons.
@@ -66,12 +66,18 @@ pub(super) fn report<'a>(
                 continue;
             }
             builds[i] = Build::new(bundle, state, weapon, &echoes).map_err(ScoreError::Invalid)?;
-            best = best.max(team.plan.score(&builds)?);
+            let trial = (team.plan.score(&builds)?, weapon.instance_id);
+            if trial.0 > base
+                && best.is_none_or(|b| trial.0 > b.0 || trial.0 == b.0 && trial.1 < b.1)
+            {
+                best = Some(trial);
+            }
         }
         builds[i] = original;
-        if best > base {
+        if let Some((best, instance_id)) = best {
             issues.push(Bottleneck::SuboptimalWeaponAssignment {
                 resonator,
+                instance_id,
                 delta_pct: (best - base) / base * 100.,
             });
         }

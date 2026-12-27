@@ -60,7 +60,7 @@ fn bottlenecks_have_issue_specific_values() {
         "issue":"ER_SHORTFALL","resonator":1,"current":105.0,"target":120.0
     }));
     round_trip::<Bottleneck>(json!({
-        "issue":"SUBOPTIMAL_WEAPON_ASSIGNMENT","resonator":2,"deltaPct":3.0
+        "issue":"SUBOPTIMAL_WEAPON_ASSIGNMENT","resonator":2,"instanceId":ID,"deltaPct":3.0
     }));
 }
 
