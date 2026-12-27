@@ -9,6 +9,8 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+serde = { version = "1", features = ["derive"] }
+time = { version = "0.3.55", default-features = false, features = ["parsing", "macros"] }
 uuid = "1"
 wuwakit-formulas = { path = "../wuwa-formulas" }
 wuwakit-schema = { path = "../wuwa-schema" }
