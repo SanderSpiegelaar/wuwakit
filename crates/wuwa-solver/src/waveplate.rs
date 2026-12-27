@@ -52,26 +52,25 @@ fn free(bundle: &GameDataBundle, id: u32) -> bool {
         .any(|i| i.id == id && matches!(i.acquisition, Acquisition::Free { .. }))
 }
 
-fn source(bundle: &GameDataBundle, id: u32, quantity: u64) -> Option<(&ActivityYield, u64)> {
-    bundle
-        .yields
-        .iter()
-        .filter_map(|activity| {
-            let drop = activity.drops.iter().find(|d| d.item_id == id)?;
-            let rate = drop.expected_quantity_per_run;
-            let runs = if rate.fract() == 0. {
-                quantity.div_ceil(rate as u64)
-            } else {
-                (quantity as f64 / rate).ceil() as u64
-            };
-            Some((activity, runs))
-        })
-        .min_by_key(|(a, runs)| {
-            (
-                u128::from(*runs) * u128::from(a.waveplates_per_run),
-                a.activity_id,
-            )
-        })
+fn sources(
+    bundle: &GameDataBundle,
+    id: u32,
+    quantity: u64,
+) -> impl Iterator<Item = (&ActivityYield, u64)> {
+    bundle.yields.iter().filter_map(move |activity| {
+        let drop = activity.drops.iter().find(|d| d.item_id == id)?;
+        let rate = drop.expected_quantity_per_run;
+        let runs = if rate.fract() == 0. {
+            quantity.div_ceil(rate as u64)
+        } else {
+            (quantity as f64 / rate).ceil() as u64
+        };
+        Some((activity, runs))
+    })
+}
+
+fn price(activity: &ActivityYield, runs: u64) -> u128 {
+    u128::from(runs) * u128::from(activity.waveplates_per_run)
 }
 
 fn add_exp(
@@ -143,8 +142,9 @@ fn add_exp(
             let cost = if free(bundle, item.item_id) {
                 0
             } else {
-                let (activity, runs) = source(bundle, item.item_id, count)?;
-                u128::from(runs) * u128::from(activity.waveplates_per_run)
+                sources(bundle, item.item_id, count)
+                    .map(|(activity, runs)| price(activity, runs))
+                    .min()?
             };
             Some((cost, count, item))
         })
@@ -212,6 +212,7 @@ pub fn estimate(
     let mut runs = BTreeMap::<u32, u64>::new();
     let mut also_needed = Vec::new();
     let mut missing_yields = Vec::new();
+    let mut farmed = Vec::new();
     let mut requirements = Vec::new();
     for (&item_id, &quantity) in &bill {
         if quantity == 0 {
@@ -231,11 +232,22 @@ pub fn estimate(
         };
         if free(bundle, item_id) {
             also_needed.push(need);
-        } else if let Some((activity, count)) = source(bundle, item_id, need.quantity) {
-            let current = runs.entry(activity.activity_id).or_default();
-            *current = (*current).max(count);
         } else {
-            missing_yields.push(need);
+            match sources(bundle, item_id, need.quantity).count() {
+                0 => missing_yields.push(need),
+                n => farmed.push((n, need)),
+            }
+        }
+    }
+    // Place materials with one activity first. The others then use runs that are needed anyway.
+    farmed.sort_by_key(|(n, need)| (*n, need.item_id));
+    for (_, need) in farmed {
+        let planned = |a: &ActivityYield| runs.get(&a.activity_id).copied().unwrap_or_default();
+        let choice = sources(bundle, need.item_id, need.quantity)
+            .map(|(a, count)| (a.activity_id, count.max(planned(a)), planned(a), a))
+            .min_by_key(|&(id, count, planned, a)| (price(a, count - planned), id));
+        if let Some((id, count, ..)) = choice {
+            runs.insert(id, count);
         }
     }
     let cost = if missing_yields.is_empty() && missing_exp.is_none() {

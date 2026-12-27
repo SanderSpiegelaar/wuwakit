@@ -50,6 +50,26 @@ fn shared_drops_use_the_larger_run_count_and_keep_free_needs() {
 }
 
 #[test]
+fn a_material_from_several_activities_uses_runs_that_are_needed_anyway() {
+    let (mut b, mut step) = fixture();
+    // Three gems at 1.5 per run and 201 credits at 100 per run.
+    step.materials = vec![item(7, 3)];
+    step.shell_credits = 201;
+    b.yields[0].drops.push(MaterialYield {
+        item_id: 2,
+        expected_quantity_per_run: 100.,
+        source: "fixture".into(),
+    });
+    let mut other = b.yields[0].clone();
+    other.activity_id = 1;
+    other.drops.remove(0);
+    b.yields.push(other);
+    let result = estimate(&b, &step, &[]).unwrap();
+    assert_eq!(result.cost, Cost::Estimated { waveplates: 120 });
+    assert_eq!(result.runs, [(8, 3)].into());
+}
+
+#[test]
 fn only_surplus_moves_up_and_no_unit_pays_twice() {
     let (mut b, mut step) = fixture();
     step.materials = vec![item(7, 1), item(9, 1), item(6, 2)];
