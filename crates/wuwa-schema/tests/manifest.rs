@@ -88,3 +88,22 @@ fn manifest_checks_assets_and_patch_data() {
         ValidationCode::InvalidJson
     );
 }
+
+#[test]
+fn manifest_requires_sixteen_hex_digits_per_icon() {
+    let mut manifest: Value = serde_json::from_str(VALID).unwrap();
+    for hash in [
+        "a",
+        "1234567890abcdef0",
+        "0123456789abcdeg",
+        "+123456789abcdef",
+    ] {
+        manifest["iconHashes"][0]["hash"] = json!(hash);
+        assert_eq!(
+            parse_manifest(&manifest.to_string(), &bundle())
+                .unwrap_err()
+                .path,
+            "iconHashes[0].hash"
+        );
+    }
+}
