@@ -321,3 +321,38 @@ fn a_source_without_slots_never_leaves_more_than_five_echoes_on_one_owner() {
     assert!((200..205).all(|n| owned(n).equipped_by == owner));
     assert!((100..105).all(|n| owned(n).equipped_by.is_none() && owned(n).equipped_slot.is_none()));
 }
+
+#[test]
+fn displaced_echo_keeps_explicit_owner_in_either_order() {
+    let (patch, mut doc) = fixtures();
+    doc.echoes[1].equipped_by = Some(Some(1204));
+    doc.echoes[1].equipped_slot = Some(2);
+    let mut records = doc.clone();
+    records.echoes[0].equipped_slot = Some(2);
+    records.echoes[1].equipped_slot = None;
+    for _ in 0..2 {
+        let after = plan_import(wos(&records), &doc, &patch)
+            .apply(&doc, &[], &patch)
+            .unwrap();
+        assert_eq!(after.echoes[0].equipped_slot, Some(2));
+        assert_eq!(after.echoes[1].equipped_by, Some(Some(1204)));
+        assert_eq!(after.echoes[1].equipped_slot, None);
+        records.echoes.reverse();
+    }
+}
+
+#[test]
+fn six_explicit_echo_claims_reject_the_whole_import() {
+    let (patch, doc) = fixtures();
+    let mut records = empty(&doc);
+    for id in 1..=6 {
+        let mut echo = doc.echoes[0].clone();
+        echo.instance_id = Uuid::from_u128(id);
+        echo.equipped_slot = None;
+        records.echoes.push(echo);
+    }
+    let plan = plan_import(wos(&records), &doc, &patch);
+    assert!(plan.errors.iter().any(|e| e.message.contains("1204")));
+    assert_eq!(plan.after, doc);
+    assert!(plan.apply(&doc, &[], &patch).is_err());
+}
