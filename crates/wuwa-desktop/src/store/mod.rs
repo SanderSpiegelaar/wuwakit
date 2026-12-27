@@ -23,6 +23,7 @@ pub enum ScreenGroup {
     EchoBag,
     EchoUpgrade,
     EchoTune,
+    EchoSlot,
     ResonatorAttributes,
     ResonatorForte,
     ResonatorChain,
