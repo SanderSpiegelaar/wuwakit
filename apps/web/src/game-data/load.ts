@@ -132,13 +132,28 @@ export function loader(
       version: version.version,
       hash: version.gameDataHash.toLowerCase(),
     };
-    const storage = yield* Effect.tryPromise(() => want(patch.hash)).pipe(
+    const storage = yield* Effect.tryPromise(() => want(patch)).pipe(
       Effect.orElseSucceed(() => false)
     );
-    if (id !== generation || active?.hash === patch.hash) {
+    if (id !== generation) {
       return;
     }
-    const candidate = yield* Effect.tryPromise((signal) => {
+    if (active?.hash === patch.hash) {
+      if (active.version !== patch.version) {
+        active = patch;
+        changed(patch);
+      }
+      return;
+    }
+    // A rollback works offline when the previous bundle is still stored.
+    let candidate = yield* Effect.tryPromise(readCache).pipe(
+      Effect.map((rows) => rows.find((row) => row.patch.hash === patch.hash)),
+      Effect.flatMap((row) =>
+        row ? prepare(patch, row.bytes) : Effect.undefined
+      ),
+      Effect.orElseSucceed(() => undefined)
+    );
+    candidate ??= yield* Effect.tryPromise((signal) => {
       if (id !== generation) {
         throw new Error("Superseded");
       }

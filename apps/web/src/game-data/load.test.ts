@@ -184,11 +184,28 @@ test("a rollback is what an offline reload restores", async () => {
   fetchBundle.mockResolvedValueOnce(new Response(next.body));
   await browser.update(next);
   await stale.update(first);
+  await browser.update(first);
+  expect(fetchBundle).toHaveBeenCalledTimes(2);
+  expect(browser.changed).toHaveBeenLastCalledWith(
+    expect.objectContaining({ version: first.version })
+  );
   expect((await readCache()).map(({ patch }) => patch.version)).toEqual([
     first.version,
     next.version,
   ]);
   stale.close();
+  browser.close();
+});
+
+test("shows the new version when the same bytes are published again", async () => {
+  const browser = await loaded();
+  const again = { ...first, version: `${first.version.split("-")[0]}-2` };
+  await browser.update(again);
+  expect(fetchBundle).toHaveBeenCalledTimes(1);
+  expect(browser.changed).toHaveBeenLastCalledWith(
+    expect.objectContaining({ version: again.version })
+  );
+  expect((await readCache())[0]?.patch.version).toBe(again.version);
   browser.close();
 });
 

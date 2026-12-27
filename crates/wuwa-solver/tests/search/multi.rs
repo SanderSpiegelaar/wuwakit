@@ -580,6 +580,48 @@ fn conflicting_shortlists_still_use_the_free_echoes() {
 }
 
 #[test]
+fn damage_dealers_of_all_teams_choose_before_supports() {
+    let (mut b, mut s) = small(4);
+    for i in 0..2 {
+        let support = AUGUSTA + 10000 * (i + 2);
+        b.scenarios
+            .iter_mut()
+            .find(|t| t.id == format!("team-{i}"))
+            .unwrap()
+            .resonator_ids
+            .push(support);
+        b.resonator_defaults
+            .iter_mut()
+            .find(|d| d.resonator_id == support)
+            .unwrap()
+            .score = DefaultScore::StatWeights {
+            weights: [(AtkFlat, 1.)].into(),
+        };
+    }
+    s.echoes = (1..=20)
+        .map(|i| {
+            let mut item = copy(&s.echoes[3], i);
+            item.substats = vec![data::roll(AtkFlat, if i <= 10 { 60. } else { 30. })];
+            item
+        })
+        .collect();
+    let result = MultiSearch::new(&b, &s, &[squad("team-0"), squad("team-1")])
+        .unwrap()
+        .finish()
+        .unwrap();
+    replay(&s, &result);
+    let MultiTeamResult::Found { loadouts, .. } = result else {
+        unreachable!()
+    };
+    for l in loadouts {
+        let dealer = l.resonator_id < AUGUSTA + 20000;
+        for id in l.echo_instance_ids {
+            assert_eq!(id.unwrap().as_u128() <= 10, dealer);
+        }
+    }
+}
+
+#[test]
 fn legal_current_assignment_survives_greedy_conflicts() {
     let (mut b, mut s) = small(3);
     let teams = [squad("team-0"), squad("team-1"), squad("team-2")];

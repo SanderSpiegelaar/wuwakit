@@ -19,6 +19,10 @@ export function useGameData() {
     const data = loader((next) => setPatch(next ?? null));
     let closed = false;
     let client: ConvexClient | undefined;
+    let latest: Parameters<typeof data.update>[0] = null;
+    // The loader stops retrying after a few minutes.
+    const online = () => runtime.runFork(data.update(latest));
+    window.addEventListener("online", online);
     runtime.runPromise(data.restore).then(() => {
       const url = process.env.NEXT_PUBLIC_CONVEX_URL;
       if (closed || !url) {
@@ -29,6 +33,7 @@ export function useGameData() {
         api.gameData.activeVersion,
         {},
         (version) => {
+          latest = version;
           runtime.runFork(data.update(version));
         },
         () => runtime.runFork(data.update(null))
@@ -36,6 +41,7 @@ export function useGameData() {
     });
     return () => {
       closed = true;
+      window.removeEventListener("online", online);
       data.close();
       client?.close();
     };

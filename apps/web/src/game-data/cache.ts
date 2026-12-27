@@ -52,14 +52,16 @@ export function readCache() {
 
 // The latest wanted hash of any tab decides what a reload restores. After a
 // rollback the wanted bundle is the stored previous one, so make it current.
-export function want(hash: string) {
+export function want(patch: Patch) {
   return transaction("readwrite", (store, { current, previous }) => {
-    const stored = previous?.hash === hash;
+    const stored = previous?.hash === patch.hash;
+    const known = stored || current?.hash === patch.hash;
     store.put(
       {
-        current: stored ? previous : current,
+        // The same bytes can be published again under a new version.
+        current: known ? patch : current,
         previous: stored ? current : previous,
-        wanted: hash,
+        wanted: patch.hash,
       },
       "index"
     );

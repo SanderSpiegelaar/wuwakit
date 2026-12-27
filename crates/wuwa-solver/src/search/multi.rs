@@ -63,6 +63,8 @@ pub struct MultiSearch<'a> {
     snapshot: &'a SolverSnapshot,
     teams: Vec<Team<'a>>,
     members: Vec<Member<'a>>,
+    // Greedy order. Members stay grouped by team for scoring.
+    order: Vec<usize>,
     phase: Phase,
     active: Option<FastSearch<'a>>,
     picks: [usize; 9],
@@ -162,6 +164,7 @@ impl<'a> MultiSearch<'a> {
             bundle,
             snapshot,
             teams,
+            order: (0..members.len()).collect(),
             members,
             phase: Phase::Lists {
                 member: 0,
@@ -232,6 +235,7 @@ impl<'a> MultiSearch<'a> {
             });
             self.phase = if index + 1 == self.members.len() {
                 self.consider_current()?;
+                self.sort_order();
                 Phase::Greedy { start: 0, depth: 0 }
             } else {
                 Phase::Lists {
@@ -311,14 +315,31 @@ impl<'a> MultiSearch<'a> {
         self.consider()
     }
 
+    // Damage dealers choose first, highest weighted damage first.
+    fn sort_order(&mut self) {
+        let mut keys = Vec::with_capacity(self.members.len());
+        for team in &self.teams {
+            for _ in &team.ids {
+                let member = &self.members[keys.len()];
+                let score = team.weight * f64::from(rank_score(member.list[0].score));
+                keys.push((member.support, score));
+            }
+        }
+        self.order.sort_by(|&a, &b| {
+            let ((a, x), (b, y)) = (keys[a], keys[b]);
+            a.cmp(&b).then(y.total_cmp(&x))
+        });
+    }
+
     fn greedy(&mut self, start: usize, depth: usize) -> Result<(), ScoreError> {
         let n = self.members.len();
-        let index = (start + depth) % n;
+        let index = self.order[(start + depth) % n];
         if self.active.is_none() {
             let mut taken = [Uuid::nil(); 54];
             let mut len = 0;
             for i in start..start + depth {
-                for item in items(&self.members[i % n].list[self.picks[i % n]].loadout) {
+                let i = self.order[i % n];
+                for item in items(&self.members[i].list[self.picks[i]].loadout) {
                     taken[len] = item;
                     len += 1;
                 }
