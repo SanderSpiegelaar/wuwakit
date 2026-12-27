@@ -262,6 +262,11 @@ fn invalid(path: &str, code: ValidationCode) -> ScoreError {
     })
 }
 
+fn meets_floor(value: f64, floor: f64) -> bool {
+    // A sum that reaches the floor exactly can end just below it.
+    value + 1e-9 >= floor
+}
+
 struct Constraints {
     er: f64,
     crit: f64,
@@ -311,9 +316,8 @@ impl Constraints {
     }
 
     fn accepts(&self, stats: &BuildStats<'_>) -> bool {
-        // A sum that reaches the floor exactly can end just below it.
-        stats.stats[EnergyRegen] + 1e-9 >= self.er
-            && stats.stats[CritRate] + 1e-9 >= self.crit
+        meets_floor(stats.stats[EnergyRegen], self.er)
+            && meets_floor(stats.stats[CritRate], self.crit)
             && self
                 .required
                 .is_none_or(|(set, n)| stats.sonatas().any(|s| s.id == set && s.reached(n)))
@@ -448,6 +452,49 @@ impl<'a> Run<'a> {
             },
         })
     }
+}
+
+pub struct BuildSheet {
+    pub stats: Stats,
+    pub score: f64,
+    pub er_shortfall: bool,
+    pub crit_shortfall: bool,
+}
+
+pub struct Comparison {
+    pub current: Option<BuildSheet>,
+    pub proposed: BuildSheet,
+    pub missing_teammates: Vec<u32>,
+    pub unknown_fields: Vec<UnknownField>,
+}
+
+/// Use the search's baseline, teammate rules and floors for both sides.
+pub fn compare<'a>(
+    bundle: &'a GameDataBundle,
+    snapshot: &'a SolverSnapshot,
+    request: &Search<'a>,
+    winner: Build<'a>,
+) -> Result<Comparison, ScoreError> {
+    let id = winner.resonator_id();
+    let mut scorer = Run::new(bundle, snapshot, id, request)?.scorer;
+    let mut describe = |build| {
+        let (build, score) = scorer.evaluate(build)?;
+        let stats = sheet(&build)?;
+        Ok::<_, ScoreError>(BuildSheet {
+            er_shortfall: !meets_floor(stats[EnergyRegen], scorer.constraints.er),
+            crit_shortfall: !meets_floor(stats[CritRate], scorer.constraints.crit),
+            stats,
+            score,
+        })
+    };
+    Ok(Comparison {
+        current: current_build(bundle, snapshot, id)
+            .map(&mut describe)
+            .transpose()?,
+        proposed: describe(winner)?,
+        missing_teammates: scorer.missing_teammates,
+        unknown_fields: diagnostics(snapshot),
+    })
 }
 
 impl<'a> Scorer<'a> {

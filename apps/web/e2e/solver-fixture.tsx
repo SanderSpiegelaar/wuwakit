@@ -32,6 +32,7 @@ export function SolverFixture({ patch }: { patch: Patch }) {
     <>
       <input
         aria-label="Solver fixture"
+        className="block w-full"
         onChange={async (event) => {
           const file = event.target.files?.[0];
           if (file) {

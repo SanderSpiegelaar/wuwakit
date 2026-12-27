@@ -10,8 +10,21 @@ import type { UnknownField } from "../../../../packages/shared-types/src/generat
 import type { WosDocument } from "../../../../packages/shared-types/src/generated/WosDocument";
 import type { Patch } from "../game-data/cache";
 
+export interface BuildSheet {
+  atk: number;
+  critDmg: number;
+  critRate: number;
+  critShortfall: boolean;
+  def: number;
+  energyRegen: number;
+  erShortfall: boolean;
+  hp: number;
+  score: number;
+}
+
 export interface Input {
   account: string;
+  compare?: boolean;
   request: SolverRequest | null;
   requested: number[];
 }
@@ -20,6 +33,12 @@ export type Solution =
   | { document: WosDocument; gaps: UnknownField[]; result: null }
   | {
       gaps: UnknownField[];
+      comparison?: {
+        current: BuildSheet | null;
+        proposed: BuildSheet;
+        missing: number[];
+        gaps: UnknownField[];
+      };
       result: ScenarioResult | BuildResult | TuningResult;
     };
 

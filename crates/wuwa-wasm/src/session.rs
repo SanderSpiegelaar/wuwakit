@@ -1,3 +1,5 @@
+mod comparison;
+
 use std::{collections::HashSet, rc::Rc};
 
 use crate::interchange;
