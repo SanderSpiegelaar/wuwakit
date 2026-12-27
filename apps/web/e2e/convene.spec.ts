@@ -45,7 +45,7 @@ test("pool history follows coverage and confirmed banners", async ({
     },
     {
       cardPoolType: 2,
-      name: "Featured weapon",
+      name: "Weapon event",
       itemKind: "weapon",
       guarantee: "always_featured",
     },
@@ -161,7 +161,32 @@ test("pool history follows coverage and confirmed banners", async ({
   await expect(main).toContainText("GMT · failed");
   await expect(main.locator("li").last()).toContainText("History gap");
   await expect(main).toContainText("Featured guarantee · unknown");
-  await main.getByRole("combobox", { name: "Pool" }).press("ArrowDown");
+  const pool = main.getByRole("combobox", { name: "Pool" });
+  await pool.press("w");
   await expect(main).toContainText("desktop app");
   await expect(main.getByText("Jiyan")).toHaveCount(0);
+  await user.run(async (ctx) => {
+    const userId = await requireUserId(ctx);
+    await ctx.db.insert("conveneCoverage", {
+      userId,
+      cardPoolType: 2,
+      lastImportAt: time,
+      lastImportOutcome: "complete",
+    });
+    await ctx.db.insert("convenePulls", {
+      userId,
+      cardPoolType: 2,
+      pullHash: "e".repeat(64),
+      name: "Guardian Sword",
+      resourceId: 1,
+      qualityLevel: 3,
+      timeOrdinal: 0,
+      pulledAt: time,
+      rawServerTime: "2026-12-20 00:00:00",
+      serverRegion: "Asia",
+    });
+  });
+  await refreshAll();
+  await expect(main).toContainText("Guardian Sword");
+  await expect(main).toContainText("5-star pity · at least 1");
 });
