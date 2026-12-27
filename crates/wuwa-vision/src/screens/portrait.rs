@@ -11,8 +11,8 @@ pub(super) fn selected(image: &Image, manifest: &Manifest) -> Option<u32> {
     // Both ends of the diagonal selection line brighten in red for either
     // rarity. Compare against its flanks so a bright background can't select a row.
     let bright = |x: usize, y: usize| {
-        let flank = image.row(y - scale(8))[x][0].max(image.row(y + scale(8))[x][0]);
-        image.row(y)[x][0].saturating_sub(flank) > 18
+        let flank = image.row(y - scale(10))[x][0].max(image.row(y + scale(10))[x][0]);
+        image.row(y)[x][0].saturating_sub(flank) >= 18
     };
     let mut hits = (scale(340)..scale(1800)).filter(|&y| {
         [90, 95, 100, 105, 110].into_iter().all(|d| {

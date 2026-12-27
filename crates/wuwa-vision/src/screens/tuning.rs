@@ -58,6 +58,16 @@ pub fn read(frame: &Frame, ocr: &mut Ocr, patch: &GameDataBundle) -> Result<Opti
             let label = line(ocr, 40, y, 1400)?;
             let value = line(ocr, 1620, y, 1999)?;
             if label.is_empty() && value.is_empty() {
+                // A translucent band begins above the text even when the roll is hidden.
+                let inside = image.row(scale(y - 38));
+                let outside = image.row(scale(y - 50));
+                let edge = (1..10).filter(|i| {
+                    let x = origin + scale(i * 200);
+                    inside[x][0].saturating_sub(outside[x][0]) >= 5
+                });
+                if edge.count() >= 5 {
+                    return Ok(None);
+                }
                 continue;
             }
             let Some(roll) = stat(&label, &value) else {
@@ -106,6 +116,7 @@ pub fn read(frame: &Frame, ocr: &mut Ocr, patch: &GameDataBundle) -> Result<Opti
     let main_y = if upgrade { 549 } else { 428 };
     let mut stats = Vec::new();
     let mut open = 0;
+    let mut slots = 0;
     for i in 0..7 {
         if i == 1 {
             continue;
@@ -113,16 +124,24 @@ pub fn read(frame: &Frame, ocr: &mut Ocr, patch: &GameDataBundle) -> Result<Opti
         let y = main_y + 85 * i;
         let label = line(ocr, 497, y, 1150)?;
 
-        if i >= 2 && label.is_empty() {
-            let dim = ocr
-                .read(&pixels, rect(490, y - 34, 1050, y + 34))?
-                .text
-                .clone();
-            if dim == format!("Upgrade to +{} to Tune", (i - 1) * 5) {
+        if i >= 2 {
+            // Locked prompts are dimmer than the white stat labels.
+            if !area(rect(490, y - 34, 1315, y + 34)).any(|p| p[0] > 110) {
                 continue;
             }
-        }
-        if i >= 2 {
+            if i != slots + 2 {
+                return Ok(None);
+            }
+            slots += 1;
+            if label.is_empty() {
+                let dim = ocr
+                    .read(&pixels, rect(490, y - 34, 1050, y + 34))?
+                    .text
+                    .clone();
+                if dim == format!("Upgrade to +{} to Tune", (i - 1) * 5) {
+                    continue;
+                }
+            }
             if i != open + 2 {
                 return Ok(None);
             }
@@ -166,5 +185,5 @@ pub fn read(frame: &Frame, ocr: &mut Ocr, patch: &GameDataBundle) -> Result<Opti
         discarded,
         ..Default::default()
     };
-    Ok(validate::panel(observation, echo.cost, open, patch).map(Reading::Panel))
+    Ok(validate::panel(observation, echo.cost, open, slots, patch).map(Reading::Panel))
 }

@@ -42,6 +42,7 @@ fn overview() -> Result<()> {
     if std::env::var_os("SCANNER_DIST").is_none() {
         role.entity.names.insert("en".into(), "Augusta".into());
         role.levels[0].level = 80;
+        role.levels[0].base_hp_points = 9056.2544;
         role.levels[0].ascension = 5;
     }
     assert_eq!(role.entity.names.get("en"), label.resonator.as_ref());
@@ -60,6 +61,22 @@ fn overview() -> Result<()> {
         assert_eq!(serde_json::to_value(roll.key)?, expected.key);
         assert_eq!(roll.value, expected.value);
     }
+    // Hide the leading 1 of 14,753, leaving a plausible 4,753.
+    let (w, h) = frame.size();
+    let mut rgb = frame.rgb8().into_owned();
+    for y in 701..761 {
+        rgb[(y * w + 990) * 3..(y * w + 1015) * 3].fill(0);
+    }
+    let partial = Frame::new(
+        w,
+        h,
+        w * 3,
+        PixelFormat::Rgb8,
+        ColorEncoding::Srgb,
+        frame.timestamp(),
+        rgb,
+    )?;
+    assert_eq!(attributes::read(&partial, &mut ocr, &patch)?, None);
     let role = patch
         .entities
         .resonators
@@ -88,14 +105,13 @@ fn chain_stills() -> Result<()> {
             Some("Sanhua") => 1102,
             _ => unreachable!(),
         };
-        assert_eq!(
-            chain::read(frame, &ACTIVE),
-            Some(ResonatorObservation {
-                resonator_id: Some(id),
-                resonance_chain: label.sequence,
-                ..Default::default()
-            })
-        );
+        let expected = Some(ResonatorObservation {
+            resonator_id: Some(id),
+            resonance_chain: label.sequence,
+            ..Default::default()
+        });
+        assert_eq!(chain::read(frame, &ACTIVE), expected);
+        check_scaled(frame, expected)?;
     }
     let (w, h) = s0.size();
     let active = s6.rgb8();
@@ -125,6 +141,37 @@ fn chain_stills() -> Result<()> {
             pixels,
         )?;
         assert_eq!(chain::read(&changed, &ACTIVE), None, "region {left},{top}");
+        if left == 3450 {
+            check_scaled(&changed, None)?;
+        }
+    }
+    Ok(())
+}
+
+// Resampled 2160p stills, not native captures.
+fn check_scaled(frame: &Frame, expected: Option<ResonatorObservation>) -> Result<()> {
+    use image::imageops::{FilterType::*, resize};
+    let (w, h) = frame.size();
+    let src = image::RgbImage::from_raw(w as u32, h as u32, frame.rgb8().into_owned()).unwrap();
+    for height in [1440, 1080] {
+        let width = height * 16 / 9;
+        for filter in [Nearest, Triangle, CatmullRom, Lanczos3] {
+            let rgb = resize(&src, width as u32, height as u32, filter);
+            let scaled = Frame::new(
+                width,
+                height,
+                width * 3,
+                PixelFormat::Rgb8,
+                ColorEncoding::Srgb,
+                frame.timestamp(),
+                rgb.into_raw(),
+            )?;
+            assert_eq!(
+                chain::read(&scaled, &ACTIVE),
+                expected,
+                "{height} {filter:?}"
+            );
+        }
     }
     Ok(())
 }

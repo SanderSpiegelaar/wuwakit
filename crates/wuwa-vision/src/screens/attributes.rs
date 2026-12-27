@@ -69,22 +69,21 @@ pub fn read(frame: &Frame, ocr: &mut Ocr, patch: &GameDataBundle) -> Result<Opti
         }
     }
     let ascension = ascension as u8;
-    let levels = role
-        .levels
-        .iter()
-        .filter(|row| row.ascension == ascension)
-        .map(|row| row.level);
-    if !levels.clone().any(|l| l == level) || levels.max() != Some(cap) {
+    let levels = role.levels.iter().filter(|row| row.ascension == ascension);
+    let Some(base) = levels.clone().find(|row| row.level == level) else {
+        return Ok(None);
+    };
+    if levels.map(|row| row.level).max() != Some(cap) {
         return Ok(None);
     }
     let mut stats = Vec::with_capacity(6);
-    for (i, label) in [
-        "HP",
-        "ATK",
-        "DEF",
-        "Energy Regen",
-        "Crit. Rate",
-        "Crit. DMG",
+    for (i, (label, minimum)) in [
+        ("HP", base.base_hp_points.floor()),
+        ("ATK", base.base_atk_points.floor()),
+        ("DEF", base.base_def_points.floor()),
+        ("Energy Regen", base.energy_regen_pct),
+        ("Crit. Rate", base.crit_rate_pct),
+        ("Crit. DMG", base.crit_dmg_pct),
     ]
     .into_iter()
     .enumerate()
@@ -97,7 +96,9 @@ pub fn read(frame: &Frame, ocr: &mut Ocr, patch: &GameDataBundle) -> Result<Opti
             scale(12),
             165,
         )?;
-        let Some(roll) = stat(label, &value).filter(|_| value.ends_with('%') == (i >= 3)) else {
+        let Some(roll) = stat(label, &value)
+            .filter(|roll| roll.value >= minimum && value.ends_with('%') == (i >= 3))
+        else {
             return Ok(None);
         };
         stats.push(roll);
