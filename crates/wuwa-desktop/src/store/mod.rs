@@ -41,6 +41,31 @@ impl Store {
         Ok(Self(db))
     }
 
+    pub(crate) async fn versions(&self) -> Result<(Option<String>, Option<String>)> {
+        Ok(self
+            .0
+            .call(|db| {
+                db.query_row(
+                    "SELECT active_version, previous_version FROM settings",
+                    [],
+                    |row| Ok((row.get(0)?, row.get(1)?)),
+                )
+            })
+            .await?)
+    }
+
+    pub(crate) async fn activate(&self, active: String, previous: Option<String>) -> Result<()> {
+        self.0
+            .call(move |db| {
+                db.execute(
+                    "UPDATE settings SET active_version = ?1, previous_version = ?2",
+                    (active, previous),
+                )
+            })
+            .await?;
+        Ok(())
+    }
+
     pub async fn set_paired(&self, paired: bool) -> Result<()> {
         self.0
             .call(move |db| db.execute("UPDATE settings SET paired = ?1", [paired]))

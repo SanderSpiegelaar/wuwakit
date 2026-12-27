@@ -60,6 +60,8 @@ fn download(path: &Path, url: &str, sha256: &str) -> io::Result<NamedTempFile> {
     #[cfg(test)]
     let config = config.proxy(None);
     let agent = config
+        .https_only(url.starts_with("https://"))
+        .max_redirects(if url.starts_with("https://") { 10 } else { 0 })
         .tls_config(
             TlsConfig::builder()
                 .provider(TlsProvider::NativeTls)

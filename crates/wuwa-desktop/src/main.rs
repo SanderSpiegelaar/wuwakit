@@ -11,6 +11,13 @@ fn main() -> anyhow::Result<()> {
     // Also forwards the `log` crate, which GPUI reports its errors through.
     subscriber.try_init()?;
     let runtime = AppRuntime(tokio::runtime::Runtime::new()?);
+    let startup = paths.clone();
+    let base = config.sync_base.clone();
+    runtime.0.spawn(async move {
+        if startup.patch_data(base.as_ref()).await.is_err() {
+            tracing::warn!("No verified patch data available");
+        }
+    });
     gpui_kit::application()
         .with_assets(gpui_kit::assets::Assets)
         .run(move |cx| {

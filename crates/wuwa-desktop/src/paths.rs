@@ -2,11 +2,14 @@ use std::{
     fs::{self, File, TryLockError},
     io,
     path::{Path, PathBuf},
+    sync::Arc,
 };
 
+#[derive(Clone)]
 pub struct Paths {
     pub data: PathBuf,
-    _lock: File,
+    _lock: Arc<File>,
+    pub(crate) patch: Arc<tokio::sync::OnceCell<anyhow::Result<crate::patch_data::Patch>>>,
 }
 
 impl Paths {
@@ -20,7 +23,11 @@ impl Paths {
             .write(true)
             .open(data.join("app.lock"))?;
         match lock.try_lock() {
-            Ok(()) => Ok(Self { data, _lock: lock }),
+            Ok(()) => Ok(Self {
+                data,
+                _lock: Arc::new(lock),
+                patch: Arc::default(),
+            }),
             Err(TryLockError::WouldBlock) => Err(io::Error::new(
                 io::ErrorKind::WouldBlock,
                 "WuWaKit is already running.",
