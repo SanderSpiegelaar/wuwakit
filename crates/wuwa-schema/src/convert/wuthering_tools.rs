@@ -182,7 +182,7 @@ fn echo(
     let id: String = take(o, "echoId", path)?;
     local_id(&id, &format!("{path}.echoId"))?;
     // "Add echo" saves a blank row before the player fills it in.
-    if let Some(k) = ["echo", "echoSet", "type", "rank", "stat"]
+    if let Some(k) = ["echo", "echoSet", "type", "rank"]
         .into_iter()
         .find(|k| o.get(*k).is_some_and(Value::is_null))
     {
@@ -202,31 +202,40 @@ fn echo(
     let missing = |k| error(MissingField, format!("{path}.{k}"), "Missing field");
     let cost: u8 = number(o, "type", path)?.ok_or_else(|| missing("type"))?;
     let rarity: u8 = number(o, "rank", path)?.ok_or_else(|| missing("rank"))?;
-    let main: String = take(o, "stat", path)?;
-    let key = stat(&main, &format!("{path}.stat"))?;
-    if !bundle.echo_tables.main_stats.iter().any(|r| {
-        r.cost == cost && r.rarity_stars == rarity && r.variable.iter().any(|s| s.key == key)
-    }) {
+    let main: Option<String> = take(o, "stat", path)?;
+    let main = main.filter(|s| s != "none");
+    let key = main
+        .as_deref()
+        .map(|s| stat(s, &format!("{path}.stat")))
+        .transpose()?;
+    if let Some(key) = key
+        && !bundle.echo_tables.main_stats.iter().any(|r| {
+            r.cost == cost && r.rarity_stars == rarity && r.variable.iter().any(|s| s.key == key)
+        })
+    {
         return Err(error(
             InvalidMainStat,
             format!("{path}.stat"),
             "Illegal main stat for this cost and rarity",
         ));
     }
-    loss.push(format!(
-        "{path}.stat = {main} (key only, value and level unknown)"
-    ));
+    loss.push(match main {
+        Some(main) => format!("{path}.stat = {main} (key only, value and level unknown)"),
+        None => format!("{path}.stat (not chosen)"),
+    });
     let mut rolls = vec![];
+    let mut complete = true;
     for i in 1..=5 {
         let k = format!("echoSubStatsType{i}");
         let v = format!("echoSubStatsValue{i}");
         let pair = (
-            take::<Option<String>>(o, &k, path)?,
+            take::<Option<String>>(o, &k, path)?.filter(|s| s != "none"),
             number::<f64>(o, &v, path)?,
         );
         match pair {
-            (None, None) => (),
-            (Some(name), Some(value)) => {
+            // Clearing a substat leaves its value behind.
+            (None, _) => (),
+            (Some(name), Some(value)) if value != 0. => {
                 let key = stat(&name, &format!("{path}.{k}"))?;
                 if rolls.len() + 1 != i {
                     loss.push(format!("{path}.{k} position"))
@@ -234,11 +243,8 @@ fn echo(
                 rolls.push(display_roll(key, value));
             }
             _ => {
-                return Err(error(
-                    InvalidField,
-                    format!("{path}.{v}"),
-                    "Incomplete substat pair",
-                ));
+                loss.push(format!("{path}.{v} (not chosen, substats unknown)"));
+                complete = false;
             }
         }
     }
@@ -254,7 +260,7 @@ fn echo(
         rarity: Some(rarity),
         level: None,
         main_stat: None,
-        substats: Some(rolls),
+        substats: complete.then_some(rolls),
         fingerprint: None,
         equipped_by: None,
         equipped_slot: None,
@@ -351,13 +357,10 @@ impl Links {
                 }
             }
             if let Some(id) = id {
-                let (_, index) = *self.ids.get(&id).ok_or_else(|| {
-                    error(
-                        InvalidInstanceId,
-                        format!("{slot}.echoId"),
-                        "Dangling Echo reference",
-                    )
-                })?;
+                let Some(&(_, index)) = self.ids.get(&id) else {
+                    loss.push(format!("{slot}.echoId = {id} (deleted Echo)"));
+                    continue;
+                };
                 if i == 0 {
                     first = index.map(|j| &doc.echoes[j])
                 }
@@ -411,7 +414,8 @@ impl Links {
                 continue;
             }
             if id != "null" && !self.ids.contains_key(&id) {
-                return Err(error(InvalidInstanceId, p, "Unknown inventory reference"));
+                loss.push(format!("{p} (deleted Echo)"));
+                continue;
             }
             for (key, v) in claims {
                 let slot = v.as_u64().filter(|&n| n < 5).ok_or_else(|| {
@@ -422,11 +426,8 @@ impl Links {
                     )
                 })? as u8;
                 if !self.owners.contains_key(key) {
-                    return Err(error(
-                        UnknownPatchId,
-                        format!("{p}.{key}"),
-                        "Missing character",
-                    ));
+                    loss.push(format!("{p}.{key} (deleted character)"));
+                    continue;
                 }
                 let claim = (key.clone(), slot);
                 if id == "null" {

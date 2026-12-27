@@ -226,7 +226,12 @@ fn conflicting_claims_are_ambiguous_even_with_identical_character_names() {
 
 #[test]
 fn rounds_display_units_and_reports_unrepresentable_fields() {
-    let b = bundle();
+    let mut b = bundle();
+    // The game shows 4.176 as 4.1.
+    let mut level = b.echo_tables.main_stats[0].clone();
+    level.level = 1;
+    level.variable[0].value = 4.176;
+    b.echo_tables.main_stats.push(level);
     let mut f = sample();
     f["echoes"][1]["subStats"] =
         json!([{"key":"atk","value":29.999},{"key":"defPercent","value":8.09999}]);
@@ -249,6 +254,11 @@ fn rounds_display_units_and_reports_unrepresentable_fields() {
     let (again, _) = read(&out.json, &b);
     assert_eq!(again.echoes.len(), 1);
     assert_eq!(again.resonators[0].forte, None);
+    f["echoes"][1]["level"] = json!(1);
+    f["echoes"][1]["subStats"] = json!([]);
+    f["echoes"][1]["mainStat"]["value"] = json!(4.176);
+    let (doc, _) = read(&f.to_string(), &b);
+    assert_eq!(doc.echoes[1].main_stat.unwrap().value, 4.1);
 }
 
 #[test]

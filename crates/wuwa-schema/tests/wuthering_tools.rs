@@ -153,17 +153,11 @@ fn bad_records_never_produce_a_partial_source() {
             i["echoes"][1]["echoSubStatsValue2"] = json!(9.9)
         }),
         edit("inventory", |i| {
-            i["echoes"][1]["echoSubStatsType2"] = Value::Null
-        }),
-        edit("inventory", |i| {
             i["echoes"][1]["echoId"] = i["echoes"][0]["echoId"].clone()
-        }),
-        edit("character", |c| {
-            c["characters"]["Aemeath"]["echoes"]["0"]["echoId"] = json!("bad")
         }),
         edit("inventory", |i| {
             i["echoes"][0]["echo"] = json!("Missing");
-            i["echoes"][0]["echoSubStatsValue1"] = Value::Null;
+            i["echoes"][0]["echoSubStatsType1"] = json!("Bad");
         }),
         edit("inventory", |i| {
             i["echoes"][0]["echoSet"] = json!("Missing");
@@ -173,10 +167,7 @@ fn bad_records_never_produce_a_partial_source() {
             i["echoes"][0]["echo"] = json!("Missing");
             i["echoes"][1]["echoId"] = i["echoes"][0]["echoId"].clone();
         }),
-        edit("character", |c| {
-            c["characters"]["Missing"] = json!({"echoes":{"0":{"echoId":"bad"}}});
-        }),
-        edit("inventory", |i| i["equipped"]["bad"] = json!({"Aemeath":0})),
+        edit("inventory", |i| i["equipped"]["null"]["Aemeath"] = json!(5)),
     ] {
         assert!(!import(&file, &b, ids()).unwrap_err()[0].path.is_empty());
     }
@@ -189,6 +180,14 @@ fn leftovers_of_normal_app_use_do_not_reject_the_file() {
     let file = edit("inventory", |i| {
         i["equipped"]["null"]["Aemeath"] = json!(0);
         i["equipped"]["removed"] = json!({});
+        i["equipped"]["deleted"] = json!({"Aemeath":0});
+        let worn = i["echoes"][0]["echoId"].as_str().unwrap().to_owned();
+        i["equipped"][worn]["Deleted"] = json!(2);
+        for echo in [0, 1] {
+            i["echoes"][echo]["echoSubStatsType5"] = json!("none");
+            i["echoes"][echo]["echoSubStatsValue5"] = json!(0);
+        }
+        i["echoes"][1]["stat"] = json!("none");
         i["echoes"][1]["rank"] = json!("5");
         i["echoes"][1]["type"] = json!("1");
         let mut blank = i["echoes"][1].clone();
@@ -200,10 +199,21 @@ fn leftovers_of_normal_app_use_do_not_reject_the_file() {
     assert_eq!(doc.echoes, expected.echoes);
     for text in [
         "echoes[2].echo (unfinished",
+        "echoes[1].stat (not chosen)",
         "equipped.null.Aemeath (outdated",
+        "equipped.deleted (deleted Echo)",
+        "Deleted (deleted character)",
     ] {
         assert!(report.iter().any(|s| s.contains(text)), "{text}");
     }
+    let file = edit("inventory", |i| {
+        i["echoes"][1]["echoSubStatsValue2"] = json!(0)
+    });
+    assert_eq!(read(&file, &b).0.echoes[1].substats, None);
+    let file = edit("character", |c| {
+        c["characters"]["Aemeath"]["echoes"]["1"]["echoId"] = json!("deleted")
+    });
+    assert_eq!(read(&file, &b).0, expected);
 }
 
 #[test]
