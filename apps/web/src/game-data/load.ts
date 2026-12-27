@@ -1,0 +1,169 @@
+import type { FunctionReturnType } from "convex/server";
+import { Context, Effect } from "effect";
+import type { api } from "../../../../convex/_generated/api";
+import type { Patch } from "./cache";
+import { readCache, save, want } from "./cache";
+
+type Version = FunctionReturnType<typeof api.gameData.activeVersion>;
+const limit = 64 * 1024 * 1024;
+const publication = /^\d+\.\d+\.\d+-[1-9]\d*$/u;
+
+interface Candidate {
+  bytes: ArrayBuffer;
+  worker: Pick<Worker, "terminate">;
+}
+
+export class BundleWorker extends Context.Service<
+  BundleWorker,
+  {
+    prepare: (bytes: ArrayBuffer) => Promise<Candidate>;
+  }
+>()("web/game-data/BundleWorker") {}
+
+async function download(url: string, signal: AbortSignal) {
+  const source = new URL(url);
+  const local =
+    process.env.NODE_ENV !== "production" &&
+    source.protocol === "http:" &&
+    ["localhost", "127.0.0.1", "[::1]"].includes(source.hostname);
+  if (
+    (!local && source.protocol !== "https:") ||
+    source.username ||
+    source.password
+  ) {
+    throw new Error("Invalid patch URL");
+  }
+  const response = await fetch(url, {
+    credentials: "omit",
+    redirect: "error",
+    signal,
+  });
+  if (response.status !== 200 || !response.body) {
+    throw new Error("Patch unavailable");
+  }
+  let size = 0;
+  const bounded = response.body.pipeThrough(
+    new TransformStream<Uint8Array, Uint8Array>({
+      transform(chunk, controller) {
+        size += chunk.byteLength;
+        if (size > limit) {
+          throw new Error("Patch too large");
+        }
+        controller.enqueue(chunk);
+      },
+    })
+  );
+  return new Response(bounded).arrayBuffer();
+}
+
+const prepare = Effect.fn("gameData.prepare")(function* (
+  patch: Patch,
+  bytes: ArrayBuffer
+) {
+  const solver = yield* BundleWorker;
+  return yield* Effect.tryPromise(async () => {
+    if (
+      patch.version.length > 64 ||
+      !publication.test(patch.version) ||
+      bytes.byteLength > limit
+    ) {
+      throw new Error("Invalid patch");
+    }
+    const digest = await crypto.subtle.digest("SHA-256", bytes);
+    const hash = Array.from(new Uint8Array(digest), (b) =>
+      b.toString(16).padStart(2, "0")
+    ).join("");
+    if (hash !== patch.hash) {
+      throw new Error("Patch SHA-256 mismatch");
+    }
+    return solver.prepare(bytes);
+  });
+});
+
+export function loader(changed: (patch: Patch | undefined) => void) {
+  let active: Patch | undefined;
+  let worker: Candidate["worker"] | undefined;
+  let generation = 0;
+
+  function activate(patch: Patch, candidate: Candidate) {
+    worker?.terminate();
+    ({ worker } = candidate);
+    active = patch;
+    changed(patch);
+  }
+
+  const restore = Effect.gen(function* () {
+    const cached = yield* Effect.tryPromise(readCache).pipe(
+      Effect.orElseSucceed(() => [])
+    );
+    for (const { patch, bytes } of cached) {
+      const candidate = yield* prepare(patch, bytes).pipe(
+        Effect.orElseSucceed(() => undefined)
+      );
+      if (candidate) {
+        if (generation === 0) {
+          activate(patch, candidate);
+        } else {
+          candidate.worker.terminate();
+        }
+        return;
+      }
+    }
+    if (generation === 0) {
+      changed(undefined);
+    }
+  });
+
+  const update = Effect.fn("gameData.update")(function* (version: Version) {
+    generation += 1;
+    const id = generation;
+    if (!version) {
+      if (!active) {
+        changed(undefined);
+      }
+      return;
+    }
+    const patch = {
+      version: version.version,
+      hash: version.gameDataHash.toLowerCase(),
+    };
+    const storage = yield* Effect.tryPromise(() => want(patch.hash)).pipe(
+      Effect.orElseSucceed(() => false)
+    );
+    if (id !== generation || active?.hash === patch.hash) {
+      return;
+    }
+    const candidate = yield* Effect.tryPromise((signal) =>
+      download(version.gameDataUrl, signal)
+    ).pipe(
+      Effect.flatMap((bytes) => prepare(patch, bytes)),
+      Effect.orElseSucceed(() => undefined)
+    );
+    if (!candidate) {
+      if (id === generation && !active) {
+        changed(undefined);
+      }
+      return;
+    }
+    const current =
+      id === generation &&
+      (!storage ||
+        (yield* Effect.tryPromise(() => save(patch, candidate.bytes)).pipe(
+          Effect.orElseSucceed(() => true)
+        )));
+    if (current && id === generation) {
+      activate(patch, candidate);
+    } else {
+      candidate.worker.terminate();
+    }
+  });
+
+  return {
+    restore,
+    update,
+    close() {
+      generation += 1;
+      worker?.terminate();
+    },
+  };
+}

@@ -1,3 +1,4 @@
-import { Layer, ManagedRuntime } from "effect";
+import { ManagedRuntime } from "effect";
+import { bundleWorker } from "../game-data/worker";
 
-export const runtime = ManagedRuntime.make(Layer.empty);
+export const runtime = ManagedRuntime.make(bundleWorker);
