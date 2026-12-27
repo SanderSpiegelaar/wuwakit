@@ -40,26 +40,26 @@ async function backend() {
       ...generated,
       "./adapter.ts": async () => adapter,
     });
-    return await asUser(db, "rover");
+    return () => asUser(db, "rover");
   } finally {
     await vite.close();
   }
 }
 
-const paths: Record<string, string> = {
-  Action: "devices:pair",
-  Mutation: "devices:revoke",
-};
 export async function setup(context: BrowserContext, baseURL?: string) {
-  await signIn(context, baseURL);
-  const user = await backend();
+  const createUser = await backend();
   const iat = Math.floor(Date.now() / 1000);
   const payload = Buffer.from(
     JSON.stringify({ iat, exp: iat + 3600 })
   ).toString("base64url");
-  await context.route("**/api/auth/convex/token", (route) =>
-    route.fulfill({ json: { token: `test.${payload}.test` } })
-  );
+  async function login() {
+    await signIn(context, baseURL);
+    await context.route("**/api/auth/convex/token", (route) =>
+      route.fulfill({ json: { token: `test.${payload}.test` } })
+    );
+    return createUser();
+  }
+  let current = await login();
   const subscribers = new Set<() => Promise<void>>();
   const refreshAll = () =>
     Promise.all([...subscribers].map((update) => update()));
@@ -67,6 +67,7 @@ export async function setup(context: BrowserContext, baseURL?: string) {
   const gate = { opened: Promise.resolve() };
   // Bridge the browser's Convex socket to the real in-memory handlers.
   await context.routeWebSocket("ws://127.0.0.1:3210/**", (socket) => {
+    const user = current;
     let version = { querySet: 0, identity: 0, ts: "AAAAAAAAAAA=" };
     const queries = new Map<number, () => Promise<unknown>>();
     function transition(modifications: unknown[], changes = {}) {
@@ -119,6 +120,23 @@ export async function setup(context: BrowserContext, baseURL?: string) {
       }
       return added;
     }
+    async function execute(
+      type: string,
+      path: string,
+      args: Record<string, Value>
+    ) {
+      if (type === "Mutation") {
+        strictEqual(path, "devices:revoke");
+        return user.mutation(makeFunctionReference<"mutation">(path), args);
+      }
+      if (path === "devices:pair") {
+        answers.push(args.sameGameAccount as boolean | undefined);
+        await gate.opened;
+      } else {
+        strictEqual(path, "devices:deleteAccount");
+      }
+      return user.action(makeFunctionReference<"action">(path), args);
+    }
     socket.onMessage(async (raw) => {
       const message = JSON.parse(raw.toString());
       if (message.type === "Authenticate") {
@@ -132,15 +150,7 @@ export async function setup(context: BrowserContext, baseURL?: string) {
           udfPath,
           args: [args],
         } = message;
-        const pair = message.type === "Action";
-        strictEqual(udfPath, paths[message.type]);
-        if (pair) {
-          answers.push(args.sameGameAccount);
-          await gate.opened;
-        }
-        const result = pair
-          ? await user.action(api.devices.pair, args)
-          : await user.mutation(api.devices.revoke, args);
+        const result = await execute(message.type, udfPath, args);
         socket.send(
           JSON.stringify({
             type: `${message.type}Response`,
@@ -155,5 +165,14 @@ export async function setup(context: BrowserContext, baseURL?: string) {
       }
     });
   });
-  return { user, answers, gate, refreshAll };
+  return {
+    user: current,
+    answers,
+    gate,
+    refreshAll,
+    async signInAgain() {
+      current = await login();
+      return current;
+    },
+  };
 }

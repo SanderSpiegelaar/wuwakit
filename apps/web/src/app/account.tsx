@@ -36,6 +36,15 @@ export function UserMenu() {
             {data.user.name || data.user.email}
           </summary>
           <div className="bg-card absolute z-10 rounded-lg border p-2 shadow-lg sm:right-0">
+            <Link
+              className={buttonVariants({ variant: "ghost" })}
+              href="/delete-account"
+              onClick={(event) =>
+                event.currentTarget.closest("details")?.removeAttribute("open")
+              }
+            >
+              Delete account
+            </Link>
             <Button disabled={status === "pending"} onClick={signOut}>
               Sign out
             </Button>
