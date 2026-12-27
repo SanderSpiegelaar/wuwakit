@@ -221,7 +221,7 @@ async fn update(root: &Path, base: &Url, current: Option<&Patch>) -> Result<Opti
     let dir = root.join(&info.version);
     let stage = staging.keep();
     if dir.symlink_metadata().is_ok() {
-        // Move the old copy aside. The next cleanup removes it if it is ours.
+        // Move the old copy aside. `restore` brings it back if the next step does not happen.
         let mut aside = stage.clone().into_os_string();
         aside.push("-old");
         fs::rename(&dir, aside)?;
@@ -265,23 +265,41 @@ fn remove_patch(dir: &Path, version: &str) -> Result<()> {
     Ok(())
 }
 
+/// The version in a staging folder's name, and whether it holds a copy that was moved aside.
+fn staged(name: &str) -> Option<(&str, bool)> {
+    let name = name.strip_prefix(".stage-")?;
+    let old = name.strip_suffix("-old");
+    let (version, _) = old.unwrap_or(name).rsplit_once('-')?;
+    valid_version(version).then_some((version, old.is_some()))
+}
+
+/// Undo a switch that stopped after moving the old copy aside.
+fn restore(root: &Path) -> Result<()> {
+    for entry in fs::read_dir(root)? {
+        let entry = entry?;
+        if let Some((version, true)) = entry.file_name().to_str().and_then(staged)
+            && root.join(version).symlink_metadata().is_err()
+            && load(entry.path(), version).is_ok()
+        {
+            fs::rename(entry.path(), root.join(version))?;
+        }
+    }
+    Ok(())
+}
+
 fn prune(root: &Path, active: &str, previous: Option<&str>) -> Result<()> {
     for entry in fs::read_dir(root)? {
         let entry = entry?;
         let name = entry.file_name();
-        let Some(version) = name.to_str() else {
+        let Some(name) = name.to_str() else {
             continue;
         };
-        let staged = version
-            .strip_prefix(".stage-")
-            .map(|s| s.strip_suffix("-old").unwrap_or(s))
-            .and_then(|s| s.rsplit_once('-'))
-            .map(|(v, _)| v);
-        let version = staged.unwrap_or(version);
-        if valid_version(version)
-            && (staged.is_some() || (version != active && Some(version) != previous))
-            && entry.file_type()?.is_dir()
-        {
+        let (version, unused) = match staged(name) {
+            // Never delete a copy that could not be moved back yet.
+            Some((version, old)) => (version, !old || root.join(version).is_dir()),
+            None => (name, name != active && Some(name) != previous),
+        };
+        if valid_version(version) && unused && entry.file_type()?.is_dir() {
             let _ = remove_patch(&entry.path(), version);
         }
     }
@@ -293,6 +311,9 @@ async fn start(paths: &Paths, base: Option<&Url>) -> Result<Patch> {
     let root = paths.data.join("patches");
     fs::create_dir_all(&root)?;
     ensure!(root.symlink_metadata()?.is_dir(), "Invalid patch cache");
+    if restore(&root).is_err() {
+        tracing::warn!("Patch cache recovery failed");
+    }
     let (active, previous) = store.versions().await?;
     let current = active
         .as_deref()
@@ -305,6 +326,9 @@ async fn start(paths: &Paths, base: Option<&Url>) -> Result<Patch> {
     let next = match next {
         Err(_) if current.is_some() => {
             tracing::warn!("Patch update failed, using verified cache");
+            if restore(&root).is_err() {
+                tracing::warn!("Patch cache recovery failed");
+            }
             None
         }
         result => result?,
@@ -313,7 +337,9 @@ async fn start(paths: &Paths, base: Option<&Url>) -> Result<Patch> {
         Some(patch) => {
             let keep = match current {
                 // The same version with a new manifest leaves the rollback version alone.
-                Some(p) if p.version == patch.version => previous.clone(),
+                Some(p) if p.version == patch.version => {
+                    previous.clone().filter(|v| *v != patch.version)
+                }
                 other => other.map(|p| p.version),
             };
             (patch, keep)

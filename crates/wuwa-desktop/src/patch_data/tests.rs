@@ -226,6 +226,22 @@ async fn late_manifest_is_fetched_and_keeps_the_rollback_version() -> Result<()>
     Ok(())
 }
 
+#[tokio::test]
+async fn a_switch_that_stopped_halfway_is_undone() -> Result<()> {
+    let local = tempfile::tempdir()?;
+    install(local.path(), FIRST).await?;
+    let root = local.path().join("wuwakit/patches");
+    let aside = root.join(format!(".stage-{FIRST}-abc123-old"));
+    fs::rename(root.join(FIRST), &aside)?;
+    // Even when it cannot be moved back, cleanup keeps the only copy.
+    prune(&root, FIRST, None)?;
+    assert!(aside.is_dir());
+    let paths = Paths::acquire(local.path())?;
+    assert_eq!(paths.patch_data(None).await?.version, FIRST);
+    assert!(root.join(FIRST).is_dir() && !aside.exists());
+    Ok(())
+}
+
 #[test]
 fn rejects_paths_and_insecure_urls() {
     for version in ["../4.0.8-1", "4.0.8-1/..", "C:\\bad", "4.0.8-0", "4.0.8-1."] {

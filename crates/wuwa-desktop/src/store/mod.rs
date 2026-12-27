@@ -119,7 +119,8 @@ fn migrate(db: &mut rusqlite::Connection) -> Result<()> {
 }
 
 fn save(db: &mut rusqlite::Connection, items: Vec<Item>) -> Result<()> {
-    let tx = db.transaction()?;
+    // A read that later turns into a write fails at once when another connection writes.
+    let tx = db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
     let paired: bool = tx.query_row("SELECT paired FROM settings", [], |row| row.get(0))?;
     let write_id: Vec<u8> = tx.query_row("SELECT randomblob(16)", [], |row| row.get(0))?;
     for Item {

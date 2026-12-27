@@ -68,7 +68,10 @@ fn download(path: &Path, url: &str, sha256: &str) -> io::Result<NamedTempFile> {
                 .root_certs(RootCerts::PlatformVerifier)
                 .build(),
         )
-        .timeout_global(Some(Duration::from_secs(60)))
+        .timeout_connect(Some(Duration::from_secs(10)))
+        .timeout_recv_response(Some(Duration::from_secs(30)))
+        // 8 MB on a slow line. The size is limited too.
+        .timeout_recv_body(Some(Duration::from_secs(15 * 60)))
         .build()
         .new_agent();
     let mut response = agent.get(url).call().map_err(io::Error::other)?;

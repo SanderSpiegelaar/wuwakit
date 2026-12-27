@@ -126,6 +126,8 @@ test("failure leaves an active import untouched and otherwise records failure", 
   await send([], { ...failed, gapEndsAt: 15 });
   expect(await coverage()).toEqual([first]);
   await send([], complete(10, 1));
+  await send([], { ...failed, lastImportAt: 10 });
+  expect(await coverage()).toEqual([complete(10, 1)]);
   await send([], failed);
   expect(await coverage()).toEqual([{ ...failed, oldestPullAt: 1 }]);
 });

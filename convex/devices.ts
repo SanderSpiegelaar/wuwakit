@@ -28,11 +28,12 @@ async function accountRows(
   const history = sameGameAccount
     ? []
     : [
-        ctx.db
-          .query("convenePulls")
-          .withIndex("by_user_pool", (q) => q.eq("userId", userId)),
+        // Coverage goes first, so half-cleared history never counts as complete.
         ctx.db
           .query("conveneCoverage")
+          .withIndex("by_user_pool", (q) => q.eq("userId", userId)),
+        ctx.db
+          .query("convenePulls")
           .withIndex("by_user_pool", (q) => q.eq("userId", userId)),
         // BACK-11 adds materials here.
       ];

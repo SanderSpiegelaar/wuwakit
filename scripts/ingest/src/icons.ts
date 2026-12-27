@@ -136,7 +136,10 @@ export function iconPlan(entities: Entities, rows: Rows) {
   return plan;
 }
 
-const download = async (source: Source, path: string) => {
+type Inspect = (
+  bytes: Buffer
+) => Promise<{ width: number; height: number; format: string }>;
+const download = async (source: Source, path: string, inspect: Inspect) => {
   const pin = patch[source];
   if (!commit.test(pin)) {
     throw new Error("Invalid icon pin");
@@ -168,6 +171,10 @@ const download = async (source: Source, path: string) => {
   if (bytes && !bytes.length) {
     throw new Error("Empty icon");
   }
+  if (bytes) {
+    // Never cache a broken image.
+    await inspect(bytes);
+  }
   await mkdir(file.slice(0, file.lastIndexOf("/")), { recursive: true });
   // A half-written file would count as cached, and an empty one as a 404.
   const temp = `${file}.${crypto.randomUUID()}`;
@@ -178,9 +185,7 @@ const download = async (source: Source, path: string) => {
 export const resolveIcons = Effect.fnUntraced(function* (
   plan: ReturnType<typeof iconPlan>,
   dir: string,
-  inspect: (
-    bytes: Buffer
-  ) => Promise<{ width: number; height: number; format: string }>,
+  inspect: Inspect,
   get = download,
   credits: Record<string, unknown> = sources
 ) {
@@ -195,7 +200,7 @@ export const resolveIcons = Effect.fnUntraced(function* (
       return existing;
     }
     const pending = (async () => {
-      const data = await get(source, path);
+      const data = await get(source, path, inspect);
       if (!data) {
         return null;
       }

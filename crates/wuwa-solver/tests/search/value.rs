@@ -112,7 +112,11 @@ fn equipped_and_floor_rescue_match_repeated_search() {
                 )
                 .unwrap();
                 s.echoes[1].substats.truncate(3);
-                if let Some(best) = search.builds.first().filter(|x| x.score > baseline) {
+                if let Some(best) = search
+                    .builds
+                    .first()
+                    .filter(|x| x.score as f32 > baseline as f32)
+                {
                     chance += outcome.probability;
                     gain += outcome.probability * 100. * (best.score - baseline) / baseline;
                 }

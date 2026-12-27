@@ -199,7 +199,7 @@ async function mergeCoverage(
         stored.lastImportOutcome === "in_progress") ||
       (lastImportAt === stored.lastImportAt &&
         stored.lastImportOutcome === "complete" &&
-        lastImportOutcome === "in_progress"))
+        lastImportOutcome !== "complete"))
   ) {
     return;
   }

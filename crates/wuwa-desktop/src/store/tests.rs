@@ -135,13 +135,15 @@ async fn invalid_record_rolls_back_whole_write() -> Result<()> {
 }
 
 #[tokio::test]
-async fn two_first_opens_both_succeed() -> Result<()> {
+async fn two_connections_open_and_save_together() -> Result<()> {
     for _ in 0..10 {
         let dir = tempfile::tempdir()?;
         let paths = Paths::acquire(dir.path())?;
         let (a, b) = tokio::join!(Store::open(&paths), Store::open(&paths));
-        a?;
-        b?;
+        let (a, b) = (a?, b?);
+        let (first, second) = tokio::join!(a.save(vec![echo()]), b.save(vec![echo()]));
+        first?;
+        second?;
     }
     Ok(())
 }
