@@ -21,19 +21,18 @@ async function authorizedIngest(request: Request) {
   if (!(expected && header?.startsWith("Bearer "))) {
     return false;
   }
-  const encoder = new TextEncoder();
-  const [given, stored] = await Promise.all(
-    [header.slice(7), expected].map(
-      async (value) =>
-        new Uint8Array(
-          await crypto.subtle.digest("SHA-256", encoder.encode(value))
-        )
-    )
-  );
+  const digest = async (value: string) =>
+    new Uint8Array(
+      await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value))
+    );
+  const [given, stored] = await Promise.all([
+    digest(header.slice(7)),
+    digest(expected),
+  ]);
   let difference = 0;
-  for (let i = 0; i < given.length; i += 1) {
+  for (const [i, byte] of given.entries()) {
     // biome-ignore lint/suspicious/noBitwiseOperators: compare all 32 digest bytes without short-circuiting.
-    difference |= given[i] ^ stored[i];
+    difference |= byte ^ (stored[i] ?? 0);
   }
   return difference === 0;
 }
