@@ -1,6 +1,7 @@
 //! Versioned Rust types shared by every client, exported to TypeScript with `ts-rs`.
 
 mod account;
+pub mod convert;
 mod fingerprint;
 pub mod import;
 pub mod matching;

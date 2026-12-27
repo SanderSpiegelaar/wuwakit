@@ -10,14 +10,20 @@ These are app-to-app-file probes on 2026-12-27, before CORE-15/16. They establis
 
 Use the selected bundle's `patch` and `requiredWosSchemaVersion` for WOS. Neither app supplies the bundle revision. For each release pin both the external catalog and the bundle revision. Join **within each entity kind** by unique English label, ignoring case only, to `entities.<kind>[].entity.names.en` and take the row's `id`. Check Echo cost and membership in `sonataIds`. Require a unique reverse key for export. Review exceptions as explicit patch-specific aliases, never by stripping punctuation or guessing from array order.
 
-Checked read-only against `dist/4.0.8-3/game-data.json` (patch `4.0`, WOS 1). The [Tools source](https://github.com/ryanbenson/wuthering-waves-optimizer/tree/b81e369a8afa52b2b4d21ef4c887b151c6db496d/src) is pinned independently of the live deployment. To repeat the audit, enumerate these key/name pairs and count keys with exactly one matching bundle row. Counts are label matches, not proof of every build.
+Checked read-only against `dist/4.0.8-3/game-data.json` (patch `4.0`, WOS 1). The [Tools source](https://github.com/ryanbenson/wuthering-waves-optimizer/tree/b81e369a8afa52b2b4d21ef4c887b151c6db496d/src) is pinned independently of the live deployment. To repeat the audit, enumerate these key/name pairs and count keys with exactly one matching bundle row. Counts include the reviewed aliases below. They do not prove every build.
 
 | Tools catalog under src (S) | Unique matches | Sample key → ID | Unresolved keys |
 | --- | --- | --- | --- |
-| `echoes/index.ts` mainEchoesData key/name | 209/252 | Hoartoise → 390070105 | 42 Phantom keys and FractsidusThruster |
+| `echoes/index.ts` mainEchoesData key/name | 250/252 | Hoartoise → 390070105 | FractsidusThruster, PhantomKronaclaw |
 | `echoes/stats.ts` echoSetLabelMap | 39/39 | FreezingFrost → 1 | None |
 | `characters/characters.ts` characterPickerRoster key/name | 59/67 | Aemeath → 1210 | Eight Rover variants |
-| `weapons/weapons.ts` weapon lists key/name | 119/128 | EmeraldOfGenesis → 21020015 | Sword18, Broadblade41, Rectifier25, Pistols26, Gauntlets21D, OriginiteTypeI, II, III and V |
+| `weapons/weapons.ts` weapon lists key/name | 128/128 | EmeraldOfGenesis → 21020015 | None |
+
+Tools imports `Phantom: X` as the unique base Echo named X and exports the base key. Of 42 skins, 37 match directly. Four more use the exact base labels `Nightmare: Crownless`, `Nightmare: Inferno Rider`, `Twin Nova: Collapsar Blade` and `Twin Nova: Nebulous Cannon`. The bundle has only `Reminiscence: Kronaclaw` for Kronaclaw and no Fractsidus Thruster. Each Rover element has two rows with the same English name and no gender field. Leave these keys unresolved.
+
+The nine weapon aliases use the exact labels `Sword#18`, `Broadblade#41`, `Rectifier#25`, `Pistols#26`, `Gauntlets#21D` and `Originite: Type I`, `II`, `III`, `V`. Require a unique bundle row for each alias.
+
+Report the path, key and reason for each unresolved catalog key in `unsupported_fields`. Skip the affected inventory row, character with its equipped weapon, or weapon alone. Keep skipped IDs for duplicate and reference checks. Skipped Echoes and characters make ownership partial. Keep confirmed links and leave unclaimed owners unknown. References to absent records still abort import.
 
 Tacet Lab (E) supplies the labels `Hoartoise` and `Freezing Frost` directly and the other two IDs as decimal strings. Check them against the same rows. Only these four correspondences were verified for `catalog-4.0`. The sample Echo allows Sonatas 5 and 1. The bundle's five-star cost-1 +25 row has ATK 18% and fixed HP 2,280. Only the variable stat is stored. The five-star roll tables allow flat ATK 30 and ATK 6.4% or 7.1%. Keep displayed percentage points, never fractions. Round only to the game's precision.
 
@@ -41,8 +47,8 @@ Decode `data.inventory` and `data.character` once after parsing the envelope. Be
 | `Eo.echoSubStatsTypeN, echoSubStatsValueN` | substats in N order, 1–5 | E — ATK_FLAT 30 points and ATK 6.4 percentage points. Null pair is empty. Reject half a pair. Empty positions lost. |
 | `Eo.locked, trash, temp, ignoreFromOptimizer, favorite` | Unsupported for this probe | E — absent on first copy, false on second. True-state semantics not verified. Do not equate optimizer exclusion with discard. |
 | `I.equipped[echoId][characterKey]`, `C.echoes[0..4].echoId` | equippedBy, equippedSlot = index + 1 | E/S — reconcile both views. The sample's literal `"null"` key points at empty slot 4, not an item. Ignore only confirmed empty placeholders. In this complete inventory the unreferenced copy is unequipped (null). |
-| `C.echoes[i].type, echo, rank, stat, echoSet, echoSubStatsTypeN, echoSubStatsValueN` | No second item | E — null placeholders even on linked slot 0. Read inventory by ID. Inline-only records not verified. |
-| `C.mainEcho.echo, rank` | Redundant name and stars | E — cannot identify a copy. Check against slot 0. |
+| `C.echoes[i].type, echo, rank, stat, echoSet, echoSubStatsTypeN, echoSubStatsValueN` | No second item | E — null placeholders even on linked slot 0. Read inventory by ID. Report inline data and treat equipment as partial. |
+| `C.mainEcho.echo, rank` | Redundant name and stars | E — cannot identify a copy. Report disagreements and use slot 0. |
 | `character.characters` map key, `C.weapon` | resonatorId, weaponId and weapon.equippedBy | E — one equipped weapon per owner. Allocate weapon UUID. No spare weapon inventory or explicit default level/rank here. |
 | `C.characterLevel, talents` | Progression not verified | S — [shared fields](https://github.com/ryanbenson/wuthering-waves-optimizer/blob/b81e369a8afa52b2b4d21ef4c887b151c6db496d/src/characters/buildFields.ts), absent here. Leave level, ascension, chain, Forte, nodes and weapon progression unknown. |
 | `C.builds[]` including id, name, timestamps, echoes and mainEcho, `activeBuildId, activeStance, echoSetBonus.*, weaponPassives.*` | Unsupported | E/S — use live C. Its saved default build had empty slots. |
