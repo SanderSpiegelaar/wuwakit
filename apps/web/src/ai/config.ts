@@ -1,0 +1,76 @@
+"use client";
+
+import { Option, Schema } from "effect";
+
+const storageKey = "wuwakit_byok_v1";
+export const providers = [
+  "OpenRouter",
+  "OpenAI",
+  "Gemini",
+  "Anthropic",
+  "Custom",
+] as const;
+export type Provider = (typeof providers)[number];
+
+const endpoints = {
+  OpenRouter: "https://openrouter.ai/api/v1",
+  OpenAI: "https://api.openai.com/v1",
+  Gemini: "https://generativelanguage.googleapis.com/v1beta",
+  Anthropic: "https://api.anthropic.com/v1",
+};
+
+const loopback = /^127(?:\.\d{1,3}){3}$/u;
+
+export function destination(provider: Provider, baseUrl: string) {
+  const url = URL.parse(provider === "Custom" ? baseUrl : endpoints[provider]);
+  if (
+    !url ||
+    url.username ||
+    url.password ||
+    url.href.includes("?") ||
+    url.href.includes("#")
+  ) {
+    return;
+  }
+  const local =
+    url.hostname === "localhost" ||
+    url.hostname === "[::1]" ||
+    loopback.test(url.hostname);
+  if (url.protocol === "https:" || (local && url.protocol === "http:")) {
+    return url;
+  }
+}
+
+const config = Schema.Struct({
+  provider: Schema.Literals(providers),
+  baseUrl: Schema.String,
+  model: Schema.String,
+  apiKey: Schema.String,
+});
+export type ProviderConfig = typeof config.Type;
+const decode = Schema.decodeUnknownOption(Schema.fromJsonString(config));
+
+function valid(value: ProviderConfig) {
+  return (
+    value.model.trim() &&
+    (value.provider === "Custom" || value.apiKey.trim()) &&
+    destination(value.provider, value.baseUrl)?.href === value.baseUrl
+  );
+}
+
+export function readConfig() {
+  const value = Option.getOrUndefined(decode(localStorage.getItem(storageKey)));
+  return value && valid(value) ? value : undefined;
+}
+
+export function saveConfig(value: ProviderConfig) {
+  if (!valid(value)) {
+    return false;
+  }
+  localStorage.setItem(storageKey, JSON.stringify(value));
+  return true;
+}
+
+export function clearConfig() {
+  localStorage.removeItem(storageKey);
+}
