@@ -32,9 +32,9 @@ verify-wasm:
 verify-e2e: verify-wasm
     bun run --cwd apps/web e2e
 
-# Run golden PNG/EXR OCR suite and dump annotated debug overlays on failure
+# Replay golden stills with overlays. Set OCR_MODEL to include the model-backed tests.
 verify-vision:
-    cargo nextest run --release -p wuwakit-vision --features debug-artifacts --success-output immediate
+    cargo nextest run --locked -p wuwakit-vision --features debug-artifacts --success-output immediate {{if env("OCR_MODEL", "") != "" { "--run-ignored all" } else { "" }}}
 
 # Lint, typecheck, and test Next.js + Convex
 verify-web: verify-wasm
@@ -42,5 +42,5 @@ verify-web: verify-wasm
     bun run typecheck
     bun run test
 
-# Pre-PR verification gate. Run verify-win-compile and verify-vision separately; add verify-vision here with its first test.
-verify-all: verify-rust verify-schema verify-web
+# Pre-PR verification gate. Run verify-win-compile separately.
+verify-all: verify-vision verify-rust verify-schema verify-web
