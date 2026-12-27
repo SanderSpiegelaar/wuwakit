@@ -109,6 +109,7 @@ export function solverClient(connect: (crash: () => void) => Connection) {
     let bytes = initial;
     let connection: Connection | undefined;
     let ready: Promise<Connection> | undefined;
+    let lost: Promise<never>;
     let crashed: () => void = () => undefined;
     function open(buffer: ArrayBuffer) {
       let fail: (error: Error) => void;
@@ -127,6 +128,7 @@ export function solverClient(connect: (crash: () => void) => Connection) {
           stop("Solver crashed");
         }
       }
+      lost = failed;
       const current = connect(crash);
       connection = current;
       crashed = crash;
@@ -150,6 +152,10 @@ export function solverClient(connect: (crash: () => void) => Connection) {
       session() {
         ready ??= open(bytes.slice(0));
         return ready;
+      },
+      async pity(history: string) {
+        const current = await worker.session();
+        return Promise.race([current.pity(history), lost]);
       },
       activate(patch: Patch) {
         if (queue.size) {
@@ -301,7 +307,7 @@ export function solverClient(connect: (crash: () => void) => Connection) {
       }
       // This read-only call leaves the search cursor untouched.
       return Effect.tryPromise({
-        try: async () => (await current.worker.session()).pity(history),
+        try: () => current.worker.pity(history),
         catch: (cause) => {
           current.worker.failed(cause);
           return new SolverError({ message: "Pity unavailable", cause });

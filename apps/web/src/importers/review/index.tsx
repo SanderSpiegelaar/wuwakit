@@ -114,7 +114,11 @@ export function ImportReview({
   const review = useReview(source);
   const { preview, busy, saving, error, finished } = review;
   if (finished) {
-    return <p role="status">{finished}</p>;
+    return (
+      <p ref={(node) => node?.focus()} role="status" tabIndex={-1}>
+        {finished}
+      </p>
+    );
   }
   const plan = preview?.plan;
   const ready =

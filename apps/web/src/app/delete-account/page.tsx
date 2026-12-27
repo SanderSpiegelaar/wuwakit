@@ -22,8 +22,9 @@ function BrowserData() {
       <Link className="underline" href="/echoes">
         Echo bag
       </Link>{" "}
-      pages. Discord or Google may still list WuWaKit as a connected app until
-      you remove it there. WuWaKit does not keep their access tokens.
+      pages, or clear this site&apos;s data in your browser. Discord or Google
+      may still list WuWaKit as a connected app until you remove it there.
+      WuWaKit does not keep their access tokens.
     </p>
   );
 }

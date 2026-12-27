@@ -6,7 +6,7 @@ import { NuqsAdapter } from "nuqs/adapters/next/app";
 import { Suspense, use, useEffect, useMemo, useState } from "react";
 import { AccountView, useAccount } from "@/account";
 import type { Patch } from "@/game-data/cache";
-import { readCache } from "@/game-data/cache";
+import { readBundle } from "@/game-data/cache";
 import { ActivePatch } from "@/game-data/status";
 import type { GameDataBundle } from "../../../../../packages/shared-types/src/generated/GameDataBundle";
 import { Results } from "./results";
@@ -222,13 +222,10 @@ function BuildData({ patch }: { patch: Patch }) {
   const [bundle, setBundle] = useState<GameDataBundle | null>();
   useEffect(() => {
     let closed = false;
-    readCache()
-      .then((entries) => {
-        const bytes = entries.find(
-          (entry) => entry.patch.hash === patch.hash
-        )?.bytes;
+    readBundle(patch)
+      .then((value) => {
         if (!closed) {
-          setBundle(bytes ? JSON.parse(new TextDecoder().decode(bytes)) : null);
+          setBundle(value);
         }
       })
       .catch(() => {

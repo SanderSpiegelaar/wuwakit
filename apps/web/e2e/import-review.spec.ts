@@ -6,7 +6,8 @@ import bundle from "../../../tests/golden/bundle/valid.json" with {
 import { setup } from "./account-backend";
 import { expect, test } from "./fixtures";
 
-const patch = "4.0.0-1";
+const version = "4.0.8-4";
+const { patch } = bundle;
 const empty = {
   schemaVersion: 1,
   patch,
@@ -28,11 +29,11 @@ const upgraded = { ...weapon, instanceId: other, rank: 2 };
 
 test.beforeEach(async ({ context, baseURL }) => {
   const { user } = await setup(context, baseURL);
-  const body = JSON.stringify({ ...bundle, patch });
+  const body = JSON.stringify(bundle);
   const url = "https://assets.example/review.json";
   await user.run((ctx) =>
     ctx.db.insert("gameVersions", {
-      version: patch,
+      version,
       isActive: true,
       releasedAt: 1,
       gameDataUrl: url,
@@ -111,6 +112,32 @@ test("equal copies survive a repeat with fresh IDs", async ({ page }) => {
   await expect(page.getByText("No changes.")).toBeVisible();
   await expect(saveButton(page)).toBeDisabled();
   expect(await stored(page)).toBe(before);
+});
+
+test("an account from an older patch takes a new import", async ({ page }) => {
+  await review(page, original);
+  await save(page);
+  await page.evaluate(
+    (old) =>
+      new Promise<void>((resolve) => {
+        const open = indexedDB.open("wuwakit-account");
+        open.onsuccess = () => {
+          const change = open.result.transaction("account", "readwrite");
+          change.objectStore("account").put(old, "wos");
+          change.oncomplete = () => resolve();
+          open.result.close();
+        };
+      }),
+    JSON.stringify({ ...original, patch: "3.9" })
+  );
+  await review(page, { ...empty, resonators: [{ resonatorId: 1, level: 1 }] });
+  await save(page);
+  await expect(page.getByText("Saved in this browser.")).toBeFocused();
+  expect(JSON.parse(await stored(page))).toMatchObject({
+    patch,
+    weapons: [weapon],
+    resonators: [{ resonatorId: 1 }],
+  });
 });
 
 test("review a match or owner loss and rematch after another tab saves", async ({

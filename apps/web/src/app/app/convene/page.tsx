@@ -7,7 +7,7 @@ import { Fragment, use, useEffect, useState } from "react";
 import { useAllPages } from "@/account/pages";
 import { PersonalView } from "@/app/account";
 import type { Patch } from "@/game-data/cache";
-import { readCache } from "@/game-data/cache";
+import { readBundle } from "@/game-data/cache";
 import { ActivePatch } from "@/game-data/status";
 import { runtime } from "@/lib/runtime";
 import { Solver } from "@/workers/solver-client";
@@ -16,10 +16,17 @@ import type { ConfirmedBanner } from "../../../../../../packages/shared-types/sr
 import type { ConveneCoverage } from "../../../../../../packages/shared-types/src/generated/ConveneCoverage";
 import type { ConvenePull } from "../../../../../../packages/shared-types/src/generated/ConvenePull";
 import type { ConveneState } from "../../../../../../packages/shared-types/src/generated/ConveneState";
-import type { GameDataBundle } from "../../../../../../packages/shared-types/src/generated/GameDataBundle";
 import type { Pool } from "../../../../../../packages/shared-types/src/generated/Pool";
 
-function Pity({ history, patch }: { history: string; patch: Patch }) {
+function Pity({
+  history,
+  patch,
+  pool,
+}: {
+  history: string;
+  patch: Patch;
+  pool: Pool;
+}) {
   const [answer, setAnswer] = useState<{
     history: string;
     state: ConveneState | null;
@@ -53,7 +60,7 @@ function Pity({ history, patch }: { history: string; patch: Patch }) {
   return (
     <div className="font-medium" role="status">
       <p>5-star pity · {pityExact ? pity : `at least ${pity}`}</p>
-      <p>Featured guarantee · {label}</p>
+      {pool.guarantee !== "none" && <p>Featured guarantee · {label}</p>}
     </div>
   );
 }
@@ -61,6 +68,7 @@ function Pity({ history, patch }: { history: string; patch: Patch }) {
 interface HistoryProps {
   coverage: ConveneCoverage;
   patch: Patch;
+  pool: Pool;
   pulls: ConvenePull[];
 }
 
@@ -69,12 +77,12 @@ function BannerPages({
   cursor = null,
   ...history
 }: HistoryProps & { banners?: ConfirmedBanner[]; cursor?: string | null }) {
-  const { cardPoolType, lastImportAt } = history.coverage;
-  // Only the intervals matter. Rust compares each pull on its own time basis.
+  const { cardPoolType } = history.coverage;
+  // Only the intervals matter, and a constant time lets players share the cached result.
   const result = useQuery(api.gameData.bannersByPool, {
     cardPoolType,
     cursor,
-    now: { utc: lastImportAt, server: lastImportAt },
+    now: { utc: 0, server: 0 },
   });
   if (!result) {
     return <p role="status">Loading banners…</p>;
@@ -87,11 +95,12 @@ function BannerPages({
       <BannerPages {...history} banners={rows} cursor={result.continueCursor} />
     );
   }
-  const { coverage, pulls, patch } = history;
+  const { coverage, pulls, patch, pool } = history;
   return (
     <Pity
       history={JSON.stringify({ coverage, pulls, banners: rows })}
       patch={patch}
+      pool={pool}
     />
   );
 }
@@ -159,7 +168,7 @@ function Timeline({
   );
 }
 
-function History({ coverage, patch }: Omit<HistoryProps, "pulls">) {
+function History({ coverage, patch, pool }: Omit<HistoryProps, "pulls">) {
   const { results, status } = useAllPages(api.account.listPulls, {
     cardPoolType: coverage.cardPoolType,
   });
@@ -176,7 +185,12 @@ function History({ coverage, patch }: Omit<HistoryProps, "pulls">) {
       )}
       {status === "Exhausted" ? (
         <>
-          <BannerPages coverage={coverage} patch={patch} pulls={results} />
+          <BannerPages
+            coverage={coverage}
+            patch={patch}
+            pool={pool}
+            pulls={results}
+          />
           {results.length ? (
             <Timeline gapEndsAt={coverage.gapEndsAt} pulls={results} />
           ) : (
@@ -196,14 +210,8 @@ function Pools({ patch }: { patch: Patch }) {
   const [selected, setSelected] = useState<number | null>(null);
   useEffect(() => {
     let closed = false;
-    readCache()
-      .then((entries) => {
-        const bytes = entries.find(
-          (entry) => entry.patch.hash === patch.hash
-        )?.bytes;
-        const bundle: GameDataBundle = JSON.parse(
-          new TextDecoder().decode(bytes)
-        );
+    readBundle(patch)
+      .then((bundle) => {
         if (!closed) {
           setPools(bundle.convene.pools);
         }
@@ -252,7 +260,12 @@ function Pools({ patch }: { patch: Patch }) {
         {pool.fourStarPityPulls ?? "unknown"}
       </p>
       {record ? (
-        <History coverage={record} key={pool.cardPoolType} patch={patch} />
+        <History
+          coverage={record}
+          key={pool.cardPoolType}
+          patch={patch}
+          pool={pool}
+        />
       ) : (
         <p>No pulls yet. Import and sync this pool from the desktop app.</p>
       )}

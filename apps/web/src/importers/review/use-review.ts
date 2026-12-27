@@ -3,7 +3,7 @@ import { RegistryContext } from "@effect/atom-react";
 import { Effect } from "effect";
 import { use, useEffect, useId, useRef, useState } from "react";
 import { readLocal, saveLocalAccount, subscribe } from "@/account/local";
-import { readCache } from "@/game-data/cache";
+import { readBundle } from "@/game-data/cache";
 import { ActivePatch } from "@/game-data/status";
 import { runtime } from "@/lib/runtime";
 import { Solver } from "@/workers/solver-client";
@@ -14,9 +14,10 @@ import type { ImportSource } from "../../../../../packages/shared-types/src/gene
 import { applicable } from "./plan";
 
 interface Preview {
+  account: string;
   answers: ImportAnswer[];
   base: ImportPlan;
-  bundle?: GameDataBundle;
+  bundle: GameDataBundle;
   plan: ImportPlan;
   revision?: string;
 }
@@ -47,15 +48,18 @@ export function useReview(source: ImportSource) {
     const check = Effect.gen(function* () {
       const solver = yield* Solver;
       const revision = yield* readLocal;
-      const account =
-        revision ??
-        JSON.stringify({
-          schemaVersion: 1,
-          patch: patch.version,
-          echoes: [],
-          weapons: [],
-          resonators: [],
-        });
+      const bundle = yield* Effect.tryPromise(() => readBundle(patch));
+      const empty = {
+        schemaVersion: bundle.requiredWosSchemaVersion,
+        echoes: [],
+        weapons: [],
+        resonators: [],
+      };
+      // Rust checks every record against this bundle, so an older account can move to its patch.
+      const account = JSON.stringify({
+        ...(revision ? JSON.parse(revision) : empty),
+        patch: bundle.patch,
+      });
       const { document } = yield* solver.solve(
         key,
         patch,
@@ -86,13 +90,7 @@ export function useReview(source: ImportSource) {
       const { result: base } = yield* review(seed, []);
       const kept = applicable(base, answers);
       const plan = kept.length ? (yield* review(base, kept)).result : base;
-      const entries = yield* Effect.tryPromise(readCache);
-      const bytes = entries.find(
-        (entry) => entry.patch.hash === patch.hash
-      )?.bytes;
-      const bundle: GameDataBundle | undefined =
-        bytes && JSON.parse(new TextDecoder().decode(bytes));
-      return { revision, base, plan, answers: kept, bundle };
+      return { account, revision, base, plan, answers: kept, bundle };
     });
     runtime.runPromise(check, { signal: controller.signal }).then(
       (next) => {
@@ -141,7 +139,7 @@ export function useReview(source: ImportSource) {
             key,
             patch,
             {
-              account: revision ?? JSON.stringify(plan.before),
+              account: preview.account,
               requested: [],
               request: { kind: "applyImport", plan, answers: preview.answers },
             },

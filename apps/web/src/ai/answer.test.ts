@@ -107,17 +107,24 @@ test("hides fabricated quantities across parts and in headings", async () => {
     "one in four",
     "one out of ten",
     "+25%",
+    "DPS gain: +25",
+    "Damage per second increases by +25.",
+    "The damage rises to +25",
+    "Spark returns in patch 4.9",
+    "The rerun starts 15.01.2027",
+    "It deals 1.234.567 damage",
+    "Raise it to level 5000",
     "0.5 chance",
   ];
   const { shown, request } = answer(
     mock([
       ...unsafe.map((heading) => ({ heading, parts: [{ text: "OK" }] })),
       { heading: "Gain", parts: [{ text: "1" }, { text: "2%" }] },
-      { heading: "Patch 4.0.8", parts: [{ text: "3-piece +25 level 90" }] },
+      { heading: "Tuning", parts: [{ text: "Take the 3-piece Echo to +25" }] },
     ])
   );
   await Effect.runPromise(request);
-  expect(shown.pop()).toBe("Patch 4.0.8\n3-piece +25 level 90");
+  expect(shown.pop()).toBe("Tuning\nTake the 3-piece Echo to +25");
   expect(shown).toHaveLength(unsafe.length + 1);
   for (const section of shown) {
     expect(section).toMatch(hidden);
@@ -144,6 +151,7 @@ test("resolves only known scalar paths in the sent snapshot", async () => {
     "builds[0].missing",
     "builds[1].dps",
     "schemaVersion",
+    "activeEndgame.towerOfAdversity.cycleEndsAt",
     "conveneState[0].guaranteed",
   ];
   const { shown, request } = answer(
@@ -154,6 +162,8 @@ test("resolves only known scalar paths in the sent snapshot", async () => {
         parts: [{ ref: "squadDiagnostics[1].currentDps" }],
       },
       reference("topUnrolledEchoCandidates[0].fullTuning.upgradeProbability"),
+      reference("topUnrolledEchoCandidates[0].bestFit"),
+      reference("roster.ownedIds[0]"),
       reference("conveneState[0].pity"),
       reference("waveplateRoiRanking[0].dpsGainPer60Wp"),
       reference(
@@ -172,6 +182,8 @@ test("resolves only known scalar paths in the sent snapshot", async () => {
     expect.stringContaining(
       "Wind, best for Spark (estimated 50% upgrade probability)"
     ),
+    "Review\nSpark",
+    "Review\nSpark",
     "Review\nPool 1 (at least 10 pulls toward pity)",
     "Review\nSpark (3% DPS gain per 60 Waveplates)",
     "Review\ntowerOfAdversity stage demo (60% electro resistance)",
@@ -247,7 +259,6 @@ test("label exceptions cannot mask DPS, and split words are checked together", a
     mock([
       { heading: "Level 90 DPS", parts: [{ text: "OK" }] },
       { heading: "Chance", parts: [{ text: "one i" }, { text: "n four" }] },
-      { heading: "4.0.8", parts: [{ text: "Lv. 90" }] },
       { heading: "Swap", parts: [{ text: "Use the one in your 4-cost slot" }] },
     ])
   );
@@ -255,7 +266,6 @@ test("label exceptions cannot mask DPS, and split words are checked together", a
   expect(shown).toEqual([
     expect.stringMatching(hidden),
     expect.stringMatching(hidden),
-    "4.0.8\nLv. 90",
     "Swap\nUse the one in your 4-cost slot",
   ]);
 });

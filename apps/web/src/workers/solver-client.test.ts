@@ -144,3 +144,13 @@ test("pity reads the verified bundle without disturbing a running search", async
   controller.abort();
   await first;
 });
+
+test("a worker crash fails an unanswered pity call", async () => {
+  const { client, worker, connect, first } = await fixture();
+  worker.pity.mockReturnValue(new Promise(() => undefined));
+  const answer = Effect.runPromise(Effect.flip(client.pity(patch, "{}")));
+  await vi.waitUntil(() => worker.pity.mock.calls.length > 0);
+  connect.mock.calls[0]?.[0]();
+  expect((await answer).message).toBe("Pity unavailable");
+  await first;
+});
