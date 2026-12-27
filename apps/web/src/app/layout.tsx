@@ -1,6 +1,7 @@
 import "@workspace/ui/globals.css";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { GameDataStatus } from "@/game-data/status";
 import { UserMenu } from "./account";
 import { Navigation } from "./navigation";
 
@@ -50,6 +51,7 @@ export default function RootLayout({
           tabIndex={-1}
         >
           {children}
+          <GameDataStatus />
         </main>
       </body>
     </html>

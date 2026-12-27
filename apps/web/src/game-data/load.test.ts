@@ -63,7 +63,7 @@ function tab() {
           const session = new Session(new TextDecoder().decode(bytes));
           return Promise.resolve({
             bytes,
-            worker: { terminate: () => session.free() },
+            worker: { activate: vi.fn(), terminate: () => session.free() },
           });
         },
       })

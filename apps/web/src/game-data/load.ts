@@ -11,7 +11,7 @@ const publication = /^\d+\.\d+\.\d+-[1-9]\d*$/u;
 
 interface Candidate {
   bytes: ArrayBuffer;
-  worker: Pick<Worker, "terminate">;
+  worker: Pick<Worker, "terminate"> & { activate: (patch: Patch) => void };
 }
 
 export class BundleWorker extends Context.Service<
@@ -92,6 +92,7 @@ export function loader(
   function activate(patch: Patch, candidate: Candidate) {
     worker?.terminate();
     ({ worker } = candidate);
+    worker.activate(patch);
     active = patch;
     changed(patch);
   }
@@ -140,6 +141,7 @@ export function loader(
     }
     if (active?.hash === patch.hash) {
       if (active.version !== patch.version) {
+        worker?.activate(patch);
         active = patch;
         changed(patch);
       }

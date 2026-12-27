@@ -5,6 +5,7 @@ import { ConvexClient } from "convex/browser";
 import { useEffect, useState } from "react";
 import { runtime } from "@/lib/runtime";
 import { api } from "../../../../convex/_generated/api";
+import { SolverFixture } from "../../e2e/solver-fixture";
 import type { Patch } from "./cache";
 import { loader } from "./load";
 
@@ -55,6 +56,9 @@ export function GameDataStatus() {
   return (
     <div role="status">
       {!!patch && <span>Game data · Patch {patch.version}</span>}
+      {process.env.NEXT_PUBLIC_SOLVER_E2E === "1" && patch && (
+        <SolverFixture patch={patch} />
+      )}
       {patch === null && (
         <>
           Game data is not loaded yet.{" "}
