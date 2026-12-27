@@ -72,13 +72,13 @@ fn nearest<'a>(
         })
 }
 
-struct Panel<'a> {
-    rgb: &'a [[u8; 3]],
-    stride: usize,
-    width: usize,
+pub(crate) struct Panel<'a> {
+    pub(crate) rgb: &'a [[u8; 3]],
+    pub(crate) stride: usize,
+    pub(crate) width: usize,
 }
 impl Panel<'_> {
-    fn scale(&self, n: usize) -> usize {
+    pub(crate) fn scale(&self, n: usize) -> usize {
         (n * self.width + 547) / 1095
     }
     fn crop(&self, x: usize, y: usize, w: usize, h: usize) -> RgbaImage {
@@ -90,6 +90,40 @@ impl Panel<'_> {
 }
 
 impl Manifest {
+    pub(crate) fn owner(
+        &self,
+        p: &Panel,
+        l: usize,
+        b: usize,
+        badge: impl FnOnce() -> Option<Match>,
+    ) -> Option<Owner> {
+        // Only sample the portrait square. A flat blue-grey empty slot is positive
+        // evidence of no owner. No pixels from the adjacent text enter a hash.
+        let portrait = p.crop(l + p.scale(30), b + p.scale(894), 60, 60);
+        if portrait
+            .pixels()
+            .all(|v| (110..155).contains(&v[0]) && (140..180).contains(&v[1]) && v[2] > v[1])
+        {
+            Some(Owner::Unequipped)
+        } else {
+            let badge = badge();
+            // A missing badge must leave the tied Rover portraits in contention.
+            // Removing them would promote a weaker, unrelated portrait.
+            let candidates = self
+                .templates
+                .iter()
+                .filter(|t| t.kind == Resonator)
+                .filter(|t| {
+                    self.rover
+                        .get(&t.base_id)
+                        .is_none_or(|&id| badge.is_none_or(|m| m.id == id))
+                });
+            nearest(fingerprint(&portrait), candidates, 85, 18)
+                .filter(|m| badge.is_some() || !self.rover.contains_key(&m.id))
+                .map(Owner::Equipped)
+        }
+    }
+
     pub fn identify(&self, frame: &Frame, bag: &EchoBag) -> Reading {
         let (stride, height) = frame.size();
         let l = bag.rarity.left;
@@ -123,33 +157,15 @@ impl Manifest {
             22,
         );
 
-        // Only sample the portrait square. A flat blue-grey empty slot is positive
-        // evidence of no owner. No pixels from the adjacent text enter a hash.
-        let portrait = p.crop(l + p.scale(30), b + p.scale(894), 60, 60);
-        let owner = if portrait
-            .pixels()
-            .all(|v| (110..155).contains(&v[0]) && (140..180).contains(&v[1]) && v[2] > v[1])
-        {
-            Some(Owner::Unequipped)
-        } else {
+        let owner = self.owner(&p, l, b, || {
             let tile = bag.selected_tile;
-            let badge = nearest(
+            nearest(
                 fingerprint(&p.crop(tile.left + p.scale(37), tile.top + p.scale(94), 40, 40)),
                 rows(Sonata).filter(|t| t.base_id <= 6),
                 120,
                 35,
-            );
-            // A missing badge must leave the tied Rover portraits in contention.
-            // Removing them would promote a weaker, unrelated portrait.
-            let candidates = rows(Resonator).filter(|t| {
-                self.rover
-                    .get(&t.base_id)
-                    .is_none_or(|&id| badge.is_none_or(|m| m.id == id))
-            });
-            nearest(fingerprint(&portrait), candidates, 85, 18)
-                .filter(|m| badge.is_some() || !self.rover.contains_key(&m.id))
-                .map(Owner::Equipped)
-        };
+            )
+        });
 
         // Require a visible white body before testing the gap in the shackle.
         let shackle = panel(341, 124, 5, 5);

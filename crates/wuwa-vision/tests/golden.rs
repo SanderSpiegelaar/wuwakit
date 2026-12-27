@@ -322,3 +322,7 @@ fn omitted_fields_are_unconstrained_but_null_and_empty_are_explicit() {
         &actual
     ));
 }
+
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "golden/weapon.rs"]
+mod weapon;

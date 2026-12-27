@@ -1,13 +1,13 @@
 //! English Echo Bag. A retry never supplies a partial list of rolls.
 use crate::{
-    anchors::{EchoBag, Rect},
+    anchors::Rect,
     frame::Frame,
-    icons::Owner,
     manifest::Manifest,
     ocr::Ocr,
     screen::classify,
+    screens::panel::{owner, title, unique},
 };
-use image::{ImageBuffer, Rgb, RgbImage};
+use image::{ImageBuffer, Rgb};
 use std::error::Error;
 use wuwakit_schema::{EchoObservation, GameDataBundle, StatKey, StatRoll, ValidationError};
 
@@ -64,21 +64,22 @@ pub fn read_with_reason(
     let (w, h) = frame.size();
     let rgb = frame.rgb8();
     let image = Pixels::from_raw(w as u32, h as u32, &rgb).ok_or("invalid RGB frame")?;
-    let Some((rarity, name)) = title(ocr, &image, &bag)? else {
+    let Some((rarity, name)) = title(ocr, &image, bag.rarity, bag.name)? else {
         return Ok(Err(Deferred::Title));
     };
-    let mut matches = patch
-        .entities
-        .echoes
-        .iter()
-        .filter(|e| e.entity.names.get("en") == Some(&name));
-    let Some(echo) = matches.next() else {
+    let Some(echo) = unique(
+        patch
+            .entities
+            .echoes
+            .iter()
+            .filter(|e| e.entity.names.get("en") == Some(&name)),
+    ) else {
         return Ok(Err(Deferred::Identity));
     };
     let Ok(sonata) = u16::try_from(emblem.id) else {
         return Ok(Err(Deferred::Identity));
     };
-    if matches.next().is_some() || echo.id != art.id || !echo.sonata_ids.contains(&sonata) {
+    if echo.id != art.id || !echo.sonata_ids.contains(&sonata) {
         return Ok(Err(Deferred::Identity));
     }
 
@@ -150,21 +151,7 @@ pub fn read_with_reason(
             return Ok(Err(Deferred::IncompleteStats));
         }
     }
-    let equipped_by = match icons.owner {
-        Some(Owner::Equipped(m)) => Some(Some(m.id)),
-        Some(Owner::Unequipped) => {
-            // A blank portrait alone cannot clear an owner if the caption is still visible.
-            let r = bag.owner;
-            let blank = (r.top..r.bottom).all(|y| {
-                (r.left + scale(110)..r.left + scale(340)).all(|x| {
-                    let [red, green, blue] = image.get_pixel(x as u32, y as u32).0;
-                    (100..170).contains(&red) && green > red && blue > green
-                })
-            });
-            blank.then_some(None)
-        }
-        None => None,
-    };
+    let equipped_by = owner(icons.owner, &image, bag.owner);
     let observation = EchoObservation {
         echo_id: Some(echo.id),
         sonata_id: Some(sonata),
@@ -179,67 +166,6 @@ pub fn read_with_reason(
         discarded: icons.discarded,
     };
     Ok(crate::validate::echo(observation, patch).map_err(Deferred::Invalid))
-}
-
-fn title(ocr: &mut Ocr, image: &Pixels<'_>, bag: &EchoBag) -> Result<Option<(u8, String)>> {
-    let ribbon = bag.rarity;
-    let width = ribbon.right - ribbon.left;
-    let scale = |n: usize| (n * width + 547) / 1095;
-    let mut gold = 0;
-    let mut purple = 0;
-    // The bright band moves horizontally during the ribbon animation.
-    for x in ribbon.left..ribbon.right {
-        let [r, g, b] = image
-            .get_pixel(x as u32, (ribbon.bottom - scale(5)) as u32)
-            .0;
-        if r > 220 && g > 210 && b < 195 {
-            gold += 1
-        }
-        if r > 200 && g < 190 && b > 225 {
-            purple += 1
-        }
-    }
-    let rarity = if gold > width / 2 {
-        5
-    } else if purple > width / 2 {
-        4
-    } else {
-        return Ok(None);
-    };
-    // Remove art behind the name, then stop after a gap wider than a word space.
-    let r = bag.name;
-    let mask = RgbImage::from_fn(
-        (r.right - r.left) as u32,
-        (r.bottom - r.top) as u32,
-        |x, y| {
-            let [red, g, b] = image.get_pixel(r.left as u32 + x, r.top as u32 + y).0;
-            let ink = if rarity == 5 {
-                red > 230 && g > 215 && (131..184).contains(&b)
-            } else {
-                red > 150 && b > 210 && g < 145
-            };
-            Rgb([if ink { 245 } else { 20 }; 3])
-        },
-    );
-    let mut first = None;
-    let mut last = 0;
-    for x in 0..mask.width() as usize {
-        if x - last > scale(52) {
-            break;
-        }
-        if (0..mask.height()).any(|y| mask.get_pixel(x as u32, y)[0] > 220) {
-            first.get_or_insert(x);
-            last = x;
-        }
-    }
-    let Some(first) = first else { return Ok(None) };
-    let bounds = Rect {
-        left: first.saturating_sub(scale(22)),
-        right: (last + scale(22)).min(mask.width() as usize),
-        top: 0,
-        bottom: mask.height() as usize,
-    };
-    Ok(Some((rarity, ocr.read(&mask, bounds)?.text.clone())))
 }
 
 fn text(ocr: &mut Ocr, image: &Pixels<'_>, mut r: Rect, pad: usize) -> Result<String> {
