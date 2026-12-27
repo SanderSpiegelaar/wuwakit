@@ -31,6 +31,23 @@ fn bundle_rejects_missing_reference() {
 }
 
 #[test]
+fn bundle_rejects_unqualified_samples() {
+    for (field, value) in [
+        ("sampleSize", json!(399)),
+        ("patch", json!("")),
+        ("patch", json!("2.5-2.1")),
+        ("patch", json!("2.1-unknown")),
+        ("sol3Phase", json!(0)),
+        ("sol3Phase", json!(9)),
+    ] {
+        let mut data: Value = serde_json::from_str(golden!("valid")).unwrap();
+        data["yields"][0][field] = value;
+        let bundle = serde_json::from_value(data).unwrap();
+        assert_eq!(validate_bundle(&bundle), Err(Invalid("yield sample")));
+    }
+}
+
+#[test]
 fn bundle_rejects_unsourced_yield() {
     assert_eq!(
         validate_bundle(&parse(golden!("unsourced-yield"))),

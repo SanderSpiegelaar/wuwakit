@@ -244,6 +244,9 @@ pub fn validate_bundle(bundle: &GameDataBundle) -> Result<(), BundleError> {
         if activity.waveplates_per_run == 0 {
             return Err(Invalid("activity cost"));
         }
+        if !activity.valid_sample() {
+            return Err(Invalid("yield sample"));
+        }
         if activity.drops.is_empty() {
             return Err(Invalid("activity drops"));
         }
