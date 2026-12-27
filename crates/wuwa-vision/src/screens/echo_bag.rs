@@ -9,7 +9,7 @@ use crate::{
 };
 use image::{ImageBuffer, Rgb, RgbImage};
 use std::error::Error;
-use wuwakit_schema::{EchoObservation, GameDataBundle, StatKey, StatRoll};
+use wuwakit_schema::{EchoObservation, GameDataBundle, StatKey, StatRoll, ValidationError};
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 type Pixels<'a> = ImageBuffer<Rgb<u8>, &'a [u8]>;
@@ -22,22 +22,50 @@ pub fn read(
     manifest: &Manifest,
     patch: &GameDataBundle,
 ) -> Result<Option<EchoObservation>> {
+    Ok(read_with_reason(frame, ocr, manifest, patch)?.ok())
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum Deferred {
+    NoPanel,
+    Obstructed,
+    PatchMismatch,
+    Icons,
+    Title,
+    Identity,
+    Level,
+    Cost,
+    Stat { row: usize },
+    IncompleteStats,
+    Invalid(Vec<ValidationError>),
+}
+
+/// A deferred frame can be retried. The outer error is a reader failure.
+pub fn read_with_reason(
+    frame: &Frame,
+    ocr: &mut Ocr,
+    manifest: &Manifest,
+    patch: &GameDataBundle,
+) -> Result<std::result::Result<EchoObservation, Deferred>> {
     let screen = classify(frame);
     let Some(bag) = screen.bag else {
-        return Ok(None);
+        return Ok(Err(Deferred::NoPanel));
     };
-    if screen.obstructed || manifest.data().game_version != patch.patch {
-        return Ok(None);
+    if screen.obstructed {
+        return Ok(Err(Deferred::Obstructed));
+    }
+    if manifest.data().game_version != patch.patch {
+        return Ok(Err(Deferred::PatchMismatch));
     }
     let icons = manifest.identify(frame, &bag);
     let (Some(art), Some(emblem)) = (icons.echo, icons.sonata) else {
-        return Ok(None);
+        return Ok(Err(Deferred::Icons));
     };
     let (w, h) = frame.size();
     let rgb = frame.rgb8();
     let image = Pixels::from_raw(w as u32, h as u32, &rgb).ok_or("invalid RGB frame")?;
     let Some((rarity, name)) = title(ocr, &image, &bag)? else {
-        return Ok(None);
+        return Ok(Err(Deferred::Title));
     };
     let mut matches = patch
         .entities
@@ -45,13 +73,13 @@ pub fn read(
         .iter()
         .filter(|e| e.entity.names.get("en") == Some(&name));
     let Some(echo) = matches.next() else {
-        return Ok(None);
+        return Ok(Err(Deferred::Identity));
     };
     let Ok(sonata) = u16::try_from(emblem.id) else {
-        return Ok(None);
+        return Ok(Err(Deferred::Identity));
     };
     if matches.next().is_some() || echo.id != art.id || !echo.sonata_ids.contains(&sonata) {
-        return Ok(None);
+        return Ok(Err(Deferred::Identity));
     }
 
     let level = ocr
@@ -64,12 +92,16 @@ pub fn read(
         .text
         .strip_prefix("COST ")
         .and_then(|n| n.parse::<u8>().ok());
-    let Some(level) = level else { return Ok(None) };
-    if cost != Some(echo.cost)
-        || (level >= 10)
-            != ((bag.level.right - bag.level.left) * 10 > bag.rarity.right - bag.rarity.left)
+    let Some(level) = level else {
+        return Ok(Err(Deferred::Level));
+    };
+    if cost != Some(echo.cost) {
+        return Ok(Err(Deferred::Cost));
+    }
+    if (level >= 10)
+        != ((bag.level.right - bag.level.left) * 10 > bag.rarity.right - bag.rarity.left)
     {
-        return Ok(None);
+        return Ok(Err(Deferred::Level));
     }
 
     let scale = |n: usize| (n * (bag.rarity.right - bag.rarity.left) + 547) / 1095;
@@ -101,7 +133,7 @@ pub fn read(
             scale(16),
         )?;
         let Some(roll) = stat(&label, &value) else {
-            return Ok(None);
+            return Ok(Err(Deferred::Stat { row: i }));
         };
         stats.push(roll);
     }
@@ -115,7 +147,7 @@ pub fn read(
             bottom: end + scale(130),
         };
         if heading.bottom > bag.owner.top || ocr.read(&image, heading)?.text != "Echo Skill" {
-            return Ok(None);
+            return Ok(Err(Deferred::IncompleteStats));
         }
     }
     let equipped_by = match icons.owner {
@@ -146,15 +178,7 @@ pub fn read(
         locked: icons.locked,
         discarded: icons.discarded,
     };
-    // Validate in isolation using the schema's display precision and patch tables.
-    if observation
-        .clone()
-        .merge(Default::default(), &[], patch)
-        .is_err()
-    {
-        return Ok(None);
-    }
-    Ok(Some(observation))
+    Ok(crate::validate::echo(observation, patch).map_err(Deferred::Invalid))
 }
 
 fn title(ocr: &mut Ocr, image: &Pixels<'_>, bag: &EchoBag) -> Result<Option<(u8, String)>> {

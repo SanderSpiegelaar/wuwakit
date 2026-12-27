@@ -14,3 +14,5 @@ pub mod ocr;
 
 #[cfg(not(target_arch = "wasm32"))]
 pub mod screens;
+#[cfg(not(target_arch = "wasm32"))]
+mod validate;
