@@ -1,0 +1,24 @@
+{
+  "samples": [],
+  "gaps": {
+    "Forgery": "The wiki's 2,421 Phase 7 claims pool activities. The sheet has no patch 4.0 cohort or reuse grant. A zero preview gives no rate.",
+    "Simulation": "The EXP sheets have no patch 4.0 cohort. Shell Credit has a nonzero preview but no proof of a fixed payout or qualified sample.",
+    "Boss": "World boss samples lack a patch 4.0 cohort and reuse grant. Core and Shell Credit previews show zero.",
+    "Weekly": "Weekly samples lack a patch 4.0 cohort and reuse grant. Keep each difficulty and cost separate, including the 90 Waveplate exchanges.",
+    "Tacet Field": "DATA-20 owns Tacet Field rates. Do not use these claims for upgrade yields."
+  },
+  "evidence": [
+    "https://wutheringwaves.wiki.gg/wiki/Forgery_Challenge credits Data Gathering. The wiki is CC BY-SA 4.0. Its licence does not establish permission for the linked workbook.",
+    "https://docs.google.com/spreadsheets/d/1DTM0dzTnKdeGyvkgJdPyyp19K_GmOFdovfB1mwN69Es lists patches through 2.5 and unknowns in WEEKLY, WORLD BOSSES, FORGERY, SIM_RESONANCE and SIM_ENERGY. No reuse licence found. Ask Data Gathering for permission to derive and redistribute aggregates with counts, patch, phase and attribution in the GPL project and public bundles. Request their single-claim and event filters.",
+    "Arikatsu has no repository licence. See docs/backend/game-data.md for owner permission. In resource 4.0.8, package 10038 previews 84000 Shell Credits, 10018 previews 4200 and zero EXP item counts, and 10138 previews zero credits. All have DropPlan 1. DropPreview alone cannot certify a guaranteed amount. No preview enters the bundle as a mean.",
+    "Require 400 independent single claims per activity, reward level, patch and SOL3 Phase. The worst approximate 95% margin for a binary drop is 1.96 × 0.5 / sqrt(400) = 4.9 percentage points. For a quantity use 1.96 × sample standard deviation / sqrt(n)."
+  ],
+  "ownerLog": [
+    "Log patch 4.0 at SOL3 Phase 8, highest available difficulty. Confirm each exchange and package in game first. Record activity, difficulty, phase, patch, actual cost and all item counts including zeros and Shell Credits. Start with 30 pilot claims per activity and collect 400 total each across players. Keep the raw log for review.",
+    "Use ordinary single claims only. Exclude event bonuses, condensed and double claims even if they cost twice as much. Never divide a combined payout. Exchanges 13 and 14 cost 90 each and reference package 10238 at key 8. Exchange 508 uses the same package for 60. Confirm availability separately before collecting 90-cost claims.",
+    "Simulation, 40 each. Log 101 Resonator EXP, 102 weapon EXP and 103 Shell Credits separately.",
+    "Forgery, 40 each. Log 145000405 Waveworn Residue for Augusta, 145000205 Phlogiston for Mortefi and 145000305 Helix for Verina. Record all four tiers. For weapons using later families also log 145000426 and 145000427 for broadblades, 145000226 and 145000227 for pistols, 145000326 and 145000327 for rectifiers.",
+    "Boss, 60 each. Log 10170 Blighted Crown of Puppet King for Augusta, 204 Rage Tacet Core for Mortefi and 203 Elegy Tacet Core for Verina.",
+    "Weekly, 60 each. Log 908 When Irises Bloom for Augusta and 1048 Monument Bell for Mortefi and Verina. Count only paid reward claims."
+  ]
+}
