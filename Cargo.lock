@@ -9122,6 +9122,7 @@ dependencies = [
  "reqwest",
  "serde",
  "serde_json",
+ "sha2",
  "tempfile",
  "tokio",
  "tokio-rusqlite",
@@ -9131,6 +9132,7 @@ dependencies = [
  "windows 0.62.2",
  "windows-capture 2.0.1",
  "wuwakit-schema",
+ "wuwakit-vision",
 ]
 
 [[package]]
