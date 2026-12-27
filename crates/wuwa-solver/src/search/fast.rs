@@ -271,15 +271,17 @@ impl<'a> FastSearch<'a> {
         Self::from_run(Run::new(bundle, snapshot, id, request)?, shortlist)
     }
 
-    // A team needs alternatives per weapon. Skip local refinement when the initial
-    // pool already supplied a full list.
+    // A full team list can skip local swaps, but still needs the Sonata plans.
     pub(super) fn step_list(&mut self) -> Result<bool, ScoreError> {
+        if let Some(improve) = &mut self.improve {
+            improve.team_list = true;
+        }
         Ok(self.step(1)?
             || (self.run.scorer.best.len() == self.run.scorer.request.top
                 && self
                     .improve
                     .as_ref()
-                    .is_some_and(shortlist::Improve::initial_complete)))
+                    .is_some_and(shortlist::Improve::sets_complete)))
     }
 
     pub(super) fn into_candidates(self) -> Vec<Candidate<'a>> {

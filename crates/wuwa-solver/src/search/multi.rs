@@ -231,6 +231,7 @@ impl<'a> MultiSearch<'a> {
                     .then(a.tie_break().cmp(&b.tie_break()))
             });
             self.phase = if index + 1 == self.members.len() {
+                self.consider_current()?;
                 Phase::Greedy { start: 0, depth: 0 }
             } else {
                 Phase::Lists {
@@ -296,6 +297,20 @@ impl<'a> MultiSearch<'a> {
         Ok(run.scorer.best.pop())
     }
 
+    fn consider_current(&mut self) -> Result<(), ScoreError> {
+        if self.teams.iter().any(|t| t.current.is_none()) {
+            return Ok(());
+        }
+        // Zero moves keeps every worn item and the main slot. Their owners are distinct.
+        for (member, pick) in self.members.iter().zip(&mut self.picks) {
+            let Some(index) = member.list.iter().position(|c| c.moves == 0) else {
+                return Ok(());
+            };
+            *pick = index;
+        }
+        self.consider()
+    }
+
     fn greedy(&mut self, start: usize, depth: usize) -> Result<(), ScoreError> {
         let n = self.members.len();
         let index = (start + depth) % n;
@@ -309,18 +324,15 @@ impl<'a> MultiSearch<'a> {
                 }
             }
             let taken = &taken[..len];
-            if let Some(pick) = self.members[index]
-                .list
+            let list = &self.members[index].list;
+            let free = list
                 .iter()
-                .position(|c| items(&c.loadout).all(|item| !taken.contains(&item)))
-            {
-                self.picks[index] = pick;
-            } else if self.best.is_some() {
-                self.next_order(start);
-                return Ok(());
-            } else {
-                // All top sets may share one Echo. Search the remaining bag before giving up.
-                let run = self.run(index, taken)?;
+                .position(|c| items(&c.loadout).all(|id| !taken.contains(&id)));
+            self.picks[index] = free.unwrap_or(list.len());
+            if free.is_none_or(|i| rank_score(list[i].score) < rank_score(list[0].score)) {
+                // A conflict can leave only the worn build on the list, even with a full bag.
+                let mut run = self.run(index, taken)?;
+                run.scorer.request.top = 1;
                 if run.weapons.is_empty() {
                     self.next_order(start);
                     return Ok(());
@@ -332,20 +344,20 @@ impl<'a> MultiSearch<'a> {
             if !search.step_list()? {
                 return Ok(());
             }
-            let Some(candidate) = self
-                .active
-                .take()
-                .unwrap()
-                .into_candidates()
-                .into_iter()
-                .next()
-            else {
+            let list = &mut self.members[index].list;
+            let pick = &mut self.picks[index];
+            if let Some(candidate) = self.active.take().unwrap().into_candidates().pop()
+                && list
+                    .get(*pick)
+                    .is_none_or(|old| candidate.score > old.score)
+            {
+                *pick = list.len();
+                list.push(candidate);
+            }
+            if *pick == list.len() {
                 self.next_order(start);
                 return Ok(());
-            };
-            let list = &mut self.members[index].list;
-            self.picks[index] = list.len();
-            list.push(candidate);
+            }
         }
         if depth + 1 == n {
             self.consider()?;

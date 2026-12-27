@@ -44,6 +44,7 @@ pub(super) struct Improve<'a> {
     rated: Vec<Rated<'a>>,
     limit: usize,
     pairs: Vec<&'a SolverEcho>,
+    pub(super) team_list: bool,
     phase: Phase,
     last_plan: Option<(usize, (u8, u8))>,
     required: Vec<&'a SolverEcho>,
@@ -63,6 +64,7 @@ impl<'a> Improve<'a> {
             rated: Vec::with_capacity(pool.len()),
             limit,
             pairs: Vec::new(),
+            team_list: false,
             last_plan: None,
             phase: Phase::Rate {
                 weapon: 0,
@@ -77,8 +79,8 @@ impl<'a> Improve<'a> {
             visited: Default::default(),
         }
     }
-    pub(super) fn initial_complete(&self) -> bool {
-        !matches!(self.phase, Phase::Rate { .. } | Phase::Initial)
+    pub(super) fn sets_complete(&self) -> bool {
+        matches!(self.phase, Phase::Swaps { .. } | Phase::Done)
     }
 
     pub(super) fn len(&self) -> usize {
@@ -328,9 +330,18 @@ impl<'a> Improve<'a> {
         let triggers = |item: &SolverEcho| {
             scenario.hits.iter().any(|h|h.resonator_id==id && matches!(h.hit,wuwakit_schema::bundle::scenarios::HitReference::MainEcho{echo_id,..} if echo_id==item.echo_id))
         };
+        // Use the initial pool for extra pairs on repeated team searches. Keep
+        // every floor variant for the per-weapon lists and for infeasible starts.
+        let pairs = if self.team_list {
+            &run.pool
+        } else {
+            &self.pairs
+        };
+        let refill = self.team_list && scorer.request.top == 1 && !scorer.best.is_empty();
+        let modes = if refill { 1 } else { 5 };
         let mut cores = std::collections::BTreeSet::new();
         // Try pure score, then favor rolls in either or both floor stats.
-        for mode in 0..5 {
+        for mode in 0..modes {
             for bucket in buckets.values_mut() {
                 let key = |r: &&Rated| {
                     let cr = if mode & 1 != 0 || (mode == 4 && r.item.cost == 4) {
@@ -401,12 +412,12 @@ impl<'a> Improve<'a> {
                                 core[2].instance_id,
                             ]) {
                                 let spent = costs[..3].iter().sum::<u8>();
-                                for (j, &x) in self.pairs.iter().enumerate() {
+                                for (j, &x) in pairs.iter().enumerate() {
                                     if core[..3].contains(&x) {
                                         continue;
                                     }
                                     core[3] = x;
-                                    for &y in &self.pairs[..j] {
+                                    for &y in &pairs[..j] {
                                         if spent + x.cost + y.cost > scorer.request.cost_limit
                                             || core[..3].contains(&y)
                                         {

@@ -163,10 +163,18 @@ fn replay(snapshot: &SolverSnapshot, result: &MultiTeamResult) {
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 #[ignore = "release probe with WUWA_PROBE_BUNDLE"]
-fn three_squads() {
+fn squad_probe() {
+    for (count, size) in [(2, 600), (3, 3000)] {
+        measure(count, size);
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn measure(count: usize, size: usize) {
     let mut b = probe::bundle();
-    let mut s = probe::bag(&b, 3000, 10);
-    copies(&mut b, &mut s, 3);
+    let mut s = probe::bag(&b, size * 6, 10);
+    s.echoes = s.echoes.into_iter().step_by(6).collect();
+    copies(&mut b, &mut s, count);
     let pins: Vec<_> = s.weapons.iter().map(|w| [w.instance_id]).collect();
     let restrictions: Vec<_> = s
         .resonators
@@ -176,7 +184,9 @@ fn three_squads() {
             (
                 r.resonator_id,
                 Search {
-                    include: pin,
+                    include: if count == 3 { pin } else { &[] },
+                    energy_regen_floor_pct: Some(100.),
+                    crit_rate_floor_pct: Some(0.),
                     ..Default::default()
                 },
             )
@@ -200,9 +210,17 @@ fn three_squads() {
     let MultiTeamResult::Found { squads, loadouts } = result else {
         unreachable!()
     };
-    assert_eq!(loadouts.len(), 9);
+    assert_eq!(loadouts.len(), count * 3);
     assert!(squads.iter().all(|d| d.optimal_conflict_free_dps > 0.));
-    eprintln!("3000 Echoes, 9 members, {evaluations} steps in {elapsed:?}");
+    let total: f64 = squads.iter().map(|d| d.optimal_conflict_free_dps).sum();
+    let slots: Vec<_> = loadouts
+        .iter()
+        .map(|l| l.echo_instance_ids.iter().flatten().count())
+        .collect();
+    eprintln!(
+        "{size} Echoes, {count} teams, {evaluations} steps in {elapsed:?}, {total} DPS, {slots:?}"
+    );
+    assert!(slots.iter().all(|&n| n == 5));
 }
 #[test]
 fn seeded_weighted_pairs_match_brute_force_and_ignore_input_order() {
@@ -534,6 +552,120 @@ fn equal_team_damage_goes_to_the_better_support_build() {
     };
     let selected = loadouts.iter().find(|l| l.resonator_id == support).unwrap();
     assert_eq!(selected.echo_instance_ids[0], Some(s.echoes[0].instance_id));
+}
+
+#[test]
+fn conflicting_shortlists_still_use_the_free_echoes() {
+    let (b, mut s) = small(2);
+    s.echoes = (1..=10)
+        .map(|i| {
+            let mut item = copy(&s.echoes[3], i);
+            item.substats = vec![data::roll(AtkFlat, if i <= 5 { 60. } else { 30. })];
+            item
+        })
+        .collect();
+    let result = MultiSearch::new(&b, &s, &[squad("team-0"), squad("team-1")])
+        .unwrap()
+        .finish()
+        .unwrap();
+    replay(&s, &result);
+    let MultiTeamResult::Found { loadouts, .. } = result else {
+        unreachable!()
+    };
+    assert!(
+        loadouts
+            .iter()
+            .all(|l| l.echo_instance_ids.iter().all(Option::is_some))
+    );
+}
+
+#[test]
+fn legal_current_assignment_survives_greedy_conflicts() {
+    let (mut b, mut s) = small(3);
+    let teams = [squad("team-0"), squad("team-1"), squad("team-2")];
+    let mut seed = 42u64;
+    for case in 0..52 {
+        let floor = if case == 0 { 60. } else { 0. };
+        for d in &mut b.resonator_defaults {
+            d.crit_rate_floor_pct = floor;
+        }
+        s.echoes = (0..6)
+            .map(|i| {
+                let mut item = copy(&s.echoes[0], i as u128 + 1);
+                item.owner = EquipmentOwner::Equipped(s.resonators[i / 2].resonator_id);
+                item.slot = Some((i % 2 + 1) as u8);
+                item.main_stat = data::roll(CritRate, 22.);
+                seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+                if case >= 2 {
+                    item.substats = vec![data::roll(
+                        AtkFlat,
+                        [30., 40., 50., 60.][(seed >> 32) as usize % 4],
+                    )];
+                }
+                item
+            })
+            .collect();
+        let result = MultiSearch::new(&b, &s, &teams).unwrap().finish().unwrap();
+        replay(&s, &result);
+        let MultiTeamResult::Found { squads, .. } = result else {
+            unreachable!()
+        };
+        let old: f64 = squads.iter().map(|d| d.current_dps.unwrap()).sum();
+        let new: f64 = squads.iter().map(|d| d.optimal_conflict_free_dps).sum();
+        assert!(new >= old, "{case}: {new} < {old}");
+    }
+}
+
+#[test]
+fn planned_sonatas_survive_a_full_initial_pool() {
+    let (mut b, mut s) = small(2);
+    let team = b.scenarios.iter_mut().find(|t| t.id == "team-0").unwrap();
+    team.hits[0].active_buffs.push(ActiveBuff {
+        effect_id: "sonata-203-atk_pct".into(),
+        provider_resonator_id: AUGUSTA,
+        provider_weapon_rank: None,
+        stacks: 5,
+    });
+    for i in 0..12 {
+        let index = i % 5;
+        let mut item = copy(&s.echoes[index], i as u128 + 1);
+        item.sonata_id = 7;
+        item.echo_id = b.entities.echoes[[2, 11, 12, 13, 14][index]].id;
+        item.substats.push(data::roll(AtkPct, 6.4));
+        s.echoes.push(item);
+    }
+    let req = Search {
+        scenario: Some("team-0"),
+        ..Default::default()
+    };
+    let best = FastSearch::new(&b, &s, AUGUSTA, &req, Some(12))
+        .unwrap()
+        .finish()
+        .unwrap();
+    let rules = [(
+        AUGUSTA + 10000,
+        Search {
+            cost_limit: 0,
+            ..Default::default()
+        },
+    )];
+    let teams = [
+        squad("team-0"),
+        Squad {
+            overrides: &rules,
+            ..squad("team-1")
+        },
+    ];
+    let result = MultiSearch::new(&b, &s, &teams).unwrap().finish().unwrap();
+    let MultiTeamResult::Found { squads, .. } = result else {
+        panic!("{result:?}")
+    };
+    assert!(
+        (squads[0].optimal_conflict_free_dps - best.builds[0].proposed_dps).abs() < 1e-8,
+        "{} vs {}",
+        squads[0].optimal_conflict_free_dps,
+        best.builds[0].proposed_dps
+    );
 }
 
 #[test]
