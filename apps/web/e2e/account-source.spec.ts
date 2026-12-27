@@ -75,11 +75,16 @@ test("a signed-out import survives reload, names missing fields and stays privat
   );
   await page.goto("/echoes");
   await expect(page.getByText("Test Rover")).toHaveCount(0);
-  await save(page);
+  const known = {
+    instanceId: "02222222-2222-4333-8444-555555555555",
+    echoId: 6_000_121,
+  };
+  await save(page, { ...local, echoes: [...local.echoes, known] });
   const row = page.getByRole("row").filter({ hasText: "#100" });
   await expect(row).toBeVisible();
   await page.reload();
   await expect(row).toBeVisible();
+  await expect(page.getByText("False Sovereign")).toBeVisible();
   await expect(row.getByRole("cell").nth(3)).toHaveText("Unknown");
   await page.getByText("Unknown required fields", { exact: false }).click();
   await expect(page.getByText(`echo ${instanceId} · level`)).toBeVisible();

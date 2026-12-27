@@ -10,11 +10,15 @@ import { useQuery } from "convex/react";
 import { AudioLines } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useMemo, useRef, useState } from "react";
+import { use, useEffect, useMemo, useRef, useState } from "react";
 import { AccountView, useAccount } from "@/account";
 import { useAllPages } from "@/account/pages";
+import { readCache } from "@/game-data/cache";
+import { ActivePatch } from "@/game-data/status";
 import { api } from "../../../../../convex/_generated/api";
 import type { EchoItem } from "../../../../../packages/shared-types/src/generated/EchoItem";
+import type { Entity } from "../../../../../packages/shared-types/src/generated/Entity";
+import type { GameDataBundle } from "../../../../../packages/shared-types/src/generated/GameDataBundle";
 
 import { EmptyState } from "../empty-state";
 import { catalog, flag, iconUrl, owner, stat, substats } from "./display";
@@ -75,6 +79,48 @@ function SyncedInventory({ data }: { data: EchoItem[] }) {
       sonatas={sonatas}
     />
   );
+}
+
+function byId(rows: { id: number; entity: Entity }[]) {
+  return new Map(rows.map(({ id, entity }) => [id, entity]));
+}
+
+// Names come from the stored bundle, so a local import requests no icons and needs no session.
+function LocalInventory({ data }: { data: EchoItem[] }) {
+  const patch = use(ActivePatch);
+  const [entities, setEntities] = useState<GameDataBundle["entities"]>();
+  useEffect(() => {
+    let closed = false;
+    readCache().then(
+      (entries) => {
+        const bytes = entries.find(
+          (entry) => entry.patch.hash === patch?.hash
+        )?.bytes;
+        if (bytes && !closed) {
+          const bundle: GameDataBundle = JSON.parse(
+            new TextDecoder().decode(bytes)
+          );
+          setEntities(bundle.entities);
+        }
+      },
+      () => {
+        // Without a readable cache the catalog IDs stay visible.
+      }
+    );
+    return () => {
+      closed = true;
+    };
+  }, [patch]);
+  const names = useMemo(
+    () =>
+      entities && {
+        echoes: byId(entities.echoes),
+        sonatas: byId(entities.sonatas),
+        resonators: byId(entities.resonators),
+      },
+    [entities]
+  );
+  return <Inventory data={data} {...names} />;
 }
 
 const empty = catalog([]);
@@ -249,7 +295,7 @@ function EchoList() {
         {!!loading && " · Loading more…"}
       </p>
       {source === "local" ? (
-        <Inventory data={results} />
+        <LocalInventory data={results} />
       ) : (
         <SyncedInventory data={results} />
       )}
