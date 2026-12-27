@@ -42,6 +42,26 @@ Kuro publishes both for 5-star Echoes in its [Korean product notice](https://wut
 
 Searched on December 26, 2026 in Korean (명조 에코 조율 확률, 확률 정보 공개, 4성 에코 부옵션 수치), Chinese (四星声骸 副词条 数值) and English. A [post on Inven](https://www.inven.co.kr/board/party/6196/2859) from July 8, 2026 led to the notice. No source for the odds of rarity 3 or 4 was found. The wiki.gg and Fandom tables were not compared, because both block scripts.
 
+## Tacet Field drop rates
+
+**Keep [SOLV-26](tickets/solver.md#solv-26--rank-tacet-fields) blocked.** As of December 27, 2026, no usable source gives expected Echoes per ordinary claim by field, rarity, cost, Sonata and main stat together. The [pinned patch](../scripts/ingest/patch.json) is 4.0. Its [SOL3 Phase 8](https://github.com/Arikatsu/WutheringWaves_Data/blob/fb2fb23e26d5b6ccbae1c5a871e5262ce4704344/BinData/worldlevel/worldlevel.json) and [Data Bank level 30](https://github.com/Arikatsu/WutheringWaves_Data/blob/fb2fb23e26d5b6ccbae1c5a871e5262ce4704344/BinData/calabash/calabashlevel.json) caps are game configuration, with no run sample.
+
+The permitted Data Gathering sheet has two separate samples. Both are historical or undated.
+
+| Measurement | Evidence | Missing for ranking |
+| --- | --- | --- |
+| Echoes per run | [TACET FIELDS](https://docs.google.com/spreadsheets/d/1DTM0dzTnKdeGyvkgJdPyyp19K_GmOFdovfB1mwN69Es/edit#gid=665205266), filter column E to Phase 8. Columns G and K total 7,291 Echoes in 1,697 claims, **4.296 per claim**. Patches 2.0–2.5 account for 1,367 claims, 330 have no patch. Data Bank unrecorded. | No field identifier or way to isolate max-bank claims. |
+| Rarity | In those same claims, all 7,291 recorded Echoes were 5-star. | The level 30 Data Bank table also weights only 5-star Echoes, but we could not verify that field rewards use that table. |
+| Cost | No cost breakdown in the claim log. | The cost mix for each field. |
+| Sonata | No set recorded per drop in the claim log. | Each set's share by cost and rarity. Do not assume equal shares. |
+| Main stat | [ECHO MAIN](https://docs.google.com/spreadsheets/d/1DTM0dzTnKdeGyvkgJdPyyp19K_GmOFdovfB1mwN69Es/edit#gid=1363538790) records cost, set and main stat for 4,106 observations across patches 2.0–2.4 and unversioned rows. SOL3 Phase and Data Bank unrecorded. | No field or claim link. Multiplying these pooled frequencies by the run average assumes the same distribution at every field. |
+
+Kuro's [historical patch 1.1 notes](https://wutheringwaves.kurogames.com/m/en/main/news/detail/996) say Elite Echo drops increased, without odds, phase, bank level or sample. The [Korean odds notice](#substat-tiers-and-odds) covers tuning and rerolls. Searches of Kuro's English, Korean and Chinese notices found no field probability table.
+
+**Proposed minimum for measured rates.** Collect **385 independent, non-event claims per field** on patch 4.0 at Phase 8 and Data Bank 30. For the chance of at least one target drop per claim, a worst-case approximate 95% margin of ±5 percentage points needs `ceil(1.96² × 0.25 / 0.05²) = 385`. This is a starting sample. Rare combinations and [squad gain](core/optimizer.md#waveplate-ranking) need their own error estimates.
+
+Keep every claim, including misses, and record each Echo's base ID, rarity, cost, Sonata and variable main stat together. Divide each combination's total by all claims for that field. Estimate uncertainty across whole claims and report tuning error separately. A permitted current sample with that detail or equivalent official joint yields would unblock ranking.
+
 ## MIT notice
 
 Include this [notice](https://github.com/TheInternetUse7/wuwa-character-build-db/blob/HEAD/LICENSE) with copies or substantial portions of the build database.
