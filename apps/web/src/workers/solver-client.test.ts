@@ -13,7 +13,7 @@ const input: Input = {
 };
 const done: Step = { result: { outcome: "fullyTuned" }, gaps: [] };
 
-async function fixture() {
+async function fixture(request: Input["request"] = input.request) {
   let resolveStep: (value: Step) => void = () => undefined;
   const pending = new Promise<Step>((resolve) => {
     resolveStep = resolve;
@@ -35,9 +35,12 @@ async function fixture() {
   candidate.worker.activate(patch);
   const controller = new AbortController();
   const run = (key = "row") =>
-    Effect.runPromise(client.solve(key, patch, input, registry), {
-      signal: controller.signal,
-    });
+    Effect.runPromise(
+      client.solve(key, patch, { ...input, request }, registry),
+      {
+        signal: controller.signal,
+      }
+    );
   const first = run().catch((error: Error) => error.message);
   await vi.waitUntil(() => worker.step.mock.calls.length > 0);
   return {
@@ -107,4 +110,20 @@ test("a Rust panic or a failed cancel replaces the worker", async () => {
   await expect(retry()).rejects.toThrow("crashed");
   expect(await retry()).toEqual(done);
   expect(connect).toHaveBeenCalledTimes(3);
+});
+
+test("stopping a team search returns the best assignment from the running cursor", async () => {
+  const { client, worker, resolveStep, first } = await fixture({
+    kind: "teamSearch",
+    squads: [],
+  });
+  const partial = {
+    result: { outcome: "found" as const, squads: [], loadouts: [] },
+    gaps: [],
+  };
+  worker.step.mockResolvedValueOnce(partial);
+  client.stopTeamSearch("row");
+  resolveStep({ progress: 43 });
+  expect(await first).toEqual(partial);
+  expect(worker.step).toHaveBeenLastCalledWith(true);
 });

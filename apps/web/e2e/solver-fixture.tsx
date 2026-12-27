@@ -12,8 +12,20 @@ export function SolverFixture({ patch }: { patch: Patch }) {
   const completed = useAtomValue(progress("fixture"));
   const [result, setResult] = useState("");
   const [controller, setController] = useState<AbortController>();
-  function run(input: Input) {
+  function run({
+    stopAfterProgress,
+    ...input
+  }: Input & { stopAfterProgress?: boolean }) {
     const next = new AbortController();
+    const unsubscribe = stopAfterProgress
+      ? registry.subscribe(progress("fixture"), (value) => {
+          if (value !== null) {
+            runtime.runSync(
+              Effect.map(Solver, (solver) => solver.stopTeamSearch("fixture"))
+            );
+          }
+        })
+      : undefined;
     setController(next);
     setResult("");
     runtime
@@ -23,6 +35,7 @@ export function SolverFixture({ patch }: { patch: Patch }) {
         ),
         { signal: next.signal }
       )
+      .finally(unsubscribe)
       .then(
         (value) => setResult(JSON.stringify(value)),
         (error) => setResult(next.signal.aborted ? "Cancelled" : String(error))

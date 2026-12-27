@@ -80,8 +80,10 @@ export function streamProvider(
           switch (part.type) {
             case "error":
               return Effect.fail(failure(part.error, started));
-            case "text-delta":
+            case "start-step":
               started = true;
+              break;
+            case "text-delta":
               onText(part.text);
               break;
             case "finish":

@@ -4,19 +4,30 @@ import { Effect } from "effect";
 import { expect, test, vi } from "vitest";
 import { streamProvider } from "./provider";
 
-function mock(error?: Error) {
+function mock(error?: Error, empty = false) {
   return new MockLanguageModelV4({
     doStream: async () => ({
       stream: simulateReadableStream({
         chunks: [
-          { type: "text-start", id: "1" },
-          { type: "text-delta", id: "1", delta: "one" },
+          ...(empty
+            ? []
+            : [
+                { type: "text-start" as const, id: "1" },
+                { type: "text-delta" as const, id: "1", delta: "one" },
+              ]),
           ...(error ? [{ type: "error" as const, error }] : []),
-          { type: "text-delta", id: "1", delta: "two" },
-          { type: "text-end", id: "1" },
+          ...(empty
+            ? []
+            : [
+                { type: "text-delta" as const, id: "1", delta: "two" },
+                { type: "text-end" as const, id: "1" },
+              ]),
           {
             type: "finish",
-            finishReason: { unified: "stop", raw: undefined },
+            finishReason: {
+              unified: empty ? "length" : "stop",
+              raw: undefined,
+            },
             usage: {
               inputTokens: {
                 total: 1,
@@ -101,3 +112,33 @@ test.each([
     expect(model.doStreamCalls).toHaveLength(1);
   }
 );
+
+test.each([new Error("stream failed"), undefined])(
+  "accepted stream interrupted before text (%s)",
+  async (error) => {
+    const result = await Effect.runPromise(
+      Effect.flip(
+        streamProvider(
+          mock(error, true),
+          "prompt",
+          vi.fn(),
+          new AbortController().signal
+        )
+      )
+    );
+    expect(result).toBe("The answer was interrupted. Try again.");
+  }
+);
+
+test("a refused connection still explains origin blocking", async () => {
+  const model = new MockLanguageModelV4({
+    doStream: () => Promise.reject(new TypeError("fetch failed")),
+  });
+  expect(
+    await Effect.runPromise(
+      Effect.flip(
+        streamProvider(model, "prompt", vi.fn(), new AbortController().signal)
+      )
+    )
+  ).toContain("provider may block");
+});

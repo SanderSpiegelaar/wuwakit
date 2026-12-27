@@ -183,6 +183,7 @@ test("supports use stat weights and missing defaults are unsupported", async ({
   session.free();
   await expect(page.getByText("DPS")).toHaveCount(0);
   await expect(page.getByText("Current build unavailable")).toBeVisible();
+  await expect(page.getByText("Squad bottlenecks unavailable")).toBeVisible();
   await expect(page.getByText("Missing gear observations")).toBeVisible();
   await select.selectOption("1204");
   await expect(page.getByText("Unsupported Resonator")).toBeVisible();
@@ -240,4 +241,65 @@ test("a new floor cancels the old answer and distinguishes shortlist exhaustion"
   await expect(page.getByRole("article")).toHaveCount(0);
   await page.getByLabel("ER floor").fill("0");
   await expect(page.getByText("Best within the shortlist")).toBeVisible();
+});
+
+test("equipped Echoes without slots appear in the current build", async ({
+  page,
+  baseURL,
+}) => {
+  const select = await open(page, baseURL, parity_bundle(), {
+    ...equipped,
+    echoes: equipped.echoes.map((e) => ({ ...e, equippedSlot: undefined })),
+  });
+  await select.selectOption("1306");
+  const current = page.getByRole("article").first();
+  await expect(current.getByText("Equipped · unknown slot")).toHaveCount(2);
+  await expect(
+    current.getByText("Nightmare: Aero Predator · Lv. 25")
+  ).toHaveCount(2);
+});
+
+test("a better free copy shows Rust's weapon bottleneck and both levels", async ({
+  page,
+  baseURL,
+}) => {
+  const data: GameDataBundle = JSON.parse(parity_bundle());
+  const [weapon] = equipped.weapons;
+  const levels = data.entities.weapons.find(
+    (w) => w.id === weapon?.weaponId
+  )?.levels;
+  if (!(weapon && levels?.[0])) {
+    throw new Error("Missing weapon");
+  }
+  levels.unshift({ ...levels[0], level: 1, ascension: 0, baseAtkPoints: 40 });
+  const document = {
+    ...equipped,
+    weapons: [
+      { ...weapon, level: 1, ascension: 0 },
+      ...equipped.weapons.slice(1),
+      { ...weapon, instanceId: randomUUID(), equippedBy: null },
+    ],
+  };
+  const body = JSON.stringify(data);
+  const session = new Session(body);
+  session.loadAccount(JSON.stringify(document), new Uint32Array([1306]));
+  session.start(JSON.stringify(requests.bottlenecks));
+  session.step(1024);
+  const issue = session
+    .result()
+    .find(
+      (item: { issue: string }) => item.issue === "SUBOPTIMAL_WEAPON_ASSIGNMENT"
+    );
+  session.free();
+  const select = await open(page, baseURL, body, document);
+  await select.selectOption("1306");
+  await expect(page.getByText("Weapon bottleneck")).toContainText(
+    `Thunderflare Dominion · Lv. 90 · Rank 1 · +${format.format(issue.deltaPct)}%`
+  );
+  await expect(page.getByRole("article").first()).toContainText(
+    "Thunderflare Dominion · Lv. 1 · Rank 1"
+  );
+  await expect(page.getByRole("article").last()).toContainText(
+    "Thunderflare Dominion · Lv. 90 · Rank 1"
+  );
 });

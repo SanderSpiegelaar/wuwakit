@@ -264,6 +264,14 @@ function Viewport({ table }: { table: ReturnType<typeof useEchoTable> }) {
   });
   const visible = virtual.getVirtualItems();
   useLayoutEffect(() => {
+    const target = document.activeElement;
+    if (target !== document.body && !scroll.current?.contains(target)) {
+      pending.current = null;
+      if (focused) {
+        setFocused(undefined);
+      }
+      return;
+    }
     if (active >= 0) {
       if (active !== lastIndex.current) {
         pending.current = active;
@@ -406,7 +414,9 @@ function EchoList() {
   const hadFocus = useRef(false);
   useLayoutEffect(() => {
     if (!results.length && hadFocus.current && emptyState.current) {
-      emptyState.current.focus({ preventScroll: true });
+      if (document.activeElement === document.body) {
+        emptyState.current.focus({ preventScroll: true });
+      }
       hadFocus.current = false;
     }
   }, [results.length]);

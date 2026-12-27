@@ -7,9 +7,12 @@ import type { Patch } from "@/game-data/cache";
 import { runtime } from "@/lib/runtime";
 import type { BuildSheet, Solution } from "@/workers/solver-client";
 import { progress, Solver } from "@/workers/solver-client";
+import type { Bottleneck } from "../../../../../packages/shared-types/src/generated/Bottleneck";
+import type { EchoItem } from "../../../../../packages/shared-types/src/generated/EchoItem";
 import type { GameDataBundle } from "../../../../../packages/shared-types/src/generated/GameDataBundle";
 import type { Loadout } from "../../../../../packages/shared-types/src/generated/Loadout";
 import type { SolverRequest } from "../../../../../packages/shared-types/src/generated/SolverRequest";
+import type { WeaponItem } from "../../../../../packages/shared-types/src/generated/WeaponItem";
 
 type Search = Extract<SolverRequest, { kind: "search" }>;
 const number = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
@@ -22,6 +25,26 @@ const signed = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 2,
 });
 const slots = ["Main Echo", "Echo 2", "Echo 3", "Echo 4", "Echo 5"];
+
+function weaponLabel(bundle: GameDataBundle, weapon: WeaponItem | undefined) {
+  if (!weapon) {
+    return "Unknown";
+  }
+  const name =
+    bundle.entities.weapons.find((w) => w.id === weapon.weaponId)?.entity.names
+      .en || `#${weapon.weaponId}`;
+  return `${name} · Lv. ${weapon.level ?? "?"} · Rank ${weapon.rank ?? "?"}`;
+}
+
+function echoLabel(bundle: GameDataBundle, echo: EchoItem | undefined) {
+  if (!echo) {
+    return "—";
+  }
+  const name =
+    bundle.entities.echoes.find((e) => e.id === echo.echoId)?.entity.names.en ||
+    `#${echo.echoId}`;
+  return `${name} · Lv. ${echo.level ?? "?"}`;
+}
 
 function Gear({
   bundle,
@@ -41,12 +64,7 @@ function Gear({
     <dl className="mt-4 space-y-2 text-sm">
       <div>
         <dt className="text-muted-foreground">Weapon</dt>
-        <dd>
-          {weapon
-            ? bundle.entities.weapons.find((w) => w.id === weapon.weaponId)
-                ?.entity.names.en || `#${weapon.weaponId}`
-            : "Unknown"}
-        </dd>
+        <dd>{weaponLabel(bundle, weapon)}</dd>
       </div>
       {slots.map((label, i) => {
         const echo = loadout
@@ -57,17 +75,64 @@ function Gear({
         return (
           <div key={label}>
             <dt className="text-muted-foreground">{label}</dt>
-            <dd>
-              {echo
-                ? bundle.entities.echoes.find((e) => e.id === echo.echoId)
-                    ?.entity.names.en || `#${echo.echoId}`
-                : "—"}
-            </dd>
+            <dd>{echoLabel(bundle, echo)}</dd>
           </div>
         );
       })}
+      {!loadout &&
+        equipped
+          .filter((e) => e.equippedSlot === undefined)
+          .map((e) => (
+            <div key={e.instanceId}>
+              <dt className="text-muted-foreground">Equipped · unknown slot</dt>
+              <dd>{echoLabel(bundle, e)}</dd>
+            </div>
+          ))}
     </dl>
   );
+}
+
+function SquadBottlenecks({
+  bundle,
+  issues,
+  id,
+}: {
+  bundle: GameDataBundle;
+  issues: Bottleneck[] | undefined;
+  id: number;
+}) {
+  const { records } = useAccount();
+  if (!issues) {
+    return (
+      <p>
+        Squad bottlenecks unavailable. Check that every squad member has a
+        complete build.
+      </p>
+    );
+  }
+  return issues.map((issue) => {
+    const name =
+      bundle.entities.resonators.find((r) => r.id === issue.resonator)?.entity
+        .names.en || issue.resonator;
+    const key = `${issue.resonator}-${issue.issue}`;
+    if (issue.issue === "ER_SHORTFALL") {
+      return issue.resonator === id ? null : (
+        <p key={key}>
+          {name} ER bottleneck · {number.format(issue.current)}% below{" "}
+          {number.format(issue.target)}%
+        </p>
+      );
+    }
+    const weapon = records.weapons.find(
+      (w) => w.instanceId === issue.instanceId
+    );
+    return (
+      <p key={key}>
+        Weapon bottleneck · {name} · {weaponLabel(bundle, weapon)} ·{" "}
+        {signed.format(issue.deltaPct)}% squad DPS
+      </p>
+    );
+  });
 }
 
 function Stats({ sheet }: { sheet: BuildSheet }) {
@@ -113,7 +178,7 @@ export function Results({
   const [answer, setAnswer] = useState<{
     account: string;
     request: Search;
-    solution: Solution | null;
+    solution: Solution<Search> | null;
   }>();
   useEffect(() => {
     const controller = new AbortController();
@@ -148,7 +213,7 @@ export function Results({
     return <p role="status">Searching… {completed ?? ""}</p>;
   }
   const { solution } = answer;
-  if (!(solution?.result && "outcome" in solution.result)) {
+  if (!solution) {
     return (
       <p role="alert">
         Could not compare builds. Check the observed gear and try again.
@@ -223,6 +288,11 @@ export function Results({
           {request.critRateFloorPct}%
         </p>
       )}
+      <SquadBottlenecks
+        bundle={bundle}
+        id={request.resonatorId}
+        issues={comparison.bottlenecks}
+      />
       {comparison.missing.map((id) => (
         <p key={id}>
           Missing teammate build ·{" "}
