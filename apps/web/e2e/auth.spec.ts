@@ -1,6 +1,4 @@
-import { betterAuth } from "better-auth";
-import { testUtils } from "better-auth/plugins";
-import { expect, test } from "./fixtures";
+import { expect, signIn, test } from "./fixtures";
 
 test("a visitor sees a prompt without personal content", async ({ page }) => {
   await page.goto("/devices");
@@ -24,32 +22,7 @@ test("a Better Auth session survives reload and ends on sign-out", async ({
   context,
   baseURL,
 }) => {
-  // Only Playwright hosts this in-memory Better Auth instance.
-  const auth = betterAuth({
-    baseURL,
-    secret: crypto.randomUUID(),
-    plugins: [testUtils()],
-  });
-  const { test: helpers } = await auth.$context;
-  const user = await helpers.saveUser(
-    helpers.createUser({ name: "Test Rover" })
-  );
-  await context.addCookies(await helpers.getCookies({ userId: user.id }));
-  await page.route("**/api/auth/**", async (route) => {
-    const request = route.request();
-    const response = await auth.handler(
-      new Request(request.url(), {
-        method: request.method(),
-        headers: await request.allHeaders(),
-        body: request.postData(),
-      })
-    );
-    await route.fulfill({
-      status: response.status,
-      contentType: "application/json",
-      body: await response.text(),
-    });
-  });
+  await signIn(context, baseURL);
   await page.route("**/api/auth/convex/token", (route) =>
     route.fulfill({ json: { token: null } })
   );
