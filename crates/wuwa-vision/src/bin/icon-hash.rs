@@ -2,6 +2,9 @@
 //! stdout holds JSON. Asset keys are relative paths with '/' separators, including
 //! extensions. stderr lists pairs within four bits for manual review.
 
+#[path = "icon-hash/scanner.rs"]
+mod scanner;
+
 use serde_json::json;
 use std::{env, error::Error, fs, path::Path};
 use wuwakit_vision::hash::{HASH_ALGORITHM, HASH_VERSION, icon_hash};
@@ -34,7 +37,16 @@ fn collect(dir: &Path, prefix: &str, icons: &mut Vec<(String, u64)>) -> Result<(
 
 fn main() -> Result<(), Box<dyn Error>> {
     let mut args = env::args_os().skip(1);
-    let (Some(dir), None) = (args.next(), args.next()) else {
+    let first = args.next();
+    if first.as_deref() == Some("--scanner".as_ref()) {
+        let (Some(dir), Some(url), None) = (args.next(), args.next(), args.next()) else {
+            return Err(
+                "usage: icon-hash --scanner <dist/version> <public prefix> < inference.onnx".into(),
+            );
+        };
+        return scanner::build(Path::new(&dir), url.to_str().ok_or("invalid URL")?);
+    }
+    let (Some(dir), None) = (first, args.next()) else {
         return Err("usage: icon-hash <icons>".into());
     };
     let mut icons = Vec::new();

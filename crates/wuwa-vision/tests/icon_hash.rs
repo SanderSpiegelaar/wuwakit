@@ -57,3 +57,14 @@ fn corrupt_icon_fails_without_partial_json() {
     assert!(output.stdout.is_empty());
     assert!(String::from_utf8_lossy(&output.stderr).contains("bad.webp"));
 }
+
+#[test]
+fn scanner_rejects_wrong_model_before_emitting_assets() {
+    let output = Command::new(env!("CARGO_BIN_EXE_icon-hash"))
+        .args(["--scanner", ".", "https://example.org/"])
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    assert!(output.stdout.is_empty());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("OCR model SHA-256 mismatch"));
+}
