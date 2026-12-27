@@ -42,7 +42,7 @@ impl Store {
     pub async fn open(paths: &Paths) -> Result<Self> {
         let db = Connection::open(paths.data.join("state.db")).await?;
         db.call_raw(migrate).await??;
-        Ok(Self(db, tokio::sync::watch::Sender::new(())))
+        Ok(Self(db, paths.writes.clone()))
     }
 
     pub(crate) async fn versions(&self) -> Result<(Option<String>, Option<String>)> {
@@ -94,8 +94,9 @@ impl Store {
         let changed = self.1.clone();
         self.0
             .call_raw(move |db| {
-                save(db, items, resolved)?;
-                changed.send_replace(());
+                if save(db, items, resolved)? {
+                    changed.send_replace(());
+                }
                 Ok(())
             })
             .await?
@@ -156,7 +157,8 @@ fn save(
     db: &mut rusqlite::Connection,
     items: Vec<Item>,
     resolved: Option<uuid::Uuid>,
-) -> Result<()> {
+) -> Result<bool> {
+    let mut queued = false;
     // A read that later turns into a write fails at once when another connection writes.
     let tx = db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
     if let Some(id) = resolved {
@@ -207,6 +209,7 @@ fn save(
                 (kind, id, serde_json::to_string(&screen_times)?),
             )?;
         } else if paired {
+            queued = true;
             tx.execute(
                 "INSERT INTO outbox (write_id, change_json) VALUES (?1, ?2)",
                 (&write_id, serde_json::to_string(&Change::Upsert(upsert))?),
@@ -214,7 +217,7 @@ fn save(
         }
     }
     tx.commit()?;
-    Ok(())
+    Ok(queued)
 }
 
 #[cfg(test)]

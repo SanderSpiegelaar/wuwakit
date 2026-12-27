@@ -392,3 +392,43 @@ async fn update_retries_current_writes_once() -> Result<()> {
     assert_eq!(store.batch("4".into()).await?.unwrap().ids, ["3", "4"]);
     Ok(())
 }
+
+#[tokio::test]
+async fn second_store_wakes_uploader() -> Result<()> {
+    let server = Server::new().await?;
+    let mut writes = server.store.writes();
+    let writer = Store::open(&server.paths.clone()).await?;
+    writer.save(vec![item(1, 1)]).await?;
+    assert!(writes.has_changed()?);
+    writes.borrow_and_update();
+    writer.save(vec![item(1, 1)]).await?;
+    assert!(!writes.has_changed()?);
+    Ok(())
+}
+
+#[tokio::test(start_paused = true)]
+async fn steady_scans_allow_upload() -> Result<()> {
+    let server = Server::new().await?;
+    server.store.save(vec![item(1, 1)]).await?;
+    let sender = server.sender("4")?;
+    let status = sender.status();
+    let worker = tokio::spawn(sender.run());
+    // Keep paused time under manual control while SQLite runs on its worker.
+    let clock = tokio::spawn(async {
+        loop {
+            tokio::task::yield_now().await
+        }
+    });
+    for level in 2..=11 {
+        tokio::task::yield_now().await;
+        advance(Duration::from_millis(100)).await;
+        server.store.save(vec![item(1, level)]).await?;
+        if status.has_changed()? {
+            break;
+        }
+    }
+    clock.abort();
+    worker.abort();
+    assert_eq!(*status.borrow(), Status::Sending);
+    Ok(())
+}

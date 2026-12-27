@@ -9,6 +9,7 @@ use std::{
 pub struct Paths {
     pub data: PathBuf,
     _lock: Arc<File>,
+    pub(crate) writes: tokio::sync::watch::Sender<()>,
     pub(crate) patch: Arc<tokio::sync::OnceCell<crate::patch_data::Patch>>,
 }
 
@@ -26,6 +27,7 @@ impl Paths {
             Ok(()) => Ok(Self {
                 data,
                 _lock: Arc::new(lock),
+                writes: tokio::sync::watch::Sender::new(()),
                 patch: Arc::default(),
             }),
             Err(TryLockError::WouldBlock) => Err(io::Error::new(
