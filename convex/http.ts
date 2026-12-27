@@ -9,6 +9,7 @@ import { env, httpAction } from "./_generated/server";
 import { authComponent, authOptions, createAuth } from "./auth";
 import { hashToken } from "./devices";
 import { activation, batch, wellFormed } from "./ingest";
+import { parsePulls } from "./pulls";
 import { parseDiff } from "./sync";
 
 const http = httpRouter();
@@ -78,6 +79,27 @@ function syncError(body?: DiffError) {
     ? Response.json(body, { status: 400 })
     : new Response(null, { status: 401 });
 }
+
+http.route({
+  path: "/api/sync/pulls",
+  method: "POST",
+  handler: httpAction(async (ctx, request) => {
+    const tokenHash = await syncToken(ctx, request);
+    if (!tokenHash) {
+      return syncError();
+    }
+    const input = await readBody(request).catch(() => undefined);
+    const parsed = parsePulls(input);
+    if ("error" in parsed) {
+      return syncError(parsed);
+    }
+    const result = await ctx.runMutation(internal.pulls.applyPulls, {
+      tokenHash,
+      ...parsed,
+    });
+    return result ? Response.json(result) : syncError();
+  }),
+});
 
 http.route({
   path: "/api/sync/diff",

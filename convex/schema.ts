@@ -32,7 +32,43 @@ export const entityRow = v.object({
   payloadJson: v.string(),
 });
 
+export const convenePull = v.object({
+  pullHash: v.string(),
+  cardPoolType: v.number(),
+  resourceId: v.number(),
+  name: v.string(),
+  qualityLevel: v.number(),
+  rawServerTime: v.string(),
+  timeOrdinal: v.number(),
+  serverRegion: v.string(),
+  pulledAt: v.number(),
+});
+
+export const conveneCoverage = v.object({
+  cardPoolType: v.number(),
+  oldestPullAt: v.optional(v.number()),
+  lastImportAt: v.number(),
+  lastImportOutcome: v.union(
+    v.literal("in_progress"),
+    v.literal("complete"),
+    v.literal("failed")
+  ),
+  gapEndsAt: v.optional(v.number()),
+});
+
 export default defineSchema({
+  convenePulls: defineTable({ ...convenePull.fields, userId: v.string() })
+    .index("by_user_pool", [
+      "userId",
+      "cardPoolType",
+      "pulledAt",
+      "timeOrdinal",
+    ])
+    .index("by_user_hash", ["userId", "pullHash"]),
+  conveneCoverage: defineTable({
+    ...conveneCoverage.fields,
+    userId: v.string(),
+  }).index("by_user_pool", ["userId", "cardPoolType"]),
   syncTokens: defineTable({
     userId: v.string(),
     tokenHash: v.string(),
