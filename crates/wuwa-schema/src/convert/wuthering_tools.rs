@@ -3,17 +3,18 @@
 //! ryanbenson/wuthering-waves-optimizer@b81e369a8afa52b2b4d21ef4c887b151c6db496d
 //! src/{echoes/index,echoes/stats,characters/characters,weapons/weapons}.ts
 //! (GPL-3.0, see LICENSE). No external code is used.
-use super::{AccountExport, Checked, by_name, error, parse, unique, validate};
+use super::{
+    AccountExport, Checked, Object, by_name, display_roll, encode, error, object, parse, report,
+    take, unique, validate,
+};
 use crate::{
     EchoItem, GameDataBundle, ResonatorState,
     StatKey::{self, *},
-    StatRoll,
     ValidationCode::*,
     WeaponItem, WosDocument,
     bundle::entities::Entity,
     import::ImportSource,
 };
-use serde::de::DeserializeOwned;
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use uuid::Uuid;
@@ -144,21 +145,6 @@ impl Catalog {
     }
 }
 
-type Object = Map<String, Value>;
-fn object<'a>(v: &'a mut Value, path: &str) -> Checked<&'a mut Object> {
-    v.as_object_mut()
-        .ok_or_else(|| error(InvalidField, path, "Expected an object"))
-}
-fn take<T: DeserializeOwned>(o: &mut Object, key: &str, path: &str) -> Checked<T> {
-    let v = o
-        .remove(key)
-        .ok_or_else(|| error(MissingField, format!("{path}.{key}"), "Missing field"))?;
-    serde_json::from_value(v)
-        .map_err(|e| error(InvalidField, format!("{path}.{key}"), e.to_string()))
-}
-fn report(o: &Object, path: &str, loss: &mut Vec<String>) {
-    loss.extend(o.keys().map(|k| format!("{path}.{k}")));
-}
 fn local_id(id: &str, path: &str) -> Checked<()> {
     if id.trim().is_empty() || id.len() > 128 || id == "null" {
         return Err(error(InvalidInstanceId, path, "Invalid Tools Echo ID"));
@@ -214,18 +200,10 @@ fn echo(
             (None, None) => (),
             (Some(name), Some(value)) => {
                 let key = stat(&name, &format!("{path}.{k}"))?;
-                let scale = if matches!(key, HpFlat | AtkFlat | DefFlat) {
-                    1.0
-                } else {
-                    10.0
-                };
                 if rolls.len() + 1 != i {
                     loss.push(format!("{path}.{k} position"))
                 }
-                rolls.push(StatRoll {
-                    key,
-                    value: (value * scale).round() / scale,
-                });
+                rolls.push(display_roll(key, value));
             }
             _ => {
                 return Err(error(
@@ -563,10 +541,6 @@ pub fn import(
         records,
         unsupported_fields: loss,
     })
-}
-
-fn encode(doc: &Value, path: &str) -> Checked<String> {
-    serde_json::to_string(doc).map_err(|e| error(InvalidJson, path, e.to_string()))
 }
 
 fn character<'a>(chars: &'a mut Object, key: &str) -> &'a mut Value {

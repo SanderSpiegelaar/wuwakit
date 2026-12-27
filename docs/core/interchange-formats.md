@@ -2,7 +2,7 @@
 
 Use **Wuthering Tools account backup v11 in both directions** and **Tacet Lab account backup v7**. The account files preserve two inventory copies and link the worn one by ID. A Tools restore replaces the entire workspace. Offer it as a new-workspace backup only and warn before download. Never tell a player to restore it over unrelated builds.
 
-These are app-to-app-file probes on 2026-12-27, before CORE-15/16. They establish the wire formats. A WOS converter still needs its own live acceptance test. [Synthetic files and permissions](../../crates/wuwa-schema/tests/interchange/README.md) · [WOS contract](account.md)
+On 2026-12-27 both live apps accepted WuWaKit exports in fresh, unsigned browser contexts. The checks below used synthetic accounts. [Synthetic files and permissions](../../crates/wuwa-schema/tests/interchange/README.md) · [WOS contract](account.md)
 
 **Evidence** — E means observed in an export or changed-file replay, S means pinned Tools source, D means public documentation. “Not verified” means unsupported until a distinct probe proves the interpretation. Report every omitted section, unknown path, ambiguous link and unrepresentable WOS value. Reject an unknown version before decoding records. Validate the entire candidate before writing, including nested JSON, IDs, legal rolls, slots and references. A malformed record aborts the import.
 
@@ -25,13 +25,15 @@ The nine weapon aliases use the exact labels `Sword#18`, `Broadblade#41`, `Recti
 
 Report the path, key and reason for each unresolved catalog key in `unsupported_fields`. Skip the affected inventory row, character with its equipped weapon, or weapon alone. Keep skipped IDs for duplicate and reference checks. Skipped Echoes and characters make ownership partial. Keep confirmed links and leave unclaimed owners unknown. References to absent records still abort import.
 
-Tacet Lab (E) supplies the labels `Hoartoise` and `Freezing Frost` directly and the other two IDs as decimal strings. Check them against the same rows. Only these four correspondences were verified for `catalog-4.0`. The sample Echo allows Sonatas 5 and 1. The bundle's five-star cost-1 +25 row has ATK 18% and fixed HP 2,280. Only the variable stat is stored. The five-star roll tables allow flat ATK 30 and ATK 6.4% or 7.1%. Keep displayed percentage points, never fractions. Round only to the game's precision.
+Tacet Lab (E) supplies the labels `Hoartoise` and `Freezing Frost` directly and the other two IDs as decimal strings. Check them against the same rows. The second probe also verified Abyssal Gladius (6000077) with Midnight Veil (12), Crownless (6000042) with Havoc Eclipse (6), and Rover: Spectro (1501). The sample Echo allows Sonatas 5 and 1. The bundle's five-star cost-1 +25 row has ATK 18% and fixed HP 2,280. Only the variable stat is stored. The five-star roll tables allow flat ATK 30 and ATK 6.4% or 7.1%. Keep displayed percentage points, never fractions. Round only to the game's precision.
 
 ## Wuthering Tools
 
 [Live app](https://www.wutheringtools.com/) on 2026-12-27, v3 UI, game 4.0 banner, backup version `"11"`. In a blank private workspace open Inventory → Add echo → Find → Hoartoise. Choose Freezing Frost, five stars and ATK% main. Set ATK and ATK% sliders to their minima (30 and 6.4). Duplicate the card. In Calculator → Aemeath → Echoes → Pick from inventory use the first copy in slot 1. Under Weapon equip Emerald of Genesis. Settings → Backup & Restore → Download .json gives `tools.json`.
 
 Change both inventory `echoSubStatsValue2` numbers to 7.1, preserving the outer encoding (`tools-changed.json`). In the disposable workspace only, choose that file under Import & Overwrite → Overwrite from file. Download again after reload. **E** — character and inventory strings matched the changed input byte for byte, including both IDs and the slot. The initially null team section changed. Exclude it from equality.
+
+Repeat **Overwrite from file** in a fresh workspace with the WuWaKit v11 export. Download the backup again. Both decoded inventory and character objects matched the export, including the two Echo IDs and equipment. Compare parsed JSON because the serialization changed.
 
 [Backup reader](https://github.com/ryanbenson/wuthering-waves-optimizer/blob/b81e369a8afa52b2b4d21ef4c887b151c6db496d/src/utils/settingsBackup.ts) and [build format](https://github.com/ryanbenson/wuthering-waves-optimizer/blob/b81e369a8afa52b2b4d21ef4c887b151c6db496d/src/characters/buildExportImport.ts) (S) distinguish account state from one build. The latter misses the spare copy. [WutheringToolsScan v1](https://github.com/ryanbenson/wuthering-waves-optimizer/blob/b81e369a8afa52b2b4d21ef4c887b151c6db496d/docs/wavescan-import.md) (D) is an Echo intake format, ignores level and cannot carry this weapon. Neither is the recommended account interchange.
 
@@ -65,17 +67,34 @@ Decode `data.inventory` and `data.character` once after parsing the envelope. Be
 1. In a blank private workspace choose Scanner → Enter manually → Hoartoise, Freezing Frost, five stars, +25, ATK% main. Add ATK 30 and DEF% 8.1. Approve & save. Repeat with Aemeath selected as owner. Export → Download backup.
 2. Change both second rolls to `atkPercent` 6.4 (`tacet-changed.json`). Import → Tacet Lab backup → Choose file → Update matches / skip dupes. Uncheck New build for Aemeath. Apply with all delete options off. Two updates, zero removals. Download again (`tacet.json`). Both distinct IDs, ownership and rolls survived. Source became import.
 3. Weapons → Choose weapon → Emerald of Genesis → Unequipped → Aemeath. Download `tacet-equipped.json`. Edit only rank 1 to 2 (`tacet-r2.json`). Repeat the import. One update, three duplicates skipped, zero removals. UI showed R2. Download matched the changed file except exportedAt.
+4. For `tacet-stats.json`, start a fresh workspace. Repeat manual entry at five stars and +25 with each main stat below. Use Hoartoise with Freezing Frost for HP, ATK and DEF percentages. Use Abyssal Gladius with Midnight Veil for the six elements and Energy Regen. Use Crownless with Havoc Eclipse for both Crit stats and Healing Bonus. The picker offered no Phantom entry.
+5. Choose the first roll for each substat. On HP % add flat HP, ATK, DEF, HP % and ATK %. Equip it on Rover: Spectro. On Glacio DMG add DEF %, Energy Regen, Basic Attack, Heavy Attack and Res. Skill. On Crit. Rate add Res. Liberation, Crit. Rate and Crit. DMG.
+6. In **Characters** open Rover: Spectro. Set Normal Attack, Res. Skill, Forte Circuit, Res. Liberation and Intro Skill to 2, 3, 4, 5 and 6 respectively. Download the backup. The array was `[2,3,4,5,6]`.
+7. Import each sample into WuWaKit with bundle `4.0.8-3` and export it as v7. **Use an empty workspace for each restore. Complete overwrite replaces all data.** In Tacet Lab select **Import → Tacet Lab backup → Choose file → Complete overwrite**. Check that Current is zero. Apply, wait for the success message and download again. Compare records by ID. The export of `tacet-r2.json` (`tacet-export.json`) kept both copies, Aemeath, the R2 sword and the loadout. The export of `tacet-stats.json` kept all 13 Echoes, Rover and the loadout. Every field in these records matched.
+
+The import preview rejected files without an export date, record timestamps, Echo source and exclusion, character and weapon locks, or valid settings. Supply the export instant in UTC and Unix milliseconds. Use `source: "import"`, false for the missing flags and the five default settings in `tacet-export.json`. Give each Echo a distinct `createdAt` by subtracting its index in milliseconds. With equal timestamps, only one of two identical copies survived even with distinct UUIDs. The default merge preview also counted one copy as an update.
+
+| Tacet Lab key | WOS key | Position and unit |
+| --- | --- | --- |
+| `hp`, `atk`, `def` | `hp_flat`, `atk_flat`, `def_flat` | Substat, points |
+| `hpPercent`, `atkPercent`, `defPercent` | `hp_pct`, `atk_pct`, `def_pct` | Both, percentage points |
+| `critRate`, `critDamage`, `energyRegen` | `crit_rate`, `crit_dmg`, `energy_regen` | Both, percentage points |
+| `healingBonus` | `healing_bonus` | Main, percentage points |
+| `glacioDamage`, `fusionDamage`, `electroDamage` | `glacio_dmg`, `fusion_dmg`, `electro_dmg` | Main, percentage points |
+| `aeroDamage`, `spectroDamage`, `havocDamage` | `aero_dmg`, `spectro_dmg`, `havoc_dmg` | Main, percentage points |
+| `basicDamage`, `heavyDamage`, `skillDamage`, `liberationDamage` | `basic_dmg`, `heavy_dmg`, `skill_dmg`, `liberation_dmg` | Substat, percentage points |
 
 | External path | WOS and unit | Evidence and losses |
 | --- | --- | --- |
 | `schemaVersion, gameDataVersion, exportedAt` | Check 7 and catalog-4.0, ignore UTC timestamp | E — separate from WOS versions. |
 | `echoes[].id, name, sonata` | instanceId, echoId, sonataId | E — UUID reference and English names. Preserve distinct copies. |
-| `echoes[].cost, rarity, level` | cost, rarity, level | E — 1 cost, 5 stars, +25. |
-| `echoes[].mainStat, subStats[]` | mainStat, substats | E — key/value pairs. atk → atk_flat points, atkPercent → atk_pct and defPercent → def_pct in percentage points. Other spellings not verified. |
+| `echoes[].cost, rarity, level` | cost, rarity, level | E — Costs 1, 3 and 4, five stars, +25. |
+| `echoes[].mainStat, subStats[]` | mainStat, substats | E — Use the key table above. Keep 6.3% as 6.3. |
 | `echoes[].locked, excluded` | locked boolean, excluded unsupported | E — lock control false. Exclusion alone does not establish discarded. |
 | `echoes[].equippedBy, equippedByName` | equippedBy via characters[].id → catalogId | E — UUID and redundant label. Both absent and absent from loadouts means unequipped in this full backup. |
 | `characters[].id, catalogId, level, sequence` | local join, resonatorId, level, resonanceChain | E — decimal catalog string, level 1, sequence 0. No ascension or node flags. |
-| `characters[].skillLevels, locked, favorite` | Unsupported | E — five ones cannot prove Forte order. Character flags have no destination. |
+| `characters[].skillLevels` | forte.normal, skill, circuit, liberation, intro | E — five levels in that order. Omit and report incomplete Forte on export. |
+| `characters[].locked, favorite` | Unsupported | E — character flags have no destination. |
 | `weapons[].id, catalogId, level, rank, equippedBy` | instanceId, weaponId, level, rank, equippedBy | E — UUID, decimal string, level 1, refinement 1→2, owner UUID join. Ascension absent. |
 | `equippedLoadouts[].characterId, weaponId, echoIds[]` | Cross-check owner references by UUID | E — empty weapon string before equip. One Echo reference proves membership only. Slot order and holes not verified, omit equippedSlot. Report conflicts. |
 | `equippedLoadouts[].id, updatedAt`, item and character `createdAt`, Echo `source`, weapon `locked` | Unsupported | E — local metadata and flags. |
