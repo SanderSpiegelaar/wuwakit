@@ -1,4 +1,4 @@
-//! Single-character scoring with the teammate buffs specified by the rotation.
+//! Score a single character with listed buffs or a complete team with equipped gear.
 use crate::{
     HitError,
     effects::{Build, EffectPlan, Event, ResolvedHit, UnsupportedResonator, resonator_default},
@@ -33,6 +33,7 @@ pub struct ScenarioPlan<'a> {
     entries: Vec<EffectPlan<'a>>,
     enemy: Enemy,
     stage: bool,
+    team: bool,
     weights: Option<Vec<(StatKey, f64)>>,
 }
 
@@ -82,11 +83,10 @@ impl<'a> ScenarioPlan<'a> {
             if !scenario.resonator_ids.contains(&hit.resonator_id) {
                 return Err(invalid("scenario.hits.resonatorId"));
             }
-            entries.push(
-                EffectPlan::new(bundle, &scenario.resonator_ids, hit)
-                    .map_err(ScoreError::Invalid)?
-                    .listed_teammates(),
-            );
+            let mut entry = EffectPlan::new(bundle, &scenario.resonator_ids, hit)
+                .map_err(ScoreError::Invalid)?;
+            entry.set_listed_teammates(true);
+            entries.push(entry);
         }
         let weights = match &default.score {
             DefaultScore::OwnDps {} => None,
@@ -108,6 +108,7 @@ impl<'a> ScenarioPlan<'a> {
             entries,
             enemy,
             stage: stage.is_some(),
+            team: false,
             weights,
         })
     }
@@ -116,6 +117,16 @@ impl<'a> ScenarioPlan<'a> {
     pub fn with_unlocks(mut self, unlocks: &'a [SolverUnlocks]) -> Self {
         for entry in &mut self.entries {
             entry.set_unlocks(unlocks);
+        }
+        self
+    }
+
+    /// Score total DPS using every provider's actual gear and unlocked nodes.
+    pub fn for_team(mut self) -> Self {
+        self.team = true;
+        self.weights = None;
+        for entry in &mut self.entries {
+            entry.set_listed_teammates(false);
         }
         self
     }
@@ -164,6 +175,9 @@ impl<'a> ScenarioPlan<'a> {
         builds: &[Build<'a>],
         mut report: Option<&mut ScenarioResult>,
     ) -> Result<f64, ScoreError> {
+        if self.team && builds.len() != self.scenario.resonator_ids.len() {
+            return Err(invalid("builds.team"));
+        }
         let target = builds
             .iter()
             .find(|b| b.resonator_id() == self.target)
@@ -255,7 +269,7 @@ impl<'a> ScenarioPlan<'a> {
         let expected = hit.damage(&self.enemy).map_err(ScoreError::Hit)?.expected;
         let damage = finite(expected * f64::from(hit.count))?;
         let id = hit.resonator_id;
-        if id == self.target {
+        if self.team || id == self.target {
             *own += damage;
         }
         if let Some(r) = report {

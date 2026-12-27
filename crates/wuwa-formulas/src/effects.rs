@@ -27,6 +27,7 @@ fn missing(path: &str) -> ValidationError {
 }
 
 /// Selected gear and account state, shared across every hit in a scenario.
+#[derive(Clone)]
 pub struct Build<'a> {
     state: &'a SolverResonator,
     kit: &'a Resonator,
@@ -330,9 +331,8 @@ impl<'a> EffectPlan<'a> {
             .ok_or_else(|| missing("scenario.hit"))
     }
 
-    pub(crate) fn listed_teammates(mut self) -> Self {
-        self.listed_teammates = true;
-        self
+    pub(crate) fn set_listed_teammates(&mut self, listed: bool) {
+        self.listed_teammates = listed;
     }
 
     pub(crate) fn set_unlocks(&mut self, unlocks: &'a [SolverUnlocks]) {
