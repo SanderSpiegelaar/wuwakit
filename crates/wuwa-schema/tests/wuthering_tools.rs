@@ -1,0 +1,249 @@
+use serde_json::{Value, json};
+use uuid::Uuid;
+use wuwakit_schema::{
+    GameDataBundle, StatKey, StatRoll,
+    ValidationCode::*,
+    WosDocument,
+    convert::wuthering_tools::{export, import},
+    import::{ImportSource, plan_import},
+    parse_bundle,
+};
+
+const SAMPLE: &str = include_str!("interchange/tools.json");
+const CHANGED: &str = include_str!("interchange/tools-changed.json");
+
+fn bundle() -> GameDataBundle {
+    let mut b = parse_bundle(include_str!("../../../tests/golden/bundle/valid.json")).unwrap();
+    let e = &mut b.entities;
+    for (row, name) in [
+        (&mut e.echoes[0].entity, "Hoartoise"),
+        (&mut e.sonatas[0].entity, "Freezing Frost"),
+        (&mut e.weapons[0].entity, "Emerald of Genesis"),
+        (&mut e.resonators[0].entity, "Aemeath"),
+    ] {
+        row.names.insert("en".into(), name.into());
+    }
+    e.resonators[1]
+        .entity
+        .names
+        .insert("en".into(), "Anna".into());
+    for (key, values) in [
+        (StatKey::AtkFlat, vec![30.]),
+        (StatKey::AtkPct, vec![6.4, 7.1]),
+    ] {
+        let mut row = b.echo_tables.substats[0].clone();
+        row.key = key;
+        row.values = values;
+        row.odds = None;
+        b.echo_tables.substats.push(row);
+    }
+    b
+}
+fn ids() -> impl FnMut() -> Uuid {
+    let mut next = 0;
+    move || {
+        next += 1;
+        Uuid::from_u128(next)
+    }
+}
+fn read(json: &str, b: &GameDataBundle) -> (WosDocument, Vec<String>) {
+    let source = import(json, b, ids()).unwrap();
+    let ImportSource::Observations {
+        records,
+        unsupported_fields,
+    } = source
+    else {
+        panic!("expected observations")
+    };
+    (records, unsupported_fields)
+}
+fn edit(section: &str, change: impl FnOnce(&mut Value)) -> String {
+    let mut file: Value = serde_json::from_str(SAMPLE).unwrap();
+    let mut inner: Value = serde_json::from_str(file["data"][section].as_str().unwrap()).unwrap();
+    change(&mut inner);
+    file["data"][section] = json!(inner.to_string());
+    file.to_string()
+}
+
+#[test]
+fn samples_survive_review_with_distinct_copies_and_unknown_progression() {
+    let b = bundle();
+    let empty = WosDocument {
+        schema_version: 1,
+        patch: b.patch.clone(),
+        echoes: vec![],
+        weapons: vec![],
+        resonators: vec![],
+    };
+    for (sample, percent) in [(SAMPLE, 6.4), (CHANGED, 7.1)] {
+        let plan = plan_import(import(sample, &b, ids()).unwrap(), &empty, &b);
+        let doc = plan.apply(&empty, &[], &b).unwrap();
+        assert_eq!(doc.echoes.len(), 2);
+        let (a, z) = (&doc.echoes[0], &doc.echoes[1]);
+        assert_ne!(a.instance_id, z.instance_id);
+        assert_eq!(
+            (a.echo_id, a.sonata_id, a.cost, a.rarity),
+            (3, Some(5), Some(1), Some(5))
+        );
+        assert_eq!(
+            (a.equipped_by, a.equipped_slot, z.equipped_by),
+            (Some(Some(1)), Some(1), Some(None))
+        );
+        assert_eq!(a.substats, z.substats);
+        assert_eq!(
+            a.substats,
+            Some(vec![
+                StatRoll {
+                    key: StatKey::AtkFlat,
+                    value: 30.
+                },
+                StatRoll {
+                    key: StatKey::AtkPct,
+                    value: percent
+                }
+            ])
+        );
+        assert_eq!((a.main_stat, a.level, z.locked), (None, None, None));
+        assert_eq!(
+            (
+                doc.weapons[0].weapon_id,
+                doc.weapons[0].equipped_by,
+                doc.weapons[0].rank
+            ),
+            (2, Some(Some(1)), None)
+        );
+        assert_eq!(doc.resonators[0].level, None);
+        for field in [".stat = ATK", ".builds", ".teamRotations", ".locked"] {
+            assert!(plan.unsupported_fields.iter().any(|f| f.contains(field)));
+        }
+    }
+}
+
+#[test]
+fn round_trip_preserves_every_representable_field() {
+    let b = bundle();
+    let (mut doc, _) = read(CHANGED, &b);
+    let expected = doc.clone();
+    for e in &mut doc.echoes {
+        e.main_stat = Some(StatRoll {
+            key: StatKey::AtkPct,
+            value: 18.,
+        });
+        e.locked = Some(true);
+    }
+    doc.weapons[0].rank = Some(2);
+    let result = export(&doc, &b).unwrap();
+    assert!(result.warnings[0].contains("entire"));
+    for field in [
+        "echoes[1].mainStat.value",
+        "echoes[0].locked",
+        "weapons[0].rank",
+    ] {
+        assert!(result.unsupported_fields.contains(&field.to_owned()));
+    }
+    assert_eq!(read(&result.json, &b).0, expected);
+}
+
+#[test]
+fn bad_records_never_produce_a_partial_source() {
+    let b = bundle();
+    for file in [
+        SAMPLE[..SAMPLE.len() - 1].to_owned(),
+        edit("inventory", |i| {
+            i["echoes"][1]["echoSubStatsValue2"] = json!(9.9)
+        }),
+        edit("inventory", |i| {
+            i["echoes"][1]["echoSubStatsType2"] = Value::Null
+        }),
+        edit("inventory", |i| {
+            i["echoes"][1]["echoId"] = i["echoes"][0]["echoId"].clone()
+        }),
+        edit("character", |c| {
+            c["characters"]["Aemeath"]["echoes"]["0"]["echoId"] = json!("bad")
+        }),
+        edit("character", |c| {
+            c["characters"]["Aemeath"]["mainEcho"]["rank"] = json!(4)
+        }),
+        edit("inventory", |i| i["equipped"]["null"]["Aemeath"] = json!(0)),
+    ] {
+        assert!(!import(&file, &b, ids()).unwrap_err()[0].path.is_empty());
+    }
+    let errors = import(&SAMPLE.replace("Hoartoise", "Missing"), &b, ids()).unwrap_err();
+    for i in 0..2 {
+        assert!(
+            errors.iter().any(|e| e.code == UnknownPatchId
+                && e.path == format!("data.inventory.echoes[{i}].echo"))
+        );
+    }
+}
+
+#[test]
+fn unsupported_version_precedes_record_decoding_and_each_json_is_bounded() {
+    let b = bundle();
+    let bad = r#"{"meta":{"version":"12"},"data":{"inventory":"["}}"#;
+    assert_eq!(
+        import(bad, &b, ids()).unwrap_err()[0].code,
+        UnsupportedSchemaVersion
+    );
+    let deep = format!("{}0{}", "[".repeat(40), "]".repeat(40));
+    let mut file: Value = serde_json::from_str(SAMPLE).unwrap();
+    file["data"]["inventory"] = json!(deep);
+    for input in [
+        deep,
+        file.to_string(),
+        " ".repeat(8 * 1024 * 1024 + 1),
+        r#"{"a":1,"a":2}"#.into(),
+    ] {
+        assert_eq!(import(&input, &b, ids()).unwrap_err()[0].code, InvalidJson);
+    }
+}
+
+#[test]
+fn multiple_claims_and_partial_views_do_not_guess_an_owner() {
+    let b = bundle();
+    let file = edit("character", |c| {
+        c["characters"]["Anna"] = json!({"echoes":{"0":{"echoId":"71u5jpqlf7"}}})
+    });
+    let (doc, report) = read(&file, &b);
+    assert_eq!(doc.echoes.len(), 2);
+    assert!(
+        doc.echoes
+            .iter()
+            .all(|e| e.equipped_by.is_none() && e.equipped_slot.is_none())
+    );
+    assert!(
+        report
+            .iter()
+            .any(|s| s.contains("Aemeath") && s.contains("Anna"))
+    );
+    let file = edit("inventory", |i| {
+        i.as_object_mut().unwrap().remove("equipped");
+    });
+    assert!(
+        read(&file, &b)
+            .0
+            .echoes
+            .iter()
+            .all(|e| e.equipped_by.is_none())
+    );
+}
+
+#[test]
+fn export_reports_incomplete_cards_and_rejects_ambiguous_names() {
+    let mut b = bundle();
+    let (doc, _) = read(SAMPLE, &b);
+    let backup = export(&doc, &b).unwrap();
+    assert!(
+        backup
+            .unsupported_fields
+            .iter()
+            .any(|s| s.starts_with("echoes[1]"))
+    );
+    assert!(backup.unsupported_fields.iter().any(|s| s == "patch"));
+    assert!(read(&backup.json, &b).0.echoes.is_empty());
+    b.entities.resonators[1]
+        .entity
+        .names
+        .insert("en".into(), "aemeath".into());
+    assert_eq!(export(&doc, &b).unwrap_err()[0].code, UnknownPatchId);
+}
