@@ -332,6 +332,48 @@ mod tests {
     }
 
     #[test]
+    fn last_readable_bag_selection_controls_the_upgrade_session() {
+        for (committed, levels, ends) in [
+            (true, &[15][..], true),
+            (true, &[15, 5], false),
+            (true, &[], false),
+            (false, &[15], false),
+        ] {
+            let mut s = Scanner::default();
+            if committed {
+                feed(&mut s, 0, EchoBag, bag(1, 5));
+                assert_eq!(
+                    s.tick(ms(100)),
+                    [ScreenChanged(EchoBag), Observed(bag(1, 5).into())]
+                );
+            }
+            for &level in levels {
+                assert!(feed(&mut s, 110, EchoBag, bag(1, level)).is_empty());
+            }
+            for state in [EchoBag, Unknown] {
+                assert!(
+                    s.sample(ms(120), &screen(state), || Ok(None))
+                        .unwrap()
+                        .is_empty()
+                );
+            }
+            assert!(feed(&mut s, 130, EchoTune, panel()).is_empty());
+            assert!(feed(&mut s, 150, EchoUpgrade, panel()).is_empty());
+            let mut expected = vec![];
+            if ends {
+                expected.push(SessionEnded);
+            }
+            expected.extend([ScreenChanged(EchoUpgrade), Observed(panel().into())]);
+            assert_eq!(s.tick(ms(250)), expected);
+            assert!(feed(&mut s, 260, EchoTune, panel()).is_empty());
+            assert_eq!(
+                s.tick(ms(360)),
+                [ScreenChanged(EchoTune), Observed(panel().into())]
+            );
+        }
+    }
+
+    #[test]
     fn tabs_and_results_keep_one_session_until_an_unsettled_close() {
         use wuwakit_schema::{StatKey, StatRoll};
         for obstructed in [false, true] {
