@@ -1,5 +1,6 @@
 //! Local log parsing and Convene history import.
 
+pub mod history;
 pub mod locate;
 pub mod log_url;
 
