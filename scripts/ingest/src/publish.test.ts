@@ -3,7 +3,7 @@ import { once } from "node:events";
 import { createServer } from "node:http";
 import { validate } from "convex-helpers/validators";
 import { Effect } from "effect";
-import { expect, test, vi } from "vitest";
+import { assert, expect, test, vi } from "vitest";
 import { activation, batch, wellFormed } from "../../../convex/ingest";
 import type { GameDataBundle } from "../../../packages/shared-types/src/generated/GameDataBundle";
 import golden from "../../../tests/golden/bundle/valid.json";
@@ -48,7 +48,13 @@ test("committed entity sample round trips and an unsettled source blocks prod", 
     )[0]
   ).toEqual(sample);
   expect(approved(bundle, false)).toBe(true);
-  expect(approved(bundle, true)).toBe(false);
+  expect(approved(bundle, true)).toBe(true);
+  const [activity] = bundle.yields;
+  assert(activity);
+  const drops = [{ itemId: 7, expectedQuantityPerRun: 1, source: "encore" }];
+  const unsettled = { ...bundle, yields: [{ ...activity, drops }] };
+  expect(approved(unsettled, false)).toBe(true);
+  expect(approved(unsettled, true)).toBe(false);
 });
 
 test("counts UTF-8 bytes including escaped payloads and the envelope", () => {
