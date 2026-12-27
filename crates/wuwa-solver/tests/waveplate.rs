@@ -1,0 +1,134 @@
+use wuwakit_schema::{
+    GameDataBundle, MaterialBalance,
+    bundle::{
+        entities::Forte,
+        upgrade_costs::{ExpKind, SynthesisRecipe, UpgradeCost, UpgradeTarget},
+        yields::MaterialYield,
+    },
+    parse_bundle,
+};
+use wuwakit_solver::waveplate::{Cost, estimate};
+
+fn item(item_id: u32, quantity: u64) -> MaterialBalance {
+    MaterialBalance { item_id, quantity }
+}
+
+fn fixture() -> (GameDataBundle, UpgradeCost) {
+    let mut b = parse_bundle(include_str!("../../../tests/golden/bundle/valid.json")).unwrap();
+    let mut step = b.upgrade_costs.steps.pop().unwrap();
+    step.target = UpgradeTarget::Forte {
+        resonator_id: 1,
+        forte: Forte::Skill,
+        to_level: 2,
+    };
+    step.exp = 0;
+    step.shell_credits = 0;
+    b.upgrade_costs.synthesis.clear();
+    (b, step)
+}
+
+#[test]
+fn shared_drops_use_the_larger_run_count_and_keep_free_needs() {
+    let (mut b, mut step) = fixture();
+    step.materials = vec![item(7, 6), item(6, 3)];
+    step.shell_credits = 201;
+    b.yields[0].drops.push(MaterialYield {
+        item_id: 2,
+        expected_quantity_per_run: 100.,
+        source: "fixture".into(),
+    });
+    let balances = [item(7, 1), item(6, 0)];
+    let result = estimate(&b, &step, &balances).unwrap();
+    // Five gems at 1.5/run need four runs. Credits need three of those same runs.
+    assert_eq!(result.cost, Cost::Estimated { waveplates: 160 });
+    assert_eq!(result.runs[&8], 4);
+    assert_eq!(result.also_needed, [item(6, 3)]);
+    assert_eq!(result.assumed_zero, [2]);
+    step.materials.reverse();
+    b.yields[0].drops.reverse();
+    assert_eq!(estimate(&b, &step, &balances).unwrap(), result);
+}
+
+#[test]
+fn only_surplus_moves_up_and_no_unit_pays_twice() {
+    let (mut b, mut step) = fixture();
+    step.materials = vec![item(7, 1), item(9, 1), item(6, 2)];
+    b.upgrade_costs.synthesis = [(7, 9), (6, 7)]
+        .map(|(input_item_id, output_item_id)| SynthesisRecipe {
+            input_item_id,
+            output_item_id,
+            input_count_per_output: 3,
+        })
+        .into();
+    let price = |n| estimate(&b, &step, &[item(6, n)]).unwrap().cost;
+    // Two ore reserved, three for a gem, nine for the last tier.
+    assert_eq!(price(14), Cost::Estimated { waveplates: 0 });
+    assert_eq!(
+        price(13),
+        Cost::NotRankable {
+            missing_yields: vec![item(9, 1)],
+            missing_exp: None
+        }
+    );
+    let full = estimate(&b, &step, &step.materials).unwrap();
+    assert_eq!(full.cost, Cost::Estimated { waveplates: 0 });
+    assert!(full.assumed_zero.is_empty());
+    let rich = [item(9, u64::MAX), item(6, 1), item(7, 1)];
+    let result = estimate(&b, &step, &rich).unwrap();
+    assert_eq!(result.also_needed, [item(6, 1)]);
+    assert_eq!(result.cost, Cost::Estimated { waveplates: 0 });
+}
+
+#[test]
+fn level_exp_uses_matching_whole_items_and_charges_even_owned_items() {
+    let (mut b, mut step) = fixture();
+    step.target = UpgradeTarget::WeaponLevel {
+        weapon_id: 1,
+        to_level: 2,
+    };
+    step.materials.clear();
+    step.exp = 201;
+    step.shell_credits = 5;
+    let mut weapon = b.upgrade_costs.exp_items[0].clone();
+    weapon.kind = ExpKind::Weapon;
+    weapon.item_id = 10;
+    b.upgrade_costs.exp_items.push(weapon);
+    let balances = [item(7, 99), item(10, 2), item(2, 34)];
+    let result = estimate(&b, &step, &balances).unwrap();
+    assert_eq!(
+        result.cost,
+        Cost::NotRankable {
+            missing_yields: vec![],
+            missing_exp: Some((ExpKind::Weapon, 1))
+        }
+    );
+    b.yields[0].drops[0].item_id = 10;
+    assert_eq!(
+        estimate(&b, &step, &balances).unwrap().cost,
+        Cost::NotRankable {
+            missing_yields: vec![item(2, 1)],
+            missing_exp: None,
+        }
+    );
+    let result = estimate(&b, &step, &[item(10, 2), item(2, 35)]).unwrap();
+    assert_eq!(result.cost, Cost::Estimated { waveplates: 40 });
+    assert_eq!(result.requirements, [item(2, 35), item(10, 3)]);
+}
+
+#[test]
+#[ignore = "set WUWA_BUNDLE to a local game-data.json without sourced yields"]
+fn real_bundle_without_yields() {
+    let json = std::fs::read_to_string(std::env::var("WUWA_BUNDLE").unwrap()).unwrap();
+    let b = parse_bundle(&json).unwrap();
+    assert!(b.yields.is_empty());
+    assert!(!b.upgrade_costs.steps.is_empty());
+    for step in &b.upgrade_costs.steps {
+        let result = estimate(&b, step, &[]).unwrap();
+        assert!(
+            matches!(result.cost, Cost::NotRankable { missing_yields, missing_exp }
+            if !missing_yields.is_empty() || missing_exp.is_some()),
+            "{:?}",
+            step.target
+        );
+    }
+}
