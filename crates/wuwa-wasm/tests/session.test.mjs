@@ -1,0 +1,246 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import { initSync, Session, validateWos } from "../pkg/wuwakit_wasm.js";
+
+const read = (file) => readFileSync(new URL(file, import.meta.url));
+initSync({ module: read("../pkg/wuwakit_wasm_bg.wasm") });
+
+const resonatorId = 1306;
+const instanceId = "00000000-0000-4000-8000-000000000001";
+const weaponInstanceId = "00000000-0000-4000-8000-000000000002";
+const account = {
+  schemaVersion: 1,
+  patch: "test",
+  resonators: [
+    {
+      resonatorId,
+      level: 90,
+      ascension: 6,
+      resonanceChain: 0,
+      forte: { normal: 1, skill: 1, circuit: 1, liberation: 1, intro: 1 },
+      inherentSkills: [false, false],
+      minorNodes: new Array(8).fill(false),
+    },
+  ],
+  weapons: [
+    {
+      instanceId: weaponInstanceId,
+      weaponId: 21_010_046,
+      rank: 1,
+      level: 90,
+      ascension: 6,
+    },
+  ],
+  echoes: [
+    {
+      instanceId,
+      echoId: 6_000_164,
+      sonataId: 20,
+      cost: 1,
+      rarity: 5,
+      level: 25,
+      mainStat: { key: "atk_pct", value: 18 },
+      equippedBy: null,
+      substats: ["crit_rate", "crit_dmg", "energy_regen", "atk_pct"].map(
+        (key) => ({ key, value: 7 })
+      ),
+    },
+  ],
+};
+
+function fixture() {
+  const b = JSON.parse(read("../../../tests/golden/bundle/valid.json"));
+  const [entities, mainStats] = JSON.parse(
+    read("../../wuwa-formulas/tests/kits/patch.json")
+  );
+  b.entities = entities;
+  entities.echoes = entities.echoes.filter(
+    (e) => e.id === account.echoes[0].echoId
+  );
+  b.echoTables.mainStats = mainStats;
+  b.echoTables.substats = [
+    "atk_flat",
+    "def_flat",
+    "crit_rate",
+    "crit_dmg",
+    "hp_flat",
+    "def_pct",
+    "energy_regen",
+    "hp_pct",
+    "atk_pct",
+    "skill_dmg",
+    "basic_dmg",
+    "heavy_dmg",
+    "liberation_dmg",
+  ].map((key) => ({ ...b.echoTables.substats[0], key }));
+  b.upgradeCosts = { steps: [], expItems: [], synthesis: [] };
+  b.yields = [];
+  b.convene.standardFiveStars = [];
+  const hitId = Number.MAX_SAFE_INTEGER;
+  const { hits } = entities.resonators[0];
+  hits.push({ ...hits[0], id: hitId });
+  b.scenarios = [
+    {
+      id: "solo",
+      resonatorIds: [resonatorId],
+      enemyId: "dummy",
+      durationSeconds: 2.5,
+      hits: [
+        {
+          resonatorId,
+          hit: { kind: "resonator", hitId },
+          count: 1,
+          activeBuffs: [],
+        },
+      ],
+    },
+  ];
+  b.resonatorDefaults = [
+    {
+      resonatorId,
+      scenarioId: "solo",
+      energyRegenFloorPct: 0,
+      critRateFloorPct: 0,
+      score: { kind: "own_dps" },
+    },
+  ];
+  return b;
+}
+
+test("WOS preserves absent and null owners and returns distinct validation codes", () => {
+  const doc = validateWos(JSON.stringify(account));
+  assert.equal(Object.hasOwn(doc.weapons[0], "equippedBy"), false);
+  assert.equal(doc.echoes[0].equippedBy, null);
+  assert.throws(() => validateWos("{"), { code: "INVALID_JSON" });
+  assert.throws(
+    () => validateWos(JSON.stringify({ ...account, schemaVersion: 2 })),
+    { code: "UNSUPPORTED_SCHEMA_VERSION" }
+  );
+  assert.throws(
+    () => validateWos(JSON.stringify({ ...account, patch: undefined })),
+    { code: "MISSING_FIELD", path: "patch" }
+  );
+  assert.throws(
+    () => validateWos(JSON.stringify({ ...account, extra: true })),
+    { code: "UNKNOWN_FIELD" }
+  );
+});
+
+test("cancel and reuse one snapshot for search, evaluation and advice", () => {
+  const b = fixture();
+  const session = new Session(JSON.stringify(b));
+  try {
+    assert.deepEqual(
+      session.loadAccount(JSON.stringify(account), Uint32Array.of(resonatorId)),
+      []
+    );
+    const search = JSON.stringify({
+      kind: "search",
+      resonatorId,
+      costLimit: 12,
+      include: [instanceId],
+      exclude: [],
+      scenario: null,
+      stage: null,
+      energyRegenFloorPct: null,
+      critRateFloorPct: null,
+      shortlist: null,
+    });
+    session.start(search);
+    assert.equal(session.step(1), false);
+    assert.equal(session.progress(), 1);
+    session.cancel();
+    assert.throws(() => session.result(), { code: "MISSING_FIELD" });
+    session.start(search);
+    assert.equal(session.step(16), true);
+    const { loadout, current } = session.result();
+    assert.equal(current, null);
+    assert.deepEqual(loadout.echoInstanceIds, [
+      instanceId,
+      null,
+      null,
+      null,
+      null,
+    ]);
+    session.start(
+      JSON.stringify({
+        kind: "evaluate",
+        scenario: "solo",
+        loadout,
+        stage: b.combatConstants.enemies[0],
+      })
+    );
+    assert.equal(session.step(1), true);
+    const evaluation = session.result();
+    assert.equal(evaluation.hits[0].hitId, Number.MAX_SAFE_INTEGER);
+    assert.equal(evaluation.stageBuffsNotCalculated, true);
+    assert.ok(evaluation.score > 0);
+    session.start(
+      JSON.stringify({
+        kind: "tune",
+        instanceId,
+        costLimit: 12,
+        shortlist: null,
+      })
+    );
+    assert.equal(session.step(1), false);
+    assert.equal(session.step(500), true);
+    const advice = session.result();
+    assert.equal(advice.outcome, "advice");
+    assert.equal(advice.verdict, null);
+    assert.equal(advice.fits[0].resonatorId, resonatorId);
+  } finally {
+    session.free();
+  }
+});
+
+test("failed requests report typed errors and leave the session usable", () => {
+  const bundle = fixture();
+  assert.throws(
+    () =>
+      new Session(JSON.stringify({ ...bundle, requiredWosSchemaVersion: 2 })),
+    { code: "UNSUPPORTED_SCHEMA_VERSION" }
+  );
+  const session = new Session(JSON.stringify(bundle));
+  try {
+    assert.throws(
+      () =>
+        session.loadAccount(
+          JSON.stringify({ ...account, resonators: [{ resonatorId }] }),
+          [resonatorId]
+        ),
+      (e) => e.code === "MISSING_FIELD" && e.unknownFields.length > 1
+    );
+    session.loadAccount(JSON.stringify(account), [resonatorId]);
+    assert.throws(() => session.start("{"), { code: "INVALID_JSON" });
+    assert.throws(() => session.start('{"kind":"tune"}'), {
+      code: "MISSING_FIELD",
+    });
+    const tune = { kind: "tune", instanceId, costLimit: 12, shortlist: null };
+    assert.throws(
+      () => session.start(JSON.stringify({ ...tune, extra: true })),
+      { code: "UNKNOWN_FIELD" }
+    );
+    session.start(
+      JSON.stringify({
+        kind: "evaluate",
+        scenario: "solo",
+        stage: null,
+        loadout: {
+          resonatorId,
+          weaponInstanceId,
+          echoInstanceIds: [instanceId, instanceId, null, null, null],
+        },
+      })
+    );
+    assert.throws(() => session.step(1), { code: "INVALID_SLOT" });
+    session.start(JSON.stringify(tune));
+    assert.throws(() => session.step(-1), { code: "INVALID_FIELD" });
+    assert.equal(session.step(1), false);
+    assert.equal(session.progress(), 0);
+    session.cancel();
+  } finally {
+    session.free();
+  }
+});
