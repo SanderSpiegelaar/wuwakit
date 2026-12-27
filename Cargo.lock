@@ -9167,12 +9167,19 @@ dependencies = [
 name = "wuwakit-logs"
 version = "0.1.0"
 dependencies = [
+ "reqwest",
+ "serde",
+ "serde_json",
+ "sha2",
  "tempfile",
  "thiserror 2.0.24",
+ "time",
+ "tokio",
  "tracing",
  "tracing-subscriber",
  "url",
  "winreg",
+ "wuwakit-schema",
 ]
 
 [[package]]
