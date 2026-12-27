@@ -100,6 +100,57 @@ fn only_surplus_moves_up_and_no_unit_pays_twice() {
 }
 
 #[test]
+fn expected_lower_tier_drops_pay_for_the_higher_tier() {
+    let (mut b, mut step) = fixture();
+    step.materials = vec![item(9, 2)];
+    b.upgrade_costs.synthesis = vec![SynthesisRecipe {
+        input_item_id: 7,
+        output_item_id: 9,
+        input_count_per_output: 3,
+    }];
+    let drop = |item_id, expected_quantity_per_run| MaterialYield {
+        item_id,
+        expected_quantity_per_run,
+        source: "fixture".into(),
+    };
+    b.yields[0].drops = vec![drop(7, 1.5), drop(9, 0.25)];
+    let result = estimate(&b, &step, &[]).unwrap();
+    // Four runs give one direct drop and six inputs. Eight runs would ignore the inputs.
+    assert_eq!(result.runs, [(8, 4)].into());
+    // The expected drops of those runs are enough when the player enters them.
+    let drops = [item(7, 6), item(9, 1)];
+    assert_eq!(
+        estimate(&b, &step, &drops).unwrap().cost,
+        Cost::Estimated { waveplates: 0 }
+    );
+}
+
+#[test]
+fn another_owned_exp_item_never_raises_the_cost() {
+    let (mut b, mut step) = fixture();
+    step.target = UpgradeTarget::ResonatorLevel {
+        resonator_id: 1,
+        to_level: 10,
+    };
+    step.materials.clear();
+    step.exp = 1300;
+    let exp = |item_id, exp_per_item, fee| {
+        let mut i = b.upgrade_costs.exp_items[0].clone();
+        (i.kind, i.item_id) = (ExpKind::Resonator, item_id);
+        (i.exp_per_item, i.shell_credits_per_item) = (exp_per_item, Some(fee));
+        i
+    };
+    b.upgrade_costs.exp_items = vec![exp(7, 1000, 350), exp(9, 3000, 1050)];
+    for small in [0, 1] {
+        let result = estimate(&b, &step, &[item(9, 1), item(7, small), item(2, 1050)]).unwrap();
+        assert_eq!(result.cost, Cost::Estimated { waveplates: 0 });
+        assert_eq!(result.requirements, [item(2, 1050), item(9, 1)]);
+    }
+    let two = estimate(&b, &step, &[item(9, 1), item(7, 2), item(2, 700)]).unwrap();
+    assert_eq!(two.requirements, [item(2, 700), item(7, 2)]);
+}
+
+#[test]
 fn level_exp_uses_matching_whole_items_and_charges_even_owned_items() {
     let (mut b, mut step) = fixture();
     step.target = UpgradeTarget::WeaponLevel {

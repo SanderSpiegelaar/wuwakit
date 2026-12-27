@@ -177,9 +177,32 @@ fn bad_records_never_produce_a_partial_source() {
             c["characters"]["Missing"] = json!({"echoes":{"0":{"echoId":"bad"}}});
         }),
         edit("inventory", |i| i["equipped"]["bad"] = json!({"Aemeath":0})),
-        edit("inventory", |i| i["equipped"]["null"]["Aemeath"] = json!(0)),
     ] {
         assert!(!import(&file, &b, ids()).unwrap_err()[0].path.is_empty());
+    }
+}
+
+#[test]
+fn leftovers_of_normal_app_use_do_not_reject_the_file() {
+    let b = bundle();
+    let (expected, _) = read(SAMPLE, &b);
+    let file = edit("inventory", |i| {
+        i["equipped"]["null"]["Aemeath"] = json!(0);
+        i["equipped"]["removed"] = json!({});
+        i["echoes"][1]["rank"] = json!("5");
+        i["echoes"][1]["type"] = json!("1");
+        let mut blank = i["echoes"][1].clone();
+        blank["echoId"] = json!("blank");
+        blank["echo"] = Value::Null;
+        i["echoes"].as_array_mut().unwrap().push(blank);
+    });
+    let (doc, report) = read(&file, &b);
+    assert_eq!(doc.echoes, expected.echoes);
+    for text in [
+        "echoes[2].echo (unfinished",
+        "equipped.null.Aemeath (outdated",
+    ] {
+        assert!(report.iter().any(|s| s.contains(text)), "{text}");
     }
 }
 

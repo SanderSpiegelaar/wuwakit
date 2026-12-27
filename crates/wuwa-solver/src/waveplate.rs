@@ -105,11 +105,13 @@ fn add_exp(
         *credits = credits.checked_add(fee).ok_or_else(overflow)?;
         Ok(())
     };
-    // Use whole owned items that fit, then the smallest one that covers the tail.
-    let mut tail = None;
+    // Use whole owned items that fit. When they leave a tail, one more item of some size covers it
+    // and replaces every smaller one. Take the size that wastes the least EXP, since EXP costs credits.
+    let mut fit: Vec<(&ExpItem, u64)> = Vec::new();
+    let mut cover: Option<(u64, Vec<(&ExpItem, u64)>)> = None;
     for &item in &items {
         if remaining == 0 {
-            return Ok(None);
+            break;
         }
         let stock = owned.get(&item.item_id).copied().unwrap_or_else(|| {
             assumed.insert(item.item_id);
@@ -122,17 +124,26 @@ fn add_exp(
             .map_or(0, |m| m.quantity);
         let stock = stock.saturating_sub(reserved);
         let count = stock.min(u64::from(remaining / item.exp_per_item));
-        use_items(item, count)?;
-        remaining -= count as u32 * item.exp_per_item;
         if stock > count {
-            tail = Some(item);
+            let mut used = fit.clone();
+            used.push((item, count + 1));
+            let waste = (count + 1) * u64::from(item.exp_per_item) - u64::from(remaining);
+            if cover.as_ref().is_none_or(|(least, _)| waste <= *least) {
+                cover = Some((waste, used));
+            }
         }
+        fit.push((item, count));
+        remaining -= count as u32 * item.exp_per_item;
     }
-    if remaining == 0 {
-        return Ok(None);
+    let done = remaining == 0 || cover.is_some();
+    let used = match cover {
+        Some((_, used)) if remaining > 0 => used,
+        _ => fit,
+    };
+    for (item, count) in used {
+        use_items(item, count)?;
     }
-    if let Some(item) = tail {
-        use_items(item, 1)?;
+    if done {
         return Ok(None);
     }
     let choice = items
@@ -180,6 +191,45 @@ fn net(
         balance += surplus / i128::from(recipe.input_count_per_output);
     }
     balance
+}
+
+// Lower-tier drops beyond the bill also pay for higher tiers. Lower each run count while the
+// expected drops, balances and synthesis still cover every need.
+fn use_surplus(
+    bundle: &GameDataBundle,
+    bill: &Counts,
+    owned: &Counts,
+    needs: &[(usize, MaterialBalance)],
+    runs: &mut BTreeMap<u32, u64>,
+) {
+    let covered = |runs: &BTreeMap<u32, u64>| {
+        let mut stock = owned.clone();
+        for activity in &bundle.yields {
+            let count = runs.get(&activity.activity_id).copied().unwrap_or_default();
+            for drop in &activity.drops {
+                let gain = (count as f64 * drop.expected_quantity_per_run + 1e-9) as u64;
+                let have = stock.entry(drop.item_id).or_default();
+                *have = have.saturating_add(gain);
+            }
+        }
+        needs
+            .iter()
+            .all(|(_, n)| net(n.item_id, bundle, bill, &stock, &mut BTreeSet::new()) >= 0)
+    };
+    for id in runs.keys().copied().collect::<Vec<_>>() {
+        let (mut low, mut high) = (0, runs[&id]);
+        while low < high {
+            let middle = low + (high - low) / 2;
+            runs.insert(id, middle);
+            if covered(runs) {
+                high = middle;
+            } else {
+                low = middle + 1;
+            }
+        }
+        runs.insert(id, high);
+    }
+    runs.retain(|_, count| *count > 0);
 }
 
 /// Price a bundle step against the player's entered balances without mutating them.
@@ -241,7 +291,11 @@ pub fn estimate(
     }
     // Place materials with one activity first. The others then use runs that are needed anyway.
     farmed.sort_by_key(|(n, need)| (*n, need.item_id));
-    for (_, need) in farmed {
+    let single = farmed.partition_point(|(n, _)| *n == 1);
+    for (i, (_, need)) in farmed.iter().enumerate() {
+        if i == single {
+            use_surplus(bundle, &bill, &owned, &farmed[..single], &mut runs);
+        }
         let planned = |a: &ActivityYield| runs.get(&a.activity_id).copied().unwrap_or_default();
         let choice = sources(bundle, need.item_id, need.quantity)
             .map(|(a, count)| (a.activity_id, count.max(planned(a)), planned(a), a))
@@ -249,6 +303,9 @@ pub fn estimate(
         if let Some((id, count, ..)) = choice {
             runs.insert(id, count);
         }
+    }
+    if single == farmed.len() {
+        use_surplus(bundle, &bill, &owned, &farmed, &mut runs);
     }
     let cost = if missing_yields.is_empty() && missing_exp.is_none() {
         let waveplates = bundle

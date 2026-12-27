@@ -484,7 +484,7 @@ test.each([
   }
 });
 
-test("scanner replay only adds four assets and resends the full version", async () => {
+test("scanner replay adds four assets and resends every row", async () => {
   const server = await mock("success");
   const { objects, target, writes, state } = server;
   try {
@@ -499,12 +499,14 @@ test("scanner replay only adds four assets and resends the full version", async 
         .get(`/private/${prefix}/scanner/${hash}/panel-hashes.json`)
         ?.toString()
     ).toBe(templates);
-    expect(writes).toEqual([
+    // The rows go out again, because an earlier publication may have stopped halfway.
+    const sent = [
+      ...release.bodies.map((body) => JSON.parse(body).table),
       "gameVersions",
       "activate",
-      "gameVersions",
-      "activate",
-    ]);
+    ];
+    expect(sent).toContain("gameEntities");
+    expect(writes).toEqual([...sent, ...sent]);
     expect(state.active).toBe(version);
     expect(state.versions).toEqual([
       {

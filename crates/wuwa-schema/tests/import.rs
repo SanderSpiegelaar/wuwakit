@@ -280,3 +280,39 @@ fn identical_copies_keep_their_owners_in_any_row_order() {
         records.echoes.reverse();
     }
 }
+
+#[test]
+fn a_source_without_slots_never_leaves_more_than_five_echoes_on_one_owner() {
+    let (patch, mut doc) = fixtures();
+    let owner = doc.echoes[0].equipped_by;
+    let mut records = empty(&doc);
+    let mut answers = vec![];
+    for n in 0..5u8 {
+        let mut stored = doc.echoes[0].clone();
+        stored.instance_id = Uuid::from_u128(100 + u128::from(n));
+        stored.equipped_slot = Some(n + 1);
+        doc.echoes.push(stored);
+        let row = Uuid::from_u128(200 + u128::from(n));
+        records.echoes.push(
+            serde_json::from_value(json!({
+                "instanceId":row,"echoId":doc.echoes[0].echo_id,"equippedBy":owner
+            }))
+            .unwrap(),
+        );
+        answers.push(ImportAnswer::New { row });
+    }
+    doc.echoes.remove(0);
+    let source = ImportSource::Observations {
+        records,
+        unsupported_fields: vec![],
+    };
+    let after = plan_import(source, &doc, &patch)
+        .apply(&doc, &answers, &patch)
+        .unwrap();
+    let owned = |n: u128| {
+        let id = Uuid::from_u128(n);
+        after.echoes.iter().find(|e| e.instance_id == id).unwrap()
+    };
+    assert!((200..205).all(|n| owned(n).equipped_by == owner));
+    assert!((100..105).all(|n| owned(n).equipped_by.is_none() && owned(n).equipped_slot.is_none()));
+}

@@ -25,6 +25,8 @@ The nine weapon aliases use the exact labels `Sword#18`, `Broadblade#41`, `Recti
 
 Report the path, key and reason for each unresolved catalog key in `unsupported_fields`. Skip the affected inventory row, character with its equipped weapon, or weapon alone. Keep skipped IDs for duplicate and reference checks. Skipped Echoes and characters make ownership partial. Keep confirmed links and leave unclaimed owners unknown. References to absent records still abort import.
 
+Normal use of Tools leaves some traces that are not errors. Skip an empty equipment entry (`{}`). Report a `null` placeholder for a slot that is filled by now. Skip and report an Echo row that the player has not finished (`echo`, `echoSet`, `type`, `rank` or `stat` is null). Accept numbers that a slider stored as text.
+
 Tacet Lab (E) supplies the labels `Hoartoise` and `Freezing Frost` directly and the other two IDs as decimal strings. Check them against the same rows. The second probe also verified Abyssal Gladius (6000077) with Midnight Veil (12), Crownless (6000042) with Havoc Eclipse (6), and Rover: Spectro (1501). The sample Echo allows Sonatas 5 and 1. The bundle's five-star cost-1 +25 row has ATK 18% and fixed HP 2,280. Only the variable stat is stored. The five-star roll tables allow flat ATK 30 and ATK 6.4% or 7.1%. Keep displayed percentage points, never fractions. Round only to the game's precision.
 
 ## Wuthering Tools
@@ -87,7 +89,7 @@ The import preview rejected files without an export date, record timestamps, Ech
 | External path | WOS and unit | Evidence and losses |
 | --- | --- | --- |
 | `schemaVersion, gameDataVersion, exportedAt` | Check 7 and catalog-4.0, ignore UTC timestamp | E — separate from WOS versions. |
-| `echoes[].id, name, sonata` | instanceId, echoId, sonataId | E — UUID reference and English names. Preserve distinct copies. |
+| `echoes[].id, name, sonata` | Local reference, echoId, sonataId | E — UUID and English names. Preserve distinct copies. Import gives every item a new UUID, because a changed item keeps its Tacet Lab ID and the player must be able to store it as a new one. |
 | `echoes[].cost, rarity, level` | cost, rarity, level | E — Costs 1, 3 and 4, five stars, +25. |
 | `echoes[].mainStat, subStats[]` | mainStat, substats | E — Use the key table above. Keep 6.3% as 6.3. |
 | `echoes[].locked, excluded` | locked boolean, excluded unsupported | E — lock control false. Exclusion alone does not establish discarded. |
@@ -95,7 +97,7 @@ The import preview rejected files without an export date, record timestamps, Ech
 | `characters[].id, catalogId, level, sequence` | local join, resonatorId, level, resonanceChain | E — decimal catalog string, level 1, sequence 0. No ascension or node flags. |
 | `characters[].skillLevels` | forte.normal, skill, circuit, liberation, intro | E — five levels in that order. Omit and report incomplete Forte on export. |
 | `characters[].locked, favorite` | Unsupported | E — character flags have no destination. |
-| `weapons[].id, catalogId, level, rank, equippedBy` | instanceId, weaponId, level, rank, equippedBy | E — UUID, decimal string, level 1, refinement 1→2, owner UUID join. Ascension absent. |
+| `weapons[].id, catalogId, level, rank, equippedBy` | Local reference, weaponId, level, rank, equippedBy | E — UUID, decimal string, level 1, refinement 1→2, owner UUID join. Ascension absent. |
 | `equippedLoadouts[].characterId, weaponId, echoIds[]` | Cross-check owner references by UUID | E — empty weapon string before equip. One Echo reference proves membership only. Slot order and holes not verified, omit equippedSlot. Report conflicts. |
 | `equippedLoadouts[].id, updatedAt`, item and character `createdAt`, Echo `source`, weapon `locked` | Unsupported | E — local metadata and flags. |
 | `builds, theorycraftBuilds, teams, settings.*` | Unsupported entire sections | E — no active ownership inferred from saved builds. Never carry display name, UID or preferences into WOS. |

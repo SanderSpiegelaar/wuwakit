@@ -34,7 +34,7 @@ SCANNER_DIST="$PWD/$dir" OCR_MODEL="$PWD/$dir/inference.onnx" cargo test --relea
 
 Review the four printed object keys and byte counts. The local server uses `scanner-keys.txt` to resolve the Rust-generated paths. Keep the public origin identical to the release configuration. For production build with `https://cdn.wuwakit.com/` instead and review the new manifest hash.
 
-After owner approval for the model source, uploads and activation, start `bun run ingest:serve` for dev and run `bun --env-file=scripts/ingest/.env scripts/ingest/src/release.ts scanner`. Production requires the source approvals below and the additional flags `--prod --confirm-production=4.0.8-3`. The command rebuilds in memory, compares every staged file and checks the published bundle and reservation before any upload. It verifies all four downloads before upserting the full version row and activating. A later bundle-only replay retains these fields.
+After owner approval for the model source, uploads and activation, start `bun run ingest:serve` for dev and run `bun --env-file=scripts/ingest/.env scripts/ingest/src/release.ts scanner`. Production requires the source approvals below and the additional flags `--prod --confirm-production=4.0.8-3`. The command rebuilds in memory, compares every staged file and checks the published bundle and reservation before any upload. It verifies all four downloads, sends all table rows again in case an earlier publication stopped halfway, and then upserts the full version row and activates. A later bundle-only replay retains these fields.
 
 ## Dev and rollback
 

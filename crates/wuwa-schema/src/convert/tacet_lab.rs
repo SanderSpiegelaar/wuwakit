@@ -158,7 +158,13 @@ impl Links {
     }
 }
 
-pub fn import(json: &str, bundle: &GameDataBundle) -> Checked<ImportSource> {
+/// Supply a fresh UUID for each item. The backup's own IDs only link its rows, because a
+/// changed item keeps its ID and the review must still be able to store it as a new one.
+pub fn import(
+    json: &str,
+    bundle: &GameDataBundle,
+    mut fresh: impl FnMut() -> Uuid,
+) -> Checked<ImportSource> {
     let mut root = parse(json, "$")?;
     if root["schemaVersion"] != 7 {
         return Err(error(
@@ -251,8 +257,8 @@ pub fn import(json: &str, bundle: &GameDataBundle) -> Checked<ImportSource> {
         .enumerate()
     {
         let path = &format!("echoes[{i}]");
-        let instance_id = links.id(&mut row, path)?;
-        let claims = links.echoes.remove(&instance_id);
+        let id = links.id(&mut row, path)?;
+        let claims = links.echoes.remove(&id);
         let equipped_by = links.owner(&mut row, claims, path, bundle, &mut loss)?;
         let name: String = take(&mut row, "name", path)?;
         let sonata: String = take(&mut row, "sonata", path)?;
@@ -290,7 +296,7 @@ pub fn import(json: &str, bundle: &GameDataBundle) -> Checked<ImportSource> {
             && rolls.len() == count
         {
             records.echoes.push(EchoItem {
-                instance_id,
+                instance_id: fresh(),
                 echo_id,
                 sonata_id,
                 cost,
@@ -313,8 +319,8 @@ pub fn import(json: &str, bundle: &GameDataBundle) -> Checked<ImportSource> {
         .enumerate()
     {
         let path = &format!("weapons[{i}]");
-        let instance_id = links.id(&mut row, path)?;
-        let claims = links.weapons.remove(&instance_id);
+        let id = links.id(&mut row, path)?;
+        let claims = links.weapons.remove(&id);
         let equipped_by = links.owner(&mut row, claims, path, bundle, &mut loss)?;
         let weapon_id = catalog_id(&mut row, path)?;
         let level = Some(take(&mut row, "level", path)?);
@@ -325,7 +331,7 @@ pub fn import(json: &str, bundle: &GameDataBundle) -> Checked<ImportSource> {
             continue;
         }
         records.weapons.push(WeaponItem {
-            instance_id,
+            instance_id: fresh(),
             weapon_id,
             level,
             rank,

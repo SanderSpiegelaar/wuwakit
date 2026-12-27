@@ -382,13 +382,13 @@ export const publish = Effect.fnUntraced(function* (
       (file) => upload(file.key, file.bytes),
       { discard: true }
     );
-  } else {
-    yield* Effect.forEach(
-      bodies,
-      (body) => send(() => target.post("batch", body)),
-      { discard: true, concurrency: 1 }
-    );
   }
+  // Also with scanner files: an earlier publication may have stopped halfway.
+  yield* Effect.forEach(
+    bodies,
+    (body) => send(() => target.post("batch", body)),
+    { discard: true, concurrency: 1 }
+  );
   const row = {
     version,
     gameDataHash: hash,

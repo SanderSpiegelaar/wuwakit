@@ -6,7 +6,7 @@ use wuwakit_schema::{
     WosDocument,
     bundle::entities::Forte,
     convert::tacet_lab::{export, import},
-    import::ImportSource,
+    import::{ImportSource, plan_import},
     parse_bundle,
 };
 
@@ -15,11 +15,31 @@ const SAMPLE: &str = include_str!("interchange/tacet-r2.json");
 const DATE: &str = "2026-12-27T16:54:34.276Z";
 const MS: u64 = 1_798_390_474_276;
 
+fn fresh() -> impl FnMut() -> Uuid {
+    let mut next = 0;
+    move || {
+        next += 1;
+        Uuid::from_u128(next)
+    }
+}
+
+// Give each item its backup ID again, so exports compare with the committed files.
+fn ids(file: &str) -> impl FnMut() -> Uuid {
+    let f: Value = serde_json::from_str(file).unwrap();
+    let ids: Vec<Uuid> = ["echoes", "weapons"]
+        .iter()
+        .flat_map(|k| f[k].as_array().unwrap())
+        .map(|row| serde_json::from_value(row["id"].clone()).unwrap())
+        .collect();
+    let mut ids = ids.into_iter();
+    move || ids.next().unwrap()
+}
+
 fn read(file: &str, b: &GameDataBundle) -> (WosDocument, Vec<String>) {
     let ImportSource::Observations {
         records,
         unsupported_fields,
-    } = import(file, b).unwrap()
+    } = import(file, b, ids(file)).unwrap()
     else {
         panic!("expected observations")
     };
@@ -177,7 +197,7 @@ fn unknowns_are_individual_losses_and_skipped_ids_still_resolve() {
     }
     f["echoes"][1]["id"] = f["echoes"][0]["id"].clone();
     assert_eq!(
-        import(&f.to_string(), &b).unwrap_err()[0].code,
+        import(&f.to_string(), &b, fresh()).unwrap_err()[0].code,
         DuplicateInstanceId
     );
 }
@@ -234,7 +254,10 @@ fn rounds_display_units_and_reports_unrepresentable_fields() {
 #[test]
 fn invalid_files_produce_no_observations() {
     let b = bundle();
-    assert_eq!(import(&SAMPLE[..500], &b).unwrap_err()[0].code, InvalidJson);
+    assert_eq!(
+        import(&SAMPLE[..500], &b, fresh()).unwrap_err()[0].code,
+        InvalidJson
+    );
     for (path, value, code) in [
         ("/schemaVersion", json!(6), UnsupportedSchemaVersion),
         (
@@ -256,7 +279,7 @@ fn invalid_files_produce_no_observations() {
     ] {
         let mut f = sample();
         *f.pointer_mut(path).unwrap() = value;
-        let errors = import(&f.to_string(), &b).unwrap_err();
+        let errors = import(&f.to_string(), &b, fresh()).unwrap_err();
         assert!(errors.iter().any(|e| e.code == code), "{path}: {errors:?}");
     }
 }
@@ -266,7 +289,10 @@ fn rejects_broken_sections_and_reports_conflicting_labels() {
     let b = bundle();
     let mut f = sample();
     f["teams"] = json!({});
-    assert_eq!(import(&f.to_string(), &b).unwrap_err()[0].path, "teams");
+    assert_eq!(
+        import(&f.to_string(), &b, fresh()).unwrap_err()[0].path,
+        "teams"
+    );
     f["teams"] = json!([]);
     f["echoes"][0]["equippedByName"] = json!("Unknown");
     let (doc, loss) = read(&f.to_string(), &b);
@@ -379,4 +405,16 @@ fn manual_stats_and_rover_survive_round_trip() {
     );
     let out = export(&doc, &b, DATE, MS, || Uuid::from_u128(1)).unwrap();
     assert_eq!(read(&out.json, &b).0, doc);
+}
+
+#[test]
+fn a_changed_item_with_the_same_backup_id_can_be_stored_as_new() {
+    let b = bundle();
+    let (stored, _) = read(SAMPLE, &b);
+    // The backup shows rank 1 where the account already has rank 2.
+    let older = import(include_str!("interchange/tacet-equipped.json"), &b, fresh()).unwrap();
+    let plan = plan_import(older, &stored, &b);
+    assert!(plan.errors.is_empty(), "{:?}", plan.errors);
+    assert_eq!(plan.after.weapons.len(), 2);
+    assert_eq!(plan.after.echoes.len(), stored.echoes.len());
 }

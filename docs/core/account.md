@@ -60,7 +60,7 @@ The fingerprint is SHA-256 over `(echo_id, cost, rarity, sonata_id, level, main_
    One known limit: a [Modifier](https://wutheringwaves.wiki.gg/wiki/Modifier) changes the main stat of an unenhanced 5-star Echo. The first version does not read that screen, so the result counts as a new Echo. The player removes the old copy in the [main window](../desktop/scanner.md#main-window). Asking about every new Echo with a different main stat would interrupt normal farming.
 5. An unclear match goes to a pending list on the client that saw it. It is not synced or used by the solver. The player answers "same item", which updates the stored item and keeps its ID, or "new item", which creates one.
 
-One owner and slot holds one Echo, and one Resonator holds one weapon. When an item is seen in a place that another item claims, the other item's owner and slot become unknown in the same write. Clearing or changing an owner makes the slot unknown, unless the same observation read the slot. Echo Bag shows the owner without the slot.
+One owner and slot holds one Echo, and one Resonator holds one weapon. When an item is seen in a place that another item claims, the other item's owner and slot become unknown in the same write. Clearing or changing an owner makes the slot unknown, unless the same observation read the slot. Echo Bag shows the owner without the slot. An import without slots can give an owner more than five Echoes. The owner of the ones that the import does not mention then becomes unknown.
 
 Test a swap between two Resonators, revisiting one item, two equal copies, tuning one copy, a Transducer change, and two identical weapons. Preserve the other copy and its owner.
 

@@ -15,8 +15,12 @@ use crate::{
     bundle::entities::Entity,
     import::ImportSource,
 };
+use serde::de::DeserializeOwned;
 use serde_json::{Map, Value, json};
-use std::collections::{BTreeMap, BTreeSet};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    str::FromStr,
+};
 use uuid::Uuid;
 
 const STATS: &[(&str, StatKey)] = &[
@@ -151,6 +155,21 @@ fn local_id(id: &str, path: &str) -> Checked<()> {
     }
     Ok(())
 }
+// Sliders in the app store some numbers as text.
+fn number<T: DeserializeOwned + FromStr>(
+    o: &mut Object,
+    key: &str,
+    path: &str,
+) -> Checked<Option<T>> {
+    if let Some(Value::String(s)) = o.get(key)
+        && let Ok(n) = s.parse()
+    {
+        o.remove(key);
+        return Ok(Some(n));
+    }
+    take(o, key, path)
+}
+
 fn echo(
     mut v: Value,
     path: &str,
@@ -162,6 +181,14 @@ fn echo(
     let o = object(&mut v, path)?;
     let id: String = take(o, "echoId", path)?;
     local_id(&id, &format!("{path}.echoId"))?;
+    // "Add echo" saves a blank row before the player fills it in.
+    if let Some(k) = ["echo", "echoSet", "type", "rank", "stat"]
+        .into_iter()
+        .find(|k| o.get(*k).is_some_and(Value::is_null))
+    {
+        loss.push(format!("{path}.{k} (unfinished Echo skipped)"));
+        return Ok((id, None));
+    }
     let echo_id = names.echoes.id(
         &take::<String>(o, "echo", path)?,
         &format!("{path}.echo"),
@@ -172,8 +199,9 @@ fn echo(
         &format!("{path}.echoSet"),
         loss,
     );
-    let cost = take(o, "type", path)?;
-    let rarity = take(o, "rank", path)?;
+    let missing = |k| error(MissingField, format!("{path}.{k}"), "Missing field");
+    let cost: u8 = number(o, "type", path)?.ok_or_else(|| missing("type"))?;
+    let rarity: u8 = number(o, "rank", path)?.ok_or_else(|| missing("rank"))?;
     let main: String = take(o, "stat", path)?;
     let key = stat(&main, &format!("{path}.stat"))?;
     if !bundle.echo_tables.main_stats.iter().any(|r| {
@@ -194,7 +222,7 @@ fn echo(
         let v = format!("echoSubStatsValue{i}");
         let pair = (
             take::<Option<String>>(o, &k, path)?,
-            take::<Option<f64>>(o, &v, path)?,
+            number::<f64>(o, &v, path)?,
         );
         match pair {
             (None, None) => (),
@@ -351,7 +379,7 @@ impl Links {
             let p = format!("{path}.mainEcho");
             let m = object(&mut main, &p)?;
             let name: Option<String> = take(m, "echo", &p)?;
-            let rank: Option<u8> = take(m, "rank", &p)?;
+            let rank: Option<u8> = number(m, "rank", &p)?;
             let displayed = name
                 .as_deref()
                 .and_then(|n| names.echoes.id(n, &format!("{p}.echo"), loss));
@@ -377,12 +405,13 @@ impl Links {
         }
         for (id, mut value) in equipped.unwrap_or_default() {
             let p = format!("data.inventory.equipped.{id}");
+            let claims = object(&mut value, &p)?;
+            // The app leaves an empty entry behind when it removes an Echo.
+            if claims.is_empty() {
+                continue;
+            }
             if id != "null" && !self.ids.contains_key(&id) {
                 return Err(error(InvalidInstanceId, p, "Unknown inventory reference"));
-            }
-            let claims = object(&mut value, &p)?;
-            if claims.is_empty() {
-                return Err(error(InvalidField, p, "Empty equipment claim"));
             }
             for (key, v) in claims {
                 let slot = v.as_u64().filter(|&n| n < 5).ok_or_else(|| {
@@ -402,11 +431,7 @@ impl Links {
                 let claim = (key.clone(), slot);
                 if id == "null" {
                     if !self.placeholders.contains(&claim) && self.owners[key].is_some() {
-                        return Err(error(
-                            InvalidSlot,
-                            p,
-                            "Placeholder points to a nonempty or missing slot",
-                        ));
+                        loss.push(format!("{p}.{key} (outdated empty slot {slot})"));
                     }
                 } else {
                     inventory.entry(id.clone()).or_default().insert(claim);
@@ -509,13 +534,14 @@ pub fn import(
     let mut errors = vec![];
     for (i, row) in rows.into_iter().enumerate() {
         let path = format!("data.inventory.echoes[{i}]");
+        let blank = row.get("echo").is_some_and(Value::is_null);
         match echo(row, &path, &names, bundle, fresh(), &mut loss) {
             Ok((id, item)) => {
                 let index = item.map(|item| {
                     records.echoes.push(item);
                     records.echoes.len() - 1
                 });
-                links.partial |= index.is_none();
+                links.partial |= index.is_none() && !blank;
                 if links.ids.insert(id, (i, index)).is_some() {
                     errors.extend(error(
                         DuplicateInstanceId,

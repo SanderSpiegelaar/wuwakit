@@ -209,8 +209,9 @@ fn display_roll(key: crate::StatKey, value: f64) -> crate::StatRoll {
     } else {
         10.0
     };
+    // The game cuts off further digits. The margin absorbs float noise such as 8.09999.
     crate::StatRoll {
         key,
-        value: (value * scale).round() / scale,
+        value: (value * scale + 0.002).floor() / scale,
     }
 }

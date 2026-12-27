@@ -75,6 +75,16 @@ fn error(path: &str, message: &str) -> ValidationError {
     }
 }
 
+/// Resonators that wear more than five Echoes.
+fn overfilled(echoes: &[crate::EchoItem]) -> Vec<u32> {
+    let mut worn = HashMap::new();
+    for owner in echoes.iter().filter_map(|e| e.equipped_by.flatten()) {
+        *worn.entry(owner).or_insert(0) += 1;
+    }
+    worn.retain(|_, n| *n > 5);
+    worn.into_keys().collect()
+}
+
 pub fn export_wos(records: &WosDocument) -> Result<String, Vec<ValidationError>> {
     let json = serde_json::to_string(records).map_err(|e| vec![error("$", &e.to_string())])?;
     validate_wos_json(&json)?;
@@ -301,6 +311,15 @@ impl ImportPlan {
                         $(output[index].$slot = change.$slot;)?
                     }
                 }
+                // A source without slots can overfill an owner. Its own rows are the newer reading.
+                $(for owner in overfilled(output) {
+                    for item in output.iter_mut().filter(|e| {
+                        e.equipped_by == Some(Some(owner)) && !targets.contains(&e.instance_id)
+                    }) {
+                        item.equipped_by = None;
+                        item.$slot = None;
+                    }
+                })?
                 for (old, new) in stored.iter().zip(output) {
                     if old != new {
                         self.changed.push(SnapshotRecord::$kind(new.instance_id));
