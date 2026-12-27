@@ -65,23 +65,45 @@ impl<I: Copy + Eq> Names<I> {
                 .filter_map(|line| {
                     let (section, pair) = line.split_once('\t')?;
                     let (key, label) = pair.split_once('\t')?;
-                    (kind == section).then(|| by_name(rows.clone(), label).map(|id| (key, id)))?
+                    if section != kind {
+                        return None;
+                    }
+                    let label = match (section, key) {
+                        ("echoes", "PhantomNightmareCrownless") => "Nightmare: Crownless",
+                        ("echoes", "PhantomNightmareInfernoRider") => "Nightmare: Inferno Rider",
+                        ("echoes", "PhantomTwinNovaCollapsarBlade") => "Twin Nova: Collapsar Blade",
+                        ("echoes", "PhantomTwinNovaNebulousCannon") => "Twin Nova: Nebulous Cannon",
+                        ("echoes", _) => label.strip_prefix("Phantom: ").unwrap_or(label),
+                        ("weapons", "Broadblade41") => "Broadblade#41",
+                        ("weapons", "Gauntlets21D") => "Gauntlets#21D",
+                        ("weapons", "Pistols26") => "Pistols#26",
+                        ("weapons", "Rectifier25") => "Rectifier#25",
+                        ("weapons", "Sword18") => "Sword#18",
+                        ("weapons", "OriginiteTypeI") => "Originite: Type I",
+                        ("weapons", "OriginiteTypeII") => "Originite: Type II",
+                        ("weapons", "OriginiteTypeIII") => "Originite: Type III",
+                        ("weapons", "OriginiteTypeV") => "Originite: Type V",
+                        _ => label,
+                    };
+                    by_name(rows.clone(), label).map(|id| (key, id))
                 })
                 .collect(),
         )
     }
-    fn id(&self, key: &str, path: &str) -> Checked<I> {
-        self.0.get(key).copied().ok_or_else(|| {
-            error(
-                UnknownPatchId,
-                path,
-                format!("Unknown or ambiguous Tools key {key}"),
-            )
-        })
+    fn id(&self, key: &str, path: &str, loss: &mut Vec<String>) -> Option<I> {
+        let id = self.0.get(key).copied();
+        if id.is_none() {
+            loss.push(format!("{path} = {key} (unknown or ambiguous Tools key)"));
+        }
+        id
     }
     fn key(&self, id: I, path: &str) -> Checked<&'static str> {
-        unique(self.0.iter().filter_map(|(&k, &v)| (id == v).then_some(k)))
-            .ok_or_else(|| error(UnknownPatchId, path, "No unique Tools key"))
+        unique(
+            self.0
+                .iter()
+                .filter_map(|(&k, &v)| (id == v && !k.starts_with("Phantom")).then_some(k)),
+        )
+        .ok_or_else(|| error(UnknownPatchId, path, "No unique Tools key"))
     }
 }
 struct Catalog {
@@ -130,17 +152,20 @@ fn echo(
     bundle: &GameDataBundle,
     instance_id: Uuid,
     loss: &mut Vec<String>,
-) -> Checked<(String, EchoItem)> {
+) -> Checked<(String, Option<EchoItem>)> {
     let o = object(&mut v, path)?;
     let id: String = take(o, "echoId", path)?;
     local_id(&id, &format!("{path}.echoId"))?;
-    let echo_id = names
-        .echoes
-        .id(&take::<String>(o, "echo", path)?, &format!("{path}.echo"))?;
+    let echo_id = names.echoes.id(
+        &take::<String>(o, "echo", path)?,
+        &format!("{path}.echo"),
+        loss,
+    );
     let sonata_id = names.sonatas.id(
         &take::<String>(o, "echoSet", path)?,
         &format!("{path}.echoSet"),
-    )?;
+        loss,
+    );
     let cost = take(o, "type", path)?;
     let rarity = take(o, "rank", path)?;
     let main: String = take(o, "stat", path)?;
@@ -192,33 +217,44 @@ fn echo(
         }
     }
     report(o, path, loss);
-    Ok((
-        id,
-        EchoItem {
-            instance_id,
-            echo_id,
-            sonata_id: Some(sonata_id),
-            cost: Some(cost),
-            rarity: Some(rarity),
-            level: None,
-            main_stat: None,
-            substats: Some(rolls),
-            fingerprint: None,
-            equipped_by: None,
-            equipped_slot: None,
-            locked: None,
-            discarded: None,
-        },
-    ))
+    let Some(echo_id) = echo_id else {
+        return Ok((id, None));
+    };
+    let item = EchoItem {
+        instance_id,
+        echo_id,
+        sonata_id,
+        cost: Some(cost),
+        rarity: Some(rarity),
+        level: None,
+        main_stat: None,
+        substats: Some(rolls),
+        fingerprint: None,
+        equipped_by: None,
+        equipped_slot: None,
+        locked: None,
+        discarded: None,
+    };
+    if sonata_id.is_none() {
+        item.validate_against_patch(bundle).map_err(|mut errors| {
+            for e in &mut errors {
+                e.path = format!("{path}.{}", e.path);
+            }
+            errors
+        })?;
+        return Ok((id, None));
+    }
+    Ok((id, Some(item)))
 }
 
 type Claims = BTreeMap<String, BTreeSet<(String, u8)>>;
 #[derive(Default)]
 struct Links {
-    ids: BTreeMap<String, usize>,
+    // Keep source positions and references even for skipped rows.
+    ids: BTreeMap<String, (usize, Option<usize>)>,
     live: Claims,
-    empty: BTreeSet<(String, u8)>,
-    owners: BTreeMap<String, u32>,
+    placeholders: BTreeSet<(String, u8)>,
+    owners: BTreeMap<String, Option<u32>>,
     partial: bool,
 }
 
@@ -233,22 +269,26 @@ impl Links {
         loss: &mut Vec<String>,
     ) -> Checked<()> {
         let path = format!("data.character.characters.{key}");
-        let owner = names.resonators.id(key, &path)?;
+        let owner = names.resonators.id(key, &path, loss);
+        self.partial |= owner.is_none();
         self.owners.insert(key.into(), owner);
         let c = object(&mut value, &path)?;
-        doc.resonators.push(ResonatorState {
-            resonator_id: owner,
-            level: None,
-            ascension: None,
-            resonance_chain: None,
-            forte: None,
-            inherent_skills: None,
-            minor_nodes: None,
-        });
+        if let Some(owner) = owner {
+            doc.resonators.push(ResonatorState {
+                resonator_id: owner,
+                level: None,
+                ascension: None,
+                resonance_chain: None,
+                forte: None,
+                inherent_skills: None,
+                minor_nodes: None,
+            });
+        }
         if c.contains_key("weapon")
             && let Some(w) = take::<Option<String>>(c, "weapon", &path)?
+            && let Some(weapon_id) = names.weapons.id(&w, &format!("{path}.weapon"), loss)
+            && let Some(owner) = owner
         {
-            let weapon_id = names.weapons.id(&w, &format!("{path}.weapon"))?;
             doc.weapons.push(WeaponItem {
                 instance_id: fresh(),
                 weapon_id,
@@ -277,10 +317,15 @@ impl Links {
                 None
             };
             if s.values().any(|v| !v.is_null()) {
-                return Err(error(InvalidField, slot, "Inline Echo data is unsupported"));
+                loss.push(format!("{slot} (inline Echo data unsupported)"));
+                self.partial = true;
+                if id.is_none() {
+                    self.placeholders.insert((key.into(), i));
+                    continue;
+                }
             }
             if let Some(id) = id {
-                let index = *self.ids.get(&id).ok_or_else(|| {
+                let (_, index) = *self.ids.get(&id).ok_or_else(|| {
                     error(
                         InvalidInstanceId,
                         format!("{slot}.echoId"),
@@ -288,11 +333,11 @@ impl Links {
                     )
                 })?;
                 if i == 0 {
-                    first = doc.echoes.get(index)
+                    first = index.map(|j| &doc.echoes[j])
                 }
                 self.live.entry(id).or_default().insert((key.into(), i));
             } else if s.contains_key("type") {
-                self.empty.insert((key.into(), i));
+                self.placeholders.insert((key.into(), i));
             } else {
                 self.partial = true;
             }
@@ -309,13 +354,11 @@ impl Links {
             let m = object(&mut main, &p)?;
             let name: Option<String> = take(m, "echo", &p)?;
             let rank: Option<u8> = take(m, "rank", &p)?;
-            if let Some(name) = name {
-                let id = names.echoes.id(&name, &format!("{p}.echo"))?;
-                if first.is_none_or(|e| e.echo_id != id || e.rarity != rank) {
-                    return Err(error(InvalidField, p, "Main Echo disagrees with slot 0"));
-                }
-            } else if first.is_some() {
-                return Err(error(InvalidField, p, "Missing main Echo name"));
+            let displayed = name
+                .as_deref()
+                .and_then(|n| names.echoes.id(n, &format!("{p}.echo"), loss));
+            if displayed != first.map(|e| e.echo_id) || rank != first.and_then(|e| e.rarity) {
+                loss.push(format!("{p} disagrees with slot 0, using slot 0"));
             }
             report(m, &p, loss);
         }
@@ -360,7 +403,7 @@ impl Links {
                 }
                 let claim = (key.clone(), slot);
                 if id == "null" {
-                    if !self.empty.contains(&claim) {
+                    if !self.placeholders.contains(&claim) && self.owners[key].is_some() {
                         return Err(error(
                             InvalidSlot,
                             p,
@@ -372,7 +415,8 @@ impl Links {
                 }
             }
         }
-        for (id, index) in self.ids {
+        for (id, (source, index)) in self.ids {
+            let Some(index) = index else { continue };
             let a = self.live.get(&id);
             let b = inventory.get(&id);
             let e = &mut doc.echoes[index];
@@ -382,12 +426,13 @@ impl Links {
                 }
             } else if a == b
                 && let Some((key, i)) = a.and_then(|s| unique(s.iter()))
+                && let Some(owner) = self.owners[key]
             {
-                e.equipped_by = Some(self.owners.get(key).copied());
+                e.equipped_by = Some(Some(owner));
                 e.equipped_slot = Some(i + 1);
             } else {
                 loss.push(format!(
-                    "data.inventory.echoes[{index}].echoId {id}: ambiguous ownership, character {:?}, inventory {:?}",
+                    "data.inventory.echoes[{source}].echoId {id}: ambiguous ownership, character {:?}, inventory {:?}",
                     a.into_iter().flatten().collect::<Vec<_>>(),
                     b.into_iter().flatten().collect::<Vec<_>>()
                 ));
@@ -468,14 +513,18 @@ pub fn import(
         let path = format!("data.inventory.echoes[{i}]");
         match echo(row, &path, &names, bundle, fresh(), &mut loss) {
             Ok((id, item)) => {
-                if links.ids.insert(id, records.echoes.len()).is_some() {
+                let index = item.map(|item| {
+                    records.echoes.push(item);
+                    records.echoes.len() - 1
+                });
+                links.partial |= index.is_none();
+                if links.ids.insert(id, (i, index)).is_some() {
                     errors.extend(error(
                         DuplicateInstanceId,
                         format!("{path}.echoId"),
                         "Repeated Tools ID",
                     ))
                 }
-                records.echoes.push(item);
             }
             Err(e) => errors.extend(e),
         }

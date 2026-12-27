@@ -161,20 +161,125 @@ fn bad_records_never_produce_a_partial_source() {
         edit("character", |c| {
             c["characters"]["Aemeath"]["echoes"]["0"]["echoId"] = json!("bad")
         }),
-        edit("character", |c| {
-            c["characters"]["Aemeath"]["mainEcho"]["rank"] = json!(4)
+        edit("inventory", |i| {
+            i["echoes"][0]["echo"] = json!("Missing");
+            i["echoes"][0]["echoSubStatsValue1"] = Value::Null;
         }),
+        edit("inventory", |i| {
+            i["echoes"][0]["echoSet"] = json!("Missing");
+            i["echoes"][0]["echoSubStatsValue2"] = json!(9.9);
+        }),
+        edit("inventory", |i| {
+            i["echoes"][0]["echo"] = json!("Missing");
+            i["echoes"][1]["echoId"] = i["echoes"][0]["echoId"].clone();
+        }),
+        edit("character", |c| {
+            c["characters"]["Missing"] = json!({"echoes":{"0":{"echoId":"bad"}}});
+        }),
+        edit("inventory", |i| i["equipped"]["bad"] = json!({"Aemeath":0})),
         edit("inventory", |i| i["equipped"]["null"]["Aemeath"] = json!(0)),
     ] {
         assert!(!import(&file, &b, ids()).unwrap_err()[0].path.is_empty());
     }
-    let errors = import(&SAMPLE.replace("Hoartoise", "Missing"), &b, ids()).unwrap_err();
-    for i in 0..2 {
-        assert!(
-            errors.iter().any(|e| e.code == UnknownPatchId
-                && e.path == format!("data.inventory.echoes[{i}].echo"))
-        );
+}
+
+#[test]
+fn skipped_inventory_rows_keep_references_and_leave_spares_unknown() {
+    for field in ["echo", "echoSet"] {
+        let file = edit("inventory", |i| i["echoes"][0][field] = json!("Missing"));
+        let (doc, report) = read(&file, &bundle());
+        assert_eq!(doc.echoes.len(), 1);
+        assert_eq!(doc.echoes[0].equipped_by, None);
+        assert_eq!(doc.weapons.len(), 1);
+        assert!(report.iter().any(|s| s.contains(&format!(
+            "data.inventory.echoes[0].{field} = Missing (unknown"
+        ))));
     }
+}
+
+#[test]
+fn skipped_character_claims_do_not_confirm_unequipped() {
+    let (doc, report) = read(&SAMPLE.replace("Aemeath", "RoverAeroFemale"), &bundle());
+    assert!(doc.resonators.is_empty() && doc.weapons.is_empty());
+    assert_eq!(doc.echoes.len(), 2);
+    assert!(
+        doc.echoes
+            .iter()
+            .all(|e| e.equipped_by.is_none() && e.equipped_slot.is_none())
+    );
+    assert!(
+        report
+            .iter()
+            .any(|s| s.contains("characters.RoverAeroFemale = RoverAeroFemale (unknown"))
+    );
+}
+
+#[test]
+fn unknown_weapon_keeps_the_character_and_echoes() {
+    let file = edit("character", |c| {
+        c["characters"]["Aemeath"]["weapon"] = json!("Missing")
+    });
+    let (doc, report) = read(&file, &bundle());
+    assert!(doc.weapons.is_empty());
+    assert_eq!(doc.resonators.len(), 1);
+    assert_eq!(doc.echoes[0].equipped_by, Some(Some(1)));
+    assert!(
+        report
+            .iter()
+            .any(|s| s.contains("Aemeath.weapon = Missing (unknown"))
+    );
+}
+
+#[test]
+fn skin_import_exports_base_key_and_weapon_alias_round_trips() {
+    let mut b = bundle();
+    b.entities.weapons[0]
+        .entity
+        .names
+        .insert("en".into(), "Sword#18".into());
+    let file = SAMPLE
+        .replace("Hoartoise", "PhantomHoartoise")
+        .replace("EmeraldOfGenesis", "Sword18");
+    let (mut doc, _) = read(&file, &b);
+    assert_eq!(doc.weapons[0].weapon_id, 2);
+    assert_eq!(doc.echoes[0].echo_id, 3);
+    doc.echoes[0].main_stat = Some(StatRoll {
+        key: StatKey::AtkPct,
+        value: 18.,
+    });
+    let out = export(&doc, &b).unwrap().json;
+    assert!(out.contains("Hoartoise") && !out.contains("Phantom"));
+    assert!(out.contains("Sword18"));
+}
+
+#[test]
+fn inline_slot_leaves_unclaimed_equipment_unknown() {
+    let file = edit("character", |c| {
+        c["characters"]["Aemeath"]["echoes"]["4"] = json!({"type":1,"rank":5,"stat":"ATK"});
+    });
+    let (doc, report) = read(&file, &bundle());
+    assert_eq!(doc.echoes[0].equipped_slot, Some(1));
+    assert_eq!(doc.echoes[1].equipped_by, None);
+    assert!(
+        report
+            .iter()
+            .any(|s| s.contains("Aemeath.echoes.4 (inline"))
+    );
+}
+
+#[test]
+fn slot_zero_wins_over_stale_main_echo() {
+    let file = edit("character", |c| {
+        c["characters"]["Aemeath"]["mainEcho"]["rank"] = json!(4)
+    });
+    let (doc, report) = read(&file, &bundle());
+    assert_eq!(doc.echoes[0].rarity, Some(5));
+    assert_eq!(doc.echoes[0].equipped_slot, Some(1));
+    assert!(
+        report
+            .iter()
+            .any(|s| s.contains("Aemeath.mainEcho disagrees"))
+    );
 }
 
 #[test]
