@@ -188,6 +188,7 @@ Scope: the workspace, CI, the two feasibility checks, one end-to-end check per p
 
 **Do.**
 - Deploy with `opennextjs-cloudflare build` and `opennextjs-cloudflare deploy` from GitHub Actions, where Rust and `wasm-pack` are already set up. Turn off Cloudflare's own Git builds.
+- Build the released WASM package without the `parity` feature. `just verify-wasm` turns it on, because the parity test needs its exports.
 - Run the web build inside `convex deploy --cmd`. It builds first and pushes functions after, so a failed web build changes nothing. Upload the web app last.
 - Put [Cloudflare Access](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/self-hosted-public-app/) in front of `wuwakit.com` and allow only the owner. Turn off the `workers.dev` address and preview URLs, because Access on the domain does not cover them. Opening the site to others is distribution of the WASM, which needs the [source offer](../backend/game-data.md#reusing-gpl-code) first.
 - Keep `cdn.wuwakit.com` outside Access, because the desktop app downloads from it. Upload only data from sources that [DATA-01](data.md) lists.
