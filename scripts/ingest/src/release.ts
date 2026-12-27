@@ -12,6 +12,8 @@ import {
   versionPattern,
 } from "./publish";
 
+import { scannerFiles } from "./scanner";
+
 const account = /^[a-f0-9]{32}$/u;
 const local = /^http:\/\/(?:127\.0\.0\.1|localhost):\d+\/$/u;
 const site = /^https:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)?\.convex\.site\/$/u;
@@ -26,11 +28,11 @@ const run = Effect.gen(function* () {
   if (
     !(version && versionPattern.test(version)) ||
     (args.length && !prod) ||
-    (command !== "publish" && command !== "activate")
+    (command !== "publish" && command !== "scanner" && command !== "activate")
   ) {
     return yield* new PublishError({
       message:
-        "Expected publish or activate <version>. Production requires --prod --confirm-production=<version>",
+        "Expected publish, scanner or activate <version>. Production requires --prod --confirm-production=<version>",
     });
   }
   const env = ConfigProvider.fromEnv();
@@ -63,6 +65,10 @@ const run = Effect.gen(function* () {
     });
   }
   const release = yield* snapshot(version, prod);
+  const scanner =
+    command === "scanner"
+      ? yield* scannerFiles(version, publicUrl, false)
+      : undefined;
   const bucket = new S3Client({
     bucket: config.r2BucketName,
     endpoint: `https://${config.r2AccountId}.r2.cloudflarestorage.com`,
@@ -73,7 +79,7 @@ const run = Effect.gen(function* () {
   const object = storage((key, method) =>
     bucket.presign(key, { method, expiresIn: 300 })
   );
-  yield* publish(release, { post, dev: !prod, publicUrl, object });
+  yield* publish(release, { post, dev: !prod, publicUrl, object }, scanner);
   return version;
 });
 

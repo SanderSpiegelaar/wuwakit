@@ -21,6 +21,21 @@ VIS-09 and DATA-16 should read `dist/<version>/icons/` using the current report'
 
 Wreckborn Siren (6000234) lacks the 80×80 variant. Its other three images are available. The test image in `samples/icons/` is Sonata 8's emblem from alt3ri at commit `136df8c2c260797662aebbc2717dba735a09303d`, artwork © Kuro Games.
 
+## Scanner refresh for an already published bundle
+
+Use the original DATA-15 directory. The [English FP32 ONNX export](https://huggingface.co/PaddlePaddle/en_PP-OCRv5_mobile_rec_onnx/blob/3fafbc3b5dcf93dd72add9f48368be8a3a2cd33b/README.md) is Apache-2.0. Keep it out of Git. The build checks its pinned SHA-256 and copies the licence and attribution beside it.
+
+```sh
+dir=dist/4.0.8-3
+curl -fL https://huggingface.co/PaddlePaddle/en_PP-OCRv5_mobile_rec_onnx/resolve/3fafbc3b5dcf93dd72add9f48368be8a3a2cd33b/inference.onnx -o "$dir/inference.onnx"
+bun --no-env-file scripts/ingest/src/scanner.ts http://127.0.0.1:8787/
+SCANNER_DIST="$PWD/$dir" OCR_MODEL="$PWD/$dir/inference.onnx" cargo test --release -p wuwakit-vision --test golden replay -- --nocapture
+```
+
+Review the four printed object keys and byte counts. The local server uses `scanner-keys.txt` to resolve the Rust-generated paths. Keep the public origin identical to the release configuration. For production build with `https://cdn.wuwakit.com/` instead and review the new manifest hash.
+
+After owner approval for the model source, uploads and activation, start `bun run ingest:serve` for dev and run `bun --env-file=scripts/ingest/.env scripts/ingest/src/release.ts scanner`. Production requires the source approvals below and the additional flags `--prod --confirm-production=4.0.8-3`. The command rebuilds in memory, compares every staged file and checks the published bundle and reservation before any upload. It verifies all four downloads before upserting the full version row and activating. A later bundle-only replay retains these fields.
+
 ## Dev and rollback
 
 1. Create a private R2 bucket such as `wuwakit-assets-dev`. Leave public access and r2.dev off. Create an Object Read & Write token scoped to this bucket.

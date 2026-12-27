@@ -237,6 +237,9 @@ export const poster =
     });
 
 export function contentType(key: string) {
+  if (key.endsWith(".onnx")) {
+    return "application/octet-stream";
+  }
   if (key.endsWith(".webp")) {
     return "image/webp";
   }
@@ -314,13 +317,19 @@ const send = Effect.fnUntraced(
 export const activate = (target: Target, version: string) =>
   send(() => target.post("activate", JSON.stringify({ version })));
 
+export interface ScannerRelease {
+  files: { key: string; bytes: Buffer<ArrayBuffer> }[];
+  manifestHash: string;
+}
+
 export const publish = Effect.fnUntraced(function* (
   release: Effect.Success<ReturnType<typeof snapshot>>,
   target: Target & {
     publicUrl: URL;
     object: ReturnType<typeof storage>;
     dev: boolean;
-  }
+  },
+  scanner?: ScannerRelease
 ) {
   const { version, bytes, hash, bodies } = release;
   const key = `game-data/${version}/${hash}.json`;
@@ -328,42 +337,71 @@ export const publish = Effect.fnUntraced(function* (
   const upload = Effect.fnUntraced(function* (
     path: string,
     data: Buffer<ArrayBuffer>,
-    expected: string
+    expected?: string
   ) {
+    const matches = (received: Buffer) =>
+      expected ? sha256(received) === expected : received.equals(data);
     yield* send(() => target.object(path, data));
     if (target.dev) {
       const stored = yield* send(() => target.object(path));
-      if (sha256(stored.bytes) !== expected) {
+      if (!matches(stored.bytes)) {
         return yield* fail("Private bucket hash mismatch");
       }
     }
     const downloaded = yield* send(
       () => new Request(new URL(path, target.publicUrl))
     );
-    if (sha256(downloaded.bytes) !== expected) {
+    if (!matches(downloaded.bytes)) {
       return yield* fail("Download hash mismatch");
     }
   });
-  yield* Effect.forEach(
-    release.icons,
-    (icon) => upload(`game-data/${version}/${icon.key}`, icon.bytes, icon.hash),
-    { concurrency: 6, discard: true }
-  );
-  yield* upload(key, bytes, hash);
-  // Convex upserts replace rows. Reserve the version before any row can change.
   const marker = `versions/${version}.sha256`;
-  yield* send(() => target.object(marker, Buffer.from(hash)));
+  if (scanner) {
+    const current = yield* send(() => new Request(gameDataUrl));
+    if (!current.bytes.equals(bytes)) {
+      return yield* fail("Published bundle differs from scanner input");
+    }
+  } else {
+    yield* Effect.forEach(
+      release.icons,
+      (icon) =>
+        upload(`game-data/${version}/${icon.key}`, icon.bytes, icon.hash),
+      { concurrency: 6, discard: true }
+    );
+    yield* upload(key, bytes, hash);
+    yield* send(() => target.object(marker, Buffer.from(hash)));
+  }
   const saved = yield* send(() => target.object(marker));
   const releasedAt = Date.parse(saved.modified ?? "");
   if (saved.bytes.toString() !== hash || !Number.isFinite(releasedAt)) {
     return yield* fail("Version already reserved or invalid release metadata");
   }
-  yield* Effect.forEach(
-    bodies,
-    (body) => send(() => target.post("batch", body)),
-    { discard: true, concurrency: 1 }
-  );
-  const row = { version, gameDataHash: hash, gameDataUrl, releasedAt };
+  if (scanner) {
+    yield* Effect.forEach(
+      scanner.files,
+      (file) => upload(file.key, file.bytes),
+      { discard: true }
+    );
+  } else {
+    yield* Effect.forEach(
+      bodies,
+      (body) => send(() => target.post("batch", body)),
+      { discard: true, concurrency: 1 }
+    );
+  }
+  const row = {
+    version,
+    gameDataHash: hash,
+    gameDataUrl,
+    releasedAt,
+    ...(scanner && {
+      manifestHash: scanner.manifestHash,
+      manifestUrl: new URL(
+        `game-data/${version}/scanner/${scanner.manifestHash}/scanner-manifest.json`,
+        target.publicUrl
+      ).href,
+    }),
+  };
   yield* send(() =>
     target.post("batch", JSON.stringify({ table: "gameVersions", rows: [row] }))
   );
