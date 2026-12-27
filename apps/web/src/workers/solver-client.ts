@@ -108,6 +108,7 @@ export function solverClient(connect: (crash: () => void) => Connection) {
 
   function stage(initial: ArrayBuffer) {
     let bytes = initial;
+    let parsed: GameDataBundle | undefined;
     let connection: Connection | undefined;
     let ready: Promise<Connection> | undefined;
     let lost: Promise<never>;
@@ -157,7 +158,11 @@ export function solverClient(connect: (crash: () => void) => Connection) {
         return ready;
       },
       bundle(): GameDataBundle {
-        return JSON.parse(new TextDecoder().decode(bytes));
+        // About 8 MB of JSON, read again on every synced account change.
+        parsed ??= JSON.parse(
+          new TextDecoder().decode(bytes)
+        ) as GameDataBundle;
+        return parsed;
       },
       async pity(history: string) {
         const current = await worker.session();
