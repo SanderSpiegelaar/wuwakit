@@ -348,3 +348,47 @@ async fn oversized_rejection_pauses_without_discarding_changes() -> Result<()> {
     assert_eq!(server.store.batch("4".into()).await?.unwrap().body, sent);
     Ok(())
 }
+
+#[tokio::test]
+async fn stale_schema_reclaims_batch() -> Result<()> {
+    let server = Server::new().await?;
+    server.store.save(vec![item(1, 1), item(2, 1)]).await?;
+    let first = server.store.batch("4".into()).await?.unwrap();
+    Connection::open(server.paths.data.join("state.db"))?.execute(
+        "UPDATE outbox SET batch_body=json_set(batch_body,'$.schemaVersion',-1) WHERE batch_body IS NOT NULL", [])?;
+    let next = server.store.batch("5".into()).await?.unwrap();
+    assert_ne!(first.id, next.id);
+    assert_eq!(next.ids, first.ids);
+    let body: Value = serde_json::from_str(&next.body)?;
+    assert_eq!(body["schemaVersion"], wuwakit_schema::WOS_SCHEMA_VERSION);
+    assert_eq!(
+        body["changes"],
+        serde_json::from_str::<Value>(&first.body)?["changes"]
+    );
+    Ok(())
+}
+
+#[tokio::test]
+async fn update_retries_current_writes_once() -> Result<()> {
+    let server = Server::new().await?;
+    for write in [
+        vec![item(1, 1), item(2, 1)],
+        vec![item(3, 1), item(4, 1)],
+        vec![item(5, 1)],
+    ] {
+        server.store.save(write).await?;
+        let batch = server.store.batch("4".into()).await?.unwrap();
+        server.store.reject(batch.id, 0, "invalid".into()).await?;
+    }
+    server.store.save(vec![item(3, 2)]).await?;
+    let db = Connection::open(server.paths.data.join("state.db"))?;
+    db.execute("DELETE FROM items WHERE id='5'", [])?;
+    db.execute("UPDATE settings SET app_version='old'", [])?;
+    let store = Store::open(&server.paths).await?;
+    let next = store.batch("4".into()).await?.unwrap();
+    assert_eq!(next.ids, ["3", "1", "2"]);
+    store.reject(next.id, 1, "invalid".into()).await?;
+    let store = Store::open(&server.paths).await?;
+    assert_eq!(store.batch("4".into()).await?.unwrap().ids, ["3"]);
+    Ok(())
+}
