@@ -1,0 +1,338 @@
+{
+  "schemaVersion": 7,
+  "gameDataVersion": "catalog-4.0",
+  "exportedAt": "2026-12-27T16:54:34.276Z",
+  "echoes": [
+    {
+      "id": "07b59c17-6482-4e3d-a370-5b4d253a6a48",
+      "name": "Abyssal Gladius",
+      "cost": 3,
+      "rarity": 5,
+      "level": 25,
+      "sonata": "Midnight Veil",
+      "mainStat": {
+        "key": "energyRegen",
+        "value": 32
+      },
+      "subStats": [],
+      "locked": false,
+      "excluded": false,
+      "createdAt": 1798390438701,
+      "source": "manual"
+    },
+    {
+      "id": "085374c8-7b42-46cd-a573-84cf70e714e8",
+      "name": "Abyssal Gladius",
+      "cost": 3,
+      "rarity": 5,
+      "level": 25,
+      "sonata": "Midnight Veil",
+      "mainStat": {
+        "key": "fusionDamage",
+        "value": 30
+      },
+      "subStats": [],
+      "locked": false,
+      "excluded": false,
+      "createdAt": 1798390437954,
+      "source": "manual"
+    },
+    {
+      "id": "09011381-0b66-4add-a251-201d902e4d33",
+      "name": "Crownless",
+      "cost": 4,
+      "rarity": 5,
+      "level": 25,
+      "sonata": "Havoc Eclipse",
+      "mainStat": {
+        "key": "healingBonus",
+        "value": 26.4
+      },
+      "subStats": [],
+      "locked": false,
+      "excluded": false,
+      "createdAt": 1798390437821,
+      "source": "manual"
+    },
+    {
+      "id": "1b253f08-5b43-427d-bc6c-634c9a8fb2d4",
+      "name": "Hoartoise",
+      "cost": 1,
+      "rarity": 5,
+      "level": 25,
+      "sonata": "Freezing Frost",
+      "mainStat": {
+        "key": "defPercent",
+        "value": 18
+      },
+      "subStats": [],
+      "locked": false,
+      "excluded": false,
+      "createdAt": 1798390437532,
+      "source": "manual"
+    },
+    {
+      "id": "25e69852-e5bd-46e4-9ea3-4aee1734dfb5",
+      "name": "Abyssal Gladius",
+      "cost": 3,
+      "rarity": 5,
+      "level": 25,
+      "sonata": "Midnight Veil",
+      "mainStat": {
+        "key": "havocDamage",
+        "value": 30
+      },
+      "subStats": [],
+      "locked": false,
+      "excluded": false,
+      "createdAt": 1798390438534,
+      "source": "manual"
+    },
+    {
+      "id": "401de0fd-4833-4955-a65a-5bead3ab5e58",
+      "name": "Crownless",
+      "cost": 4,
+      "rarity": 5,
+      "level": 25,
+      "sonata": "Havoc Eclipse",
+      "mainStat": {
+        "key": "critRate",
+        "value": 22
+      },
+      "subStats": [
+        {
+          "key": "liberationDamage",
+          "value": 6.4
+        },
+        {
+          "key": "critRate",
+          "value": 6.3
+        },
+        {
+          "key": "critDamage",
+          "value": 12.6
+        }
+      ],
+      "locked": false,
+      "excluded": false,
+      "createdAt": 1798390437236,
+      "source": "manual"
+    },
+    {
+      "id": "6a86aa9f-e16a-4864-ad4c-6876523049f4",
+      "name": "Abyssal Gladius",
+      "cost": 3,
+      "rarity": 5,
+      "level": 25,
+      "sonata": "Midnight Veil",
+      "mainStat": {
+        "key": "aeroDamage",
+        "value": 30
+      },
+      "subStats": [],
+      "locked": false,
+      "excluded": false,
+      "createdAt": 1798390438237,
+      "source": "manual"
+    },
+    {
+      "id": "a8601515-b759-4ebe-9706-c5b5e879f20d",
+      "name": "Abyssal Gladius",
+      "cost": 3,
+      "rarity": 5,
+      "level": 25,
+      "sonata": "Midnight Veil",
+      "mainStat": {
+        "key": "spectroDamage",
+        "value": 30
+      },
+      "subStats": [],
+      "locked": false,
+      "excluded": false,
+      "createdAt": 1798390438398,
+      "source": "manual"
+    },
+    {
+      "id": "aaf24132-a979-4a3a-aaca-f596bf09e614",
+      "name": "Hoartoise",
+      "cost": 1,
+      "rarity": 5,
+      "level": 25,
+      "sonata": "Freezing Frost",
+      "mainStat": {
+        "key": "hpPercent",
+        "value": 22.8
+      },
+      "subStats": [
+        {
+          "key": "hp",
+          "value": 320
+        },
+        {
+          "key": "atk",
+          "value": 30
+        },
+        {
+          "key": "def",
+          "value": 40
+        },
+        {
+          "key": "hpPercent",
+          "value": 6.4
+        },
+        {
+          "key": "atkPercent",
+          "value": 6.4
+        }
+      ],
+      "locked": false,
+      "excluded": false,
+      "equippedByName": "Rover: Spectro",
+      "createdAt": 1798390423973,
+      "source": "manual",
+      "equippedBy": "dcac963b-1951-444e-8a46-af539e7bc703"
+    },
+    {
+      "id": "c0b2f372-c000-425c-a8f9-99f2f156e15c",
+      "name": "Abyssal Gladius",
+      "cost": 3,
+      "rarity": 5,
+      "level": 25,
+      "sonata": "Midnight Veil",
+      "mainStat": {
+        "key": "electroDamage",
+        "value": 30
+      },
+      "subStats": [],
+      "locked": false,
+      "excluded": false,
+      "createdAt": 1798390438113,
+      "source": "manual"
+    },
+    {
+      "id": "e1c61ece-748f-4608-9d0d-bd4e1b5a6804",
+      "name": "Abyssal Gladius",
+      "cost": 3,
+      "rarity": 5,
+      "level": 25,
+      "sonata": "Midnight Veil",
+      "mainStat": {
+        "key": "glacioDamage",
+        "value": 30
+      },
+      "subStats": [
+        {
+          "key": "defPercent",
+          "value": 8.1
+        },
+        {
+          "key": "energyRegen",
+          "value": 6.8
+        },
+        {
+          "key": "basicDamage",
+          "value": 6.4
+        },
+        {
+          "key": "heavyDamage",
+          "value": 6.4
+        },
+        {
+          "key": "skillDamage",
+          "value": 6.4
+        }
+      ],
+      "locked": false,
+      "excluded": false,
+      "createdAt": 1798390432636,
+      "source": "manual"
+    },
+    {
+      "id": "ed13b4e1-4986-4e3e-9bba-0166eb6d286e",
+      "name": "Crownless",
+      "cost": 4,
+      "rarity": 5,
+      "level": 25,
+      "sonata": "Havoc Eclipse",
+      "mainStat": {
+        "key": "critDamage",
+        "value": 44
+      },
+      "subStats": [],
+      "locked": false,
+      "excluded": false,
+      "createdAt": 1798390437682,
+      "source": "manual"
+    },
+    {
+      "id": "f2da1658-ccca-4f2f-ab4b-c4e2d9a60c39",
+      "name": "Hoartoise",
+      "cost": 1,
+      "rarity": 5,
+      "level": 25,
+      "sonata": "Freezing Frost",
+      "mainStat": {
+        "key": "atkPercent",
+        "value": 18
+      },
+      "subStats": [],
+      "locked": false,
+      "excluded": false,
+      "createdAt": 1798390437365,
+      "source": "manual"
+    }
+  ],
+  "characters": [
+    {
+      "id": "dcac963b-1951-444e-8a46-af539e7bc703",
+      "catalogId": "1501",
+      "level": 1,
+      "sequence": 0,
+      "skillLevels": [
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "locked": false,
+      "favorite": false,
+      "createdAt": 1798390423972
+    }
+  ],
+  "weapons": [],
+  "builds": [],
+  "equippedLoadouts": [
+    {
+      "id": "equipped:dcac963b-1951-444e-8a46-af539e7bc703",
+      "characterId": "dcac963b-1951-444e-8a46-af539e7bc703",
+      "weaponId": "",
+      "echoIds": [
+        "aaf24132-a979-4a3a-aaca-f596bf09e614"
+      ],
+      "updatedAt": 1798390423973
+    }
+  ],
+  "theorycraftBuilds": [],
+  "teams": [],
+  "settings": {
+    "displayName": "Resonator",
+    "uid": "",
+    "privacyMode": false,
+    "background": "signal",
+    "theme": "spectro",
+    "customTheme": {
+      "accent": "#e8cc72",
+      "mint": "#8de4d4",
+      "background": "#080b0d",
+      "surface": "#151b1c",
+      "text": "#edf3ef"
+    },
+    "scanIntervalMs": 500,
+    "roverGender": "male",
+    "liveCharacterArt": true,
+    "scoreWeights": {},
+    "characterSubstatWeights": {},
+    "characterEnergyRegenMinimums": {}
+  }
+}

@@ -1,15 +1,19 @@
 use serde_json::{Value, json};
 use uuid::Uuid;
 use wuwakit_schema::{
-    GameDataBundle, StatKey,
+    GameDataBundle, StatKey, StatRoll,
     ValidationCode::*,
     WosDocument,
+    bundle::entities::Forte,
     convert::tacet_lab::{export, import},
     import::ImportSource,
     parse_bundle,
 };
 
 const SAMPLE: &str = include_str!("interchange/tacet-r2.json");
+
+const DATE: &str = "2026-12-27T16:54:34.276Z";
+const MS: u64 = 1_798_390_474_276;
 
 fn read(file: &str, b: &GameDataBundle) -> (WosDocument, Vec<String>) {
     let ImportSource::Observations {
@@ -27,6 +31,24 @@ fn bundle() -> GameDataBundle {
     b.patch = "4.0".into();
     let e = &mut b.entities;
     e.resonators[0].id = 1210;
+    let hit = e.resonators[0].hits[0].clone();
+    for r in &mut e.resonators[..2] {
+        r.hits = [
+            Forte::Normal,
+            Forte::Skill,
+            Forte::Circuit,
+            Forte::Liberation,
+            Forte::Intro,
+        ]
+        .into_iter()
+        .map(|key| {
+            let mut h = hit.clone();
+            h.forte = Some(key);
+            h.levels.resize(10, h.levels[0].clone());
+            h
+        })
+        .collect();
+    }
     e.weapons[0].id = 21020015;
     e.echoes[0].id = 390070105;
     e.echoes[0].sonata_ids = vec![5, 1];
@@ -96,20 +118,23 @@ fn backups_preserve_copies_owners_and_progression() {
         }
         let r = &doc.resonators[0];
         assert_eq!(
-            (r.level, r.resonance_chain, r.forte.as_ref()),
-            (Some(1), Some(0), None)
+            (
+                r.level,
+                r.resonance_chain,
+                r.forte.as_ref().and_then(|f| f.normal)
+            ),
+            (Some(1), Some(0), Some(1))
         );
         for key in [
             "$.teams",
             "$.builds",
             "$.theorycraftBuilds",
             "$.settings",
-            "characters[0].skillLevels",
             "echoes[0].excluded",
         ] {
             assert!(loss.iter().any(|s| s == key), "{key}");
         }
-        let out = export(&doc, &b, || {
+        let out = export(&doc, &b, DATE, MS, || {
             Uuid::from_u128(0xa6c83c46_9e13_48d5_a05c_e7364aa38e31)
         })
         .unwrap();
@@ -188,14 +213,22 @@ fn rounds_display_units_and_reports_unrepresentable_fields() {
     let (mut doc, _) = read(&f.to_string(), &b);
     let rolls = doc.echoes[1].substats.as_ref().unwrap();
     assert_eq!((rolls[0].value, rolls[1].value), (30., 8.1));
+    doc.resonators[0].forte.as_mut().unwrap().intro = None;
     doc.echoes[0].discarded = Some(false);
     doc.echoes[0].equipped_slot = Some(3);
     doc.echoes[1].equipped_by = None;
-    let out = export(&doc, &b, || Uuid::from_u128(1)).unwrap();
-    for path in ["echoes[0].discarded", "echoes[0].equippedSlot", "echoes[1]"] {
+    let out = export(&doc, &b, DATE, MS, || Uuid::from_u128(1)).unwrap();
+    for path in [
+        "resonators[0].forte",
+        "echoes[0].discarded",
+        "echoes[0].equippedSlot",
+        "echoes[1]",
+    ] {
         assert!(out.unsupported_fields.iter().any(|s| s.starts_with(path)));
     }
-    assert_eq!(read(&out.json, &b).0.echoes.len(), 1);
+    let (again, _) = read(&out.json, &b);
+    assert_eq!(again.echoes.len(), 1);
+    assert_eq!(again.resonators[0].forte, None);
 }
 
 #[test]
@@ -210,6 +243,8 @@ fn invalid_files_produce_no_observations() {
             UnsupportedSchemaVersion,
         ),
         ("/echoes/1/subStats/1/value", json!(0.064), InvalidStatValue),
+        ("/characters/0/skillLevels", json!([1, 2]), InvalidField),
+        ("/characters/0/skillLevels/1", json!(11), InvalidLevel),
         ("/echoes/1/mainStat/value", json!(17.), InvalidStatValue),
         ("/echoes/1/level", Value::Null, InvalidField),
         ("/weapons/0/rank", json!(0), InvalidRank),
@@ -237,4 +272,111 @@ fn rejects_broken_sections_and_reports_conflicting_labels() {
     let (doc, loss) = read(&f.to_string(), &b);
     assert_eq!(doc.echoes[0].equipped_by, None);
     assert!(loss.iter().any(|s| s.contains("equippedByName = Unknown")));
+}
+
+#[test]
+fn manual_stats_and_rover_survive_round_trip() {
+    use StatKey::*;
+    let mut b = bundle();
+    let e = &mut b.entities;
+    e.resonators[0].id = 1501;
+    e.resonators[0]
+        .entity
+        .names
+        .insert("en".into(), "Rover: Spectro".into());
+    for (id, name, cost, set, label) in [
+        (6000077, "Abyssal Gladius", 3, 12, "Midnight Veil"),
+        (6000042, "Crownless", 4, 6, "Havoc Eclipse"),
+    ] {
+        let mut echo = e.echoes[0].clone();
+        echo.id = id;
+        echo.entity.names.insert("en".into(), name.into());
+        echo.cost = cost;
+        echo.sonata_ids = vec![set];
+        e.echoes.push(echo);
+        let mut sonata = e.sonatas[0].clone();
+        sonata.id = set;
+        sonata.entity.names.insert("en".into(), label.into());
+        e.sonatas.push(sonata);
+    }
+    // Expected rolls in download order, in display units.
+    let mains = [
+        (3, EnergyRegen, 32.),
+        (3, FusionDmg, 30.),
+        (4, HealingBonus, 26.4),
+        (1, DefPct, 18.),
+        (3, HavocDmg, 30.),
+        (4, CritRate, 22.),
+        (3, AeroDmg, 30.),
+        (3, SpectroDmg, 30.),
+        (1, HpPct, 22.8),
+        (3, ElectroDmg, 30.),
+        (3, GlacioDmg, 30.),
+        (4, CritDmg, 44.),
+        (1, AtkPct, 18.),
+    ];
+    let subs = [
+        (LiberationDmg, 6.4),
+        (CritRate, 6.3),
+        (CritDmg, 12.6),
+        (HpFlat, 320.),
+        (AtkFlat, 30.),
+        (DefFlat, 40.),
+        (HpPct, 6.4),
+        (AtkPct, 6.4),
+        (DefPct, 8.1),
+        (EnergyRegen, 6.8),
+        (BasicDmg, 6.4),
+        (HeavyDmg, 6.4),
+        (SkillDmg, 6.4),
+    ];
+    let tables = &mut b.echo_tables;
+    tables.main_stats = [1, 3, 4]
+        .map(|cost| {
+            let mut row = tables.main_stats[0].clone();
+            row.cost = cost;
+            row.variable = mains
+                .iter()
+                .filter(|m| m.0 == cost)
+                .map(|&(_, key, value)| StatRoll { key, value })
+                .collect();
+            row
+        })
+        .into();
+    tables.substats = subs
+        .map(|(key, value)| {
+            let mut row = tables.substats[0].clone();
+            row.odds = None;
+            row.key = key;
+            row.values = vec![value];
+            row
+        })
+        .into();
+    let (doc, _) = read(include_str!("interchange/tacet-stats.json"), &b);
+    assert_eq!(
+        doc.echoes
+            .iter()
+            .map(|e| {
+                let m = e.main_stat.unwrap();
+                (e.cost.unwrap(), m.key, m.value)
+            })
+            .collect::<Vec<_>>(),
+        mains
+    );
+    assert_eq!(
+        doc.echoes
+            .iter()
+            .flat_map(|e| e.substats.as_ref().unwrap())
+            .map(|r| (r.key, r.value))
+            .collect::<Vec<_>>(),
+        subs
+    );
+    assert_eq!(doc.echoes[8].equipped_by, Some(Some(1501)));
+    let f = doc.resonators[0].forte.as_ref().unwrap();
+    assert_eq!(
+        [f.normal, f.skill, f.circuit, f.liberation, f.intro],
+        [2, 3, 4, 5, 6].map(Some)
+    );
+    let out = export(&doc, &b, DATE, MS, || Uuid::from_u128(1)).unwrap();
+    assert_eq!(read(&out.json, &b).0, doc);
 }

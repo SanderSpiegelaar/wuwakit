@@ -3,16 +3,27 @@
   "characters": [
     {
       "catalogId": "1210",
+      "createdAt": 1798390474276,
       "id": "a6c83c46-9e13-48d5-a05c-e7364aa38e31",
       "level": 1,
-      "sequence": 0
+      "locked": false,
+      "sequence": 0,
+      "skillLevels": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
     }
   ],
   "echoes": [
     {
       "cost": 1,
+      "createdAt": 1798390474276,
       "equippedBy": "a6c83c46-9e13-48d5-a05c-e7364aa38e31",
       "equippedByName": "Aemeath",
+      "excluded": false,
       "id": "6057d203-9b8f-4535-9ac4-20482396cc45",
       "level": 25,
       "locked": false,
@@ -23,6 +34,7 @@
       "name": "Hoartoise",
       "rarity": 5,
       "sonata": "Freezing Frost",
+      "source": "import",
       "subStats": [
         {
           "key": "atk",
@@ -36,6 +48,8 @@
     },
     {
       "cost": 1,
+      "createdAt": 1798390474275,
+      "excluded": false,
       "id": "83559346-e049-420b-9731-dbf6ac4bc442",
       "level": 25,
       "locked": false,
@@ -46,6 +60,7 @@
       "name": "Hoartoise",
       "rarity": 5,
       "sonata": "Freezing Frost",
+      "source": "import",
       "subStats": [
         {
           "key": "atk",
@@ -65,19 +80,30 @@
         "6057d203-9b8f-4535-9ac4-20482396cc45"
       ],
       "id": "equipped:a6c83c46-9e13-48d5-a05c-e7364aa38e31",
+      "updatedAt": 1798390474276,
       "weaponId": "02e328e1-fbf9-4dda-baa1-85e2a98fa371"
     }
   ],
+  "exportedAt": "2026-12-27T16:54:34.276Z",
   "gameDataVersion": "catalog-4.0",
   "schemaVersion": 7,
+  "settings": {
+    "background": "signal",
+    "displayName": "Resonator",
+    "privacyMode": false,
+    "scanIntervalMs": 500,
+    "scoreWeights": {}
+  },
   "teams": [],
   "theorycraftBuilds": [],
   "weapons": [
     {
       "catalogId": "21020015",
+      "createdAt": 1798390474276,
       "equippedBy": "a6c83c46-9e13-48d5-a05c-e7364aa38e31",
       "id": "02e328e1-fbf9-4dda-baa1-85e2a98fa371",
       "level": 1,
+      "locked": false,
       "rank": 2
     }
   ]

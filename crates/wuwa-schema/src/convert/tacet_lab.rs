@@ -4,17 +4,34 @@ use super::{
     report, take, validate,
 };
 use crate::{
-    EchoItem, GameDataBundle, ResonatorState, StatKey, StatRoll, ValidationCode::*, WeaponItem,
-    WosDocument, import::ImportSource,
+    EchoItem, ForteLevels, GameDataBundle, ResonatorState, StatKey, StatRoll, ValidationCode::*,
+    WeaponItem, WosDocument, import::ImportSource,
 };
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use uuid::Uuid;
 
-const STATS: [(&str, StatKey); 3] = [
+const STATS: &[(&str, StatKey)] = &[
+    ("hp", StatKey::HpFlat),
     ("atk", StatKey::AtkFlat),
+    ("def", StatKey::DefFlat),
+    ("hpPercent", StatKey::HpPct),
     ("atkPercent", StatKey::AtkPct),
     ("defPercent", StatKey::DefPct),
+    ("critRate", StatKey::CritRate),
+    ("critDamage", StatKey::CritDmg),
+    ("energyRegen", StatKey::EnergyRegen),
+    ("healingBonus", StatKey::HealingBonus),
+    ("basicDamage", StatKey::BasicDmg),
+    ("heavyDamage", StatKey::HeavyDmg),
+    ("skillDamage", StatKey::SkillDmg),
+    ("liberationDamage", StatKey::LiberationDmg),
+    ("glacioDamage", StatKey::GlacioDmg),
+    ("fusionDamage", StatKey::FusionDmg),
+    ("electroDamage", StatKey::ElectroDmg),
+    ("aeroDamage", StatKey::AeroDmg),
+    ("spectroDamage", StatKey::SpectroDmg),
+    ("havocDamage", StatKey::HavocDmg),
 ];
 
 fn roll(mut row: Object, path: &str, loss: &mut Vec<String>) -> Checked<Option<StatRoll>> {
@@ -190,6 +207,19 @@ pub fn import(json: &str, bundle: &GameDataBundle) -> Checked<ImportSource> {
         let resonator_id = catalog_id(&mut row, path)?;
         let level = Some(take(&mut row, "level", path)?);
         let resonance_chain = Some(take(&mut row, "sequence", path)?);
+        let forte = if row.contains_key("skillLevels") {
+            let [normal, skill, circuit, liberation, intro] =
+                take::<[u8; 5]>(&mut row, "skillLevels", path)?;
+            Some(ForteLevels {
+                normal: Some(normal),
+                skill: Some(skill),
+                circuit: Some(circuit),
+                liberation: Some(liberation),
+                intro: Some(intro),
+            })
+        } else {
+            None
+        };
         report(&row, path, &mut loss);
         let known = entities.resonators.iter().any(|r| r.id == resonator_id);
         links.characters.insert(id, known.then_some(resonator_id));
@@ -205,7 +235,7 @@ pub fn import(json: &str, bundle: &GameDataBundle) -> Checked<ImportSource> {
             level,
             resonance_chain,
             ascension: None,
-            forte: None,
+            forte,
             inherent_skills: None,
             minor_nodes: None,
         });
@@ -347,9 +377,12 @@ struct Loadout<'a> {
 }
 
 /// Supply a fresh local UUID per character. Inventory UUIDs are already part of WOS.
+/// Pass the same UTC instant as an ISO date and Unix milliseconds for the new backup.
 pub fn export(
     doc: &WosDocument,
     bundle: &GameDataBundle,
+    exported_at: &str,
+    timestamp_ms: u64,
     mut fresh: impl FnMut() -> Uuid,
 ) -> Checked<AccountExport> {
     validate(doc, bundle)?;
@@ -374,7 +407,6 @@ pub fn export(
         let path = format!("resonators[{i}]");
         for (k, present) in [
             ("ascension", r.ascension.is_some()),
-            ("forte", r.forte.is_some()),
             ("minorNodes", r.minor_nodes.is_some()),
             ("inherentSkills", r.inherent_skills.is_some()),
         ] {
@@ -399,10 +431,19 @@ pub fn export(
         if !ids.insert(id) {
             return Err(error(DuplicateInstanceId, path, "Repeated local UUID"));
         }
-        characters.push(json!({
+        let mut character = json!({
             "id": id, "catalogId": r.resonator_id.to_string(),
-            "level": level, "sequence": sequence
-        }));
+            "level": level, "sequence": sequence, "locked": false, "createdAt": timestamp_ms
+        });
+        if let Some(f) = &r.forte {
+            match (f.normal, f.skill, f.circuit, f.liberation, f.intro) {
+                (Some(n), Some(s), Some(c), Some(l), Some(i)) => {
+                    character["skillLevels"] = json!([n, s, c, l, i]);
+                }
+                _ => loss.push(format!("{path}.forte (incomplete skill levels)")),
+            }
+        }
+        characters.push(character);
         loadouts.insert(
             r.resonator_id,
             Loadout {
@@ -481,10 +522,19 @@ pub fn export(
         if name.is_none() || sonata.is_none() || main.is_none() || subs.len() != stats.len() {
             continue;
         }
+        // Tacet Lab collapses identical copies with the same creation time, even with distinct IDs.
+        let created_at = timestamp_ms.checked_sub(i as u64).ok_or_else(|| {
+            error(
+                InvalidField,
+                "exportedAt",
+                "Timestamp too early for distinct Echoes",
+            )
+        })?;
         let mut row = json!({
             "id": e.instance_id, "name": name, "sonata": sonata,
             "cost": cost, "rarity": rarity, "level": level, "locked": locked,
-            "mainStat": main, "subStats": subs
+            "mainStat": main, "subStats": subs,
+            "source": "import", "excluded": false, "createdAt": created_at
         });
         if let Some(owner) = owner {
             let Some(l) = loadouts.get_mut(&owner) else {
@@ -514,7 +564,7 @@ pub fn export(
         };
         let mut row = json!({
             "id": w.instance_id, "catalogId": w.weapon_id.to_string(),
-            "level": level, "rank": rank
+            "level": level, "rank": rank, "locked": false, "createdAt": timestamp_ms
         });
         if let Some(owner) = owner {
             let Some(l) = loadouts.get_mut(&owner) else {
@@ -534,12 +584,14 @@ pub fn export(
         .map(|l| {
             json!({
                 "id": format!("equipped:{}", l.id), "characterId": l.id,
-                "weaponId": l.weapon, "echoIds": l.echoes
+                "weaponId": l.weapon, "echoIds": l.echoes, "updatedAt": timestamp_ms
             })
         })
         .collect();
     let file = json!({
-        "schemaVersion": 7, "gameDataVersion": "catalog-4.0",
+        "schemaVersion": 7, "gameDataVersion": "catalog-4.0", "exportedAt": exported_at,
+        "settings": {"displayName":"Resonator", "privacyMode":false, "background":"signal",
+                     "scanIntervalMs":500, "scoreWeights":{}},
         "characters": characters, "echoes": echoes, "weapons": weapons,
         "equippedLoadouts": equipped, "builds": [], "theorycraftBuilds": [], "teams": []
     });
@@ -547,7 +599,7 @@ pub fn export(
         json: encode(&file, "$")?,
         unsupported_fields: loss,
         warnings: vec![
-            "Omitted skill levels, character flags, exclusions, weapon locks, timestamps and settings. Tacet Lab import requirements are unverified.".into(),
+            "Use Complete overwrite only in an empty workspace to preserve identical copies. The backup uses default settings, unlocked characters and weapons, and no Echo exclusions.".into(),
         ],
     })
 }
