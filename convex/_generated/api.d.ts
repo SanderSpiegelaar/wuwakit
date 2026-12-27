@@ -14,6 +14,7 @@ import type * as devices from "../devices.js";
 import type * as gameData from "../gameData.js";
 import type * as http from "../http.js";
 import type * as ingest from "../ingest.js";
+import type * as sync from "../sync.js";
 import type * as wos from "../wos.js";
 
 import type {
@@ -29,6 +30,7 @@ declare const fullApi: ApiFromModules<{
   gameData: typeof gameData;
   http: typeof http;
   ingest: typeof ingest;
+  sync: typeof sync;
   wos: typeof wos;
 }>;
 

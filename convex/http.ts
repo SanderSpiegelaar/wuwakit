@@ -2,10 +2,15 @@ import { betterAuth } from "better-auth/minimal";
 import { testUtils } from "better-auth/plugins";
 import { httpRouter } from "convex/server";
 import { validate } from "convex-helpers/validators";
+import type { DiffError } from "../packages/shared-types/src/generated/DiffError";
 import { api, internal } from "./_generated/api";
+import type { ActionCtx } from "./_generated/server";
 import { env, httpAction } from "./_generated/server";
 import { authComponent, authOptions, createAuth } from "./auth";
+
+import { hashToken } from "./devices";
 import { activation, batch, wellFormed } from "./ingest";
+import { parseDiff } from "./sync";
 
 const http = httpRouter();
 authComponent.registerRoutesLazy(http, createAuth);
@@ -35,7 +40,7 @@ async function authorizedIngest(request: Request) {
 
 const maxBytes = 4 * 1024 * 1024;
 
-async function readIngestBody(request: Request): Promise<unknown> {
+async function readBody(request: Request): Promise<unknown> {
   const reader = request.body?.getReader();
   if (!reader) {
     return null;
@@ -58,6 +63,49 @@ async function readIngestBody(request: Request): Promise<unknown> {
   return JSON.parse(await new Blob(chunks).text());
 }
 
+async function syncToken(ctx: ActionCtx, request: Request) {
+  const header = request.headers.get("Authorization");
+  if (!header?.startsWith("Bearer ")) {
+    return null;
+  }
+  const tokenHash = await hashToken(header.slice(7));
+  return (await ctx.runQuery(internal.sync.authorized, { tokenHash }))
+    ? tokenHash
+    : null;
+}
+
+function syncError(body?: DiffError) {
+  return body
+    ? Response.json(body, { status: 400 })
+    : new Response(null, { status: 401 });
+}
+
+http.route({
+  path: "/api/sync/diff",
+  method: "POST",
+  handler: httpAction(async (ctx, request) => {
+    const tokenHash = await syncToken(ctx, request);
+    if (!tokenHash) {
+      return syncError();
+    }
+    const input = await readBody(request).catch(() => undefined);
+    if (input === undefined) {
+      return syncError({
+        error: { code: "INVALID_JSON", path: "$", message: "Invalid JSON" },
+      });
+    }
+    const diff = parseDiff(input);
+    if ("error" in diff) {
+      return syncError(diff);
+    }
+    const result = await ctx.runMutation(internal.sync.applyDiff, {
+      tokenHash,
+      ...diff,
+    });
+    return result ? Response.json(result) : syncError();
+  }),
+});
+
 http.route({
   path: "/api/ingest/batch",
   method: "POST",
@@ -65,7 +113,7 @@ http.route({
     if (!(await authorizedIngest(request))) {
       return new Response(null, { status: 401 });
     }
-    const input = await readIngestBody(request).catch(() => null);
+    const input = await readBody(request).catch(() => null);
     if (
       !validate(batch, input) ||
       input.rows.length > 500 ||
@@ -85,7 +133,7 @@ http.route({
     if (!(await authorizedIngest(request))) {
       return new Response(null, { status: 401 });
     }
-    const input = await readIngestBody(request).catch(() => null);
+    const input = await readBody(request).catch(() => null);
     if (!validate(activation, input)) {
       return new Response(null, { status: 400 });
     }
