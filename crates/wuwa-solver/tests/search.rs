@@ -287,3 +287,6 @@ fn only_missing_gear_limits_the_search() {
 
 #[path = "search/fast.rs"]
 mod fast;
+
+#[path = "search/value.rs"]
+mod value;
