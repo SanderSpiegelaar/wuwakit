@@ -25,7 +25,7 @@ verify-schema:
 
 # Build WASM package for apps/web Web Worker
 verify-wasm:
-    wasm-pack build crates/wuwa-wasm --target web --release
+    wasm-pack build crates/wuwa-wasm --target web --release --features parity
     node --test crates/wuwa-wasm/tests/session.test.mjs
 
 # Exercise the solver in Turbopack development and local Cloudflare Workers
@@ -44,3 +44,7 @@ verify-web: verify-wasm
 
 # Pre-PR verification gate. Run verify-win-compile separately.
 verify-all: verify-vision verify-rust verify-schema verify-web
+
+# Refresh the shared native and WASM solver expectations
+regenerate-parity:
+    cargo run -p wuwakit-wasm --features parity --example regenerate-parity

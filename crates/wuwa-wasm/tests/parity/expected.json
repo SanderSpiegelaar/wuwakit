@@ -1,0 +1,966 @@
+{
+  "augusta": {
+    "hits": [
+      {
+        "count": 1,
+        "entryIndex": 0,
+        "expected": 1151.83614594399,
+        "hitId": 1306001001,
+        "resonatorId": 1306
+      }
+    ],
+    "missingBuilds": [],
+    "resonatorId": 1306,
+    "resonators": [
+      {
+        "damage": 1151.83614594399,
+        "dps": 460.734458377596,
+        "resonatorId": 1306
+      }
+    ],
+    "score": 460.734458377596,
+    "skills": [
+      {
+        "damage": 1151.83614594399,
+        "resonatorId": 1306,
+        "skill": {
+          "kind": "forte",
+          "value": "normal"
+        }
+      }
+    ],
+    "skippedEchoEntries": [],
+    "skippedEffects": [
+      {
+        "effectId": "augusta-outro",
+        "entryIndex": 0,
+        "provider": 1306,
+        "reason": "wrong_target"
+      },
+      {
+        "effectId": "augusta-crown",
+        "entryIndex": 0,
+        "provider": 1306,
+        "reason": "inactive"
+      },
+      {
+        "effectId": "augusta-glory",
+        "entryIndex": 0,
+        "provider": 1306,
+        "reason": "unsupported"
+      },
+      {
+        "effectId": "augusta-valor",
+        "entryIndex": 0,
+        "provider": 1306,
+        "reason": "unsupported"
+      },
+      {
+        "effectId": "augusta-majesty",
+        "entryIndex": 0,
+        "provider": 1306,
+        "reason": "unsupported"
+      },
+      {
+        "effectId": "augusta-realm",
+        "entryIndex": 0,
+        "provider": 1306,
+        "reason": "unsupported"
+      },
+      {
+        "effectId": "augusta-crown-crit-dmg",
+        "entryIndex": 0,
+        "provider": 1306,
+        "reason": "missing_source"
+      },
+      {
+        "effectId": "augusta-poise",
+        "entryIndex": 0,
+        "provider": 1306,
+        "reason": "missing_source"
+      },
+      {
+        "effectId": "augusta-crown-crit-rate",
+        "entryIndex": 0,
+        "provider": 1306,
+        "reason": "missing_source"
+      },
+      {
+        "effectId": "augusta-overflow",
+        "entryIndex": 0,
+        "provider": 1306,
+        "reason": "missing_source"
+      },
+      {
+        "effectId": "augusta-multiplier",
+        "entryIndex": 0,
+        "provider": 1306,
+        "reason": "missing_source"
+      },
+      {
+        "effectId": "augusta-intro-atk",
+        "entryIndex": 0,
+        "provider": 1306,
+        "reason": "missing_source"
+      },
+      {
+        "effectId": "augusta-shield",
+        "entryIndex": 0,
+        "provider": 1306,
+        "reason": "missing_source"
+      },
+      {
+        "effectId": "augusta-overflow-150",
+        "entryIndex": 0,
+        "provider": 1306,
+        "reason": "missing_source"
+      },
+      {
+        "effectId": "augusta-thunder-rage",
+        "entryIndex": 0,
+        "provider": 1306,
+        "reason": "missing_source"
+      },
+      {
+        "effectId": "weapon-21010046-heavy_dmg",
+        "entryIndex": 0,
+        "provider": 1306,
+        "reason": "inactive"
+      },
+      {
+        "effectId": "weapon-21010046-def_ignore-heavy",
+        "entryIndex": 0,
+        "provider": 1306,
+        "reason": "inactive"
+      },
+      {
+        "effectId": "main_slot-6000164-unsupported",
+        "entryIndex": 0,
+        "provider": 1306,
+        "reason": "unsupported"
+      },
+      {
+        "effectId": "sonata-203-atk_pct",
+        "entryIndex": 0,
+        "provider": 1306,
+        "reason": "missing_source"
+      },
+      {
+        "effectId": "sonata-203-crit_dmg",
+        "entryIndex": 0,
+        "provider": 1306,
+        "reason": "missing_source"
+      }
+    ],
+    "stageBuffsNotCalculated": false,
+    "teamDps": 460.734458377596,
+    "usedDefaultEnemyBaseDef": false
+  },
+  "draws": "7cb06e7e8d2d71b095fcc2849d6768155794b5ce0e834cd92ecc8db66dea1bc3",
+  "exact": {
+    "fits": [
+      {
+        "fullTuning": {
+          "echoExpEstimated": true,
+          "estimated": false,
+          "expectedEchoExp": 0,
+          "expectedGainPct": 25.398838338254176,
+          "expectedTuners": 10,
+          "noBaseline": false,
+          "shortlistTruncated": false,
+          "upgradeProbability": 1.0
+        },
+        "nextTune": {
+          "echoExpEstimated": true,
+          "estimated": false,
+          "expectedEchoExp": 0,
+          "expectedGainPct": 25.398838338254176,
+          "expectedTuners": 10,
+          "noBaseline": false,
+          "shortlistTruncated": false,
+          "upgradeProbability": 1.0
+        },
+        "resonatorId": 1503
+      },
+      {
+        "fullTuning": {
+          "echoExpEstimated": true,
+          "estimated": false,
+          "expectedEchoExp": 0,
+          "expectedGainPct": 24.683008037245713,
+          "expectedTuners": 10,
+          "noBaseline": false,
+          "shortlistTruncated": false,
+          "upgradeProbability": 1.0
+        },
+        "nextTune": {
+          "echoExpEstimated": true,
+          "estimated": false,
+          "expectedEchoExp": 0,
+          "expectedGainPct": 24.683008037245713,
+          "expectedTuners": 10,
+          "noBaseline": false,
+          "shortlistTruncated": false,
+          "upgradeProbability": 1.0
+        },
+        "resonatorId": 1306
+      },
+      {
+        "fullTuning": {
+          "echoExpEstimated": true,
+          "estimated": false,
+          "expectedEchoExp": 0,
+          "expectedGainPct": 22.790019912230036,
+          "expectedTuners": 10,
+          "noBaseline": false,
+          "shortlistTruncated": false,
+          "upgradeProbability": 1.0
+        },
+        "nextTune": {
+          "echoExpEstimated": true,
+          "estimated": false,
+          "expectedEchoExp": 0,
+          "expectedGainPct": 22.790019912230036,
+          "expectedTuners": 10,
+          "noBaseline": false,
+          "shortlistTruncated": false,
+          "upgradeProbability": 1.0
+        },
+        "resonatorId": 1204
+      }
+    ],
+    "instanceId": "00000000-0000-4000-8000-000000000004",
+    "outcome": "advice",
+    "verdict": null
+  },
+  "mortefi": {
+    "hits": [
+      {
+        "count": 1,
+        "entryIndex": 0,
+        "expected": 462.70680639119996,
+        "hitId": 1204001001,
+        "resonatorId": 1204
+      }
+    ],
+    "missingBuilds": [],
+    "resonatorId": 1204,
+    "resonators": [
+      {
+        "damage": 462.70680639119996,
+        "dps": 185.08272255647998,
+        "resonatorId": 1204
+      }
+    ],
+    "score": 185.08272255647998,
+    "skills": [
+      {
+        "damage": 462.70680639119996,
+        "resonatorId": 1204,
+        "skill": {
+          "kind": "forte",
+          "value": "normal"
+        }
+      }
+    ],
+    "skippedEchoEntries": [],
+    "skippedEffects": [
+      {
+        "effectId": "mortefi-outro",
+        "entryIndex": 0,
+        "provider": 1204,
+        "reason": "wrong_target"
+      },
+      {
+        "effectId": "mortefi-harmonic",
+        "entryIndex": 0,
+        "provider": 1204,
+        "reason": "inactive"
+      },
+      {
+        "effectId": "mortefi-annoyance",
+        "entryIndex": 0,
+        "provider": 1204,
+        "reason": "unsupported"
+      },
+      {
+        "effectId": "mortefi-vibrato",
+        "entryIndex": 0,
+        "provider": 1204,
+        "reason": "inactive"
+      },
+      {
+        "effectId": "mortefi-rhapsody",
+        "entryIndex": 0,
+        "provider": 1204,
+        "reason": "inactive"
+      },
+      {
+        "effectId": "mortefi-skill-marcato",
+        "entryIndex": 0,
+        "provider": 1204,
+        "reason": "missing_source"
+      },
+      {
+        "effectId": "mortefi-energy",
+        "entryIndex": 0,
+        "provider": 1204,
+        "reason": "missing_source"
+      },
+      {
+        "effectId": "mortefi-marcato-crit",
+        "entryIndex": 0,
+        "provider": 1204,
+        "reason": "missing_source"
+      },
+      {
+        "effectId": "mortefi-extension",
+        "entryIndex": 0,
+        "provider": 1204,
+        "reason": "missing_source"
+      },
+      {
+        "effectId": "mortefi-extension-marcato",
+        "entryIndex": 0,
+        "provider": 1204,
+        "reason": "missing_source"
+      },
+      {
+        "effectId": "mortefi-quartet",
+        "entryIndex": 0,
+        "provider": 1204,
+        "reason": "missing_source"
+      },
+      {
+        "effectId": "mortefi-finale",
+        "entryIndex": 0,
+        "provider": 1204,
+        "reason": "missing_source"
+      },
+      {
+        "effectId": "weapon-21030084-atk_pct",
+        "entryIndex": 0,
+        "provider": 1204,
+        "reason": "inactive"
+      },
+      {
+        "effectId": "weapon-21030084-unsupported",
+        "entryIndex": 0,
+        "provider": 1204,
+        "reason": "unsupported"
+      }
+    ],
+    "stageBuffsNotCalculated": false,
+    "teamDps": 185.08272255647998,
+    "usedDefaultEnemyBaseDef": false
+  },
+  "sampled": {
+    "fits": [
+      {
+        "fullTuning": {
+          "echoExpEstimated": true,
+          "estimated": true,
+          "expectedEchoExp": 0,
+          "expectedGainPct": 18.61579503814753,
+          "expectedGainPctStandardError": 0.04399069359660181,
+          "expectedTuners": 30,
+          "noBaseline": false,
+          "shortlistTruncated": false,
+          "upgradeProbability": 0.9999999999999062,
+          "upgradeProbabilityStandardError": 3.062904595001564e-9
+        },
+        "nextTune": {
+          "echoExpEstimated": true,
+          "estimated": false,
+          "expectedEchoExp": 0,
+          "expectedGainPct": 14.955244971333903,
+          "expectedTuners": 10,
+          "noBaseline": false,
+          "shortlistTruncated": false,
+          "upgradeProbability": 0.9999999999999996
+        },
+        "resonatorId": 1503
+      },
+      {
+        "fullTuning": {
+          "echoExpEstimated": true,
+          "estimated": true,
+          "expectedEchoExp": 0,
+          "expectedGainPct": 17.538714239630316,
+          "expectedGainPctStandardError": 0.04248951059314099,
+          "expectedTuners": 30,
+          "noBaseline": false,
+          "shortlistTruncated": false,
+          "upgradeProbability": 0.9999999999999062,
+          "upgradeProbabilityStandardError": 3.062904595001564e-9
+        },
+        "nextTune": {
+          "echoExpEstimated": true,
+          "estimated": false,
+          "expectedEchoExp": 0,
+          "expectedGainPct": 13.893820952282532,
+          "expectedTuners": 10,
+          "noBaseline": false,
+          "shortlistTruncated": false,
+          "upgradeProbability": 0.9999999999999996
+        },
+        "resonatorId": 1306
+      },
+      {
+        "fullTuning": {
+          "echoExpEstimated": true,
+          "estimated": true,
+          "expectedEchoExp": 0,
+          "expectedGainPct": 16.57144837226581,
+          "expectedGainPctStandardError": 0.03944911171155251,
+          "expectedTuners": 30,
+          "noBaseline": false,
+          "shortlistTruncated": false,
+          "upgradeProbability": 0.9999999999999062,
+          "upgradeProbabilityStandardError": 3.062904595001564e-9
+        },
+        "nextTune": {
+          "echoExpEstimated": true,
+          "estimated": false,
+          "expectedEchoExp": 0,
+          "expectedGainPct": 13.245474196230427,
+          "expectedTuners": 10,
+          "noBaseline": false,
+          "shortlistTruncated": false,
+          "upgradeProbability": 0.9999999999999996
+        },
+        "resonatorId": 1204
+      }
+    ],
+    "instanceId": "00000000-0000-4000-8000-000000000005",
+    "outcome": "advice",
+    "verdict": null
+  },
+  "search": {
+    "current": null,
+    "loadout": {
+      "echoInstanceIds": [
+        "00000000-0000-4000-8000-000000000004",
+        "00000000-0000-4000-8000-000000000005",
+        null,
+        null,
+        null
+      ],
+      "resonatorId": 1306,
+      "weaponInstanceId": "00000000-0000-4000-8000-000000000001"
+    },
+    "outcome": "found",
+    "proposedDps": 516.393654691668,
+    "shortlistTruncated": false
+  },
+  "team": {
+    "hits": [
+      {
+        "count": 1,
+        "entryIndex": 0,
+        "expected": 1151.83614594399,
+        "hitId": 1306001001,
+        "resonatorId": 1306
+      },
+      {
+        "count": 1,
+        "entryIndex": 1,
+        "expected": 462.70680639119996,
+        "hitId": 1204001001,
+        "resonatorId": 1204
+      },
+      {
+        "count": 1,
+        "entryIndex": 2,
+        "expected": 292.94250719999997,
+        "hitId": 1503001002,
+        "resonatorId": 1503
+      }
+    ],
+    "missingBuilds": [],
+    "resonatorId": 1306,
+    "resonators": [
+      {
+        "damage": 1151.83614594399,
+        "dps": 153.578152792532,
+        "resonatorId": 1306
+      },
+      {
+        "damage": 462.70680639119996,
+        "dps": 61.69424085215999,
+        "resonatorId": 1204
+      },
+      {
+        "damage": 292.94250719999997,
+        "dps": 39.05900096,
+        "resonatorId": 1503
+      }
+    ],
+    "score": 153.578152792532,
+    "skills": [
+      {
+        "damage": 1151.83614594399,
+        "resonatorId": 1306,
+        "skill": {
+          "kind": "forte",
+          "value": "normal"
+        }
+      },
+      {
+        "damage": 462.70680639119996,
+        "resonatorId": 1204,
+        "skill": {
+          "kind": "forte",
+          "value": "normal"
+        }
+      },
+      {
+        "damage": 292.94250719999997,
+        "resonatorId": 1503,
+        "skill": {
+          "kind": "forte",
+          "value": "normal"
+        }
+      }
+    ],
+    "skippedEchoEntries": [],
+    "skippedEffects": [
+      {
+        "effectId": "augusta-outro",
+        "entryIndex": 0,
+        "provider": 1306,
+        "reason": "wrong_target"
+      },
+      {
+        "effectId": "augusta-crown",
+        "entryIndex": 0,
+        "provider": 1306,
+        "reason": "inactive"
+      },
+      {
+        "effectId": "augusta-glory",
+        "entryIndex": 0,
+        "provider": 1306,
+        "reason": "unsupported"
+      },
+      {
+        "effectId": "augusta-valor",
+        "entryIndex": 0,
+        "provider": 1306,
+        "reason": "unsupported"
+      },
+      {
+        "effectId": "augusta-majesty",
+        "entryIndex": 0,
+        "provider": 1306,
+        "reason": "unsupported"
+      },
+      {
+        "effectId": "augusta-realm",
+        "entryIndex": 0,
+        "provider": 1306,
+        "reason": "unsupported"
+      },
+      {
+        "effectId": "augusta-crown-crit-dmg",
+        "entryIndex": 0,
+        "provider": 1306,
+        "reason": "missing_source"
+      },
+      {
+        "effectId": "augusta-poise",
+        "entryIndex": 0,
+        "provider": 1306,
+        "reason": "missing_source"
+      },
+      {
+        "effectId": "augusta-crown-crit-rate",
+        "entryIndex": 0,
+        "provider": 1306,
+        "reason": "missing_source"
+      },
+      {
+        "effectId": "augusta-overflow",
+        "entryIndex": 0,
+        "provider": 1306,
+        "reason": "missing_source"
+      },
+      {
+        "effectId": "augusta-multiplier",
+        "entryIndex": 0,
+        "provider": 1306,
+        "reason": "missing_source"
+      },
+      {
+        "effectId": "augusta-intro-atk",
+        "entryIndex": 0,
+        "provider": 1306,
+        "reason": "missing_source"
+      },
+      {
+        "effectId": "augusta-shield",
+        "entryIndex": 0,
+        "provider": 1306,
+        "reason": "missing_source"
+      },
+      {
+        "effectId": "augusta-overflow-150",
+        "entryIndex": 0,
+        "provider": 1306,
+        "reason": "missing_source"
+      },
+      {
+        "effectId": "augusta-thunder-rage",
+        "entryIndex": 0,
+        "provider": 1306,
+        "reason": "missing_source"
+      },
+      {
+        "effectId": "weapon-21010046-heavy_dmg",
+        "entryIndex": 0,
+        "provider": 1306,
+        "reason": "inactive"
+      },
+      {
+        "effectId": "weapon-21010046-def_ignore-heavy",
+        "entryIndex": 0,
+        "provider": 1306,
+        "reason": "inactive"
+      },
+      {
+        "effectId": "main_slot-6000164-unsupported",
+        "entryIndex": 0,
+        "provider": 1306,
+        "reason": "unsupported"
+      },
+      {
+        "effectId": "sonata-203-atk_pct",
+        "entryIndex": 0,
+        "provider": 1306,
+        "reason": "missing_source"
+      },
+      {
+        "effectId": "sonata-203-crit_dmg",
+        "entryIndex": 0,
+        "provider": 1306,
+        "reason": "missing_source"
+      },
+      {
+        "effectId": "mortefi-outro",
+        "entryIndex": 1,
+        "provider": 1204,
+        "reason": "wrong_target"
+      },
+      {
+        "effectId": "mortefi-harmonic",
+        "entryIndex": 1,
+        "provider": 1204,
+        "reason": "inactive"
+      },
+      {
+        "effectId": "mortefi-annoyance",
+        "entryIndex": 1,
+        "provider": 1204,
+        "reason": "unsupported"
+      },
+      {
+        "effectId": "mortefi-vibrato",
+        "entryIndex": 1,
+        "provider": 1204,
+        "reason": "inactive"
+      },
+      {
+        "effectId": "mortefi-rhapsody",
+        "entryIndex": 1,
+        "provider": 1204,
+        "reason": "inactive"
+      },
+      {
+        "effectId": "mortefi-skill-marcato",
+        "entryIndex": 1,
+        "provider": 1204,
+        "reason": "missing_source"
+      },
+      {
+        "effectId": "mortefi-energy",
+        "entryIndex": 1,
+        "provider": 1204,
+        "reason": "missing_source"
+      },
+      {
+        "effectId": "mortefi-marcato-crit",
+        "entryIndex": 1,
+        "provider": 1204,
+        "reason": "missing_source"
+      },
+      {
+        "effectId": "mortefi-extension",
+        "entryIndex": 1,
+        "provider": 1204,
+        "reason": "missing_source"
+      },
+      {
+        "effectId": "mortefi-extension-marcato",
+        "entryIndex": 1,
+        "provider": 1204,
+        "reason": "missing_source"
+      },
+      {
+        "effectId": "mortefi-quartet",
+        "entryIndex": 1,
+        "provider": 1204,
+        "reason": "missing_source"
+      },
+      {
+        "effectId": "mortefi-finale",
+        "entryIndex": 1,
+        "provider": 1204,
+        "reason": "missing_source"
+      },
+      {
+        "effectId": "weapon-21030084-atk_pct",
+        "entryIndex": 1,
+        "provider": 1204,
+        "reason": "inactive"
+      },
+      {
+        "effectId": "weapon-21030084-unsupported",
+        "entryIndex": 1,
+        "provider": 1204,
+        "reason": "unsupported"
+      },
+      {
+        "effectId": "verina-outro",
+        "entryIndex": 2,
+        "provider": 1503,
+        "reason": "inactive"
+      },
+      {
+        "effectId": "verina-blossom-heal",
+        "entryIndex": 2,
+        "provider": 1503,
+        "reason": "unsupported"
+      },
+      {
+        "effectId": "verina-gift",
+        "entryIndex": 2,
+        "provider": 1503,
+        "reason": "inactive"
+      },
+      {
+        "effectId": "verina-grace",
+        "entryIndex": 2,
+        "provider": 1503,
+        "reason": "unsupported"
+      },
+      {
+        "effectId": "verina-continuous",
+        "entryIndex": 2,
+        "provider": 1503,
+        "reason": "missing_source"
+      },
+      {
+        "effectId": "verina-energy",
+        "entryIndex": 2,
+        "provider": 1503,
+        "reason": "missing_source"
+      },
+      {
+        "effectId": "verina-mark-heal",
+        "entryIndex": 2,
+        "provider": 1503,
+        "reason": "missing_source"
+      },
+      {
+        "effectId": "verina-spectro",
+        "entryIndex": 2,
+        "provider": 1503,
+        "reason": "missing_source"
+      },
+      {
+        "effectId": "verina-low-hp",
+        "entryIndex": 2,
+        "provider": 1503,
+        "reason": "missing_source"
+      },
+      {
+        "effectId": "verina-starflower",
+        "entryIndex": 2,
+        "provider": 1503,
+        "reason": "missing_source"
+      },
+      {
+        "effectId": "verina-harvest",
+        "entryIndex": 2,
+        "provider": 1503,
+        "reason": "missing_source"
+      },
+      {
+        "effectId": "verina-harvest-heal",
+        "entryIndex": 2,
+        "provider": 1503,
+        "reason": "missing_source"
+      },
+      {
+        "effectId": "verina-photosynthesis",
+        "entryIndex": 2,
+        "provider": 1503,
+        "reason": "unsupported"
+      },
+      {
+        "effectId": "verina-mark",
+        "entryIndex": 2,
+        "provider": 1503,
+        "reason": "inactive"
+      },
+      {
+        "effectId": "verina-mark-healing",
+        "entryIndex": 2,
+        "provider": 1503,
+        "reason": "unsupported"
+      },
+      {
+        "effectId": "weapon-21050024-unsupported",
+        "entryIndex": 2,
+        "provider": 1503,
+        "reason": "unsupported"
+      }
+    ],
+    "stageBuffsNotCalculated": false,
+    "teamDps": 254.33139460469198,
+    "usedDefaultEnemyBaseDef": false
+  },
+  "verina": {
+    "hits": [
+      {
+        "count": 1,
+        "entryIndex": 0,
+        "expected": 292.94250719999997,
+        "hitId": 1503001002,
+        "resonatorId": 1503
+      }
+    ],
+    "missingBuilds": [],
+    "resonatorId": 1503,
+    "resonators": [
+      {
+        "damage": 292.94250719999997,
+        "dps": 117.17700287999999,
+        "resonatorId": 1503
+      }
+    ],
+    "score": 117.17700287999999,
+    "skills": [
+      {
+        "damage": 292.94250719999997,
+        "resonatorId": 1503,
+        "skill": {
+          "kind": "forte",
+          "value": "normal"
+        }
+      }
+    ],
+    "skippedEchoEntries": [],
+    "skippedEffects": [
+      {
+        "effectId": "verina-outro",
+        "entryIndex": 0,
+        "provider": 1503,
+        "reason": "inactive"
+      },
+      {
+        "effectId": "verina-blossom-heal",
+        "entryIndex": 0,
+        "provider": 1503,
+        "reason": "unsupported"
+      },
+      {
+        "effectId": "verina-gift",
+        "entryIndex": 0,
+        "provider": 1503,
+        "reason": "inactive"
+      },
+      {
+        "effectId": "verina-grace",
+        "entryIndex": 0,
+        "provider": 1503,
+        "reason": "unsupported"
+      },
+      {
+        "effectId": "verina-continuous",
+        "entryIndex": 0,
+        "provider": 1503,
+        "reason": "missing_source"
+      },
+      {
+        "effectId": "verina-energy",
+        "entryIndex": 0,
+        "provider": 1503,
+        "reason": "missing_source"
+      },
+      {
+        "effectId": "verina-mark-heal",
+        "entryIndex": 0,
+        "provider": 1503,
+        "reason": "missing_source"
+      },
+      {
+        "effectId": "verina-spectro",
+        "entryIndex": 0,
+        "provider": 1503,
+        "reason": "missing_source"
+      },
+      {
+        "effectId": "verina-low-hp",
+        "entryIndex": 0,
+        "provider": 1503,
+        "reason": "missing_source"
+      },
+      {
+        "effectId": "verina-starflower",
+        "entryIndex": 0,
+        "provider": 1503,
+        "reason": "missing_source"
+      },
+      {
+        "effectId": "verina-harvest",
+        "entryIndex": 0,
+        "provider": 1503,
+        "reason": "missing_source"
+      },
+      {
+        "effectId": "verina-harvest-heal",
+        "entryIndex": 0,
+        "provider": 1503,
+        "reason": "missing_source"
+      },
+      {
+        "effectId": "verina-photosynthesis",
+        "entryIndex": 0,
+        "provider": 1503,
+        "reason": "unsupported"
+      },
+      {
+        "effectId": "verina-mark",
+        "entryIndex": 0,
+        "provider": 1503,
+        "reason": "inactive"
+      },
+      {
+        "effectId": "verina-mark-healing",
+        "entryIndex": 0,
+        "provider": 1503,
+        "reason": "unsupported"
+      },
+      {
+        "effectId": "weapon-21050024-unsupported",
+        "entryIndex": 0,
+        "provider": 1503,
+        "reason": "unsupported"
+      }
+    ],
+    "stageBuffsNotCalculated": false,
+    "teamDps": 117.17700287999999,
+    "usedDefaultEnemyBaseDef": false
+  }
+}

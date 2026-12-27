@@ -1,0 +1,166 @@
+{
+  "schemaVersion": 1,
+  "patch": "test",
+  "resonators": [
+    {
+      "resonatorId": 1306,
+      "level": 90,
+      "ascension": 6,
+      "resonanceChain": 0,
+      "forte": {
+        "normal": 10,
+        "skill": 10,
+        "circuit": 10,
+        "liberation": 10,
+        "intro": 10
+      },
+      "inherentSkills": [
+        true,
+        true
+      ],
+      "minorNodes": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "resonatorId": 1204,
+      "level": 90,
+      "ascension": 6,
+      "resonanceChain": 0,
+      "forte": {
+        "normal": 10,
+        "skill": 10,
+        "circuit": 10,
+        "liberation": 10,
+        "intro": 10
+      },
+      "inherentSkills": [
+        true,
+        true
+      ],
+      "minorNodes": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "resonatorId": 1503,
+      "level": 90,
+      "ascension": 6,
+      "resonanceChain": 0,
+      "forte": {
+        "normal": 10,
+        "skill": 10,
+        "circuit": 10,
+        "liberation": 10,
+        "intro": 10
+      },
+      "inherentSkills": [
+        true,
+        true
+      ],
+      "minorNodes": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    }
+  ],
+  "weapons": [
+    {
+      "instanceId": "00000000-0000-4000-8000-000000000001",
+      "weaponId": 21010046,
+      "rank": 1,
+      "level": 90,
+      "ascension": 6
+    },
+    {
+      "instanceId": "00000000-0000-4000-8000-000000000002",
+      "weaponId": 21030084,
+      "rank": 1,
+      "level": 90,
+      "ascension": 6
+    },
+    {
+      "instanceId": "00000000-0000-4000-8000-000000000003",
+      "weaponId": 21050024,
+      "rank": 1,
+      "level": 90,
+      "ascension": 6
+    }
+  ],
+  "echoes": [
+    {
+      "instanceId": "00000000-0000-4000-8000-000000000004",
+      "echoId": 6000164,
+      "sonataId": 20,
+      "cost": 1,
+      "rarity": 5,
+      "level": 25,
+      "mainStat": {
+        "key": "atk_pct",
+        "value": 18
+      },
+      "equippedBy": null,
+      "substats": [
+        {
+          "key": "crit_rate",
+          "value": 7
+        },
+        {
+          "key": "crit_dmg",
+          "value": 7
+        },
+        {
+          "key": "energy_regen",
+          "value": 7
+        },
+        {
+          "key": "atk_pct",
+          "value": 7
+        }
+      ]
+    },
+    {
+      "instanceId": "00000000-0000-4000-8000-000000000005",
+      "echoId": 6000164,
+      "sonataId": 20,
+      "cost": 1,
+      "rarity": 5,
+      "level": 25,
+      "mainStat": {
+        "key": "atk_pct",
+        "value": 18
+      },
+      "equippedBy": null,
+      "substats": [
+        {
+          "key": "hp_flat",
+          "value": 7
+        },
+        {
+          "key": "def_flat",
+          "value": 7
+        }
+      ]
+    }
+  ]
+}
