@@ -110,6 +110,12 @@ test("hides fabricated quantities across parts and in headings", async () => {
     "DPS gain: +25",
     "Damage per second increases by +25.",
     "The damage rises to +25",
+    "The swap gives a +25 boost to DPS",
+    "Expect up to +25k damage",
+    "Up to +25 for Spark",
+    "Crit Rate rises to +25",
+    "Raise the Echo to +25 DPS",
+    "Raise the Echo to +25.5",
     "Spark returns in patch 4.9",
     "The rerun starts 15.01.2027",
     "It deals 1.234.567 damage",
@@ -120,11 +126,18 @@ test("hides fabricated quantities across parts and in headings", async () => {
     mock([
       ...unsafe.map((heading) => ({ heading, parts: [{ text: "OK" }] })),
       { heading: "Gain", parts: [{ text: "1" }, { text: "2%" }] },
-      { heading: "Tuning", parts: [{ text: "Take the 3-piece Echo to +25" }] },
+      {
+        heading: "Tuning",
+        parts: [
+          { text: "Take the 3-piece Echo to +25. Raise it to +25, then stop" },
+        ],
+      },
     ])
   );
   await Effect.runPromise(request);
-  expect(shown.pop()).toBe("Tuning\nTake the 3-piece Echo to +25");
+  expect(shown.pop()).toBe(
+    "Tuning\nTake the 3-piece Echo to +25. Raise it to +25, then stop"
+  );
   expect(shown).toHaveLength(unsafe.length + 1);
   for (const section of shown) {
     expect(section).toMatch(hidden);
@@ -164,6 +177,10 @@ test("resolves only known scalar paths in the sent snapshot", async () => {
       reference("topUnrolledEchoCandidates[0].fullTuning.upgradeProbability"),
       reference("topUnrolledEchoCandidates[0].bestFit"),
       reference("roster.ownedIds[0]"),
+      reference("builds[0].mainEchoId"),
+      reference("squadDiagnostics[0].bottlenecks[0].resonator"),
+      reference("budget.schedule[0].action.resonatorId"),
+      reference("waveplateRoiRanking[0].action.resonatorId"),
       reference("conveneState[0].pity"),
       reference("waveplateRoiRanking[0].dpsGainPer60Wp"),
       reference(
@@ -182,6 +199,10 @@ test("resolves only known scalar paths in the sent snapshot", async () => {
     expect.stringContaining(
       "Wind, best for Spark (estimated 50% upgrade probability)"
     ),
+    "Review\nSpark",
+    "Review\nSpark",
+    "Review\nBird",
+    "Review\nSpark",
     "Review\nSpark",
     "Review\nSpark",
     "Review\nPool 1 (at least 10 pulls toward pity)",

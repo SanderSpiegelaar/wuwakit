@@ -6,6 +6,7 @@ import type { AccountExport } from "../../../../packages/shared-types/src/genera
 import type { Bottleneck } from "../../../../packages/shared-types/src/generated/Bottleneck";
 import type { BuildResult } from "../../../../packages/shared-types/src/generated/BuildResult";
 import type { ConveneState } from "../../../../packages/shared-types/src/generated/ConveneState";
+import type { GameDataBundle } from "../../../../packages/shared-types/src/generated/GameDataBundle";
 import type { ImportPlan } from "../../../../packages/shared-types/src/generated/ImportPlan";
 import type { MultiTeamResult } from "../../../../packages/shared-types/src/generated/MultiTeamResult";
 import type { ScenarioResult } from "../../../../packages/shared-types/src/generated/ScenarioResult";
@@ -110,11 +111,11 @@ export function solverClient(connect: (crash: () => void) => Connection) {
     let connection: Connection | undefined;
     let ready: Promise<Connection> | undefined;
     let lost: Promise<never>;
+    let lose: (error: Error) => void = () => undefined;
     let crashed: () => void = () => undefined;
     function open(buffer: ArrayBuffer) {
-      let fail: (error: Error) => void;
       const failed = new Promise<never>((_, reject) => {
-        fail = reject;
+        lose = reject;
       });
       function crash() {
         if (connection !== current) {
@@ -123,7 +124,7 @@ export function solverClient(connect: (crash: () => void) => Connection) {
         current.terminate();
         connection = undefined;
         ready = undefined;
-        fail(new Error("Solver crashed"));
+        lose(new Error("Solver crashed"));
         if (active?.worker === worker) {
           stop("Solver crashed");
         }
@@ -153,6 +154,9 @@ export function solverClient(connect: (crash: () => void) => Connection) {
         ready ??= open(bytes.slice(0));
         return ready;
       },
+      bundle(): GameDataBundle {
+        return JSON.parse(new TextDecoder().decode(bytes));
+      },
       async pity(history: string) {
         const current = await worker.session();
         return Promise.race([current.pity(history), lost]);
@@ -167,6 +171,7 @@ export function solverClient(connect: (crash: () => void) => Connection) {
       terminate() {
         connection?.terminate();
         connection = undefined;
+        lose(new Error("Bundle closed"));
         if (active?.worker === worker) {
           active = undefined;
           stop("Bundle closed");
@@ -297,6 +302,19 @@ export function solverClient(connect: (crash: () => void) => Connection) {
         throw error;
       }
     },
+    // The verified bytes stay in memory, so this works when browser storage fails.
+    bundle(patch: Patch) {
+      return Effect.try({
+        try: () => {
+          if (active?.patch.hash !== patch.hash) {
+            throw new Error("Bundle unavailable");
+          }
+          return active.worker.bundle();
+        },
+        catch: (cause) =>
+          new SolverError({ message: "Bundle unavailable", cause }),
+      });
+    },
     pity(patch: Patch, history: string) {
       const current = active;
       if (
@@ -326,5 +344,8 @@ export function solverClient(connect: (crash: () => void) => Connection) {
 
 export const Solver =
   Context.Service<
-    Pick<ReturnType<typeof solverClient>, "pity" | "solve" | "stopTeamSearch">
+    Pick<
+      ReturnType<typeof solverClient>,
+      "bundle" | "pity" | "solve" | "stopTeamSearch"
+    >
   >("web/Solver");

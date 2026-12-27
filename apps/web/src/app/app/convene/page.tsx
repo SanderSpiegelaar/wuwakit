@@ -7,7 +7,6 @@ import { Fragment, use, useEffect, useState } from "react";
 import { useAllPages } from "@/account/pages";
 import { PersonalView } from "@/app/account";
 import type { Patch } from "@/game-data/cache";
-import { readBundle } from "@/game-data/cache";
 import { ActivePatch } from "@/game-data/status";
 import { runtime } from "@/lib/runtime";
 import { Solver } from "@/workers/solver-client";
@@ -210,7 +209,8 @@ function Pools({ patch }: { patch: Patch }) {
   const [selected, setSelected] = useState<number | null>(null);
   useEffect(() => {
     let closed = false;
-    readBundle(patch)
+    runtime
+      .runPromise(Effect.flatMap(Solver, (solver) => solver.bundle(patch)))
       .then((bundle) => {
         if (!closed) {
           setPools(bundle.convene.pools);

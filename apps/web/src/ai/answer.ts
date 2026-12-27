@@ -76,18 +76,23 @@ function references(data: AccountDiagnostic, entities: Entities) {
     return name("resonators", "Resonator", id);
   }
   // The model sees IDs only, so a reference is how it names an item.
-  function named(path: string, id: number | null | undefined) {
-    const row = [...entities.resonators, ...entities.weapons].find(
-      (item) => item.id === id
+  function named(
+    path: string,
+    id: number | null | undefined,
+    ...kinds: ("resonators" | "weapons" | "echoes" | "sonatas")[]
+  ) {
+    const rows = kinds.flatMap((kind) =>
+      entities[kind].filter((row) => row.id === id)
     );
-    if (row?.entity.names.en) {
-      values.set(path, row.entity.names.en);
+    const label = rows.length === 1 && rows[0]?.entity.names.en;
+    if (label) {
+      values.set(path, label);
     }
   }
   values.set("patch", `Patch ${data.patch}`);
   for (const key of ["ownedIds", "targetIds"] as const) {
     data.roster?.[key].forEach((id, i) => {
-      named(`roster.${key}[${i}]`, id);
+      named(`roster.${key}[${i}]`, id, "resonators");
     });
   }
   function field(
@@ -124,7 +129,7 @@ function references(data: AccountDiagnostic, entities: Entities) {
     const path = `squadDiagnostics[${i}]`;
     const owner = `Squad ${i + 1}, ${squad.team.map(resonator).join(" + ")}`;
     squad.team.forEach((id, j) => {
-      named(`${path}.team[${j}]`, id);
+      named(`${path}.team[${j}]`, id, "resonators");
     });
     const limit = squad.searchLimits.exhaustive ? "" : "shortlist ";
     field(
@@ -145,6 +150,7 @@ function references(data: AccountDiagnostic, entities: Entities) {
     squad.bottlenecks.forEach((issue, j) => {
       const base = `${path}.bottlenecks[${j}]`;
       const member = resonator(issue.resonator);
+      named(`${base}.resonator`, issue.resonator, "resonators");
       if (issue.issue === "ER_SHORTFALL") {
         field(`${base}.current`, member, issue.current, "% ER");
         field(`${base}.target`, member, issue.target, "% ER target");
@@ -153,8 +159,8 @@ function references(data: AccountDiagnostic, entities: Entities) {
       }
     });
     squad.recommendedSwaps.forEach((move, j) => {
-      named(`${path}.recommendedSwaps[${j}].from`, move.from);
-      named(`${path}.recommendedSwaps[${j}].to`, move.to);
+      named(`${path}.recommendedSwaps[${j}].from`, move.from, "resonators");
+      named(`${path}.recommendedSwaps[${j}].to`, move.to, "resonators");
       if (move.to !== null && move.itemKind === "echo") {
         field(
           `${path}.recommendedSwaps[${j}].toSlot`,
@@ -170,8 +176,9 @@ function references(data: AccountDiagnostic, entities: Entities) {
   data.builds?.forEach((build, i) => {
     const path = `builds[${i}]`;
     const owner = resonator(build.resonatorId);
-    named(`${path}.resonatorId`, build.resonatorId);
-    named(`${path}.weaponId`, build.weaponId);
+    named(`${path}.resonatorId`, build.resonatorId, "resonators");
+    named(`${path}.mainEchoId`, build.mainEchoId, "echoes");
+    named(`${path}.weaponId`, build.weaponId, "weapons");
     field(`${path}.dps`, owner, build.dps, " DPS");
     field(`${path}.level`, owner, build.level, "", "level ");
     field(`${path}.resonanceChain`, owner, build.resonanceChain, "", "chain ");
@@ -197,7 +204,8 @@ function references(data: AccountDiagnostic, entities: Entities) {
   data.topUnrolledEchoCandidates?.forEach((echo, i) => {
     const base = `topUnrolledEchoCandidates[${i}]`;
     const owner = `Echo candidate ${i + 1}, ${name("sonatas", "Sonata", echo.sonata)}, best for ${resonator(echo.bestFit)}`;
-    named(`${base}.bestFit`, echo.bestFit);
+    named(`${base}.bestFit`, echo.bestFit, "resonators");
+    named(`${base}.sonata`, echo.sonata, "sonatas");
     field(`${base}.level`, owner, echo.level, "", "level ");
     for (const key of ["nextTune", "fullTuning"] as const) {
       const tune = echo[key];
@@ -254,6 +262,11 @@ function references(data: AccountDiagnostic, entities: Entities) {
   });
 
   function upgrade(path: string, action: UpgradeTarget) {
+    if ("resonatorId" in action) {
+      named(`${path}.action.resonatorId`, action.resonatorId, "resonators");
+    } else {
+      named(`${path}.action.weaponId`, action.weaponId, "weapons");
+    }
     const owner =
       "resonatorId" in action
         ? resonator(action.resonatorId)
@@ -327,7 +340,12 @@ function references(data: AccountDiagnostic, entities: Entities) {
   });
   data.confirmedBanners?.forEach((banner, i) => {
     banner.featuredIds.forEach((id, j) => {
-      named(`confirmedBanners[${i}].featuredIds[${j}]`, id);
+      named(
+        `confirmedBanners[${i}].featuredIds[${j}]`,
+        id,
+        "resonators",
+        "weapons"
+      );
     });
     for (const edge of ["starts", "ends"] as const) {
       const date = new Date(banner[`${edge}At`]);
@@ -356,11 +374,9 @@ function references(data: AccountDiagnostic, entities: Entities) {
   return values;
 }
 
-// "+25" is an Echo level only after a word such as "to", never after a metric.
+// "+25" passes only where the sentence levels an Echo. Listing unsafe wordings missed too many.
 const harmless =
-  /\b[1-5]-(?:piece|cost|star)\b|\b(?:to|at|a|an|the|your)\s+\+25(?![\d.,%]|\s*%)/giu;
-const metricLevel =
-  /\b(?:dps|damage|gain|chance|probability|percent)\b[^.!?\n]*\+25/iu;
+  /\b[1-5]-(?:piece|cost|star)\b|\b(?:echo(?:es)?|(?:raise|level|take|bring|tune|upgrade|enhance)\s+(?:it|them|this|one))\s+to\s+\+25(?=\s*(?:$|[;:!?)\n]|[.,](?!\p{N})|(?:and|before|for|first|if|next|now|on|so|then|when)\b))/giu;
 const numericClaim =
   /\p{N}\s*(?:(?:[km]\s*)?dps|damage per second|in\s+\p{N}|chance|probability)\b/iu;
 const claim =
@@ -379,7 +395,6 @@ function checked(section: typeof Section.Type, values: Map<string, string>) {
   if (
     markup.test(text) ||
     numericClaim.test(text) ||
-    metricLevel.test(text) ||
     claim.test(text.replace(harmless, ""))
   ) {
     return notice;

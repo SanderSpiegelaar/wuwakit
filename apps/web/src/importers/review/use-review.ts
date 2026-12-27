@@ -3,7 +3,6 @@ import { RegistryContext } from "@effect/atom-react";
 import { Effect } from "effect";
 import { use, useEffect, useId, useRef, useState } from "react";
 import { readLocal, saveLocalAccount, subscribe } from "@/account/local";
-import { readBundle } from "@/game-data/cache";
 import { ActivePatch } from "@/game-data/status";
 import { runtime } from "@/lib/runtime";
 import { Solver } from "@/workers/solver-client";
@@ -48,14 +47,14 @@ export function useReview(source: ImportSource) {
     const check = Effect.gen(function* () {
       const solver = yield* Solver;
       const revision = yield* readLocal;
-      const bundle = yield* Effect.tryPromise(() => readBundle(patch));
+      const bundle = yield* solver.bundle(patch);
       const empty = {
         schemaVersion: bundle.requiredWosSchemaVersion,
         echoes: [],
         weapons: [],
         resonators: [],
       };
-      // Rust checks every record against this bundle, so an older account can move to its patch.
+      // Rust refuses an import into an account from another patch, so move the account along.
       const account = JSON.stringify({
         ...(revision ? JSON.parse(revision) : empty),
         patch: bundle.patch,

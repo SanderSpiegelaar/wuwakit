@@ -1,5 +1,3 @@
-import type { GameDataBundle } from "../../../../packages/shared-types/src/generated/GameDataBundle";
-
 export interface Patch {
   hash: string;
   version: string;
@@ -54,15 +52,6 @@ export function readCache() {
 
 // The latest wanted hash of any tab decides what a reload restores. After a
 // rollback the wanted bundle is the stored previous one, so make it current.
-export async function readBundle(patch: Patch): Promise<GameDataBundle> {
-  const entries = await readCache();
-  const bytes = entries.find((entry) => entry.patch.hash === patch.hash)?.bytes;
-  if (!bytes) {
-    throw new Error("Bundle unavailable");
-  }
-  return JSON.parse(new TextDecoder().decode(bytes));
-}
-
 export function want(patch: Patch) {
   return transaction("readwrite", (store, { current, previous }) => {
     const stored = previous?.hash === patch.hash;

@@ -104,6 +104,11 @@ function Changes({
   );
 }
 
+// Outside the component, so a later render does not take the focus again.
+function focus(node: HTMLElement | null) {
+  node?.focus();
+}
+
 export function ImportReview({
   source,
   ambiguities = [],
@@ -115,7 +120,7 @@ export function ImportReview({
   const { preview, busy, saving, error, finished } = review;
   if (finished) {
     return (
-      <p ref={(node) => node?.focus()} role="status" tabIndex={-1}>
+      <p ref={focus} role="status" tabIndex={-1}>
         {finished}
       </p>
     );

@@ -1,13 +1,15 @@
 "use client";
 
 import { Input } from "@workspace/ui/components/input";
+import { Effect } from "effect";
 import { parseAsString, useQueryStates } from "nuqs";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 import { Suspense, use, useEffect, useMemo, useState } from "react";
 import { AccountView, useAccount } from "@/account";
 import type { Patch } from "@/game-data/cache";
-import { readBundle } from "@/game-data/cache";
 import { ActivePatch } from "@/game-data/status";
+import { runtime } from "@/lib/runtime";
+import { Solver } from "@/workers/solver-client";
 import type { GameDataBundle } from "../../../../../packages/shared-types/src/generated/GameDataBundle";
 import { Results } from "./results";
 
@@ -222,7 +224,8 @@ function BuildData({ patch }: { patch: Patch }) {
   const [bundle, setBundle] = useState<GameDataBundle | null>();
   useEffect(() => {
     let closed = false;
-    readBundle(patch)
+    runtime
+      .runPromise(Effect.flatMap(Solver, (solver) => solver.bundle(patch)))
       .then((value) => {
         if (!closed) {
           setBundle(value);
