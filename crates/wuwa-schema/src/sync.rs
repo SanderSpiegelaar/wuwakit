@@ -212,7 +212,7 @@ fn invalid(path: &str, message: impl Into<String>) -> ValidationError {
     }
 }
 
-fn decode<'a, T: Deserialize<'a>>(json: &'a str) -> Result<T, ValidationError> {
+pub(crate) fn decode<'a, T: Deserialize<'a>>(json: &'a str) -> Result<T, ValidationError> {
     serde_json::from_str(json).map_err(|e| ValidationError {
         code: if e.is_data() {
             ValidationCode::InvalidField

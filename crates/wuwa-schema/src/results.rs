@@ -39,6 +39,7 @@ pub enum BuildResult {
 pub struct CurrentBuild {
     pub current_dps: f64,
     // Null when the current DPS is zero.
+    #[serde(deserialize_with = "Deserialize::deserialize")]
     pub dps_gain_pct: Option<f64>,
 }
 
@@ -57,7 +58,9 @@ pub struct ItemMove {
     pub item_kind: ItemKind,
     pub instance_id: Uuid,
     // A null owner represents the bag.
+    #[serde(deserialize_with = "Deserialize::deserialize")]
     pub from: Option<u32>,
+    #[serde(deserialize_with = "Deserialize::deserialize")]
     pub to: Option<u32>,
 }
 

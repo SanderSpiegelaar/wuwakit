@@ -1,0 +1,230 @@
+{
+  "schemaVersion": 1,
+  "patch": "test",
+  "activeEndgame": {
+    "towerOfAdversity": {
+      "cycleEndsAt": 1705276800000,
+      "hazardBuffs": ["Synthetic stage buff"],
+      "stageResistances": {
+        "demo": {
+          "enemyLevel": 70,
+          "resistances": {
+            "electro": 60.0,
+            "fusion": 10.0
+          },
+          "enemyBaseDef": 700.0
+        }
+      }
+    },
+    "whimperingWastes": {
+      "cycleEndsAt": 1705276800000,
+      "hazardBuffs": ["Synthetic stage buff"],
+      "stageResistances": {
+        "demo": {
+          "enemyLevel": 70,
+          "resistances": {
+            "electro": 60.0,
+            "fusion": 10.0
+          },
+          "enemyBaseDef": 700.0
+        }
+      }
+    },
+    "doubledPawnsMatrix": {
+      "cycleEndsAt": 1705276800000,
+      "hazardBuffs": ["Synthetic stage buff"],
+      "stageResistances": {
+        "demo": {
+          "enemyLevel": 70,
+          "resistances": {
+            "electro": 60.0,
+            "fusion": 10.0
+          },
+          "enemyBaseDef": 700.0
+        }
+      }
+    }
+  },
+  "squadDiagnostics": [
+    {
+      "team": [1],
+      "currentDps": 1000.0,
+      "optimalConflictFreeDps": 1100.0,
+      "dpsGainPct": 10.0,
+      "bottlenecks": [
+        {
+          "resonator": 1,
+          "issue": "ER_SHORTFALL",
+          "current": 100.0,
+          "target": 110.0
+        },
+        {
+          "resonator": 1,
+          "issue": "SUBOPTIMAL_WEAPON_ASSIGNMENT",
+          "deltaPct": 10.0
+        }
+      ],
+      "recommendedSwaps": [
+        {
+          "itemKind": "weapon",
+          "instanceId": "00000000-0000-4000-8000-000000000003",
+          "from": 1,
+          "to": null
+        },
+        {
+          "itemKind": "weapon",
+          "instanceId": "00000000-0000-4000-8000-000000000004",
+          "from": null,
+          "to": 1
+        }
+      ],
+      "searchLimits": {
+        "exhaustive": false,
+        "shortlistSize": 64
+      }
+    }
+  ],
+  "topUnrolledEchoCandidates": [
+    {
+      "instanceId": "00000000-0000-4000-8000-000000000005",
+      "sonata": 5,
+      "level": 0,
+      "bestFit": 1,
+      "verdict": null,
+      "locked": true,
+      "nextTune": {
+        "noBaseline": false,
+        "estimated": false,
+        "upgradeProbability": 0.25,
+        "expectedGainPct": 1.0,
+        "shortlistTruncated": false,
+        "expectedTuners": 10,
+        "expectedEchoExp": 1500,
+        "echoExpEstimated": false
+      },
+      "fullTuning": {
+        "noBaseline": false,
+        "estimated": true,
+        "upgradeProbability": 0.5,
+        "expectedGainPct": 2.0,
+        "shortlistTruncated": false,
+        "expectedTuners": 50,
+        "expectedEchoExp": 32500,
+        "echoExpEstimated": false,
+        "upgradeProbabilityStandardError": 0.01,
+        "expectedGainPctStandardError": 0.1
+      }
+    }
+  ],
+  "waveplateRoiRanking": [
+    {
+      "rank": 1,
+      "action": {
+        "kind": "resonator_level",
+        "resonatorId": 1,
+        "toLevel": 2
+      },
+      "dpsGainPer60Wp": 3.0,
+      "remainingWaveplates": 80,
+      "deterministic": true
+    }
+  ],
+  "conveneState": [
+    {
+      "cardPoolType": 1,
+      "pity": 10,
+      "pityExact": false,
+      "guaranteed": null
+    }
+  ],
+  "budget": {
+    "waveplatesPerDay": 40,
+    "days": 7,
+    "schedule": [
+      {
+        "day": 1,
+        "action": {
+          "kind": "resonator_level",
+          "resonatorId": 1,
+          "toLevel": 2
+        },
+        "waveplates": 40
+      },
+      {
+        "day": 2,
+        "action": {
+          "kind": "resonator_level",
+          "resonatorId": 1,
+          "toLevel": 2
+        },
+        "waveplates": 40
+      }
+    ]
+  },
+  "confirmedBanners": [
+    {
+      "cardPoolType": 1,
+      "featuredIds": [1306],
+      "startsAt": 1704067200000,
+      "startsBasis": "utc",
+      "endsAt": 1705276800000,
+      "endsBasis": "server"
+    }
+  ],
+  "coverage": {
+    "unknownFields": ["echoes"],
+    "poolsWithGaps": [1],
+    "unknownMaterials": [7],
+    "truncatedFields": []
+  },
+  "roster": {
+    "ownedIds": [1, 1204],
+    "targetIds": [1306]
+  },
+  "builds": [
+    {
+      "resonatorId": 1,
+      "level": 1,
+      "resonanceChain": 0,
+      "weaponId": 2,
+      "weaponRank": 1,
+      "sonatas": {
+        "5": 1
+      },
+      "mainEchoId": 3,
+      "finalStats": [
+        {
+          "key": "energy_regen",
+          "value": 100.0
+        }
+      ],
+      "scenarioId": "solo",
+      "dps": 1000.0,
+      "unknownFields": []
+    }
+  ],
+  "relevantMetaGuides": [
+    {
+      "resonatorSlug": "spark",
+      "source": "build_db",
+      "patchVersion": "test",
+      "scrapedAt": 1704153600000,
+      "recommendedSets": ["wind"],
+      "erThreshold": 110.0,
+      "substatPriority": ["crit_rate"],
+      "topWeapons": [
+        {
+          "slug": "blade",
+          "relativePct": 100.0
+        }
+      ],
+      "synergies": ["mortefi"],
+      "tierRatings": {
+        "endgame": "A",
+        "whimperingWastes": "B",
+        "value": "A"
+      },
+      "summaryNotes": "Synthetic guide for tests."
+    }
+  ]
+}

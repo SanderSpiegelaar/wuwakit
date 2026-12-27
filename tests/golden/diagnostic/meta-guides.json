@@ -1,0 +1,68 @@
+[
+  {
+    "resonatorSlug": "spark",
+    "source": "build_db",
+    "patchVersion": "test",
+    "scrapedAt": 1704153600000,
+    "recommendedSets": ["wind"],
+    "erThreshold": 110.0,
+    "substatPriority": ["crit_rate"],
+    "topWeapons": [
+      {
+        "slug": "blade",
+        "relativePct": 100.0
+      }
+    ],
+    "synergies": ["mortefi"],
+    "tierRatings": {
+      "endgame": "A",
+      "whimperingWastes": "B",
+      "value": "A"
+    },
+    "summaryNotes": "Synthetic guide for tests."
+  },
+  {
+    "resonatorSlug": "spark",
+    "source": "prydwen",
+    "patchVersion": "test",
+    "scrapedAt": 1704153600000,
+    "recommendedSets": ["wind"],
+    "erThreshold": 110.0,
+    "substatPriority": ["crit_rate"],
+    "topWeapons": [
+      {
+        "slug": "blade",
+        "relativePct": 100.0
+      }
+    ],
+    "synergies": ["mortefi"],
+    "tierRatings": {
+      "endgame": "A",
+      "whimperingWastes": "B",
+      "value": "A"
+    },
+    "summaryNotes": "Synthetic guide for tests."
+  },
+  {
+    "resonatorSlug": "spark",
+    "source": "tethys",
+    "patchVersion": "test",
+    "scrapedAt": 1704153600000,
+    "recommendedSets": ["wind"],
+    "erThreshold": 110.0,
+    "substatPriority": ["crit_rate"],
+    "topWeapons": [
+      {
+        "slug": "blade",
+        "relativePct": 100.0
+      }
+    ],
+    "synergies": ["mortefi"],
+    "tierRatings": {
+      "endgame": "A",
+      "whimperingWastes": "B",
+      "value": "A"
+    },
+    "summaryNotes": "Synthetic guide for tests."
+  }
+]

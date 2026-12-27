@@ -1,0 +1,12 @@
+[
+  {
+    "cardPoolType": 1,
+    "featuredIds": [1306],
+    "startsAt": 1704067200000,
+    "startsBasis": "utc",
+    "endsAt": 1705276800000,
+    "endsBasis": "server",
+    "patchVersion": "test",
+    "sourceUrl": "https://example.invalid/synthetic-notice"
+  }
+]
