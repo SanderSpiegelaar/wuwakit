@@ -1,0 +1,302 @@
+use std::rc::Rc;
+
+use self_cell::self_cell;
+use wasm_bindgen::prelude::*;
+use wuwakit_formulas::{effects::Build, scenario::ScenarioPlan};
+use wuwakit_schema::{
+    GameDataBundle, Loadout, SolverRequest, SolverSnapshot, ValidationCode::*, bundle::BundleError,
+    validate_bundle,
+};
+use wuwakit_solver::search::{
+    FastSearch, Search,
+    value::{Advice, Steps},
+};
+
+use crate::wire::{account, decode, error, output, score, snapshot_error, validation};
+
+#[wasm_bindgen]
+pub struct Session {
+    bundle: Rc<GameDataBundle>,
+    snapshot: Option<Rc<SolverSnapshot>>,
+    state: State,
+}
+
+enum State {
+    Idle,
+    Running(Job),
+    Done(JsValue),
+}
+
+struct Inputs {
+    bundle: Rc<GameDataBundle>,
+    snapshot: Rc<SolverSnapshot>,
+    request: SolverRequest,
+}
+
+// Search borrows the request slices. The cursors in turn borrow Search or Advice.
+self_cell!(
+    struct Prepared {
+        owner: Inputs,
+        #[covariant]
+        dependent: Plan,
+    }
+);
+
+enum Plan<'a> {
+    Evaluate(&'a Loadout, ScenarioPlan<'a>),
+    Search(u32, Search<'a>, Option<usize>),
+    Tune(Advice<'a>),
+}
+
+self_cell!(
+    struct Job {
+        owner: Prepared,
+        #[not_covariant]
+        dependent: Cursor,
+    }
+);
+
+type Cursor<'a> = Option<Work<'a>>;
+
+enum Work<'a> {
+    Evaluate(&'a Loadout, &'a ScenarioPlan<'a>),
+    Search(Box<FastSearch<'a>>),
+    Tune(Box<Steps<'a>>),
+}
+
+impl Inputs {
+    fn prepare(&self) -> Result<Plan<'_>, JsValue> {
+        let bundle = &self.bundle;
+        let snapshot = &self.snapshot;
+        Ok(match &self.request {
+            SolverRequest::Evaluate {
+                loadout,
+                scenario,
+                stage,
+            } => Plan::Evaluate(
+                loadout,
+                ScenarioPlan::new(bundle, loadout.resonator_id, scenario, stage.as_ref())
+                    .map_err(score)?
+                    .with_unlocks(&snapshot.unlocks),
+            ),
+            SolverRequest::Search {
+                resonator_id,
+                scenario,
+                stage,
+                cost_limit,
+                energy_regen_floor_pct,
+                crit_rate_floor_pct,
+                include,
+                exclude,
+                shortlist,
+            } => Plan::Search(
+                *resonator_id,
+                Search {
+                    scenario: scenario.as_deref(),
+                    stage: stage.as_ref(),
+                    cost_limit: *cost_limit,
+                    energy_regen_floor_pct: *energy_regen_floor_pct,
+                    crit_rate_floor_pct: *crit_rate_floor_pct,
+                    include,
+                    exclude,
+                    ..Search::default()
+                },
+                shortlist.map(|n| n as usize),
+            ),
+            SolverRequest::Tune {
+                instance_id,
+                cost_limit,
+                shortlist,
+            } => Plan::Tune(
+                Advice::new(
+                    bundle,
+                    snapshot,
+                    *instance_id,
+                    *cost_limit,
+                    shortlist.map(|n| n as usize),
+                )
+                .map_err(score)?,
+            ),
+        })
+    }
+
+    fn build(&self, loadout: &Loadout) -> Result<Build<'_>, JsValue> {
+        let snapshot = &self.snapshot;
+        let missing = |path| error(MissingField, path, "Record absent from snapshot");
+        let state = snapshot
+            .resonators
+            .iter()
+            .find(|r| r.resonator_id == loadout.resonator_id)
+            .ok_or_else(|| missing("resonatorId"))?;
+        let weapon = snapshot
+            .weapons
+            .iter()
+            .find(|w| w.instance_id == loadout.weapon_instance_id)
+            .ok_or_else(|| missing("weaponInstanceId"))?;
+        let mut echoes = Vec::new();
+        let ids = &loadout.echo_instance_ids;
+        for id in ids.iter().flatten() {
+            if ids.first() == Some(&None)
+                || ids.iter().flatten().filter(|other| *other == id).count() > 1
+            {
+                return Err(error(
+                    InvalidSlot,
+                    "echoInstanceIds",
+                    "Expected a main Echo and distinct instances",
+                ));
+            }
+            echoes.push(
+                snapshot
+                    .echoes
+                    .iter()
+                    .find(|e| e.instance_id == *id)
+                    .ok_or_else(|| missing("echoInstanceIds"))?,
+            );
+        }
+        Build::new(&self.bundle, state, weapon, &echoes).map_err(validation)
+    }
+}
+
+impl Prepared {
+    fn start(&self) -> Result<Work<'_>, JsValue> {
+        let input = self.borrow_owner();
+        Ok(match self.borrow_dependent() {
+            Plan::Evaluate(loadout, plan) => Work::Evaluate(loadout, plan),
+            Plan::Search(id, request, cap) => Work::Search(Box::new(
+                FastSearch::new(&input.bundle, &input.snapshot, *id, request, *cap)
+                    .map_err(score)?,
+            )),
+            Plan::Tune(advice) => Work::Tune(Box::new(advice.start())),
+        })
+    }
+}
+
+#[wasm_bindgen]
+impl Session {
+    #[wasm_bindgen(constructor)]
+    pub fn new(bundle_json: &str) -> Result<Session, JsValue> {
+        let bundle = decode(bundle_json)?;
+        validate_bundle(&bundle).map_err(|e| match e {
+            BundleError::UnsupportedSchema(_) => error(
+                UnsupportedSchemaVersion,
+                "requiredWosSchemaVersion",
+                "Unsupported bundle version",
+            ),
+            BundleError::MissingReference(path) => {
+                error(MissingPatchData, path, "Missing bundle reference")
+            }
+            BundleError::Invalid(path) | BundleError::Duplicate(path) => {
+                error(InvalidField, path, "Invalid bundle field")
+            }
+        })?;
+        Ok(Self {
+            bundle: Rc::new(bundle),
+            snapshot: None,
+            state: State::Idle,
+        })
+    }
+
+    /// Returns the gaps for skipped items. Only requested Resonators require complete records.
+    #[wasm_bindgen(js_name = loadAccount)]
+    pub fn load_account(&mut self, json: &str, requested: &[u32]) -> Result<JsValue, JsValue> {
+        let doc = account(json)?;
+        let snapshot =
+            SolverSnapshot::build(&doc, &self.bundle, requested).map_err(snapshot_error)?;
+        let gaps = output(&snapshot.unknown_fields)?;
+        self.state = State::Idle;
+        self.snapshot = Some(Rc::new(snapshot));
+        Ok(gaps)
+    }
+
+    pub fn start(&mut self, json: &str) -> Result<(), JsValue> {
+        let snapshot = self
+            .snapshot
+            .clone()
+            .ok_or_else(|| error(MissingField, "account", "Load an account first"))?;
+        let input = Inputs {
+            bundle: self.bundle.clone(),
+            snapshot,
+            request: decode(json)?,
+        };
+        let plan = Prepared::try_new(input, Inputs::prepare)?;
+        self.state = State::Running(Job::try_new(plan, |p| p.start().map(Some))?);
+        Ok(())
+    }
+
+    /// Returns true when result() is ready. Yield to the worker between calls.
+    pub fn step(&mut self, budget: f64) -> Result<bool, JsValue> {
+        if !(1.0..=f64::from(u32::MAX)).contains(&budget) || budget.fract() != 0. {
+            return Err(error(
+                InvalidField,
+                "budget",
+                "Expected a positive integer step budget",
+            ));
+        }
+        let job = match &mut self.state {
+            State::Running(job) => job,
+            State::Done(_) => return Ok(true),
+            State::Idle => return Err(no_job()),
+        };
+        let next = job.with_dependent_mut(|plan, cursor| {
+            let mut work = cursor.take().ok_or_else(no_job)?;
+            let budget = budget as usize;
+            let ready = match &mut work {
+                Work::Evaluate(..) => true,
+                Work::Search(search) => search.step(budget).map_err(score)?,
+                Work::Tune(steps) => steps.step(budget).map_err(score)?,
+            };
+            if !ready {
+                *cursor = Some(work);
+                return Ok(None);
+            }
+            match work {
+                Work::Evaluate(loadout, scenario) => {
+                    let build = plan.borrow_owner().build(loadout)?;
+                    output(&scenario.evaluate(&[build]).map_err(score)?)
+                }
+                Work::Search(search) => output(&search.cancel().map_err(score)?.best()),
+                Work::Tune(steps) => output(&steps.finish().map_err(score)?),
+            }
+            .map(Some)
+        });
+        match next {
+            Ok(None) => Ok(false),
+            Ok(Some(value)) => {
+                self.state = State::Done(value);
+                Ok(true)
+            }
+            Err(e) => {
+                self.cancel();
+                Err(e)
+            }
+        }
+    }
+
+    /// While running, counts search evaluations or completed Resonator fits.
+    pub fn progress(&self) -> Result<JsValue, JsValue> {
+        let State::Running(job) = &self.state else {
+            return Err(no_job());
+        };
+        job.with_dependent(|_, cursor| match cursor.as_ref().ok_or_else(no_job)? {
+            Work::Evaluate(..) => output(&0),
+            Work::Search(search) => output(&search.evaluations()),
+            Work::Tune(steps) => output(&steps.completed_fits()),
+        })
+    }
+
+    pub fn result(&self) -> Result<JsValue, JsValue> {
+        match &self.state {
+            State::Done(value) => Ok(value.clone()),
+            State::Running(_) => Err(error(InvalidField, "result", "Request still running")),
+            State::Idle => Err(no_job()),
+        }
+    }
+
+    pub fn cancel(&mut self) {
+        self.state = State::Idle;
+    }
+}
+
+fn no_job() -> JsValue {
+    error(MissingField, "request", "Start a request first")
+}

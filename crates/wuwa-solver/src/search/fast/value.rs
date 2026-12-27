@@ -152,6 +152,10 @@ pub struct Steps<'a> {
 }
 
 impl Steps<'_> {
+    pub fn completed_fits(&self) -> usize {
+        self.fits.len()
+    }
+
     /// Work on at most one Resonator, returning true when all fits are ready.
     /// Drop to cancel. No timer or thread pool is required.
     pub fn step(&mut self, budget: usize) -> Result<bool, ScoreError> {
