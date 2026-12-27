@@ -164,7 +164,7 @@ fn replay(snapshot: &SolverSnapshot, result: &MultiTeamResult) {
 #[test]
 #[ignore = "release probe with WUWA_PROBE_BUNDLE"]
 fn squad_probe() {
-    for (count, size) in [(2, 600), (3, 3000)] {
+    for (count, size) in [(2, 600), (2, 3000), (3, 3000)] {
         measure(count, size);
     }
 }
@@ -787,3 +787,6 @@ fn weapon_chain_returns_the_free_weapon_to_the_outside_owner() {
         replay(&s, &result);
     }
 }
+
+#[path = "multi/branch.rs"]
+mod branch;
