@@ -9,6 +9,7 @@ function mock(error?: Error, empty = false) {
     doStream: async () => ({
       stream: simulateReadableStream({
         chunks: [
+          { type: "stream-start", warnings: [] },
           ...(empty
             ? []
             : [
@@ -113,22 +114,28 @@ test.each([
   }
 );
 
-test.each([new Error("stream failed"), undefined])(
-  "accepted stream interrupted before text (%s)",
-  async (error) => {
-    const result = await Effect.runPromise(
-      Effect.flip(
-        streamProvider(
-          mock(error, true),
-          "prompt",
-          vi.fn(),
-          new AbortController().signal
-        )
+test.each([
+  new Error("stream failed"),
+  new APICallError({
+    statusCode: 200,
+    message: "synthetic-secret",
+    url: "https://mock.test",
+    requestBodyValues: {},
+  }),
+  undefined,
+])("accepted stream interrupted before text (%s)", async (error) => {
+  const result = await Effect.runPromise(
+    Effect.flip(
+      streamProvider(
+        mock(error, true),
+        "prompt",
+        vi.fn(),
+        new AbortController().signal
       )
-    );
-    expect(result).toBe("The answer was interrupted. Try again.");
-  }
-);
+    )
+  );
+  expect(result).toBe("The answer was interrupted. Try again.");
+});
 
 test("a refused connection still explains origin blocking", async () => {
   const model = new MockLanguageModelV4({

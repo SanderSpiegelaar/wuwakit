@@ -6,7 +6,7 @@ import { createOpenAI } from "@ai-sdk/openai";
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import type { LanguageModel } from "ai";
-import { APICallError, streamText } from "ai";
+import { APICallError, streamText, wrapLanguageModel } from "ai";
 import { Effect } from "effect";
 import type { ProviderConfig } from "./config";
 import { guardedFetch } from "./guarded-fetch";
@@ -37,6 +37,8 @@ export function providerModel({
   }
 }
 
+const interrupted = "The answer was interrupted. Try again.";
+
 function failure(error: unknown, started: boolean) {
   if (APICallError.isInstance(error)) {
     switch (error.statusCode) {
@@ -45,6 +47,9 @@ function failure(error: unknown, started: boolean) {
         return "The provider rejected the API key.";
       case 429:
         return "Provider rate limit reached. Try again later.";
+      case 200:
+        // Adapters report a broken response body with its original status.
+        return interrupted;
       case undefined:
         break;
       default:
@@ -52,7 +57,7 @@ function failure(error: unknown, started: boolean) {
     }
   }
   return started
-    ? "The answer was interrupted. Try again."
+    ? interrupted
     : "Could not connect. The provider may block requests from this origin. Local calculations are still available.";
 }
 
@@ -67,7 +72,17 @@ export function streamProvider(
     return Effect.tryPromise({
       try: async (cancel) => {
         const { fullStream } = streamText({
-          model,
+          model: wrapLanguageModel({
+            model,
+            middleware: {
+              specificationVersion: "v4",
+              wrapStream: async ({ doStream }) => {
+                const result = await doStream();
+                started = true;
+                return result;
+              },
+            },
+          }),
           prompt,
           abortSignal: AbortSignal.any([signal, cancel]),
           maxRetries: 0,
@@ -80,9 +95,6 @@ export function streamProvider(
           switch (part.type) {
             case "error":
               return Effect.fail(failure(part.error, started));
-            case "start-step":
-              started = true;
-              break;
             case "text-delta":
               onText(part.text);
               break;

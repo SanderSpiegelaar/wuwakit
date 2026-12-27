@@ -96,10 +96,12 @@ function SquadBottlenecks({
   bundle,
   issues,
   id,
+  scenario,
 }: {
   bundle: GameDataBundle;
   issues: Bottleneck[] | undefined;
   id: number;
+  scenario: Search["scenario"];
 }) {
   const { records } = useAccount();
   if (!issues) {
@@ -129,7 +131,7 @@ function SquadBottlenecks({
     return (
       <p key={key}>
         Weapon bottleneck · {name} · {weaponLabel(bundle, weapon)} ·{" "}
-        {signed.format(issue.deltaPct)}% squad DPS
+        {signed.format(issue.deltaPct)}% {scenario} squad DPS
       </p>
     );
   });
@@ -292,6 +294,7 @@ export function Results({
         bundle={bundle}
         id={request.resonatorId}
         issues={comparison.bottlenecks}
+        scenario={request.scenario}
       />
       {comparison.missing.map((id) => (
         <p key={id}>

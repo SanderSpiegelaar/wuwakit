@@ -294,7 +294,7 @@ test("a better free copy shows Rust's weapon bottleneck and both levels", async 
   const select = await open(page, baseURL, body, document);
   await select.selectOption("1306");
   await expect(page.getByText("Weapon bottleneck")).toContainText(
-    `Thunderflare Dominion · Lv. 90 · Rank 1 · +${format.format(issue.deltaPct)}%`
+    `Thunderflare Dominion · Lv. 90 · Rank 1 · +${format.format(issue.deltaPct)}% ${requests.bottlenecks.squad.scenario} squad DPS`
   );
   await expect(page.getByRole("article").first()).toContainText(
     "Thunderflare Dominion · Lv. 1 · Rank 1"
