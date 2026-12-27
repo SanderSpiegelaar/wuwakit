@@ -1,0 +1,124 @@
+{
+  "schemaVersion": 7,
+  "gameDataVersion": "catalog-4.0",
+  "exportedAt": "2026-12-27T15:36:40.275Z",
+  "echoes": [
+    {
+      "id": "6057d203-9b8f-4535-9ac4-20482396cc45",
+      "name": "Hoartoise",
+      "cost": 1,
+      "rarity": 5,
+      "level": 25,
+      "sonata": "Freezing Frost",
+      "mainStat": {
+        "key": "atkPercent",
+        "value": 18
+      },
+      "subStats": [
+        {
+          "key": "atk",
+          "value": 30
+        },
+        {
+          "key": "atkPercent",
+          "value": 6.4
+        }
+      ],
+      "locked": false,
+      "excluded": false,
+      "equippedByName": "Aemeath",
+      "createdAt": 1798385707939,
+      "source": "import",
+      "equippedBy": "51c95892-3ad9-4178-8333-dcaf0a9234f6"
+    },
+    {
+      "id": "83559346-e049-420b-9731-dbf6ac4bc442",
+      "name": "Hoartoise",
+      "cost": 1,
+      "rarity": 5,
+      "level": 25,
+      "sonata": "Freezing Frost",
+      "mainStat": {
+        "key": "atkPercent",
+        "value": 18
+      },
+      "subStats": [
+        {
+          "key": "atk",
+          "value": 30
+        },
+        {
+          "key": "atkPercent",
+          "value": 6.4
+        }
+      ],
+      "locked": false,
+      "excluded": false,
+      "createdAt": 1798385675125,
+      "source": "import"
+    }
+  ],
+  "characters": [
+    {
+      "id": "51c95892-3ad9-4178-8333-dcaf0a9234f6",
+      "catalogId": "1210",
+      "level": 1,
+      "sequence": 0,
+      "skillLevels": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "locked": false,
+      "favorite": false,
+      "createdAt": 1798385707938
+    }
+  ],
+  "weapons": [
+    {
+      "id": "02e328e1-fbf9-4dda-baa1-85e2a98fa371",
+      "catalogId": "21020015",
+      "level": 1,
+      "rank": 2,
+      "locked": false,
+      "createdAt": 1798385793768,
+      "equippedBy": "51c95892-3ad9-4178-8333-dcaf0a9234f6"
+    }
+  ],
+  "builds": [],
+  "equippedLoadouts": [
+    {
+      "id": "equipped:51c95892-3ad9-4178-8333-dcaf0a9234f6",
+      "characterId": "51c95892-3ad9-4178-8333-dcaf0a9234f6",
+      "weaponId": "02e328e1-fbf9-4dda-baa1-85e2a98fa371",
+      "echoIds": [
+        "6057d203-9b8f-4535-9ac4-20482396cc45"
+      ],
+      "updatedAt": 1798385799905
+    }
+  ],
+  "theorycraftBuilds": [],
+  "teams": [],
+  "settings": {
+    "displayName": "Resonator",
+    "uid": "",
+    "privacyMode": false,
+    "background": "signal",
+    "theme": "spectro",
+    "customTheme": {
+      "accent": "#e8cc72",
+      "mint": "#8de4d4",
+      "background": "#080b0d",
+      "surface": "#151b1c",
+      "text": "#edf3ef"
+    },
+    "scanIntervalMs": 500,
+    "roverGender": "male",
+    "liveCharacterArt": true,
+    "scoreWeights": {},
+    "characterSubstatWeights": {},
+    "characterEnergyRegenMinimums": {}
+  }
+}
