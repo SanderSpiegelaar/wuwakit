@@ -5,12 +5,23 @@ import {
   tableFeatures,
   useTable,
 } from "@tanstack/react-table";
-import { useVirtualizer } from "@tanstack/react-virtual";
+import { defaultRangeExtractor, useVirtualizer } from "@tanstack/react-virtual";
 import { useQuery } from "convex/react";
 import { AudioLines } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { use, useEffect, useMemo, useRef, useState } from "react";
+import { NuqsAdapter } from "nuqs/adapters/next/app";
+import {
+  Fragment,
+  Suspense,
+  use,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { AccountView, useAccount } from "@/account";
 import { useAllPages } from "@/account/pages";
 import { readCache } from "@/game-data/cache";
@@ -19,8 +30,8 @@ import { api } from "../../../../../convex/_generated/api";
 import type { EchoItem } from "../../../../../packages/shared-types/src/generated/EchoItem";
 import type { Entity } from "../../../../../packages/shared-types/src/generated/Entity";
 import type { GameDataBundle } from "../../../../../packages/shared-types/src/generated/GameDataBundle";
-
 import { EmptyState } from "../empty-state";
+import { useBag } from "./controls";
 import { catalog, flag, iconUrl, owner, stat, substats } from "./display";
 
 function useCatalog(kind: "echo" | "resonator" | "sonata") {
@@ -137,6 +148,29 @@ function Inventory({
   sonatas?: ReturnType<typeof catalog>;
   resonators?: ReturnType<typeof catalog>;
 }) {
+  const { controls, matches } = useBag(data, echoes, sonatas, resonators);
+  const table = useEchoTable(matches, echoes, sonatas, resonators, bundleUrl);
+  return (
+    <>
+      {controls}
+      {matches.length !== data.length && (
+        <p className="mb-2 text-sm" role="status">
+          {matches.length
+            ? `${matches.length} matching Echoes`
+            : "No matching Echoes"}
+        </p>
+      )}
+      <Viewport table={table} />
+    </>
+  );
+}
+function useEchoTable(
+  matches: EchoItem[],
+  echoes: typeof empty,
+  sonatas: typeof empty,
+  resonators: typeof empty,
+  bundleUrl?: string
+) {
   const columns = useMemo(
     () =>
       column.columns([
@@ -183,31 +217,121 @@ function Inventory({
       ]),
     [echoes, bundleUrl, resonators, sonatas]
   );
-  const table = useTable({
+  return useTable({
     features,
     columns,
-    data,
+    data: matches,
     getRowId: (item) => item.instanceId,
   });
+}
+function Viewport({ table }: { table: ReturnType<typeof useEchoTable> }) {
   const { rows } = table.getRowModel();
+  const [focused, setFocused] = useState<string>();
+  const lastIndex = useRef(0);
+  const active = useMemo(
+    () => (focused ? rows.findIndex((row) => row.id === focused) : -1),
+    [rows, focused]
+  );
+  const pending = useRef<number | null>(null);
+  const rangeExtractor = useCallback(
+    (range: Parameters<typeof defaultRangeExtractor>[0]) => {
+      const indices = defaultRangeExtractor(range);
+      // Keep the focused DOM node mounted even if a live sort moves it outside the window.
+      if (active >= 0 && !indices.includes(active)) {
+        if (active < range.startIndex) {
+          indices.unshift(active);
+        } else {
+          indices.push(active);
+        }
+      }
+      return indices;
+    },
+    [active]
+  );
+  const getItemKey = useCallback(
+    (index: number) => rows[index]?.id ?? index,
+    [rows]
+  );
   const scroll = useRef<HTMLElement>(null);
   const virtual = useVirtualizer({
     count: rows.length,
     getScrollElement: () => scroll.current,
     estimateSize: () => 76,
-    getItemKey: (index) => rows[index]?.id ?? index,
+    getItemKey,
+    rangeExtractor,
+    scrollPaddingStart: 48,
     overscan: 5,
   });
   const visible = virtual.getVirtualItems();
+  useLayoutEffect(() => {
+    if (active >= 0) {
+      if (active !== lastIndex.current) {
+        pending.current = active;
+      }
+      lastIndex.current = active;
+    }
+    if (focused && active < 0) {
+      const index = Math.min(lastIndex.current, rows.length - 1);
+      setFocused(rows[index]?.id);
+      pending.current = index;
+    }
+    const index = pending.current;
+    if (index === null) {
+      return;
+    }
+    if (index < 0) {
+      scroll.current?.focus({ preventScroll: true });
+      pending.current = null;
+      return;
+    }
+    const node = scroll.current?.querySelector<HTMLElement>(
+      `tr[data-index="${index}"]`
+    );
+    if (node) {
+      node.focus({ preventScroll: true });
+      pending.current = null;
+    }
+  });
+  const start = virtual.range?.startIndex ?? 0;
+  const keys: Record<string, number> = {
+    ArrowDown: active < 0 ? start : active + 1,
+    ArrowUp: active < 0 ? start : active - 1,
+    Home: 0,
+    End: rows.length - 1,
+  };
   return (
     // biome-ignore lint/a11y/noNoninteractiveElementInteractions: End must track the final row while its height is measured.
     <section
       aria-label="Echo inventory"
       className="bg-card max-h-[65dvh] overflow-auto rounded-xl border focus-visible:outline-2"
+      onBlur={(event) => {
+        if (
+          event.relatedTarget &&
+          !event.currentTarget.contains(event.relatedTarget)
+        ) {
+          setFocused(undefined);
+        }
+      }}
+      onFocus={(event) => {
+        if (event.target === event.currentTarget) {
+          setFocused(undefined);
+        }
+      }}
       onKeyDown={(event) => {
+        const target = keys[event.key];
+        if (typeof target !== "number" || !rows.length) {
+          return;
+        }
+        event.preventDefault();
+        const index = Math.max(0, Math.min(target, rows.length - 1));
+        if (active >= 0 || event.key.startsWith("Arrow")) {
+          pending.current = index;
+          setFocused(rows[index]?.id);
+        }
         if (event.key === "End") {
-          event.preventDefault();
           virtual.scrollToEnd();
+        } else {
+          virtual.scrollToIndex(index, { align: "auto" });
         }
       }}
       ref={scroll}
@@ -231,24 +355,35 @@ function Inventory({
           ))}
         </thead>
         <tbody>
-          <tr inert style={{ height: visible[0]?.start }} />
-          {visible.map(({ index, key }) => {
+          {visible.map(({ index, key, start: top }, position) => {
             const row = rows[index];
             return (
               row && (
-                <tr
-                  aria-rowindex={index + 2}
-                  className="border-t wrap-anywhere"
-                  data-index={index}
-                  key={key}
-                  ref={virtual.measureElement}
-                >
-                  {row.getAllCells().map((cell) => (
-                    <td key={cell.id}>
-                      <table.FlexRender cell={cell} />
-                    </td>
-                  ))}
-                </tr>
+                <Fragment key={key}>
+                  {(position === 0 ||
+                    index - 1 !== visible[position - 1]?.index) && (
+                    <tr
+                      inert
+                      style={{
+                        height: top - (visible[position - 1]?.end ?? 0),
+                      }}
+                    />
+                  )}
+                  <tr
+                    aria-rowindex={index + 2}
+                    className="border-t wrap-anywhere focus-visible:outline-2 focus-visible:-outline-offset-2"
+                    data-index={index}
+                    onFocus={() => setFocused(row.id)}
+                    ref={virtual.measureElement}
+                    tabIndex={-1}
+                  >
+                    {row.getAllCells().map((cell) => (
+                      <td key={cell.id}>
+                        <table.FlexRender cell={cell} />
+                      </td>
+                    ))}
+                  </tr>
+                </Fragment>
               )
             );
           })}
@@ -267,6 +402,14 @@ function Inventory({
 function EchoList() {
   const { records, loading, source } = useAccount();
   const results = records.echoes;
+  const emptyState = useRef<HTMLDivElement>(null);
+  const hadFocus = useRef(false);
+  useLayoutEffect(() => {
+    if (!results.length && hadFocus.current && emptyState.current) {
+      emptyState.current.focus({ preventScroll: true });
+      hadFocus.current = false;
+    }
+  }, [results.length]);
   if (loading && !results.length) {
     return <p role="status">Loading Echoes…</p>;
   }
@@ -279,13 +422,15 @@ function EchoList() {
   }
   if (!results.length) {
     return (
-      <EmptyState icon={AudioLines} title="No Echoes to show">
-        Pair your desktop on the{" "}
-        <Link className="underline" href="/devices">
-          Devices page
-        </Link>{" "}
-        to sync your Echoes.
-      </EmptyState>
+      <div ref={emptyState} tabIndex={-1}>
+        <EmptyState icon={AudioLines} title="No Echoes to show">
+          Pair your desktop on the{" "}
+          <Link className="underline" href="/devices">
+            Devices page
+          </Link>{" "}
+          to sync your Echoes.
+        </EmptyState>
+      </div>
     );
   }
   return (
@@ -297,7 +442,18 @@ function EchoList() {
       {source === "local" ? (
         <LocalInventory data={results} />
       ) : (
-        <SyncedInventory data={results} />
+        <div
+          onBlurCapture={(event) => {
+            if (event.relatedTarget) {
+              hadFocus.current = false;
+            }
+          }}
+          onFocusCapture={() => {
+            hadFocus.current = true;
+          }}
+        >
+          <SyncedInventory data={results} />
+        </div>
       )}
     </>
   );
@@ -308,7 +464,11 @@ export default function EchoBag() {
     <>
       <h1 className="text-2xl font-semibold tracking-tight">Echo bag</h1>
       <AccountView>
-        <EchoList />
+        <Suspense fallback={<p role="status">Loading Echoes…</p>}>
+          <NuqsAdapter>
+            <EchoList />
+          </NuqsAdapter>
+        </Suspense>
       </AccountView>
     </>
   );
