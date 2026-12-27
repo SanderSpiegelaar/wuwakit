@@ -46,27 +46,36 @@ fn weapon_panels() -> Result<()> {
             })),
         };
         let actual = read(&frame, &mut ocr, &ACTIVE, &BUNDLE)?;
-        assert_eq!(actual, Some(expected), "{png:?}");
+        assert_eq!(actual, Some(expected.clone()), "{png:?}");
         count += 1;
         if png.ends_with("weapon_4star_r5_equipped.png") {
             let other =
                 decode(media(&png.with_file_name("weapon_4star_r5_unequipped.png"))?.unwrap())?;
             let other = other.rgb8();
             let (w, h) = frame.size();
-            // Hide the rank, replace the art, replace the stars, or hide the inventory header.
-            for (x, y, right, bottom, blank) in [
-                (2640, 1140, 2860, 1220, true),
-                (3112, 256, 3717, 818, false),
-                (2640, 550, 3090, 640, false),
-                (90, 70, 220, 210, true),
+            let rover = decode(media(&png.with_file_name("echo_ocr_flat_vs_pct.png"))?.unwrap())?;
+            let rover = rover.rgb8();
+            let unknown = WeaponObservation {
+                equipped_by: None,
+                ..expected
+            };
+            // Only Rover's intact portrait lacks the badge needed to name the owner.
+            for (x, y, right, bottom, source, expected) in [
+                (2640, 1140, 2860, 1220, None, None),
+                (3112, 256, 3717, 818, Some(&other), None),
+                (2640, 550, 3090, 640, Some(&other), None),
+                (90, 70, 220, 210, None, None),
+                (2652, 1746, 2712, 1806, None, None),
+                (2652, 1746, 2712, 1806, Some(&other), None),
+                (2652, 1746, 2712, 1806, Some(&rover), Some(unknown)),
             ] {
                 let mut pixels = frame.rgb8().into_owned();
                 for row in y..bottom {
                     let range = (row * w + x) * 3..(row * w + right) * 3;
-                    if blank {
-                        pixels[range].fill(0)
+                    if let Some(source) = source {
+                        pixels[range.clone()].copy_from_slice(&source[range]);
                     } else {
-                        pixels[range.clone()].copy_from_slice(&other[range]);
+                        pixels[range].fill(0)
                     }
                 }
                 let changed = Frame::new(
@@ -80,7 +89,7 @@ fn weapon_panels() -> Result<()> {
                 )?;
                 assert_eq!(
                     read(&changed, &mut ocr, &ACTIVE, &BUNDLE)?,
-                    None,
+                    expected,
                     "changed region {x},{y}"
                 );
             }
