@@ -13,7 +13,7 @@ Read the matching page first. Follow its links only when the change crosses a co
 | Pick a ticket or see the build order | [Tickets](tickets/README.md) | |
 | Choose the next milestone, set up macOS and Windows, check readiness | [Build plan](plan.md) | 3, 4, 12, 13, 20, 21 |
 | Locate a crate, choose tooling, trace data ownership | [Architecture and workspace](architecture.md) | 6, 18 to 21 |
-| Change WOS, Echo identity, stats, or JSON converters | [Account model](core/account.md) | 7 to 10 |
+| Change WOS, Echo identity, stats, or JSON converters | [Account model](core/account.md) and [external JSON formats](core/interchange-formats.md) | 7 to 10 |
 | Implement formulas, loadout search, tuning EV, or Waveplate ROI | [Optimizer](core/optimizer.md) | 3, 5, 7, 11 |
 | Capture a frame, run OCR, or display the GPUI overlay | [Watch Mode](desktop/scanner.md) | 2, 3, 7, 8, 18, 19 |
 | Record screenshots and clips, label test data, compare HDR with SDR | [Fixture guide](desktop/fixtures.md) | 12 to 18 |
@@ -49,7 +49,7 @@ The project owner confirmed these on December 26, 2026. The guides mark them **C
 | 10 | [TypeScript library](architecture.md#effect) | Effect 4 in the web app and ingestion. Convex functions keep Convex validators. | Confirmed | Web and data tickets |
 | 11 | [Web hosting](architecture.md#tooling-proposed-in-the-thread) | Cloudflare Workers through OpenNext, not vinext | Confirmed | PLAT-03, PLAT-09, PLAT-12 |
 
-Still **Open**, needing evidence rather than a choice: [tuning verdict limits](core/optimizer.md#echo-tuning), Tacet Field drop rates, and [external JSON samples](core/account.md#interchange).
+Still **Open**, needing evidence rather than a choice: [tuning verdict limits](core/optimizer.md#echo-tuning) and drop rates for Tacet Fields and [Waveplate activities](../scripts/ingest/content/yields.json).
 
 ## How to interpret the brief
 

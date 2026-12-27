@@ -68,7 +68,7 @@ Test a swap between two Resonators, revisiting one item, two equal copies, tunin
 
 ## Interchange
 
-A WOS JSON document has `schemaVersion`, `patch`, `echoes`, `weapons`, and `resonators` at the top level. Support it plus import and export for Wuthering Tools and Tacet Lab. The converters live in `wuwa-schema`. The browser calls them through `wuwa-wasm`. Use real, permitted sample exports to establish each mapping. The PDF supplies no sample payload for either external format.
+A WOS JSON document has `schemaVersion`, `patch`, `echoes`, `weapons`, and `resonators` at the top level. Support it plus import and export for Wuthering Tools and Tacet Lab. The converters live in `wuwa-schema`. The browser calls them through `wuwa-wasm`. Use real, permitted sample exports to establish each mapping. [External JSON formats](interchange-formats.md) holds the proven mappings and samples.
 
 1. Parse the source version and validate IDs, units, legal rolls, and ownership references against the intended patch.
 2. Report unsupported fields and ambiguities before merging a partial build. Keep unrelated items intact.
