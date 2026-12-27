@@ -1,0 +1,264 @@
+//! Waveplate estimates for one upgrade step in a validated patch bundle.
+use std::collections::{BTreeMap, BTreeSet};
+
+use wuwakit_schema::{
+    GameDataBundle, MaterialBalance, ValidationCode, ValidationError,
+    bundle::{
+        entities::Acquisition,
+        upgrade_costs::{ExpItem, ExpKind, UpgradeCost, UpgradeTarget},
+        yields::ActivityYield,
+    },
+};
+
+const SHELL_CREDITS: u32 = 2;
+
+#[derive(Debug, PartialEq)]
+pub enum Cost {
+    Estimated {
+        waveplates: u64,
+    },
+    NotRankable {
+        missing_yields: Vec<MaterialBalance>,
+        missing_exp: Option<(ExpKind, u32)>,
+    },
+}
+
+#[derive(Debug, PartialEq)]
+pub struct Estimate {
+    pub cost: Cost,
+    /// Full bill before balances and synthesis, including EXP items and their fees.
+    pub requirements: Vec<MaterialBalance>,
+    /// Activity ID to whole runs at the bundle's highest sourced SOL3 phase.
+    pub runs: BTreeMap<u32, u64>,
+    pub also_needed: Vec<MaterialBalance>,
+    pub assumed_zero: Vec<u32>,
+}
+
+type Counts = BTreeMap<u32, u64>;
+
+fn overflow() -> ValidationError {
+    ValidationError {
+        code: ValidationCode::InvalidCost,
+        path: "upgradeCosts".into(),
+        message: "Upgrade cost exceeds the supported range".into(),
+    }
+}
+
+fn free(bundle: &GameDataBundle, id: u32) -> bool {
+    bundle
+        .entities
+        .items
+        .iter()
+        .any(|i| i.id == id && matches!(i.acquisition, Acquisition::Free { .. }))
+}
+
+fn source(bundle: &GameDataBundle, id: u32, quantity: u64) -> Option<(&ActivityYield, u64)> {
+    bundle
+        .yields
+        .iter()
+        .filter_map(|activity| {
+            let drop = activity.drops.iter().find(|d| d.item_id == id)?;
+            let rate = drop.expected_quantity_per_run;
+            let runs = if rate.fract() == 0. {
+                quantity.div_ceil(rate as u64)
+            } else {
+                (quantity as f64 / rate).ceil() as u64
+            };
+            Some((activity, runs))
+        })
+        .min_by_key(|(a, runs)| {
+            (
+                u128::from(*runs) * u128::from(a.waveplates_per_run),
+                a.activity_id,
+            )
+        })
+}
+
+fn add_exp(
+    bundle: &GameDataBundle,
+    step: &UpgradeCost,
+    owned: &Counts,
+    bill: &mut Counts,
+    assumed: &mut BTreeSet<u32>,
+) -> Result<Option<(ExpKind, u32)>, ValidationError> {
+    if step.exp == 0 {
+        return Ok(None);
+    }
+    let kind = match step.target {
+        UpgradeTarget::WeaponLevel { .. } | UpgradeTarget::WeaponAscension { .. } => {
+            ExpKind::Weapon
+        }
+        _ => ExpKind::Resonator,
+    };
+    let mut items: Vec<_> = bundle
+        .upgrade_costs
+        .exp_items
+        .iter()
+        .filter(|i| i.kind == kind)
+        .collect();
+    items.sort_by_key(|i| (std::cmp::Reverse(i.exp_per_item), i.item_id));
+    let mut remaining = step.exp;
+    let mut use_items = |item: &ExpItem, count: u64| -> Result<(), ValidationError> {
+        let qty = bill.entry(item.item_id).or_default();
+        *qty = qty.checked_add(count).ok_or_else(overflow)?;
+        let fee = count * u64::from(item.shell_credits_per_item.unwrap_or_default());
+        let credits = bill.entry(SHELL_CREDITS).or_default();
+        *credits = credits.checked_add(fee).ok_or_else(overflow)?;
+        Ok(())
+    };
+    // Use whole owned items that fit, then the smallest one that covers the tail.
+    let mut tail = None;
+    for &item in &items {
+        if remaining == 0 {
+            return Ok(None);
+        }
+        let stock = owned.get(&item.item_id).copied().unwrap_or_else(|| {
+            assumed.insert(item.item_id);
+            0
+        });
+        let reserved = step
+            .materials
+            .iter()
+            .find(|m| m.item_id == item.item_id)
+            .map_or(0, |m| m.quantity);
+        let stock = stock.saturating_sub(reserved);
+        let count = stock.min(u64::from(remaining / item.exp_per_item));
+        use_items(item, count)?;
+        remaining -= count as u32 * item.exp_per_item;
+        if stock > count {
+            tail = Some(item);
+        }
+    }
+    if remaining == 0 {
+        return Ok(None);
+    }
+    if let Some(item) = tail {
+        use_items(item, 1)?;
+        return Ok(None);
+    }
+    let choice = items
+        .into_iter()
+        .filter_map(|item| {
+            let count = u64::from(remaining.div_ceil(item.exp_per_item));
+            let cost = if free(bundle, item.item_id) {
+                0
+            } else {
+                let (activity, runs) = source(bundle, item.item_id, count)?;
+                u128::from(runs) * u128::from(activity.waveplates_per_run)
+            };
+            Some((cost, count, item))
+        })
+        .min_by_key(|&(cost, count, i)| (cost, count * u64::from(i.exp_per_item), i.item_id));
+    let Some((_, count, item)) = choice else {
+        return Ok(Some((kind, remaining)));
+    };
+    use_items(item, count)?;
+    Ok(None)
+}
+
+// Each input has one output and recipes are acyclic. Reserve this tier's bill
+// before exposing any surplus to its parent, even for an intermediate tier.
+fn net(
+    id: u32,
+    bundle: &GameDataBundle,
+    bill: &Counts,
+    owned: &Counts,
+    assumed: &mut BTreeSet<u32>,
+) -> i128 {
+    let stock = owned.get(&id).copied().unwrap_or_else(|| {
+        assumed.insert(id);
+        0
+    });
+    let mut balance = i128::from(stock) - i128::from(bill.get(&id).copied().unwrap_or_default());
+    for recipe in bundle
+        .upgrade_costs
+        .synthesis
+        .iter()
+        .filter(|r| r.output_item_id == id)
+    {
+        let surplus = net(recipe.input_item_id, bundle, bill, owned, assumed).max(0);
+        balance += surplus / i128::from(recipe.input_count_per_output);
+    }
+    balance
+}
+
+/// Price a bundle step against the player's entered balances without mutating them.
+pub fn estimate(
+    bundle: &GameDataBundle,
+    step: &UpgradeCost,
+    balances: &[MaterialBalance],
+) -> Result<Estimate, ValidationError> {
+    let mut owned = Counts::new();
+    for (index, m) in balances.iter().enumerate() {
+        if owned.insert(m.item_id, m.quantity).is_some() {
+            return Err(ValidationError {
+                code: ValidationCode::InvalidField,
+                path: format!("balances[{index}].itemId"),
+                message: "Duplicate material balance".into(),
+            });
+        }
+    }
+    let mut bill: Counts = step
+        .materials
+        .iter()
+        .map(|m| (m.item_id, m.quantity))
+        .collect();
+    let credits = bill.entry(SHELL_CREDITS).or_default();
+    *credits = credits
+        .checked_add(step.shell_credits.into())
+        .ok_or_else(overflow)?;
+    let mut assumed = BTreeSet::new();
+    let missing_exp = add_exp(bundle, step, &owned, &mut bill, &mut assumed)?;
+    let mut runs = BTreeMap::<u32, u64>::new();
+    let mut also_needed = Vec::new();
+    let mut missing_yields = Vec::new();
+    let mut requirements = Vec::new();
+    for (&item_id, &quantity) in &bill {
+        if quantity == 0 {
+            continue;
+        }
+        requirements.push(MaterialBalance { item_id, quantity });
+        if owned.get(&item_id).is_some_and(|&n| n >= quantity) {
+            continue;
+        }
+        let balance = net(item_id, bundle, &bill, &owned, &mut assumed);
+        if balance >= 0 {
+            continue;
+        }
+        let need = MaterialBalance {
+            item_id,
+            quantity: (-balance) as u64,
+        };
+        if free(bundle, item_id) {
+            also_needed.push(need);
+        } else if let Some((activity, count)) = source(bundle, item_id, need.quantity) {
+            let current = runs.entry(activity.activity_id).or_default();
+            *current = (*current).max(count);
+        } else {
+            missing_yields.push(need);
+        }
+    }
+    let cost = if missing_yields.is_empty() && missing_exp.is_none() {
+        let waveplates = bundle
+            .yields
+            .iter()
+            .try_fold(0u64, |sum, activity| {
+                let count = runs.get(&activity.activity_id).copied().unwrap_or_default();
+                sum.checked_add(count.checked_mul(activity.waveplates_per_run.into())?)
+            })
+            .ok_or_else(overflow)?;
+        Cost::Estimated { waveplates }
+    } else {
+        Cost::NotRankable {
+            missing_yields,
+            missing_exp,
+        }
+    };
+    Ok(Estimate {
+        cost,
+        requirements,
+        runs,
+        also_needed,
+        assumed_zero: assumed.into_iter().collect(),
+    })
+}
