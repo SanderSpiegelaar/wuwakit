@@ -11,6 +11,8 @@ use wuwakit_schema::{
 
 use crate::paths::Paths;
 
+mod inventory;
+
 #[derive(Clone)]
 pub struct Store(Connection);
 
@@ -75,11 +77,19 @@ impl Store {
 
     /// Save all merged records from one observation, including displaced items.
     pub async fn save(&self, items: Vec<Item>) -> Result<()> {
+        self.save_inventory(items, None).await
+    }
+
+    pub(crate) async fn save_inventory(
+        &self,
+        items: Vec<Item>,
+        resolved: Option<uuid::Uuid>,
+    ) -> Result<()> {
         ensure!(
             items.len() <= SYNC_BATCH_LIMIT,
             "Local write exceeds sync batch limit"
         );
-        self.0.call_raw(move |db| save(db, items)).await?
+        self.0.call_raw(move |db| save(db, items, resolved)).await?
     }
 
     pub async fn items(&self) -> Result<Vec<Item>> {
@@ -110,17 +120,38 @@ fn migrate(db: &mut rusqlite::Connection) -> Result<()> {
     match version {
         0 => {
             tx.execute_batch(include_str!("v1.sql"))?;
-            tx.commit()?;
         }
         1 => {}
         _ => anyhow::bail!("Unsupported state.db schema version {version}"),
     }
+    tx.execute_batch(
+        "CREATE UNIQUE INDEX IF NOT EXISTS echo_slot ON items (
+           json_extract(record, '$.equippedBy'), json_extract(record, '$.equippedSlot')
+         ) WHERE kind = 'echo';
+         CREATE UNIQUE INDEX IF NOT EXISTS weapon_owner ON items (
+           json_extract(record, '$.equippedBy')
+         ) WHERE kind = 'weapon';",
+    )?;
+    tx.commit()?;
     Ok(())
 }
 
-fn save(db: &mut rusqlite::Connection, items: Vec<Item>) -> Result<()> {
+fn save(
+    db: &mut rusqlite::Connection,
+    items: Vec<Item>,
+    resolved: Option<uuid::Uuid>,
+) -> Result<()> {
     // A read that later turns into a write fails at once when another connection writes.
     let tx = db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
+    if let Some(id) = resolved {
+        ensure!(
+            tx.execute(
+                "DELETE FROM pending_matches WHERE id = ?1",
+                [id.to_string()]
+            )? == 1,
+            "Match already resolved"
+        );
+    }
     let paired: bool = tx.query_row("SELECT paired FROM settings", [], |row| row.get(0))?;
     let write_id: Vec<u8> = tx.query_row("SELECT randomblob(16)", [], |row| row.get(0))?;
     for Item {
@@ -149,12 +180,17 @@ fn save(db: &mut rusqlite::Connection, items: Vec<Item>) -> Result<()> {
         let expected =
             validation.map_err(|errors| anyhow::anyhow!("Invalid {kind}: {errors:?}"))?;
         ensure!(*id == expected, "ID does not match {kind} record");
-        tx.execute(
+        let changed = tx.execute(
             "INSERT INTO items (kind, id, record, screen_times) VALUES (?1, ?2, ?3, ?4)
-             ON CONFLICT(kind, id) DO UPDATE SET record = excluded.record, screen_times = excluded.screen_times",
+             ON CONFLICT(kind, id) DO UPDATE SET record = excluded.record, screen_times = excluded.screen_times WHERE items.record != excluded.record",
             (kind, id, record, serde_json::to_string(&screen_times)?),
         )?;
-        if paired {
+        if changed == 0 {
+            tx.execute(
+                "UPDATE items SET screen_times = ?3 WHERE kind = ?1 AND id = ?2",
+                (kind, id, serde_json::to_string(&screen_times)?),
+            )?;
+        } else if paired {
             tx.execute(
                 "INSERT INTO outbox (write_id, change_json) VALUES (?1, ?2)",
                 (&write_id, serde_json::to_string(&Change::Upsert(upsert))?),

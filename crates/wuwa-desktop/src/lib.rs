@@ -1,4 +1,5 @@
 pub mod config;
+pub mod inventory;
 pub mod logging;
 #[cfg(windows)]
 pub mod overlay;
