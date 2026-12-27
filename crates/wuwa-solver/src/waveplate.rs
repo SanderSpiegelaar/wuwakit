@@ -1,4 +1,6 @@
 //! Waveplate estimates for one upgrade step in a validated patch bundle.
+pub mod ranking;
+
 use std::collections::{BTreeMap, BTreeSet};
 
 use wuwakit_schema::{
@@ -52,20 +54,52 @@ fn free(bundle: &GameDataBundle, id: u32) -> bool {
         .any(|i| i.id == id && matches!(i.acquisition, Acquisition::Free { .. }))
 }
 
-fn sources(
-    bundle: &GameDataBundle,
+// Recover the observed count from the sample mean. For published decimal rates
+// that aren't sample ratios, use the shortest matching decimal instead.
+fn rate(value: f64, sample: u32) -> (u128, u128) {
+    let observed = (value * f64::from(sample)).round();
+    if observed > 0. && (observed / f64::from(sample) - value).abs() <= value * f64::EPSILON {
+        return (observed as u128, u128::from(sample));
+    }
+    for denominator in (0..=19).map(|p| 10u128.pow(p)) {
+        let count = (value * denominator as f64).round() as u128;
+        if count as f64 / denominator as f64 == value {
+            return (count, denominator);
+        }
+    }
+    // Below one item in 10^19 runs, round trips need a finer scale than our u64 inventory.
+    (0, 1)
+}
+
+// Only whole items are spendable. Carry the remainder across days and steps.
+fn drops(activity: &ActivityYield, count: u64, previous: u64) -> impl Iterator<Item = (u32, u64)> {
+    activity.drops.iter().map(move |drop| {
+        let (n, d) = rate(drop.expected_quantity_per_run, activity.sample_size);
+        let carry = u128::from(previous) * (n % d) % d;
+        let gain = u128::from(count).saturating_mul(n).saturating_add(carry) / d;
+        (drop.item_id, u64::try_from(gain).unwrap_or(u64::MAX))
+    })
+}
+
+fn sources<'a>(
+    bundle: &'a GameDataBundle,
     id: u32,
     quantity: u64,
-) -> impl Iterator<Item = (&ActivityYield, u64)> {
+    previous: &'a Counts,
+) -> impl Iterator<Item = (&'a ActivityYield, u64)> {
     bundle.yields.iter().filter_map(move |activity| {
         let drop = activity.drops.iter().find(|d| d.item_id == id)?;
-        let rate = drop.expected_quantity_per_run;
-        let runs = if rate.fract() == 0. {
-            quantity.div_ceil(rate as u64)
-        } else {
-            (quantity as f64 / rate).ceil() as u64
-        };
-        Some((activity, runs))
+        let (n, d) = rate(drop.expected_quantity_per_run, activity.sample_size);
+        if n == 0 {
+            return None;
+        }
+        let done = previous
+            .get(&activity.activity_id)
+            .copied()
+            .unwrap_or_default();
+        let carry = u128::from(done) * (n % d) % d;
+        let runs = (u128::from(quantity) * d - carry).div_ceil(n);
+        Some((activity, u64::try_from(runs).unwrap_or(u64::MAX)))
     })
 }
 
@@ -103,6 +137,7 @@ fn add_exp(
     bundle: &GameDataBundle,
     step: &UpgradeCost,
     owned: &Counts,
+    previous: &Counts,
     bill: &mut Counts,
     assumed: &mut BTreeSet<u32>,
 ) -> Result<Option<(ExpKind, u32)>, ValidationError> {
@@ -162,7 +197,7 @@ fn add_exp(
             let cost = if free(bundle, item.item_id) {
                 0
             } else {
-                sources(bundle, item.item_id, count)
+                sources(bundle, item.item_id, count, previous)
                     .map(|(activity, runs)| price(activity, runs))
                     .min()?
             };
@@ -208,6 +243,7 @@ fn use_surplus(
     bundle: &GameDataBundle,
     bill: &Counts,
     owned: &Counts,
+    previous: &Counts,
     needs: &[(usize, MaterialBalance)],
     runs: &mut BTreeMap<u32, u64>,
 ) {
@@ -215,9 +251,12 @@ fn use_surplus(
         let mut stock = owned.clone();
         for activity in &bundle.yields {
             let count = runs.get(&activity.activity_id).copied().unwrap_or_default();
-            for drop in &activity.drops {
-                let gain = (count as f64 * drop.expected_quantity_per_run + 1e-9) as u64;
-                let have = stock.entry(drop.item_id).or_default();
+            let done = previous
+                .get(&activity.activity_id)
+                .copied()
+                .unwrap_or_default();
+            for (id, gain) in drops(activity, count, done) {
+                let have = stock.entry(id).or_default();
                 *have = have.saturating_add(gain);
             }
         }
@@ -247,6 +286,10 @@ pub fn estimate(
     step: &UpgradeCost,
     balances: &[MaterialBalance],
 ) -> Result<Estimate, ValidationError> {
+    estimate_owned(bundle, step, &balances_by_id(balances)?, &Counts::new())
+}
+
+fn balances_by_id(balances: &[MaterialBalance]) -> Result<Counts, ValidationError> {
     let mut owned = Counts::new();
     for (index, m) in balances.iter().enumerate() {
         if owned.insert(m.item_id, m.quantity).is_some() {
@@ -257,6 +300,15 @@ pub fn estimate(
             });
         }
     }
+    Ok(owned)
+}
+
+fn estimate_owned(
+    bundle: &GameDataBundle,
+    step: &UpgradeCost,
+    owned: &Counts,
+    previous: &Counts,
+) -> Result<Estimate, ValidationError> {
     let mut bill: Counts = step
         .materials
         .iter()
@@ -267,7 +319,7 @@ pub fn estimate(
         .checked_add(step.shell_credits.into())
         .ok_or_else(overflow)?;
     let mut assumed = BTreeSet::new();
-    let missing_exp = add_exp(bundle, step, &owned, &mut bill, &mut assumed)?;
+    let missing_exp = add_exp(bundle, step, owned, previous, &mut bill, &mut assumed)?;
     let mut runs = BTreeMap::<u32, u64>::new();
     let mut also_needed = Vec::new();
     let mut missing_yields = Vec::new();
@@ -281,7 +333,7 @@ pub fn estimate(
         if owned.get(&item_id).is_some_and(|&n| n >= quantity) {
             continue;
         }
-        let balance = net(item_id, bundle, &bill, &owned, &mut assumed);
+        let balance = net(item_id, bundle, &bill, owned, &mut assumed);
         if balance >= 0 {
             continue;
         }
@@ -292,7 +344,7 @@ pub fn estimate(
         if free(bundle, item_id) {
             also_needed.push(need);
         } else {
-            match sources(bundle, item_id, need.quantity).count() {
+            match sources(bundle, item_id, need.quantity, previous).count() {
                 0 => missing_yields.push(need),
                 n => farmed.push((n, need)),
             }
@@ -303,19 +355,18 @@ pub fn estimate(
     let single = farmed.partition_point(|(n, _)| *n == 1);
     for (i, (_, need)) in farmed.iter().enumerate() {
         if i == single {
-            use_surplus(bundle, &bill, &owned, &farmed[..single], &mut runs);
+            use_surplus(bundle, &bill, owned, previous, &farmed[..single], &mut runs);
         }
         let planned = |a: &ActivityYield| runs.get(&a.activity_id).copied().unwrap_or_default();
-        let choice = sources(bundle, need.item_id, need.quantity)
+        let choice = sources(bundle, need.item_id, need.quantity, previous)
             .map(|(a, count)| (a.activity_id, count.max(planned(a)), planned(a), a))
             .min_by_key(|&(id, count, planned, a)| (price(a, count - planned), id));
         if let Some((id, count, ..)) = choice {
             runs.insert(id, count);
         }
     }
-    if single == farmed.len() {
-        use_surplus(bundle, &bill, &owned, &farmed, &mut runs);
-    }
+    // Shared drops from several activities can cover the same bill together.
+    use_surplus(bundle, &bill, owned, previous, &farmed, &mut runs);
     let cost = if missing_yields.is_empty() && missing_exp.is_none() {
         let waveplates = bundle
             .yields

@@ -290,3 +290,6 @@ mod fast;
 
 #[path = "search/value.rs"]
 mod value;
+
+#[path = "search/ranking.rs"]
+mod ranking;

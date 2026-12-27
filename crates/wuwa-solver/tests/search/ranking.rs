@@ -1,0 +1,298 @@
+use super::*;
+use wuwakit_schema::{
+    MaterialBalance,
+    bundle::{
+        entities::Forte,
+        upgrade_costs::{SynthesisRecipe, UpgradeCost, UpgradeTarget},
+        yields::MaterialYield,
+    },
+};
+use wuwakit_solver::{
+    search::multi::Squad,
+    waveplate::{
+        Cost,
+        ranking::{Plan, plan},
+    },
+};
+
+fn item(item_id: u32, quantity: u64) -> MaterialBalance {
+    MaterialBalance { item_id, quantity }
+}
+fn forte(forte: Forte, to_level: u8) -> UpgradeTarget {
+    UpgradeTarget::Forte {
+        resonator_id: AUGUSTA,
+        forte,
+        to_level,
+    }
+}
+fn step(target: UpgradeTarget, materials: Vec<MaterialBalance>) -> UpgradeCost {
+    UpgradeCost {
+        target,
+        materials,
+        exp: 0,
+        shell_credits: 0,
+    }
+}
+fn run(b: &GameDataBundle, s: &SolverSnapshot, balances: &[MaterialBalance], daily: u32) -> Plan {
+    plan(
+        b,
+        s,
+        &[Squad {
+            scenario: &b.scenarios[0].id,
+            stage: None,
+            weight: 1.,
+            overrides: &[],
+        }],
+        balances,
+        daily,
+        7,
+    )
+    .unwrap()
+}
+
+#[test]
+fn seven_days_carry_shared_drops_and_fractional_stock() {
+    let (mut b, s) = fixture();
+    let a = forte(Forte::Normal, 2);
+    let z = UpgradeTarget::MinorNode {
+        resonator_id: AUGUSTA,
+        node_index: 4,
+    };
+    b.upgrade_costs.steps = vec![
+        step(a, vec![item(7, 28)]),
+        step(z, vec![item(7, 29), item(2, 3700)]),
+    ];
+    b.upgrade_costs.synthesis.clear();
+    b.yields[0].drops.push(MaterialYield {
+        item_id: 2,
+        expected_quantity_per_run: 100.,
+        source: "fixture".into(),
+    });
+    // 40 WP buys 1.5 gems and 100 credits. A takes 19 runs, leaving 0.5 gem
+    // and 1900 credits. Z takes 19 more (28.5 gems, 1900 credits).
+    // Day         1   2   3   4   5   6   7
+    // A runs      6   6   6   1   0   0   0
+    // Z runs      0   0   0   5   6   6   2
+    let result = run(&b, &s, &[], 240);
+    assert_eq!(
+        result
+            .ranking
+            .iter()
+            .map(|r| (r.action, r.remaining_waveplates))
+            .collect::<Vec<_>>(),
+        [(a, 760), (z, 1480)]
+    );
+    assert!(result.ranking[0].dps_gain_per60_wp > result.ranking[1].dps_gain_per60_wp);
+    assert_eq!(
+        result.ranking[0].dps_gain_per60_wp,
+        result.upgrades.ranked[0].gain_pct.unwrap() * 60. / 760.
+    );
+    let mut days = [(0, 0); 7];
+    for (row, farm) in result.budget.schedule.iter().zip(&result.activities) {
+        let day = &mut days[row.day as usize - 1];
+        assert_eq!(row.waveplates, farm.runs[&8] * 40);
+        if row.action == a {
+            day.0 += farm.runs[&8]
+        } else {
+            assert_eq!(row.action, z);
+            day.1 += farm.runs[&8]
+        }
+        assert!((day.0 + day.1) * 40 <= 240);
+    }
+    assert_eq!(
+        days,
+        [(6, 0), (6, 0), (6, 0), (1, 5), (0, 6), (0, 6), (0, 2)]
+    );
+    assert!(run(&b, &s, &[], 39).budget.schedule.is_empty());
+    b.upgrade_costs.steps.reverse();
+    b.yields[0].drops.reverse();
+    assert_eq!(result, run(&b, &s, &[], 240));
+}
+
+#[test]
+fn ties_free_missing_yields_and_zero_dps() {
+    let (mut b, s) = fixture();
+    b.entities.items = data::fixture().0.entities.items;
+    b.upgrade_costs.steps = vec![
+        step(forte(Forte::Intro, 2), vec![item(7, 1)]),
+        step(forte(Forte::Skill, 2), vec![item(7, 1)]),
+        step(forte(Forte::Normal, 2), vec![item(6, 1)]),
+        step(forte(Forte::Liberation, 2), vec![item(999, 1)]),
+    ];
+    let p = run(&b, &s, &[], 240);
+    assert_eq!(p.ranking.len(), 2);
+    assert_eq!(p.ranking[0].action, forte(Forte::Skill, 2));
+    assert!(
+        p.ranking
+            .iter()
+            .all(|r| r.deterministic && r.dps_gain_per60_wp == 0.)
+    );
+    assert_eq!(p.upgrades.free[0].estimate.also_needed, [item(6, 1)]);
+    assert_eq!(
+        p.upgrades.unranked[0].estimate.cost,
+        Cost::NotRankable {
+            missing_yields: vec![item(999, 1)],
+            missing_exp: None
+        }
+    );
+    b.upgrade_costs.steps.reverse();
+    assert_eq!(p, run(&b, &s, &[], 240));
+    b.scenarios[0].hits.clear();
+    let zero = run(&b, &s, &[], 240);
+    assert_eq!(zero.upgrades.current_dps, 0.);
+    assert!(zero.upgrades.unranked.iter().all(|u| u.gain_pct.is_none()));
+    assert!(zero.ranking.is_empty() && zero.budget.schedule.is_empty());
+    b.upgrade_costs.steps.clear();
+    let empty = run(&b, &s, &[], 240);
+    assert!(empty.ranking.is_empty() && empty.budget.schedule.is_empty());
+}
+
+#[test]
+fn synthesis_reserves_the_lower_bill_and_spends_once() {
+    let (mut b, s) = fixture();
+    b.upgrade_costs.synthesis = vec![SynthesisRecipe {
+        input_item_id: 7,
+        output_item_id: 9,
+        input_count_per_output: 3,
+    }];
+    b.yields[0].drops.push(MaterialYield {
+        item_id: 9,
+        expected_quantity_per_run: 0.1,
+        source: "fixture".into(),
+    });
+    b.upgrade_costs.steps = vec![
+        step(forte(Forte::Normal, 2), vec![item(7, 1), item(9, 1)]),
+        step(forte(Forte::Intro, 2), vec![item(7, 2)]),
+    ];
+    let p = run(&b, &s, &[], 240);
+    // Three runs yield 4.5 lower items. Spend four, then one run pays the last two.
+    assert_eq!(
+        p.budget
+            .schedule
+            .iter()
+            .map(|r| r.waveplates)
+            .collect::<Vec<_>>(),
+        [120, 40]
+    );
+}
+
+#[test]
+fn levels_ascension_and_forte_require_the_previous_step() {
+    let (mut b, mut s) = fixture();
+    let r = &mut s.resonators[0];
+    r.level = 80;
+    r.ascension = 5;
+    r.forte.normal = 8;
+    let levels = &mut b
+        .entities
+        .resonators
+        .iter_mut()
+        .find(|r| r.id == AUGUSTA)
+        .unwrap()
+        .levels;
+    let mut row = levels[0].clone();
+    for (level, ascension) in [(80, 5), (80, 6), (81, 6)] {
+        row.level = level;
+        row.base_atk_points = f64::from(level) * 5.;
+        row.ascension = ascension;
+        levels.push(row.clone());
+    }
+    let weapon_id = s.weapons[0].weapon_id;
+    s.weapons[0].level = 80;
+    s.weapons[0].ascension = 5;
+    let levels = &mut b
+        .entities
+        .weapons
+        .iter_mut()
+        .find(|w| w.id == weapon_id)
+        .unwrap()
+        .levels;
+    let mut row = levels[0].clone();
+    row.level = 80;
+    for ascension in [5, 6] {
+        row.ascension = ascension;
+        row.base_atk_points = 100. * f64::from(ascension);
+        levels.push(row.clone());
+    }
+    let level = UpgradeTarget::ResonatorLevel {
+        resonator_id: AUGUSTA,
+        to_level: 81,
+    };
+    let asc = UpgradeTarget::WeaponAscension {
+        weapon_id,
+        to_ascension: 6,
+    };
+    b.upgrade_costs.steps = [
+        level,
+        asc,
+        forte(Forte::Normal, 9),
+        forte(Forte::Normal, 10),
+    ]
+    .map(|t| step(t, vec![item(7, 1)]))
+    .into();
+    let p = run(&b, &s, &[], 240);
+    assert_eq!(p.upgrades.blocked.len(), 3);
+    assert_eq!(p.ranking[0].action, asc);
+    assert!(p.ranking[0].dps_gain_per60_wp > 0.);
+    s.resonators[0].ascension = 6;
+    let p = run(&b, &s, &[], 240);
+    assert_eq!(p.upgrades.blocked, [(AUGUSTA, forte(Forte::Normal, 10))]);
+    assert!(
+        p.ranking
+            .iter()
+            .any(|r| r.action == level && r.dps_gain_per60_wp > 0.)
+    );
+}
+
+#[test]
+#[ignore = "set WUWA_PROBE_BUNDLE to a local 4.0.8-4 bundle"]
+fn real_forgery_plan() {
+    let b = wuwakit_schema::parse_bundle(
+        &std::fs::read_to_string(std::env::var("WUWA_PROBE_BUNDLE").unwrap()).unwrap(),
+    )
+    .unwrap();
+    let (_, mut s) = fixture();
+    s.echoes.clear();
+    for (id, weapon) in [(1204, 21030084), (1503, 21050036)] {
+        let mut template = data::fixture().1;
+        let mut r = template.resonators.pop().unwrap();
+        r.resonator_id = id;
+        s.resonators.push(r);
+        let mut w = template.weapons.pop().unwrap();
+        w.weapon_id = weapon;
+        w.owner = EquipmentOwner::Equipped(id);
+        w.instance_id = Uuid::from_u128(id.into());
+        s.weapons.push(w);
+    }
+    let p = run(&b, &s, &[], 240);
+    assert!(
+        p.upgrades.current_dps > 0. && !p.ranking.is_empty() && !p.upgrades.unranked.is_empty()
+    );
+    assert!(!p.budget.schedule.is_empty());
+}
+
+#[test]
+fn one_sample_of_claims_and_combined_credit_drops() {
+    let (mut b, s) = fixture();
+    b.upgrade_costs.synthesis.clear();
+    b.upgrade_costs.steps = vec![step(
+        forte(Forte::Normal, 2),
+        vec![item(7, 113), item(9, 113), item(2, 1100)],
+    )];
+    let a = &mut b.yields[0];
+    a.sample_size = 550;
+    a.drops[0].expected_quantity_per_run = 113. / 550.;
+    a.drops.push(MaterialYield {
+        item_id: 2,
+        expected_quantity_per_run: 1.,
+        source: "fixture".into(),
+    });
+    let mut second = a.clone();
+    second.activity_id = 42;
+    second.drops[0].item_id = 9;
+    b.yields.push(second);
+    let p = run(&b, &s, &[], 44000);
+    assert_eq!(p.ranking[0].remaining_waveplates, 44000);
+    assert_eq!(p.activities[0].runs, [(8, 550), (42, 550)].into());
+    assert_eq!(p.budget.schedule.len(), 1);
+}
