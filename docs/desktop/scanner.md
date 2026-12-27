@@ -38,7 +38,7 @@ The target is under 20 ms per frame for steps 1, 2, 4, and 5 below, on CPU. Repo
 | Upgrade or Tune | Current piece, level, revealed rolls, and [tuning advice](../core/optimizer.md#echo-tuning) after animation settles. These screens show no Sonata, cost, or owner, and Tune hides the level, so the client [adds them from the same session](../core/account.md#identity-and-updates). Without them, show no verdict. The "Upgraded" result counts as an obstructed `EchoUpgrade`. |
 | Resonator Attributes, Forte, Resonance Chain | Character, level, ascension, stat summary, skill and node state, sequences. Forte and Chain show no name, so read the highlighted portrait. |
 | Resonator Echoes | The selected Echo's details and its slot from 1 to 5, where 1 is the main slot |
-| Weapon inventory | Catalog weapon ID from the name and checked against the icon, level, ascension, rank, owner |
+| Weapon inventory | Catalog weapon ID from the name and checked against the icon, level, ascension, rank, owner. Rover’s portrait leaves the owner unknown because the panel lacks an element badge. Only 4-star and 5-star weapons are read. We need stills of 1-star, 2-star, and 3-star weapons to calibrate their ribbons and name colors. |
 | Other or ambiguous | Return `ScreenState::Unknown` or defer an obstructed observation. Hide the HUD and leave the last valid record intact. |
 
 ## Main window
