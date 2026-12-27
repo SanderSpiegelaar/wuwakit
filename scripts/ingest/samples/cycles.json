@@ -1,0 +1,255 @@
+{
+  "toa": {
+    "seasons": [
+      {
+        "id": 43,
+        "name": "Season 43",
+        "areas": 3,
+        "start": "2026-12-07",
+        "finish": "2027-01-04",
+        "current": true
+      },
+      {
+        "id": 44,
+        "name": "Season 44",
+        "areas": 3,
+        "start": "2027-01-04",
+        "finish": "2027-02-01",
+        "current": false
+      }
+    ]
+  },
+  "toa/43": {
+    "43": {
+      "1": {
+        "1": {
+          "1": [
+            {
+              "areaName": "Resonant Tower",
+              "season": 43,
+              "floor": 1,
+              "buffs": [
+                {
+                  "desc": "Enemy <span style=\"color:#c7ffed\";>Aero RES</span> decreases by 10%"
+                }
+              ],
+              "monsters": [
+                {
+                  "name": "Electro Drake",
+                  "id": 310000560,
+                  "whiteGreenProps": [
+                    {
+                      "key": "Lv",
+                      "value": 70
+                    },
+                    {
+                      "key": "LifeMax",
+                      "value": 63330
+                    },
+                    {
+                      "key": "Def",
+                      "value": 1352
+                    },
+                    {
+                      "key": "DamageResistanceElement1",
+                      "value": 20
+                    },
+                    {
+                      "key": "DamageResistanceElement2",
+                      "value": 20
+                    },
+                    {
+                      "key": "DamageResistanceElement3",
+                      "value": 60
+                    },
+                    {
+                      "key": "DamageResistanceElement4",
+                      "value": 20
+                    },
+                    {
+                      "key": "DamageResistanceElement5",
+                      "value": 20
+                    },
+                    {
+                      "key": "DamageResistanceElement6",
+                      "value": 20
+                    }
+                  ]
+                },
+                {
+                  "name": "Electro Predator",
+                  "id": 310000030,
+                  "whiteGreenProps": [
+                    {
+                      "key": "Lv",
+                      "value": 70
+                    },
+                    {
+                      "key": "LifeMax",
+                      "value": 81424
+                    },
+                    {
+                      "key": "Def",
+                      "value": 1352
+                    },
+                    {
+                      "key": "DamageResistanceElement1",
+                      "value": 20
+                    },
+                    {
+                      "key": "DamageResistanceElement2",
+                      "value": 20
+                    },
+                    {
+                      "key": "DamageResistanceElement3",
+                      "value": 60
+                    },
+                    {
+                      "key": "DamageResistanceElement4",
+                      "value": 20
+                    },
+                    {
+                      "key": "DamageResistanceElement5",
+                      "value": 20
+                    },
+                    {
+                      "key": "DamageResistanceElement6",
+                      "value": 20
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  },
+  "whiwa": [
+    {
+      "Season": 25,
+      "Name": "Season 25",
+      "start": "2026-12-21",
+      "finish": "2027-01-18",
+      "current": true
+    }
+  ],
+  "whiwa/25": {
+    "season": 25,
+    "levels": [
+      {
+        "desc": "Dealing damage or defeating enemies restores Ember.<br><br>The Burning Waves state starts when Ember is full, which lasts for 30s. During this state, attacks that hit enemies cause them to take 60% more Total DMG for 5s.<br><br>When hit by a Resonator's skill, enemies in the <span style=\"color:#ffb04a;\">Mistune</span> state take an instance of <span style=\"color:#ffb04a;\">Tune Break DMG</span> and then exit the <span style=\"color:#ffb04a;\">Mistune</span> state.",
+        "stages": [
+          {
+            "instId": 40300,
+            "dungeonDesc": "When entering a Challenge, <span style=\"color:#ffb04a;\">Concerto Energy</span> is restored to 100%",
+            "buffs": [],
+            "monsters": [
+              {
+                "id": 310000360,
+                "name": "Dwarf Cassowary"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "monster/310000360": {
+    "Id": 310000360,
+    "Properties": {
+      "LifeMax": {
+        "Value": 129
+      },
+      "Def": {
+        "Value": 800
+      },
+      "DamageResistanceElement1": {
+        "Value": 1000
+      },
+      "DamageResistanceElement2": {
+        "Value": 1000
+      },
+      "DamageResistanceElement3": {
+        "Value": 1000
+      },
+      "DamageResistanceElement4": {
+        "Value": 1000
+      },
+      "DamageResistanceElement5": {
+        "Value": 1000
+      },
+      "DamageResistanceElement6": {
+        "Value": 1000
+      }
+    }
+  },
+  "dpmatrix": [
+    {
+      "Season": 10
+    }
+  ],
+  "dpmatrix/10": {
+    "Season": 10,
+    "Levels": [
+      {
+        "Name": "Stability Accords",
+        "NewTowerBuffs": [
+          {
+            "Desc": "Enemies take 20% more total DMG. Enemies take 20% more total Resonance Skill DMG."
+          }
+        ],
+        "Waves": [
+          {
+            "Name": "Impermanence Heron",
+            "Id": 191,
+            "MonsterLevel": 90,
+            "whiteGreenProps": [
+              {
+                "key": "Lv",
+                "value": 90
+              },
+              {
+                "key": "LifeMax",
+                "value": 2405470
+              },
+              {
+                "key": "Def",
+                "value": 1593
+              },
+              {
+                "key": "DamageResistanceElement1",
+                "value": 20
+              },
+              {
+                "key": "DamageResistanceElement2",
+                "value": 20
+              },
+              {
+                "key": "DamageResistanceElement3",
+                "value": 20
+              },
+              {
+                "key": "DamageResistanceElement4",
+                "value": 20
+              },
+              {
+                "key": "DamageResistanceElement5",
+                "value": 20
+              },
+              {
+                "key": "DamageResistanceElement6",
+                "value": 40
+              }
+            ],
+            "ShowBuffIds": [
+              {
+                "SkillDesc": "For 15s after defeating Impermanence Heron, all Resonators in the current team are immune to all damage and interruptions."
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
