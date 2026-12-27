@@ -65,7 +65,7 @@ export async function writeItem(
   }
 }
 
-export const IMPORT_LIMIT = 3000;
+export const IMPORT_LIMIT = 500;
 
 function records<T extends Item>(
   table: InventoryTable,

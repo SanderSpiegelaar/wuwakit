@@ -111,11 +111,15 @@ All three sizes watch the same bag through CLI subscriptions before one existing
 
 The mutation throws a `ConvexError` with `data.code` set to `DEVICE_PAIRED`, `TOO_MANY_RECORDS` or `INVALID_RECORD`. The last includes `table`, zero-based `index` in that array and WOS `reason`.
 
-The command above unpairs the synthetic device after the edit and replaces all 3,000 Echoes in one import. It reads the populated account and excludes session lookup. The combined limit (`IMPORT_LIMIT`) is provisional pending the dev run.
+Send at most 500 records per call (`IMPORT_LIMIT`, all three arrays together). Split a larger import into parts and send them one after another. Each part is one transaction, so a failed part leaves earlier parts saved. Send all parts again to finish: records that are already saved write nothing.
+
+The limit is half of the largest import that passed on the dev backend (class s16, 27 December 2026). An import of 1,500 Echoes and one of 3,000 exceeded the one-second limit for a mutation. The runs replaced Echoes in a full account of 3,000 Echoes and exclude session lookup. The command above unpairs the synthetic device after the edit and measures one import of `IMPORT_LIMIT` Echoes.
 
 | Operation | Ranges | Docs read | Docs written | Bytes read | Bytes written | Wall ms |
 | --- | --- | --- | --- | --- | --- | --- |
-| Import 3000 Echoes | pending | pending | pending | pending | pending | pending |
+| Import 250 Echoes | 280/4096 (6.84%) | 3600/32000 (11.25%) | 250/16000 (1.56%) | 1918600/16777216 (11.44%) | 140750/16777216 (0.84%) | 975.0 |
+| Import 500 Echoes | 530/4096 (12.94%) | 3850/32000 (12.03%) | 500/16000 (3.13%) | 2059350/16777216 (12.27%) | 281500/16777216 (1.68%) | 1121.0 |
+| Import 1000 Echoes | 1030/4096 (25.15%) | 4350/32000 (13.59%) | 1000/16000 (6.25%) | 2340850/16777216 (13.95%) | 563000/16777216 (3.36%) | 1723.0 |
 
 ### Pulls payload
 
