@@ -105,7 +105,8 @@ prepare = "cargo run --locked -p wuwakit-vision --example prepare_ocr"
 
 def rust(src):
     check("verify-rust", src, ["just", "verify-rust"])
-    check("verify-vision", src, prepare.split(), ["just", "verify-vision"])
+    model = ["env", f"OCR_MODEL={cache}/en-pp-ocrv5.onnx"]
+    check("verify-vision", src, model + prepare.split(), model + ["just", "verify-vision"])
     check("verify-win-compile", src, ["just", "verify-win-compile"])
 
 
@@ -115,9 +116,9 @@ def linux(src):
     # OrbStack overlayfs reports zero-length directories, bypassing the unreadable log test.
     run = ["docker", "run", "--rm", "--init", "--tmpfs", "/tmp", "-v", f"{src}:/src",
            "-v", "wuwakit-ci-registry:/root/.cargo/registry", "-v", "wuwakit-ci-target:/src/target",
-           "-e", "CARGO_PROFILE_DEV_DEBUG", "-e", "OCR_SHA256",
-           "-e", "OCR_MODEL=/src/target/en-pp-ocrv5.onnx", "wuwakit-ci"]
+           "-e", "CARGO_PROFILE_DEV_DEBUG", "-e", "OCR_SHA256", "wuwakit-ci"]
     check("linux-rust", src, run + ["just", "verify-rust"])
+    run += ["env", "OCR_MODEL=/src/target/en-pp-ocrv5.onnx"]
     check("linux-vision", src, run + prepare.split(), run + ["just", "verify-vision"])
 
 
@@ -129,8 +130,8 @@ def main():
     missing = recipes - {"verify-rust", "verify-vision", "verify-schema", "verify-web", "verify-e2e"}
     if missing:
         raise SystemExit(f"FAIL: missing CI recipes {sorted(missing)}")
-    os.environ.update(OCR_SHA256=re.search(r"OCR_SHA256: ([a-f0-9]{64})", workflow)[1],
-                      OCR_MODEL=str(cache / "en-pp-ocrv5.onnx"))
+    os.environ.pop("OCR_MODEL", None)
+    os.environ["OCR_SHA256"] = re.search(r"OCR_SHA256: ([a-f0-9]{64})", workflow)[1]
     if not ports():
         return
     lanes = [web, rust]
