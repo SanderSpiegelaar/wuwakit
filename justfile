@@ -26,6 +26,7 @@ verify-schema:
 # Build WASM package for apps/web Web Worker
 verify-wasm:
     wasm-pack build crates/wuwa-wasm --target web --release
+    node --test crates/wuwa-wasm/tests/session.test.mjs
 
 # Exercise the solver in Turbopack development and local Cloudflare Workers
 verify-e2e: verify-wasm
