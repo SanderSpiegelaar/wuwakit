@@ -1,30 +1,125 @@
 import type { Infer } from "convex/values";
 import { v } from "convex/values";
+import type { MutationCtx } from "./_generated/server";
 import { internalMutation } from "./_generated/server";
 import { activeRow } from "./gameData";
-import { entityRow, versionRow } from "./schema";
+import { bannerRow, cycleRow, entityRow, guideRow, versionRow } from "./schema";
 
 export const batch = v.union(
+  v.object({ table: v.literal("metaGuides"), rows: v.array(guideRow) }),
+  v.object({ table: v.literal("endgameCycles"), rows: v.array(cycleRow) }),
+  v.object({ table: v.literal("banners"), rows: v.array(bannerRow) }),
   v.object({ table: v.literal("gameVersions"), rows: v.array(versionRow) }),
   v.object({ table: v.literal("gameEntities"), rows: v.array(entityRow) })
 );
 
-// Convex validators cannot express integers or JSON text.
-export function wellFormed(input: Infer<typeof batch>) {
+function validInterval(row: Infer<typeof cycleRow | typeof bannerRow>) {
   return (
-    input.table === "gameVersions" ||
-    input.rows.every((row) => {
-      if (!(Number.isSafeInteger(row.gameId) && row.gameId > 0)) {
-        return false;
-      }
-      try {
-        JSON.parse(row.payloadJson);
-        return true;
-      } catch {
-        return false;
-      }
-    })
+    Number.isSafeInteger(row.startsAt) &&
+    Number.isSafeInteger(row.endsAt) &&
+    row.startsAt < row.endsAt
   );
+}
+
+// Validate the whole HTTP payload before starting the mutation.
+export function wellFormed(input: Infer<typeof batch>) {
+  try {
+    switch (input.table) {
+      case "gameVersions":
+        return true;
+      case "gameEntities":
+        return input.rows.every((row) => {
+          JSON.parse(row.payloadJson);
+          return Number.isSafeInteger(row.gameId) && row.gameId > 0;
+        });
+      case "metaGuides":
+        return input.rows.every(
+          (row) =>
+            Number.isSafeInteger(row.scrapedAt) &&
+            Number.isFinite(row.erThreshold) &&
+            row.topWeapons.every((weapon) =>
+              Number.isFinite(weapon.relativePct)
+            )
+        );
+      case "endgameCycles":
+        return input.rows.every((row) => {
+          JSON.parse(row.buffsJson);
+          JSON.parse(row.stagesJson);
+          return validInterval(row);
+        });
+      case "banners":
+        return input.rows.every(
+          (row) =>
+            validInterval(row) &&
+            Number.isInteger(row.cardPoolType) &&
+            row.cardPoolType >= 0 &&
+            row.cardPoolType <= 255 &&
+            row.featuredIds.every(
+              (id) => Number.isInteger(id) && id >= 0 && id <= 0xff_ff_ff_ff
+            ) &&
+            new URL(row.sourceUrl).protocol === "https:"
+        );
+      default:
+        return false;
+    }
+  } catch {
+    return false;
+  }
+}
+
+async function upsertContent(
+  ctx: MutationCtx,
+  input: Exclude<
+    Infer<typeof batch>,
+    { table: "gameEntities" | "gameVersions" }
+  >
+) {
+  if (input.table === "metaGuides") {
+    for (const row of input.rows) {
+      // biome-ignore lint/performance/noAwaitInLoops: repeated keys must see earlier writes.
+      const existing = await ctx.db
+        .query("metaGuides")
+        .withIndex("by_resonator_source", (q) =>
+          q.eq("resonatorSlug", row.resonatorSlug).eq("source", row.source)
+        )
+        .unique();
+      if (existing) {
+        await ctx.db.replace("metaGuides", existing._id, row);
+      } else {
+        await ctx.db.insert("metaGuides", row);
+      }
+    }
+  } else if (input.table === "endgameCycles") {
+    for (const row of input.rows) {
+      // biome-ignore lint/performance/noAwaitInLoops: repeated keys must see earlier writes.
+      const existing = await ctx.db
+        .query("endgameCycles")
+        .withIndex("by_mode_cycle", (q) =>
+          q.eq("mode", row.mode).eq("cycleId", row.cycleId)
+        )
+        .unique();
+      if (existing) {
+        await ctx.db.replace("endgameCycles", existing._id, row);
+      } else {
+        await ctx.db.insert("endgameCycles", row);
+      }
+    }
+  } else {
+    for (const row of input.rows) {
+      // biome-ignore lint/performance/noAwaitInLoops: repeated keys must see earlier writes.
+      const existing = await ctx.db
+        .query("banners")
+        .withIndex("by_pool_start", (q) =>
+          q.eq("cardPoolType", row.cardPoolType).eq("startsAt", row.startsAt)
+        )
+        .unique();
+      if (existing) {
+        await ctx.db.replace("banners", existing._id, row);
+      } else {
+        await ctx.db.insert("banners", row);
+      }
+    }
+  }
 }
 
 export const upsert = internalMutation({
@@ -52,7 +147,7 @@ export const upsert = internalMutation({
           await ctx.db.insert("gameVersions", { ...row, isActive: false });
         }
       }
-    } else {
+    } else if (input.table === "gameEntities") {
       for (const row of input.rows) {
         // biome-ignore lint/performance/noAwaitInLoops: repeated keys must see earlier writes.
         const existing = await ctx.db
@@ -70,6 +165,8 @@ export const upsert = internalMutation({
           await ctx.db.insert("gameEntities", row);
         }
       }
+    } else {
+      await upsertContent(ctx, input);
     }
     return null;
   },

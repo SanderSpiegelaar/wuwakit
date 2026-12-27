@@ -33,6 +33,7 @@ const roll = v.object({
   ),
   value: v.number(),
 });
+export const statKey = roll.fields.key;
 const number = v.optional(v.number());
 const equippedBy = v.optional(v.union(v.number(), v.null()));
 export const echoItem = v.object({

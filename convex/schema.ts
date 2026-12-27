@@ -1,7 +1,8 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
-import { echoItem, resonatorState, weaponItem } from "./wos";
+import { literals } from "convex-helpers/validators";
+import { echoItem, resonatorState, statKey, weaponItem } from "./wos";
 
 const accountFields = { userId: v.string(), updatedAt: v.number() };
 
@@ -56,7 +57,64 @@ export const conveneCoverage = v.object({
   gapEndsAt: v.optional(v.number()),
 });
 
+export const guideRow = v.object({
+  resonatorSlug: v.string(),
+  source: literals("build_db", "prydwen", "tethys"),
+  patchVersion: v.string(),
+  scrapedAt: v.number(),
+  recommendedSets: v.array(v.string()),
+  erThreshold: v.number(),
+  substatPriority: v.array(statKey),
+  topWeapons: v.array(v.object({ slug: v.string(), relativePct: v.number() })),
+  synergies: v.array(v.string()),
+  tierRatings: v.object({
+    endgame: v.string(),
+    whimperingWastes: v.string(),
+    value: v.string(),
+  }),
+  summaryNotes: v.optional(v.string()),
+});
+
+const basis = literals("utc", "server");
+const interval = {
+  startsAt: v.number(),
+  startsBasis: basis,
+  endsAt: v.number(),
+  endsBasis: basis,
+};
+
+export const cycleRow = v.object({
+  ...interval,
+  mode: literals(
+    "tower_of_adversity",
+    "whimpering_wastes",
+    "doubled_pawns_matrix"
+  ),
+  cycleId: v.string(),
+  buffsJson: v.string(),
+  stagesJson: v.string(),
+});
+
+export const bannerRow = v.object({
+  ...interval,
+  cardPoolType: v.number(),
+  featuredIds: v.array(v.number()),
+  patchVersion: v.string(),
+  sourceUrl: v.string(),
+});
+
 export default defineSchema({
+  metaGuides: defineTable(guideRow).index("by_resonator_source", [
+    "resonatorSlug",
+    "source",
+  ]),
+  endgameCycles: defineTable(cycleRow)
+    .index("by_mode_active", ["mode", "endsAt"])
+    .index("by_mode_cycle", ["mode", "cycleId"]),
+  banners: defineTable(bannerRow).index("by_pool_start", [
+    "cardPoolType",
+    "startsAt",
+  ]),
   convenePulls: defineTable({ ...convenePull.fields, userId: v.string() })
     .index("by_user_pool", [
       "userId",

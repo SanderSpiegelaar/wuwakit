@@ -7,7 +7,13 @@ import { v } from "convex/values";
 import { doc } from "convex-helpers/validators";
 import type { QueryCtx } from "./_generated/server";
 import { query } from "./_generated/server";
-import schema, { entityRow, publicVersion } from "./schema";
+import schema, {
+  bannerRow,
+  cycleRow,
+  entityRow,
+  guideRow,
+  publicVersion,
+} from "./schema";
 
 export function activeRow(ctx: QueryCtx) {
   return ctx.db
@@ -66,5 +72,81 @@ export const entitiesByKind = query({
         q.eq("version", active.version).eq("kind", kind)
       )
       .paginate(paginationOpts);
+  },
+});
+
+export const guidesByResonator = query({
+  args: { resonatorSlug: v.string() },
+  returns: v.array(guideRow),
+  handler: async (ctx, { resonatorSlug }) => {
+    const rows = await ctx.db
+      .query("metaGuides")
+      .withIndex("by_resonator_source", (q) =>
+        q.eq("resonatorSlug", resonatorSlug)
+      )
+      .take(3);
+    return rows.map(({ _id, _creationTime, ...guide }) => guide);
+  },
+});
+
+// Floor both clocks to the minute for cache reuse. Server wall time is encoded as UTC.
+// Intervals are [start, end). Follow the cursor even on empty pages until isDone.
+const scheduleArgs = {
+  now: v.object({ utc: v.number(), server: v.number() }),
+  cursor: v.union(v.string(), v.null()),
+};
+const pageLimits = {
+  numItems: 50,
+  maximumRowsRead: 50,
+  maximumBytesRead: 2 * 1024 * 1024,
+};
+
+export const activeCycles = query({
+  args: { mode: cycleRow.fields.mode, ...scheduleArgs },
+  returns: paginationResultValidator(cycleRow),
+  handler: async (ctx, { mode, now, cursor }) => {
+    const result = await ctx.db
+      .query("endgameCycles")
+      .withIndex("by_mode_active", (q) =>
+        q.eq("mode", mode).gt("endsAt", Math.min(now.utc, now.server))
+      )
+      .paginate({ cursor, ...pageLimits });
+    return {
+      ...result,
+      page: result.page
+        .filter(
+          (row) =>
+            row.startsAt <= now[row.startsBasis] &&
+            now[row.endsBasis] < row.endsAt
+        )
+        .map(({ _id, _creationTime, ...cycle }) => cycle),
+    };
+  },
+});
+
+export const bannersByPool = query({
+  args: { cardPoolType: v.number(), ...scheduleArgs },
+  returns: paginationResultValidator(
+    v.object({ banner: bannerRow, current: v.boolean() })
+  ),
+  handler: async (ctx, { cardPoolType, now, cursor }) => {
+    const result = await ctx.db
+      .query("banners")
+      .withIndex("by_pool_start", (q) =>
+        q
+          .eq("cardPoolType", cardPoolType)
+          .lte("startsAt", Math.max(now.utc, now.server))
+      )
+      .order("desc")
+      .paginate({ cursor, ...pageLimits });
+    return {
+      ...result,
+      page: result.page
+        .filter((row) => row.startsAt <= now[row.startsBasis])
+        .map(({ _id, _creationTime, ...banner }) => ({
+          banner,
+          current: now[banner.endsBasis] < banner.endsAt,
+        })),
+    };
   },
 });
