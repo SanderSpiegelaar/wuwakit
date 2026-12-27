@@ -1,5 +1,7 @@
 //! Conflict-free gear for two or three weighted scenarios.
+mod branch;
 use super::*;
+use branch::{Cursor, Row};
 use std::collections::{BTreeMap, BTreeSet};
 use wuwakit_schema::{
     ItemKind, ItemMove, MultiTeamResult, SearchLimits, SquadDiagnostic,
@@ -23,6 +25,8 @@ pub struct Squad<'a> {
 }
 
 struct Team<'a> {
+    rows: Vec<Row>,
+    offset: usize,
     plan: ScenarioPlan<'a>,
     ids: Vec<u32>,
     weight: f64,
@@ -51,9 +55,20 @@ struct Assignment {
 }
 
 enum Phase {
-    Lists { member: usize, weapon: usize },
-    Greedy { start: usize, depth: usize },
-    Product,
+    Lists {
+        member: usize,
+        weapon: usize,
+    },
+    Greedy {
+        start: usize,
+        depth: usize,
+    },
+    Rows {
+        team: usize,
+        cursor: Cursor,
+        limit: usize,
+    },
+    Joint(Cursor),
     Infeasible(usize),
     Done,
 }
@@ -153,6 +168,8 @@ impl<'a> MultiSearch<'a> {
                 .map(|builds| plan.score(&builds))
                 .transpose()?;
             teams.push(Team {
+                offset: members.len() - ids.len(),
+                rows: Vec::new(),
                 plan,
                 ids,
                 weight: squad.weight,
@@ -187,7 +204,12 @@ impl<'a> MultiSearch<'a> {
             match self.phase {
                 Phase::Lists { member, weapon } => self.shortlist(member, weapon)?,
                 Phase::Greedy { start, depth } => self.greedy(start, depth)?,
-                Phase::Product => self.product()?,
+                Phase::Rows {
+                    team,
+                    cursor,
+                    limit,
+                } => self.row(team, cursor, limit)?,
+                Phase::Joint(cursor) => self.joint(cursor)?,
                 Phase::Infeasible(_) | Phase::Done => break,
             }
             self.evaluations += 1;
@@ -388,86 +410,6 @@ impl<'a> MultiSearch<'a> {
                 start,
                 depth: depth + 1,
             };
-        }
-        Ok(())
-    }
-
-    fn next_order(&mut self, start: usize) {
-        let combinations = self
-            .members
-            .iter()
-            .fold(1usize, |p, m| p.saturating_mul(m.list.len()));
-        self.phase = if combinations <= 65536 {
-            self.picks.fill(0);
-            Phase::Product
-        } else if start + 1 < self.members.len() {
-            Phase::Greedy {
-                start: start + 1,
-                depth: 0,
-            }
-        } else {
-            Phase::Done
-        };
-    }
-
-    // Visit small products exactly. Skip the entire suffix on the first shared item.
-    fn product(&mut self) -> Result<(), ScoreError> {
-        let mut end = self.members.len();
-        for (i, member) in self.members.iter().enumerate() {
-            let loadout = &member.list[self.picks[i]].loadout;
-            if self.members[..i].iter().enumerate().any(|(j, m)| {
-                items(&m.list[self.picks[j]].loadout)
-                    .any(|id| items(loadout).any(|other| other == id))
-            }) {
-                end = i + 1;
-                break;
-            }
-            if i + 1 == self.members.len() {
-                self.consider()?;
-                break;
-            }
-        }
-        for i in (0..end).rev() {
-            self.picks[i] += 1;
-            if self.picks[i] < self.members[i].list.len() {
-                return Ok(());
-            }
-            self.picks[i] = 0;
-        }
-        self.phase = Phase::Done;
-        Ok(())
-    }
-
-    fn consider(&mut self) -> Result<(), ScoreError> {
-        let mut result = Assignment {
-            total: 0.,
-            support: 0.,
-            dps: [0.; 3],
-            picks: self.picks,
-        };
-        let mut offset = 0;
-        for (i, team) in self.teams.iter().enumerate() {
-            self.builds.clear();
-            for member in &self.members[offset..offset + team.ids.len()] {
-                let candidate = &member.list[self.picks[offset]];
-                self.builds.push(candidate.build.clone());
-                if member.support {
-                    result.support += candidate.score;
-                }
-                offset += 1;
-            }
-            result.dps[i] = team.plan.score(&self.builds)?;
-            result.total += team.weight * result.dps[i];
-        }
-        if !result.total.is_finite() || !result.support.is_finite() {
-            return Err(invalid("squads.score", ValidationCode::InvalidField));
-        }
-        if self
-            .best
-            .as_ref()
-            .is_none_or(|old| (result.total, result.support) > (old.total, old.support))
-        {
-            self.best = Some(result);
         }
         Ok(())
     }
