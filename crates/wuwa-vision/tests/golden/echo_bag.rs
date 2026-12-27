@@ -7,7 +7,10 @@ use wuwakit_schema::{
     EchoObservation,
     matching::{CaptureSession, ItemMatch},
 };
-use wuwakit_vision::{ocr::Ocr, screens::echo_bag::read};
+use wuwakit_vision::{
+    ocr::Ocr,
+    screens::echo_bag::{Deferred, read, read_with_reason},
+};
 
 pub(super) struct Reader {
     ocr: Ocr,
@@ -75,7 +78,10 @@ impl Reader {
                 frame.timestamp(),
                 pixels,
             )?;
-            assert_eq!(read(&hidden, &mut self.ocr, &ACTIVE, &BUNDLE)?, None);
+            assert!(matches!(
+                read_with_reason(&hidden, &mut self.ocr, &ACTIVE, &BUNDLE)?,
+                Err(Deferred::Stat { .. } | Deferred::IncompleteStats)
+            ));
         }
         Ok(())
     }
