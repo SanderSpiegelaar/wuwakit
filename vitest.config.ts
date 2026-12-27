@@ -14,7 +14,10 @@ export default defineConfig({
       {
         test: {
           name: "node",
-          include: ["{apps,packages,scripts}/**/*.test.ts"],
+          include: [
+            "{apps,packages,scripts}/**/*.test.ts",
+            "crates/wuwa-wasm/tests/parity/*.test.ts",
+          ],
           exclude: ["**/node_modules/**"],
         },
       },

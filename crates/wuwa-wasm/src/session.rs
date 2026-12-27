@@ -405,3 +405,7 @@ impl Session {
 fn no_job() -> JsValue {
     error(MissingField, "request", "Start a request first")
 }
+
+#[cfg(any(test, feature = "parity"))]
+#[path = "../tests/parity/fixture.rs"]
+pub mod parity;

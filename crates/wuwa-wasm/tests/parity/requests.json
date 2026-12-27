@@ -1,0 +1,117 @@
+{
+  "augusta": {
+    "kind": "evaluate",
+    "scenario": "augusta",
+    "loadout": {
+      "resonatorId": 1306,
+      "weaponInstanceId": "00000000-0000-4000-8000-000000000001",
+      "echoInstanceIds": [
+        "00000000-0000-4000-8000-000000000004",
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "teammates": [],
+    "stage": null
+  },
+  "mortefi": {
+    "kind": "evaluate",
+    "scenario": "mortefi",
+    "loadout": {
+      "resonatorId": 1204,
+      "weaponInstanceId": "00000000-0000-4000-8000-000000000002",
+      "echoInstanceIds": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "teammates": [],
+    "stage": null
+  },
+  "verina": {
+    "kind": "evaluate",
+    "scenario": "verina",
+    "loadout": {
+      "resonatorId": 1503,
+      "weaponInstanceId": "00000000-0000-4000-8000-000000000003",
+      "echoInstanceIds": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "teammates": [],
+    "stage": null
+  },
+  "team": {
+    "kind": "evaluate",
+    "scenario": "team",
+    "loadout": {
+      "resonatorId": 1306,
+      "weaponInstanceId": "00000000-0000-4000-8000-000000000001",
+      "echoInstanceIds": [
+        "00000000-0000-4000-8000-000000000004",
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "teammates": [
+      {
+        "resonatorId": 1204,
+        "weaponInstanceId": "00000000-0000-4000-8000-000000000002",
+        "echoInstanceIds": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ]
+      },
+      {
+        "resonatorId": 1503,
+        "weaponInstanceId": "00000000-0000-4000-8000-000000000003",
+        "echoInstanceIds": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ]
+      }
+    ],
+    "stage": null
+  },
+  "search": {
+    "kind": "search",
+    "resonatorId": 1306,
+    "costLimit": 12,
+    "include": [],
+    "exclude": [],
+    "scenario": null,
+    "stage": null,
+    "energyRegenFloorPct": null,
+    "critRateFloorPct": null,
+    "shortlist": null
+  },
+  "exact": {
+    "kind": "tune",
+    "instanceId": "00000000-0000-4000-8000-000000000004",
+    "costLimit": 12,
+    "shortlist": null
+  },
+  "sampled": {
+    "kind": "tune",
+    "instanceId": "00000000-0000-4000-8000-000000000005",
+    "costLimit": 12,
+    "shortlist": null
+  }
+}
