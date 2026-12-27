@@ -201,8 +201,8 @@ function Controls({ bundle, patch }: { bundle: GameDataBundle; patch: Patch }) {
             account={
               revision ??
               JSON.stringify({
-                schemaVersion: 1,
-                patch: patch.version,
+                schemaVersion: bundle.requiredWosSchemaVersion,
+                patch: bundle.patch,
                 ...records,
               })
             }

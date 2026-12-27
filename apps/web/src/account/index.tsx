@@ -15,7 +15,7 @@ import type { FunctionReturnType } from "convex/server";
 import { Effect } from "effect";
 import dynamic from "next/dynamic";
 import type { ReactNode } from "react";
-import { createContext, use, useEffect, useId, useState } from "react";
+import { createContext, use, useEffect, useId, useMemo, useState } from "react";
 import { PersonalView, SignInLink } from "@/app/account";
 import { ActivePatch } from "@/game-data/status";
 import { authClient } from "@/lib/auth-client";
@@ -49,13 +49,13 @@ export function useAccount() {
   return account;
 }
 
-function useSnapshot(json?: string) {
+function useSnapshot(input?: string | Account["records"]) {
   const patch = use(ActivePatch);
   const registry = use(RegistryContext);
   const key = useId();
   const [attempt, setAttempt] = useState(0);
   const [snapshot, setSnapshot] = useState<{
-    json: string;
+    input: typeof input;
     patch: typeof patch;
     solution: Solution | "invalid" | "stopped";
   }>();
@@ -63,20 +63,30 @@ function useSnapshot(json?: string) {
     if (attempt > 0) {
       setSnapshot(undefined);
     }
-    if (!patch || json === undefined) {
+    if (!patch || input === undefined) {
       return;
     }
     const controller = new AbortController();
     runtime
       .runPromise(
-        Effect.flatMap(Solver, (solver) =>
-          solver.solve(
+        Effect.gen(function* () {
+          const solver = yield* Solver;
+          let account = input;
+          if (typeof account !== "string") {
+            const bundle = yield* solver.bundle(patch);
+            account = JSON.stringify({
+              schemaVersion: bundle.requiredWosSchemaVersion,
+              patch: bundle.patch,
+              ...account,
+            });
+          }
+          return yield* solver.solve(
             key,
             patch,
-            { account: json, request: null, requested: [] },
+            { account, request: null, requested: [] },
             registry
-          )
-        ).pipe(
+          );
+        }).pipe(
           // Rust gives a cause when it refuses the account. A crash has none.
           Effect.catch((error) =>
             Effect.succeed<"invalid" | "stopped">(
@@ -87,13 +97,13 @@ function useSnapshot(json?: string) {
         { signal: controller.signal }
       )
       .then(
-        (solution) => setSnapshot({ json, patch, solution }),
+        (solution) => setSnapshot({ input, patch, solution }),
         () => undefined
       );
     return () => controller.abort();
-  }, [attempt, json, key, patch, registry]);
+  }, [attempt, input, key, patch, registry]);
   const current =
-    snapshot && snapshot.json === json && snapshot.patch === patch
+    snapshot && snapshot.input === input && snapshot.patch === patch
       ? snapshot.solution
       : undefined;
   return {
@@ -143,22 +153,22 @@ function Records({
 }
 
 function Synced({ children }: { children: ReactNode }) {
-  const patch = use(ActivePatch);
   const echoes = useAllPages(api.account.listEchoes, {});
   const weapons = useAllPages(api.account.listWeapons, {});
   const resonators = useAllPages(api.account.listResonators, {});
   const loading = [echoes, weapons, resonators].some(
     (page) => page.status !== "Exhausted"
   );
-  const records = {
-    echoes: echoes.results,
-    weapons: weapons.results,
-    resonators: resonators.results,
-  };
+  const records = useMemo(
+    () => ({
+      echoes: echoes.results,
+      weapons: weapons.results,
+      resonators: resonators.results,
+    }),
+    [echoes.results, weapons.results, resonators.results]
+  );
   const { solution, invalid, stopped } = useSnapshot(
-    !loading && patch
-      ? JSON.stringify({ schemaVersion: 1, patch: patch.version, ...records })
-      : undefined
+    loading ? undefined : records
   );
   return (
     <Records
