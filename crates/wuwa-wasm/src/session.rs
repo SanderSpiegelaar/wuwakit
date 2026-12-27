@@ -196,6 +196,24 @@ impl Session {
         })
     }
 
+    /// Calculate one pool from its coverage and stored history, independently of search.
+    pub fn pity(&self, json: &str) -> Result<JsValue, JsValue> {
+        #[derive(serde::Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct History {
+            coverage: wuwakit_schema::ConveneCoverage,
+            pulls: Vec<wuwakit_schema::ConvenePull>,
+            banners: Vec<wuwakit_solver::pity::Banner>,
+        }
+        let history: History = decode(json)?;
+        output(&wuwakit_solver::pity::pity(
+            &self.bundle.convene,
+            &history.coverage,
+            &history.pulls,
+            &history.banners,
+        ))
+    }
+
     /// Returns the gaps for skipped items. Only requested Resonators require complete records.
     #[wasm_bindgen(js_name = loadAccount)]
     pub fn load_account(&mut self, json: &str, requested: &[u32]) -> Result<JsValue, JsValue> {
