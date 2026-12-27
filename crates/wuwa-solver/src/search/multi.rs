@@ -27,6 +27,7 @@ struct Team<'a> {
     ids: Vec<u32>,
     weight: f64,
     current: Option<f64>,
+    stage_buffs_not_calculated: bool,
 }
 
 struct Member<'a> {
@@ -153,6 +154,7 @@ impl<'a> MultiSearch<'a> {
                 plan,
                 ids,
                 weight: squad.weight,
+                stage_buffs_not_calculated: squad.stage.is_some(),
                 current,
             });
         }
@@ -229,6 +231,7 @@ impl<'a> MultiSearch<'a> {
                     .then(a.tie_break().cmp(&b.tie_break()))
             });
             self.phase = if index + 1 == self.members.len() {
+                self.consider_current()?;
                 Phase::Greedy { start: 0, depth: 0 }
             } else {
                 Phase::Lists {
@@ -294,6 +297,20 @@ impl<'a> MultiSearch<'a> {
         Ok(run.scorer.best.pop())
     }
 
+    fn consider_current(&mut self) -> Result<(), ScoreError> {
+        if self.teams.iter().any(|t| t.current.is_none()) {
+            return Ok(());
+        }
+        // Zero moves keeps every worn item and the main slot. Their owners are distinct.
+        for (member, pick) in self.members.iter().zip(&mut self.picks) {
+            let Some(index) = member.list.iter().position(|c| c.moves == 0) else {
+                return Ok(());
+            };
+            *pick = index;
+        }
+        self.consider()
+    }
+
     fn greedy(&mut self, start: usize, depth: usize) -> Result<(), ScoreError> {
         let n = self.members.len();
         let index = (start + depth) % n;
@@ -307,18 +324,15 @@ impl<'a> MultiSearch<'a> {
                 }
             }
             let taken = &taken[..len];
-            if let Some(pick) = self.members[index]
-                .list
+            let list = &self.members[index].list;
+            let free = list
                 .iter()
-                .position(|c| items(&c.loadout).all(|item| !taken.contains(&item)))
-            {
-                self.picks[index] = pick;
-            } else if self.best.is_some() {
-                self.next_order(start);
-                return Ok(());
-            } else {
-                // All top sets may share one Echo. Search the remaining bag before giving up.
-                let run = self.run(index, taken)?;
+                .position(|c| items(&c.loadout).all(|id| !taken.contains(&id)));
+            self.picks[index] = free.unwrap_or(list.len());
+            if free.is_none_or(|i| rank_score(list[i].score) < rank_score(list[0].score)) {
+                // A conflict can leave only the worn build on the list, even with a full bag.
+                let mut run = self.run(index, taken)?;
+                run.scorer.request.top = 1;
                 if run.weapons.is_empty() {
                     self.next_order(start);
                     return Ok(());
@@ -330,20 +344,20 @@ impl<'a> MultiSearch<'a> {
             if !search.step_list()? {
                 return Ok(());
             }
-            let Some(candidate) = self
-                .active
-                .take()
-                .unwrap()
-                .into_candidates()
-                .into_iter()
-                .next()
-            else {
+            let list = &mut self.members[index].list;
+            let pick = &mut self.picks[index];
+            if let Some(candidate) = self.active.take().unwrap().into_candidates().pop()
+                && list
+                    .get(*pick)
+                    .is_none_or(|old| candidate.score > old.score)
+            {
+                *pick = list.len();
+                list.push(candidate);
+            }
+            if *pick == list.len() {
                 self.next_order(start);
                 return Ok(());
-            };
-            let list = &mut self.members[index].list;
-            self.picks[index] = list.len();
-            list.push(candidate);
+            }
         }
         if depth + 1 == n {
             self.consider()?;
@@ -476,6 +490,7 @@ impl<'a> MultiSearch<'a> {
                     .filter(|&old| old != 0.)
                     .map(|old| (dps - old) / old * 100.),
                 optimal_conflict_free_dps: dps,
+                stage_buffs_not_calculated: team.stage_buffs_not_calculated,
                 bottlenecks: vec![],
                 recommended_swaps: vec![],
                 search_limits: LIMITS,
@@ -488,29 +503,43 @@ impl<'a> MultiSearch<'a> {
 
 // Diff the final ownership map once. A cross-squad transfer belongs to its recipient.
 fn moves(snapshot: &SolverSnapshot, loadouts: &[Loadout], squads: &mut [SquadDiagnostic]) {
-    let targets: BTreeMap<_, _> = loadouts
-        .iter()
-        .flat_map(|l| items(l).map(move |id| (id, l.resonator_id)))
-        .collect();
+    let mut targets = BTreeMap::new();
+    for l in loadouts {
+        targets.insert(l.weapon_instance_id, (l.resonator_id, None));
+        for (i, &id) in l.echo_instance_ids.iter().enumerate() {
+            if let Some(id) = id {
+                targets.insert(id, (l.resonator_id, Some(i as u8 + 1)));
+            }
+        }
+    }
     let weapons = snapshot
         .weapons
         .iter()
-        .map(|w| (w.instance_id, &w.owner, ItemKind::Weapon));
+        .map(|w| (w.instance_id, &w.owner, None, ItemKind::Weapon));
     let echoes = snapshot
         .echoes
         .iter()
-        .map(|e| (e.instance_id, &e.owner, ItemKind::Echo));
-    for (instance_id, owner, item_kind) in weapons.chain(echoes) {
+        .map(|e| (e.instance_id, &e.owner, e.slot, ItemKind::Echo));
+    for (instance_id, owner, slot, item_kind) in weapons.chain(echoes) {
         let from = match owner {
             EquipmentOwner::Unknown => None,
             EquipmentOwner::Unequipped => Some(None),
             EquipmentOwner::Equipped(id) => Some(Some(*id)),
         };
-        let to = targets.get(&instance_id).copied();
-        if from.flatten() == to {
+        let (to, to_slot) = match targets.get(&instance_id) {
+            Some(&(id, slot)) => (Some(id), slot),
+            None if item_kind == ItemKind::Weapon => (
+                from.flatten()
+                    .and_then(|id| displaced_to(snapshot, loadouts, id)),
+                None,
+            ),
+            None => (None, None),
+        };
+        if from.flatten() == to && slot == to_slot {
             continue;
         }
-        if let Some(id) = to.or(from.flatten())
+        let recipient = to.filter(|id| loadouts.iter().any(|l| l.resonator_id == *id));
+        if let Some(id) = recipient.or(from.flatten())
             && let Some(squad) = squads.iter_mut().find(|s| s.team.contains(&id))
         {
             squad.recommended_swaps.push(ItemMove {
@@ -518,10 +547,26 @@ fn moves(snapshot: &SolverSnapshot, loadouts: &[Loadout], squads: &mut [SquadDia
                 item_kind,
                 from,
                 to,
+                to_slot,
             });
         }
     }
     for squad in squads {
         squad.recommended_swaps.sort_by_key(|m| m.instance_id);
     }
+}
+
+// An unused weapon starts a chain, never a cycle. Follow the replacements to its donor.
+fn displaced_to(snapshot: &SolverSnapshot, loadouts: &[Loadout], mut id: u32) -> Option<u32> {
+    while let Some(l) = loadouts.iter().find(|l| l.resonator_id == id) {
+        let replacement = snapshot
+            .weapons
+            .iter()
+            .find(|w| w.instance_id == l.weapon_instance_id)?;
+        let EquipmentOwner::Equipped(donor) = replacement.owner else {
+            return None;
+        };
+        id = donor;
+    }
+    Some(id)
 }
