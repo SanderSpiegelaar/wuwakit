@@ -53,6 +53,7 @@ export type Solution<R extends SolverRequest | null = SolverRequest | null> =
     ? {
         gaps: UnknownField[];
         comparison?: {
+          bottlenecks?: Bottleneck[];
           current: BuildSheet | null;
           proposed: BuildSheet;
           missing: number[];

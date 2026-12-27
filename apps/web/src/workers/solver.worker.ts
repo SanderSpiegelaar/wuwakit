@@ -1,6 +1,8 @@
 import { expose, transfer } from "comlink";
 import init, { Session, validateWos } from "wuwakit-wasm";
 
+import type { Bottleneck } from "../../../../packages/shared-types/src/generated/Bottleneck";
+import type { SolverRequest } from "../../../../packages/shared-types/src/generated/SolverRequest";
 import type { WosDocument } from "../../../../packages/shared-types/src/generated/WosDocument";
 import type { Input, Solution, Step } from "./solver-client";
 
@@ -13,8 +15,40 @@ const ready = init({
 
 let session: Session | undefined;
 
-let comparisonRequest: string | null = null;
+type Search = Extract<SolverRequest, { kind: "search" }>;
+let comparisonRequest: Search | null = null;
 let gaps: Solution["gaps"] = [];
+
+function bottlenecks(
+  current: Session,
+  search: Search
+): Bottleneck[] | undefined {
+  const {
+    kind: _kind,
+    shortlist: _shortlist,
+    stage,
+    scenario,
+    ...member
+  } = search;
+  if (!scenario) {
+    return undefined;
+  }
+  const request: SolverRequest = {
+    kind: "bottlenecks",
+    squad: { scenario, stage, weight: 1, overrides: [member] },
+  };
+  try {
+    current.start(JSON.stringify(request));
+    if (current.step(1024)) {
+      return current.result();
+    }
+  } catch (error) {
+    // A squad validation failure still leaves the single build usable.
+    if (!(error && typeof error === "object" && "code" in error)) {
+      throw error;
+    }
+  }
+}
 
 function step(keepBest = false): Step {
   if (!session) {
@@ -28,9 +62,12 @@ function step(keepBest = false): Step {
   const result = session.result();
   if (comparisonRequest !== null && result.outcome === "found") {
     const comparison = session.comparison(
-      comparisonRequest,
+      JSON.stringify(comparisonRequest),
       JSON.stringify(result.loadout)
     );
+    if (comparison.current && !comparison.missing.length) {
+      comparison.bottlenecks = bottlenecks(session, comparisonRequest);
+    }
     return { result, gaps, comparison };
   }
   return { result, gaps };
@@ -72,7 +109,7 @@ const api = {
     }
     gaps = session.loadAccount(account, Uint32Array.from(requested));
     const json = JSON.stringify(request);
-    comparisonRequest = compare && request.kind === "search" ? json : null;
+    comparisonRequest = compare && request.kind === "search" ? request : null;
     session.start(json);
     return step();
   },

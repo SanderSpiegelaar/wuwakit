@@ -264,7 +264,7 @@ test("a better free copy shows Rust's weapon bottleneck and both levels", async 
   baseURL,
 }) => {
   const data: GameDataBundle = JSON.parse(parity_bundle());
-  const weapon = equipped.weapons[0];
+  const [weapon] = equipped.weapons;
   const levels = data.entities.weapons.find(
     (w) => w.id === weapon?.weaponId
   )?.levels;
