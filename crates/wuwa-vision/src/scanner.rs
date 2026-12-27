@@ -164,7 +164,7 @@ impl Scanner {
         if self.screen != Some(screen) {
             if editing(screen)
                 && self.screen == Some(ScreenState::EchoBag)
-                && self.committed.is_some()
+                && self.last_bag.is_some()
                 && self.last_bag != self.committed
             {
                 events.push(Event::SessionEnded);
@@ -353,7 +353,9 @@ mod tests {
             (true, &[15][..], true),
             (true, &[15, 5], false),
             (true, &[], false),
-            (false, &[15], false),
+            // An earlier visit can have left another copy selected.
+            (false, &[15], true),
+            (false, &[], false),
         ] {
             let mut s = Scanner::default();
             if committed {
@@ -362,6 +364,9 @@ mod tests {
                     s.tick(ms(100)),
                     [ScreenChanged(EchoBag), Observed(bag(1, 5).into())]
                 );
+            } else {
+                s.sample(ms(0), &screen(EchoBag), || Ok(None)).unwrap();
+                assert_eq!(s.tick(ms(100)), [ScreenChanged(EchoBag)]);
             }
             for &level in levels {
                 assert!(feed(&mut s, 110, EchoBag, bag(1, level)).is_empty());
