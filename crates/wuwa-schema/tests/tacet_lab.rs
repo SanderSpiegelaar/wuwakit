@@ -1,0 +1,240 @@
+use serde_json::{Value, json};
+use uuid::Uuid;
+use wuwakit_schema::{
+    GameDataBundle, StatKey,
+    ValidationCode::*,
+    WosDocument,
+    convert::tacet_lab::{export, import},
+    import::ImportSource,
+    parse_bundle,
+};
+
+const SAMPLE: &str = include_str!("interchange/tacet-r2.json");
+
+fn read(file: &str, b: &GameDataBundle) -> (WosDocument, Vec<String>) {
+    let ImportSource::Observations {
+        records,
+        unsupported_fields,
+    } = import(file, b).unwrap()
+    else {
+        panic!("expected observations")
+    };
+    (records, unsupported_fields)
+}
+
+fn bundle() -> GameDataBundle {
+    let mut b = parse_bundle(include_str!("../../../tests/golden/bundle/valid.json")).unwrap();
+    b.patch = "4.0".into();
+    let e = &mut b.entities;
+    e.resonators[0].id = 1210;
+    e.weapons[0].id = 21020015;
+    e.echoes[0].id = 390070105;
+    e.echoes[0].sonata_ids = vec![5, 1];
+    e.sonatas[0].id = 1;
+    for (row, name) in [
+        (&mut e.resonators[0].entity, "Aemeath"),
+        (&mut e.weapons[0].entity, "Emerald of Genesis"),
+        (&mut e.echoes[0].entity, "Hoartoise"),
+        (&mut e.sonatas[0].entity, "Freezing Frost"),
+    ] {
+        row.names.insert("en".into(), name.into());
+    }
+    let tables = &mut b.echo_tables;
+    tables.main_stats[0].level = 25;
+    tables.main_stats[0].variable[0].value = 18.;
+    for (key, values) in [
+        (StatKey::AtkFlat, vec![30.]),
+        (StatKey::AtkPct, vec![6.4, 7.1]),
+        (StatKey::DefPct, vec![8.1]),
+    ] {
+        let mut row = tables.substats[0].clone();
+        row.key = key;
+        row.values = values;
+        row.odds = None;
+        tables.substats.push(row);
+    }
+    b
+}
+
+fn sample() -> Value {
+    serde_json::from_str(SAMPLE).unwrap()
+}
+
+#[test]
+fn backups_preserve_copies_owners_and_progression() {
+    let b = bundle();
+    for (file, rank) in [
+        (include_str!("interchange/tacet.json"), None),
+        (include_str!("interchange/tacet-changed.json"), None),
+        (include_str!("interchange/tacet-equipped.json"), Some(1)),
+        (SAMPLE, Some(2)),
+    ] {
+        let (doc, loss) = read(file, &b);
+        assert_eq!(doc.echoes.len(), 2);
+        let (a, z) = (&doc.echoes[0], &doc.echoes[1]);
+        assert_ne!(a.instance_id, z.instance_id);
+        assert_eq!(
+            (a.echo_id, a.sonata_id, a.level),
+            (390070105, Some(1), Some(25))
+        );
+        assert_eq!(
+            (a.equipped_by, a.equipped_slot, z.equipped_by),
+            (Some(Some(1210)), None, Some(None))
+        );
+        assert_eq!((a.locked, a.discarded), (Some(false), None));
+        assert_eq!(a.main_stat.unwrap().value, 18.);
+        assert_eq!(a.substats, z.substats);
+        let stats = a.substats.as_ref().unwrap();
+        assert_eq!((stats[0].key, stats[0].value), (StatKey::AtkFlat, 30.));
+        assert_eq!((stats[1].key, stats[1].value), (StatKey::AtkPct, 6.4));
+        assert_eq!(doc.weapons.first().and_then(|w| w.rank), rank);
+        if let Some(w) = doc.weapons.first() {
+            assert_eq!(
+                (w.weapon_id, w.equipped_by, w.ascension),
+                (21020015, Some(Some(1210)), None)
+            );
+        }
+        let r = &doc.resonators[0];
+        assert_eq!(
+            (r.level, r.resonance_chain, r.forte.as_ref()),
+            (Some(1), Some(0), None)
+        );
+        for key in [
+            "$.teams",
+            "$.builds",
+            "$.theorycraftBuilds",
+            "$.settings",
+            "characters[0].skillLevels",
+            "echoes[0].excluded",
+        ] {
+            assert!(loss.iter().any(|s| s == key), "{key}");
+        }
+        let out = export(&doc, &b, || {
+            Uuid::from_u128(0xa6c83c46_9e13_48d5_a05c_e7364aa38e31)
+        })
+        .unwrap();
+        assert_eq!(read(&out.json, &b).0, doc);
+        if rank == Some(2) {
+            assert_eq!(
+                serde_json::from_str::<Value>(&out.json).unwrap(),
+                serde_json::from_str::<Value>(include_str!("interchange/tacet-export.json"))
+                    .unwrap()
+            );
+        }
+    }
+}
+
+#[test]
+fn unknowns_are_individual_losses_and_skipped_ids_still_resolve() {
+    let b = bundle();
+    let mut f = sample();
+    f["echoes"][0]["name"] = json!("Phantom: Hoartoise");
+    f["echoes"][0]["sonata"] = json!("Unknown set");
+    f["echoes"][0]["subStats"][1]["key"] = json!("futureStat");
+    f["echoes"][1]["extra"] = json!(true);
+    f["weapons"][0]["catalogId"] = json!("123");
+    f["characters"][0]["catalogId"] = json!("123");
+    f["teams"] = json!([{"id":"test"}]);
+    let (doc, loss) = read(&f.to_string(), &b);
+    assert_eq!(doc.echoes.len(), 1);
+    assert_eq!(doc.echoes[0].equipped_by, None);
+    assert!(doc.weapons.is_empty() && doc.resonators.is_empty());
+    for path in [
+        "echoes[0].name",
+        "echoes[0].sonata",
+        "echoes[0].subStats[1].key",
+        "echoes[1].extra",
+        "weapons[0].catalogId",
+        "characters[0].catalogId",
+        "$.teams",
+    ] {
+        assert!(loss.iter().any(|s| s.starts_with(path)), "{path}");
+    }
+    f["echoes"][1]["id"] = f["echoes"][0]["id"].clone();
+    assert_eq!(
+        import(&f.to_string(), &b).unwrap_err()[0].code,
+        DuplicateInstanceId
+    );
+}
+
+#[test]
+fn conflicting_claims_are_ambiguous_even_with_identical_character_names() {
+    let mut b = bundle();
+    b.entities.resonators[1]
+        .entity
+        .names
+        .insert("en".into(), "Aemeath".into());
+    let mut f = sample();
+    let mut other = f["characters"][0].clone();
+    other["id"] = json!(Uuid::from_u128(1));
+    other["catalogId"] = json!("1204");
+    f["characters"].as_array_mut().unwrap().push(other);
+    let mut claim = f["equippedLoadouts"][0].clone();
+    claim["characterId"] = json!(Uuid::from_u128(1));
+    claim["weaponId"] = json!("");
+    f["equippedLoadouts"].as_array_mut().unwrap().push(claim);
+    let (doc, loss) = read(&f.to_string(), &b);
+    assert_eq!(doc.echoes[0].equipped_by, None);
+    assert!(loss.iter().any(|s| s.contains("ambiguous ownership")));
+    assert_eq!(doc.weapons[0].equipped_by, Some(Some(1210)));
+}
+
+#[test]
+fn rounds_display_units_and_reports_unrepresentable_fields() {
+    let b = bundle();
+    let mut f = sample();
+    f["echoes"][1]["subStats"] =
+        json!([{"key":"atk","value":29.999},{"key":"defPercent","value":8.09999}]);
+    let (mut doc, _) = read(&f.to_string(), &b);
+    let rolls = doc.echoes[1].substats.as_ref().unwrap();
+    assert_eq!((rolls[0].value, rolls[1].value), (30., 8.1));
+    doc.echoes[0].discarded = Some(false);
+    doc.echoes[0].equipped_slot = Some(3);
+    doc.echoes[1].equipped_by = None;
+    let out = export(&doc, &b, || Uuid::from_u128(1)).unwrap();
+    for path in ["echoes[0].discarded", "echoes[0].equippedSlot", "echoes[1]"] {
+        assert!(out.unsupported_fields.iter().any(|s| s.starts_with(path)));
+    }
+    assert_eq!(read(&out.json, &b).0.echoes.len(), 1);
+}
+
+#[test]
+fn invalid_files_produce_no_observations() {
+    let b = bundle();
+    assert_eq!(import(&SAMPLE[..500], &b).unwrap_err()[0].code, InvalidJson);
+    for (path, value, code) in [
+        ("/schemaVersion", json!(6), UnsupportedSchemaVersion),
+        (
+            "/gameDataVersion",
+            json!("catalog-5.0"),
+            UnsupportedSchemaVersion,
+        ),
+        ("/echoes/1/subStats/1/value", json!(0.064), InvalidStatValue),
+        ("/echoes/1/mainStat/value", json!(17.), InvalidStatValue),
+        ("/echoes/1/level", Value::Null, InvalidField),
+        ("/weapons/0/rank", json!(0), InvalidRank),
+        (
+            "/equippedLoadouts/0/echoIds/0",
+            json!(Uuid::from_u128(1)),
+            InvalidInstanceId,
+        ),
+    ] {
+        let mut f = sample();
+        *f.pointer_mut(path).unwrap() = value;
+        let errors = import(&f.to_string(), &b).unwrap_err();
+        assert!(errors.iter().any(|e| e.code == code), "{path}: {errors:?}");
+    }
+}
+
+#[test]
+fn rejects_broken_sections_and_reports_conflicting_labels() {
+    let b = bundle();
+    let mut f = sample();
+    f["teams"] = json!({});
+    assert_eq!(import(&f.to_string(), &b).unwrap_err()[0].path, "teams");
+    f["teams"] = json!([]);
+    f["echoes"][0]["equippedByName"] = json!("Unknown");
+    let (doc, loss) = read(&f.to_string(), &b);
+    assert_eq!(doc.echoes[0].equipped_by, None);
+    assert!(loss.iter().any(|s| s.contains("equippedByName = Unknown")));
+}

@@ -1,4 +1,5 @@
 //! Account converters produce observations for import::plan_import.
+pub mod tacet_lab;
 pub mod wuthering_tools;
 
 use crate::{
@@ -7,7 +8,7 @@ use crate::{
 };
 use serde::{
     Deserialize, Serialize,
-    de::{self, DeserializeSeed, Error},
+    de::{self, DeserializeOwned, DeserializeSeed, Error},
 };
 use serde_json::{Map, Value};
 use ts_rs::TS;
@@ -170,4 +171,46 @@ fn parse(json: &str, path: &str) -> Checked<Value> {
     value
         .and_then(|v| d.end().map(|()| v))
         .map_err(|e| error(ValidationCode::InvalidJson, path, e.to_string()))
+}
+
+type Object = Map<String, Value>;
+fn object<'a>(v: &'a mut Value, path: &str) -> Checked<&'a mut Object> {
+    v.as_object_mut()
+        .ok_or_else(|| error(ValidationCode::InvalidField, path, "Expected an object"))
+}
+fn take<T: DeserializeOwned>(o: &mut Object, key: &str, path: &str) -> Checked<T> {
+    let v = o.remove(key).ok_or_else(|| {
+        error(
+            ValidationCode::MissingField,
+            format!("{path}.{key}"),
+            "Missing field",
+        )
+    })?;
+    serde_json::from_value(v).map_err(|e| {
+        error(
+            ValidationCode::InvalidField,
+            format!("{path}.{key}"),
+            e.to_string(),
+        )
+    })
+}
+fn report(o: &Object, path: &str, loss: &mut Vec<String>) {
+    loss.extend(o.keys().map(|k| format!("{path}.{k}")));
+}
+
+fn encode(doc: &Value, path: &str) -> Checked<String> {
+    serde_json::to_string(doc).map_err(|e| error(ValidationCode::InvalidJson, path, e.to_string()))
+}
+
+fn display_roll(key: crate::StatKey, value: f64) -> crate::StatRoll {
+    use crate::StatKey::{AtkFlat, DefFlat, HpFlat};
+    let scale = if matches!(key, HpFlat | AtkFlat | DefFlat) {
+        1.0
+    } else {
+        10.0
+    };
+    crate::StatRoll {
+        key,
+        value: (value * scale).round() / scale,
+    }
 }
