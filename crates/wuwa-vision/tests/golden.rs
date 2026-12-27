@@ -9,6 +9,9 @@ use std::{
 };
 use wuwakit_vision::frame::{ColorEncoding, Frame, PixelFormat};
 
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "golden/echo_bag.rs"]
+mod echo_bag;
 #[path = "golden/icons.rs"]
 mod icons;
 #[path = "golden/screen.rs"]
@@ -45,8 +48,8 @@ struct Label {
     locked: Option<bool>,
     discarded: Option<bool>,
     equipped_by: Option<String>,
-    main_stat: Option<Stat>,
-    substats: Option<Vec<Stat>>,
+    main_stat: Option<wuwakit_schema::StatRoll>,
+    substats: Option<Vec<wuwakit_schema::StatRoll>>,
     resonator: Option<String>,
     ascension: Option<u8>,
     stats: Option<Vec<Stat>>,
@@ -214,6 +217,8 @@ fn replay() -> Result<()> {
     let mut passed = 0;
     let mut pending = 0;
     let mut missing = 0;
+    #[cfg(not(target_arch = "wasm32"))]
+    let mut bag_reader = echo_bag::Reader::load()?;
     for path in paths {
         let bytes = fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;
         let case = path.with_extension("");
@@ -271,7 +276,17 @@ fn replay() -> Result<()> {
             continue;
         }
         screen::check(&png, &frame, &label, &recognized);
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(reader) = &mut bag_reader
+            && matches!(label.screen, ScreenState::EchoBag)
+        {
+            reader.check(&frame, &label, &png)?;
+        }
         passed += 1;
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(reader) = bag_reader {
+        reader.report();
     }
     println!("Screens: {passed} passed, {pending} pending, {missing} missing");
     Ok(())

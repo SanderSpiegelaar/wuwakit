@@ -1,0 +1,47 @@
+{
+  "echoes": [
+    [6000046,"Carapace",3,[8,4]],
+    [6000060,"Fallacy of No Return",4,[7]],
+    [6000079,"Chop Chop",3,[14,13,19]],
+    [6000121,"The False Sovereign",4,[20]],
+    [6000177,"Geospider S4",1,[24,25,27]],
+    [6000183,"Ironhoof",3,[24,30,31]],
+    [6000208,"Kernel Puppet: Worry",1,[34,37]],
+    [6000218,"Thousand-Puppet Pavilion",4,[33,38]],
+    [6000221,"Calamity Effigy",4,[34,35]],
+    [6000229,"Scavenging Miner: Fractured",1,[39]],
+    [6000232,"Boomie Zoomie",1,[39]],
+    [6000240,"Iron Roar: Fractured",3,[40]],
+    [6000242,"Ibar V2: Blast",3,[39]],
+    [6000246,"Mirabelle MBD-01: Fractured",1,[39]],
+    [390070051,"Vanguard Junrock",1,[7,3,9]],
+    [390070071,"Aero Predator",1,[3,4]]
+  ],
+  "mainStats": [
+    {"cost":4,"fixed":{"key":"atk_flat","value":22},"level":0,"rarityStars":4,"variable":[{"key":"crit_rate","value":3.3},{"key":"crit_dmg","value":6.6},{"key":"atk_pct","value":4.95},{"key":"hp_pct","value":4.95},{"key":"def_pct","value":6.27},{"key":"healing_bonus","value":3.96}]},
+    {"cost":1,"fixed":{"key":"hp_flat","value":456},"level":0,"rarityStars":5,"variable":[{"key":"atk_pct","value":3.6},{"key":"hp_pct","value":4.56},{"key":"def_pct","value":3.6}]},
+    {"cost":1,"fixed":{"key":"hp_flat","value":1185.6},"level":10,"rarityStars":5,"variable":[{"key":"atk_pct","value":9.36},{"key":"hp_pct","value":11.856},{"key":"def_pct","value":9.36}]},
+    {"cost":1,"fixed":{"key":"hp_flat","value":2280},"level":25,"rarityStars":5,"variable":[{"key":"atk_pct","value":18},{"key":"hp_pct","value":22.8},{"key":"def_pct","value":18}]},
+    {"cost":3,"fixed":{"key":"atk_flat","value":36},"level":5,"rarityStars":5,"variable":[{"key":"glacio_dmg","value":10.8},{"key":"fusion_dmg","value":10.8},{"key":"electro_dmg","value":10.8},{"key":"aero_dmg","value":10.8},{"key":"spectro_dmg","value":10.8},{"key":"havoc_dmg","value":10.8},{"key":"atk_pct","value":10.8},{"key":"hp_pct","value":10.8},{"key":"def_pct","value":13.68},{"key":"energy_regen","value":11.52}]},
+    {"cost":3,"fixed":{"key":"atk_flat","value":55.2},"level":11,"rarityStars":5,"variable":[{"key":"glacio_dmg","value":16.56},{"key":"fusion_dmg","value":16.56},{"key":"electro_dmg","value":16.56},{"key":"aero_dmg","value":16.56},{"key":"spectro_dmg","value":16.56},{"key":"havoc_dmg","value":16.56},{"key":"atk_pct","value":16.56},{"key":"hp_pct","value":16.56},{"key":"def_pct","value":20.976},{"key":"energy_regen","value":17.664}]},
+    {"cost":3,"fixed":{"key":"atk_flat","value":100},"level":25,"rarityStars":5,"variable":[{"key":"glacio_dmg","value":30},{"key":"fusion_dmg","value":30},{"key":"electro_dmg","value":30},{"key":"aero_dmg","value":30},{"key":"spectro_dmg","value":30},{"key":"havoc_dmg","value":30},{"key":"atk_pct","value":30},{"key":"hp_pct","value":30},{"key":"def_pct","value":38},{"key":"energy_regen","value":32}]},
+    {"cost":4,"fixed":{"key":"atk_flat","value":102},"level":15,"rarityStars":5,"variable":[{"key":"crit_rate","value":14.96},{"key":"crit_dmg","value":29.92},{"key":"atk_pct","value":22.44},{"key":"hp_pct","value":22.44},{"key":"def_pct","value":28.424},{"key":"healing_bonus","value":17.952}]},
+    {"cost":4,"fixed":{"key":"atk_flat","value":126},"level":20,"rarityStars":5,"variable":[{"key":"crit_rate","value":18.48},{"key":"crit_dmg","value":36.96},{"key":"atk_pct","value":27.72},{"key":"hp_pct","value":27.72},{"key":"def_pct","value":35.112},{"key":"healing_bonus","value":22.176}]},
+    {"cost":4,"fixed":{"key":"atk_flat","value":150},"level":25,"rarityStars":5,"variable":[{"key":"crit_rate","value":22},{"key":"crit_dmg","value":44},{"key":"atk_pct","value":33},{"key":"hp_pct","value":33},{"key":"def_pct","value":41.8},{"key":"healing_bonus","value":26.4}]}
+  ],
+  "substats": [
+    {"key":"atk_flat","rarityStars":5,"values":[30,40,50,60]},
+    {"key":"atk_pct","rarityStars":5,"values":[6.4,7.1,7.9,8.6,9.4,10.1,10.9,11.6]},
+    {"key":"basic_dmg","rarityStars":5,"values":[6.4,7.1,7.9,8.6,9.4,10.1,10.9,11.6]},
+    {"key":"crit_dmg","rarityStars":5,"values":[12.6,13.8,15,16.2,17.4,18.6,19.8,21]},
+    {"key":"crit_rate","rarityStars":5,"values":[6.3,6.9,7.5,8.1,8.7,9.3,9.9,10.5]},
+    {"key":"def_flat","rarityStars":5,"values":[40,50,60,70]},
+    {"key":"def_pct","rarityStars":5,"values":[8.1,9,10,10.9,11.8,12.8,13.8,14.7]},
+    {"key":"energy_regen","rarityStars":5,"values":[6.8,7.6,8.4,9.2,10,10.8,11.6,12.4]},
+    {"key":"heavy_dmg","rarityStars":5,"values":[6.4,7.1,7.9,8.6,9.4,10.1,10.9,11.6]},
+    {"key":"hp_flat","rarityStars":5,"values":[320,360,390,430,470,510,540,580]},
+    {"key":"hp_pct","rarityStars":5,"values":[6.4,7.1,7.9,8.6,9.4,10.1,10.9,11.6]},
+    {"key":"liberation_dmg","rarityStars":5,"values":[6.4,7.1,7.9,8.6,9.4,10.1,10.9,11.6]},
+    {"key":"skill_dmg","rarityStars":5,"values":[6.4,7.1,7.9,8.6,9.4,10.1,10.9,11.6]}
+  ]
+}

@@ -11,3 +11,6 @@ pub mod screen;
 pub mod model_store;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod ocr;
+
+#[cfg(not(target_arch = "wasm32"))]
+pub mod screens;

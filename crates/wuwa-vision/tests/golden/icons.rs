@@ -27,8 +27,8 @@ fn sha(bytes: &[u8]) -> String {
 static ROWS: LazyLock<Vec<Template>> =
     LazyLock::new(|| serde_json::from_str(include_str!("panel-hashes.json")).unwrap());
 
-// Populate only the entity references CORE-09 checks. The patch bundle stays local.
-static BUNDLE: LazyLock<GameDataBundle> = LazyLock::new(|| {
+// Icon references plus the Echo Bag subset of the 4.0.8-3 catalog and roll tables.
+pub(super) static BUNDLE: LazyLock<GameDataBundle> = LazyLock::new(|| {
     let mut b: GameDataBundle =
         serde_json::from_str(include_str!("../../../../tests/golden/bundle/valid.json")).unwrap();
     let e = &mut b.entities;
@@ -66,6 +66,22 @@ static BUNDLE: LazyLock<GameDataBundle> = LazyLock::new(|| {
             _ => unreachable!(),
         }
     }
+    #[derive(serde::Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct BagData {
+        echoes: Vec<(u32, String, u8, Vec<u16>)>,
+        main_stats: Vec<wuwakit_schema::bundle::echo_tables::MainStats>,
+        substats: Vec<wuwakit_schema::bundle::echo_tables::SubstatTiers>,
+    }
+    let data: BagData = serde_json::from_str(include_str!("echo-bag.json")).unwrap();
+    for (id, name, cost, sonatas) in data.echoes {
+        let echo = e.echoes.iter_mut().find(|x| x.id == id).unwrap();
+        echo.entity.names.insert("en".into(), name);
+        echo.cost = cost;
+        echo.sonata_ids = sonatas;
+    }
+    b.echo_tables.main_stats = data.main_stats;
+    b.echo_tables.substats = data.substats;
     b
 });
 
@@ -76,6 +92,8 @@ fn load(omit: Option<(EntityKind, u32)>) -> Manifest {
         .collect();
     let mut data: ScannerManifest =
         serde_json::from_str(include_str!("../../../../tests/golden/manifest/valid.json")).unwrap();
+    data.legal_rolls.main_stats = BUNDLE.echo_tables.main_stats.clone();
+    data.legal_rolls.substats = BUNDLE.echo_tables.substats.clone();
     data.icon_hashes = rows
         .iter()
         .map(|t| IconHash {
@@ -99,7 +117,7 @@ fn load(omit: Option<(EntityKind, u32)>) -> Manifest {
     active.unwrap()
 }
 
-static ACTIVE: LazyLock<Manifest> = LazyLock::new(|| load(None));
+pub(super) static ACTIVE: LazyLock<Manifest> = LazyLock::new(|| load(None));
 
 #[test]
 fn bad_update_preserves_last_good_patch() {
@@ -153,7 +171,7 @@ fn bad_update_preserves_last_good_patch() {
     }
 }
 
-fn id(name: &str) -> u32 {
+pub(super) fn id(name: &str) -> u32 {
     match name {
         "Aero Predator" => 390070071,
         "Boomie Zoomie" => 6000232,
