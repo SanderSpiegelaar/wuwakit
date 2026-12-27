@@ -1,5 +1,11 @@
 {
-  "allowed": ["arikatsu", "kuro", "wuthering_tools", "wuwalab"],
+  "allowed": [
+    "arikatsu",
+    "kuro",
+    "wuthering_tools",
+    "wuwalab",
+    "data_gathering"
+  ],
   "arikatsu": "Game data compiled by Arikatsu",
   "encore": "Cycle data from Encore (encore.moe)",
   "alt3ri": "Icons provided by alt3ri",

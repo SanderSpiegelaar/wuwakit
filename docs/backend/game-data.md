@@ -49,12 +49,16 @@ Each patch publishes one versioned JSON bundle to R2 beside the scanner manifest
 | Echo tables | Main-stat curves, substat tiers and weights, level and tuning costs |
 | Upgrade costs | Material IDs and quantities per Resonator, Forte, and weapon step, synthesis recipes, and the value of each EXP item |
 | Combat constants | Status and Tune Break tables by level, and the enemies used in scenarios and fixtures |
-| Yields | Per activity: ID, Waveplates per run, and expected quantity of each material per run, with source and SOL3 Phase. Use the highest sourced phase and say so. Leave out unsourced yields. Mark materials obtainable without Waveplates as `free`. |
+| Yields | Per activity: ID, Waveplates per run, and expected quantity of each material per run, with source, sample patch or inclusive range, claim count and SOL3 Phase. Show the sample patch and highest sourced phase alongside estimates. Leave out unsourced yields. Mark materials obtainable without Waveplates as `free`. |
 | Convene | Pool types, pity caps, guarantee rules, standard 5-star IDs, and server IDs with region and UTC offset |
 | Scenarios | Written by hand: ID, team or Resonator, enemy level, resistances, and optional `enemyBaseDef`, ordered hits with multiplier reference and count, active buffs, duration in seconds. A main Echo hit names its Echo, because the count differs per Echo. Without `enemyBaseDef`, calculate with 800 and say so. |
 | Resonator defaults | Default scenario, ER floor, Crit Rate floor, and score of `own_dps` or stat weights, per supported Resonator. Optionally a required Sonata. |
 
 The bundle records the game patch and the WOS schema version it needs. `gameVersions.gameDataHash` holds the SHA-256 of the file, so the hash is not inside it. `gameEntities` is the browsable copy for web pages.
+
+**Historical Forgery estimates.** The [Data Gathering sample](../../scripts/ingest/content/yields.json) covers 550 Sword claims at domain level 90, Phase 7, patches 2.1–2.5. We assume the other four original families have the same rates because their packages match by rarity. Patch 4.0 Phase 8 has no observations. With zero inventory and all compatible weapons, SOLV-20 can price 156 of 2,481 Augusta steps, 140 of 2,386 Mortefi steps and 170 of 2,861 Verina steps in resource 4.0.8. Each includes 30 of 150 character steps. EXP, boss drops, weekly drops and later Forgery families still lack qualifying samples.
+
+Shell Credits currently come only from Forgery. SOLV-20 breaks equal-cost ties by activity ID, so it prices credits at the Sword exchange even when another domain also pays them. For example, Augusta’s Forte Circuit level 6 costs four Sword runs for 16,000 credits plus two Broadblade runs for three purple materials at 934/550 per run. That gives 240 Waveplates. Four Broadblade runs would cover both requirements at the same mean rates for 160 Waveplates. Treat these estimates as potentially high.
 
 The bundle keeps exact values. The game cuts displayed percentages to one decimal instead of rounding them: Thunderflare Dominion's 12.15% Crit Rate shows as 12.1%, checked on 2026-12-26 and equal to all labelled Echo stills. Do the same when showing a value, and calculate with the exact one.
 

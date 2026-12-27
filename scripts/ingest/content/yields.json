@@ -1,17 +1,182 @@
 {
-  "samples": [],
+  "samples": [
+    {
+      "activityId": 145000105,
+      "rewardLevel": 1,
+      "sol3Phase": 7,
+      "patch": "2.1-2.5",
+      "claim": "ordinary_single",
+      "sampleSize": 550,
+      "source": "data_gathering",
+      "drops": [
+        {
+          "itemId": 2,
+          "expectedQuantityPerRun": 4000.0
+        },
+        {
+          "itemId": 43020014,
+          "expectedQuantityPerRun": 0.20545454545454545
+        },
+        {
+          "itemId": 43020013,
+          "expectedQuantityPerRun": 1.6981818181818182
+        },
+        {
+          "itemId": 43020012,
+          "expectedQuantityPerRun": 8.0
+        },
+        {
+          "itemId": 43020011,
+          "expectedQuantityPerRun": 6.403636363636363
+        }
+      ]
+    },
+    {
+      "activityId": 145000205,
+      "rewardLevel": 1,
+      "sol3Phase": 7,
+      "patch": "2.1-2.5",
+      "claim": "ordinary_single",
+      "sampleSize": 550,
+      "source": "data_gathering",
+      "drops": [
+        {
+          "itemId": 2,
+          "expectedQuantityPerRun": 4000.0
+        },
+        {
+          "itemId": 43020024,
+          "expectedQuantityPerRun": 0.20545454545454545
+        },
+        {
+          "itemId": 43020023,
+          "expectedQuantityPerRun": 1.6981818181818182
+        },
+        {
+          "itemId": 43020022,
+          "expectedQuantityPerRun": 8.0
+        },
+        {
+          "itemId": 43020021,
+          "expectedQuantityPerRun": 6.403636363636363
+        }
+      ]
+    },
+    {
+      "activityId": 145000305,
+      "rewardLevel": 1,
+      "sol3Phase": 7,
+      "patch": "2.1-2.5",
+      "claim": "ordinary_single",
+      "sampleSize": 550,
+      "source": "data_gathering",
+      "drops": [
+        {
+          "itemId": 2,
+          "expectedQuantityPerRun": 4000.0
+        },
+        {
+          "itemId": 43020034,
+          "expectedQuantityPerRun": 0.20545454545454545
+        },
+        {
+          "itemId": 43020033,
+          "expectedQuantityPerRun": 1.6981818181818182
+        },
+        {
+          "itemId": 43020032,
+          "expectedQuantityPerRun": 8.0
+        },
+        {
+          "itemId": 43020031,
+          "expectedQuantityPerRun": 6.403636363636363
+        }
+      ]
+    },
+    {
+      "activityId": 145000405,
+      "rewardLevel": 1,
+      "sol3Phase": 7,
+      "patch": "2.1-2.5",
+      "claim": "ordinary_single",
+      "sampleSize": 550,
+      "source": "data_gathering",
+      "drops": [
+        {
+          "itemId": 2,
+          "expectedQuantityPerRun": 4000.0
+        },
+        {
+          "itemId": 43020044,
+          "expectedQuantityPerRun": 0.20545454545454545
+        },
+        {
+          "itemId": 43020043,
+          "expectedQuantityPerRun": 1.6981818181818182
+        },
+        {
+          "itemId": 43020042,
+          "expectedQuantityPerRun": 8.0
+        },
+        {
+          "itemId": 43020041,
+          "expectedQuantityPerRun": 6.403636363636363
+        }
+      ]
+    },
+    {
+      "activityId": 145000505,
+      "rewardLevel": 1,
+      "sol3Phase": 7,
+      "patch": "2.1-2.5",
+      "claim": "ordinary_single",
+      "sampleSize": 550,
+      "source": "data_gathering",
+      "drops": [
+        {
+          "itemId": 2,
+          "expectedQuantityPerRun": 4000.0
+        },
+        {
+          "itemId": 43020054,
+          "expectedQuantityPerRun": 0.20545454545454545
+        },
+        {
+          "itemId": 43020053,
+          "expectedQuantityPerRun": 1.6981818181818182
+        },
+        {
+          "itemId": 43020052,
+          "expectedQuantityPerRun": 8.0
+        },
+        {
+          "itemId": 43020051,
+          "expectedQuantityPerRun": 6.403636363636363
+        }
+      ]
+    }
+  ],
   "gaps": {
-    "Forgery": "The wiki's 2,421 Phase 7 claims pool activities. The sheet has no patch 4.0 cohort or reuse grant. A zero preview gives no rate.",
-    "Simulation": "The EXP sheets have no patch 4.0 cohort. Shell Credit has a nonzero preview but no proof of a fixed payout or qualified sample.",
-    "Boss": "World boss samples lack a patch 4.0 cohort and reuse grant. Core and Shell Credit previews show zero.",
-    "Weekly": "Weekly samples lack a patch 4.0 cohort and reuse grant. Keep each difficulty and cost separate, including the 90 Waveplate exchanges.",
+    "Forgery": "Only Sword reaches 400 identified runs at level 90. Other original families use its rates by assumption. Later exchanges have different secondary drops or reward keys. No Phase 8 sample.",
+    "Simulation": "SIM_RESONANCE and SIM_ENERGY peak at 100 and 74 accepted runs per phase. No Shell Credit challenge sample. The 84000 preview alone cannot establish a payout.",
+    "Boss": "WORLD BOSSES peaks at 335 Phase 8 runs across all bosses, fewer than 400 even before separating activities and patches.",
+    "Weekly": "WEEKLY peaks at 291 Phase 7 runs across bosses. No difficulty or price qualifies, including the 90 Waveplate exchanges.",
     "Tacet Field": "DATA-20 owns Tacet Field rates. Do not use these claims for upgrade yields."
   },
   "evidence": [
-    "https://wutheringwaves.wiki.gg/wiki/Forgery_Challenge credits Data Gathering. The wiki is CC BY-SA 4.0. Its licence does not establish permission for the linked workbook.",
-    "https://docs.google.com/spreadsheets/d/1DTM0dzTnKdeGyvkgJdPyyp19K_GmOFdovfB1mwN69Es lists patches through 2.5 and unknowns in WEEKLY, WORLD BOSSES, FORGERY, SIM_RESONANCE and SIM_ENERGY. No reuse licence found. Ask Data Gathering for permission to derive and redistribute aggregates with counts, patch, phase and attribution in the GPL project and public bundles. Request their single-claim and event filters.",
-    "Arikatsu has no repository licence. See docs/backend/game-data.md for owner permission. In resource 4.0.8, package 10038 previews 84000 Shell Credits, 10018 previews 4200 and zero EXP item counts, and 10138 previews zero credits. All have DropPlan 1. DropPreview alone cannot certify a guaranteed amount. No preview enters the bundle as a mean.",
-    "Require 400 independent single claims per activity, reward level, patch and SOL3 Phase. The worst approximate 95% margin for a binary drop is 1.96 × 0.5 / sqrt(400) = 4.9 percentage points. For a quantity use 1.96 × sample standard deviation / sqrt(n)."
+    "Data Gathering community, whole sheet used with permission (docs/data-sources.md). Read 2026-12-27. FORGERY!D7:V3295, headers D4:V6, summary X21:AF27. https://docs.google.com/spreadsheets/d/1DTM0dzTnKdeGyvkgJdPyyp19K_GmOFdovfB1mwN69Es/export?format=csv&gid=473080439",
+    "SHA-256 of the full CSV response bytes: e4c43e857b2351cf2fb30a64a0f63281603d8818acddffc2c25941858ce3613e.",
+    "Gap checks on the same date, using the same CSV URL with these gid values and SHA-256 hashes.",
+    "WORLD BOSSES!W7:Y14, gid=1119093025, d088926fc0b6144040c545e987d763a1e9bb1cccc63e35d1236b2279277cd052",
+    "WEEKLY!X7:Z14, gid=1308682423, 4725fdbaf3df7da71d0c0d380ebbe0fe250c3ffe27276558f9fab6471b35fff4",
+    "SIM_RESONANCE!V7:W14, gid=999813395, 49cd0e8f4ff5f56cae7685eb652b98b1d746eea3f8188caa50082943276e3d4e",
+    "SIM_ENERGY!V7:W14, gid=122642915, ccd876715e3991db36008af40a6412643cd5fd77b7f3c92fc2bd56484c437783",
+    "Filter D=7, E=90, F=4000, G=Sword, M=2.1 through 2.5, P empty, V=TRUE. First and last matches are rows 493 and 3141. Exclude unknown patches and unnamed activities. Each accepted row counts as one run in the summary. Blank H is zero, verified against L = 27H + 9I + 3J + K.",
+    "Single-claim check: every patch has the same observed H:K ranges 0–1, 1–2, 8, 6–7 and exactly 4000 credits, matching the level 90 summary. A doubled or combined package would exceed the fixed 8 three-star items or 4000 credits. No event or combined amounts were divided. The sheet cannot verify player independence.",
+    "Totals below are patch, claims, Shell Credits, 5★, 4★, 3★, 2★. Sum each column across these patches and divide quantities by 550. No other activity contributed observations.",
+    "Resource 4.0.8, exchangereward 145000100–145000105: the six item 2 previews match the six domain levels 40–90 in order (800, 1200, 1600, 2000, 2800, 4000). The last exchange costs 40 of item 5, reward key 1, package 3017. Its only key stays the same at Phase 8. The highest sampled phase is 7, not a measurement of patch 4.0 Phase 8.",
+    "In order Sword, Pistols, Rectifier, Broadblade, Gauntlets: weapon ascensions 21020011, 21030011, 21050011, 21010011, 21040011 use Metallic Drip, Phlogiston, Helix, Waveworn Residue, Cadence. Exchanges 145000105/205/305/405/505 map to packages 3017/3027/3037/3047/3057. In each, iteminfo QualityId 5/4/3/2 maps H:K to the four IDs listed after Shell Credit in drops.",
+    "Assumption: transfer the same Sword means to the other four families because cost, reward key, DropPlan 1, rarity slots and all other preview entries match. This is one shared sample, not 2750 claims. Preview quantities are not means. Require 400 ordinary claims per activity, reward level and phase before transfer."
   ],
   "ownerLog": [
     "Log patch 4.0 at SOL3 Phase 8, highest available difficulty. Confirm each exchange and package in game first. Record activity, difficulty, phase, patch, actual cost and all item counts including zeros and Shell Credits. Start with 30 pilot claims per activity and collect 400 total each across players. Keep the raw log for review.",
@@ -20,5 +185,12 @@
     "Forgery, 40 each. Log 145000405 Waveworn Residue for Augusta, 145000205 Phlogiston for Mortefi and 145000305 Helix for Verina. Record all four tiers. For weapons using later families also log 145000426 and 145000427 for broadblades, 145000226 and 145000227 for pistols, 145000326 and 145000327 for rectifiers.",
     "Boss, 60 each. Log 10170 Blighted Crown of Puppet King for Augusta, 204 Rage Tacet Core for Mortefi and 203 Elegy Tacet Core for Verina.",
     "Weekly, 60 each. Log 908 When Irises Bloom for Augusta and 1048 Monument Bell for Mortefi and Verina. Count only paid reward claims."
+  ],
+  "forgeryTotals": [
+    ["2.1", 155, 620000, 38, 265, 1240, 1002],
+    ["2.2", 98, 392000, 14, 161, 784, 622],
+    ["2.3", 131, 524000, 27, 224, 1048, 831],
+    ["2.4", 155, 620000, 32, 264, 1240, 997],
+    ["2.5", 11, 44000, 2, 20, 88, 70]
   ]
 }
