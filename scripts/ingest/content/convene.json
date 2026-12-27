@@ -1,0 +1,212 @@
+{
+  "checkedOn": "2026-12-27",
+  "sources": "docs/backend/sync.md#pool-rules-and-servers",
+  "pools": [
+    {
+      "cardPoolType": 1,
+      "name": "Featured Resonator Convene",
+      "itemKind": "resonator",
+      "guarantee": "fifty_fifty_then_featured",
+      "fourStarPityPulls": 10,
+      "fiveStarPityPulls": 80
+    },
+    {
+      "cardPoolType": 2,
+      "name": "Featured Weapon Convene",
+      "itemKind": "weapon",
+      "guarantee": "always_featured",
+      "fourStarPityPulls": 10,
+      "fiveStarPityPulls": 80
+    },
+    {
+      "cardPoolType": 3,
+      "name": "Standard Resonator Convene",
+      "itemKind": "resonator",
+      "guarantee": "none",
+      "fourStarPityPulls": 10,
+      "fiveStarPityPulls": 80
+    },
+    {
+      "cardPoolType": 4,
+      "name": "Standard Weapon Convene",
+      "itemKind": "weapon",
+      "guarantee": "always_featured",
+      "fourStarPityPulls": 10,
+      "fiveStarPityPulls": 80
+    },
+    {
+      "cardPoolType": 5,
+      "name": "Novice Convene",
+      "itemKind": "resonator",
+      "guarantee": "none",
+      "fourStarPityPulls": 10,
+      "fiveStarPityPulls": 50
+    },
+    {
+      "cardPoolType": 6,
+      "name": "Beginner's Choice Convene",
+      "itemKind": "resonator",
+      "guarantee": "always_featured",
+      "fourStarPityPulls": 10,
+      "fiveStarPityPulls": 80
+    },
+    {
+      "cardPoolType": 7,
+      "name": "Giveback Custom Convene",
+      "itemKind": "resonator",
+      "guarantee": "unknown"
+    },
+    {
+      "cardPoolType": 8,
+      "name": "New Voyage Resonator Convene",
+      "itemKind": "resonator",
+      "guarantee": "fifty_fifty_then_featured",
+      "fourStarPityPulls": 10,
+      "fiveStarPityPulls": 80
+    },
+    {
+      "cardPoolType": 9,
+      "name": "New Voyage Weapon Convene",
+      "itemKind": "weapon",
+      "guarantee": "always_featured",
+      "fourStarPityPulls": 10,
+      "fiveStarPityPulls": 80
+    },
+    {
+      "cardPoolType": 10,
+      "name": "Collab Resonator Convene",
+      "itemKind": "resonator",
+      "guarantee": "fifty_fifty_then_featured",
+      "fourStarPityPulls": 10,
+      "fiveStarPityPulls": 80
+    },
+    {
+      "cardPoolType": 11,
+      "name": "Collab Weapon Convene",
+      "itemKind": "weapon",
+      "guarantee": "always_featured",
+      "fourStarPityPulls": 10,
+      "fiveStarPityPulls": 80
+    },
+    {
+      "cardPoolType": 12,
+      "name": "Reverb Resonator Convene",
+      "itemKind": "resonator",
+      "guarantee": "fifty_fifty_then_featured",
+      "fourStarPityPulls": 10,
+      "fiveStarPityPulls": 80
+    },
+    {
+      "cardPoolType": 13,
+      "name": "Reverb Weapon Convene",
+      "itemKind": "weapon",
+      "guarantee": "always_featured",
+      "fourStarPityPulls": 10,
+      "fiveStarPityPulls": 80
+    }
+  ],
+  "standardFiveStars": [
+    {
+      "kind": "resonator",
+      "resourceId": 1104,
+      "since": "2024-05-23T02:00:00Z"
+    },
+    {
+      "kind": "resonator",
+      "resourceId": 1203,
+      "since": "2024-05-23T02:00:00Z"
+    },
+    {
+      "kind": "resonator",
+      "resourceId": 1301,
+      "since": "2024-05-23T02:00:00Z"
+    },
+    {
+      "kind": "resonator",
+      "resourceId": 1405,
+      "since": "2024-05-23T02:00:00Z"
+    },
+    {
+      "kind": "resonator",
+      "resourceId": 1503,
+      "since": "2024-05-23T02:00:00Z"
+    },
+    {
+      "kind": "weapon",
+      "resourceId": 21010015,
+      "since": "2024-05-23T02:00:00Z"
+    },
+    {
+      "kind": "weapon",
+      "resourceId": 21020015,
+      "since": "2024-05-23T02:00:00Z"
+    },
+    {
+      "kind": "weapon",
+      "resourceId": 21030015,
+      "since": "2024-05-23T02:00:00Z"
+    },
+    {
+      "kind": "weapon",
+      "resourceId": 21040015,
+      "since": "2024-05-23T02:00:00Z"
+    },
+    {
+      "kind": "weapon",
+      "resourceId": 21050015,
+      "since": "2024-05-23T02:00:00Z"
+    },
+    {
+      "kind": "weapon",
+      "resourceId": 21010045,
+      "since": "2025-12-25T03:00:00Z"
+    },
+    {
+      "kind": "weapon",
+      "resourceId": 21020045,
+      "since": "2025-12-25T03:00:00Z"
+    },
+    {
+      "kind": "weapon",
+      "resourceId": 21030045,
+      "since": "2025-12-25T03:00:00Z"
+    },
+    {
+      "kind": "weapon",
+      "resourceId": 21040045,
+      "since": "2025-12-25T03:00:00Z"
+    },
+    {
+      "kind": "weapon",
+      "resourceId": 21050045,
+      "since": "2025-12-25T03:00:00Z"
+    }
+  ],
+  "servers": [
+    {
+      "serverId": "591d6af3a3090d8ea00d8f86cf6d7501",
+      "region": "America",
+      "utcOffsetMinutes": -300
+    },
+    {
+      "serverId": "6eb2a235b30d05efd77bedb5cf60999e",
+      "region": "Europe",
+      "utcOffsetMinutes": 60
+    },
+    {
+      "serverId": "86d52186155b148b5c138ceb41be9650",
+      "region": "Asia",
+      "utcOffsetMinutes": 480
+    },
+    {
+      "serverId": "919752ae5ea09c1ced910dd668a63ffb",
+      "region": "HMT",
+      "utcOffsetMinutes": 480
+    },
+    {
+      "serverId": "10cd7254d57e58ae560b15d51e34b4c8",
+      "region": "SEA",
+      "utcOffsetMinutes": 480
+    }
+  ]
+}

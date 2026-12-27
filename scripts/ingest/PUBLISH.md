@@ -4,7 +4,7 @@ Run commands from the repository root. Keep every published version under `dist/
 
 ## Icons and scanner input
 
-Keep the published `dist/4.0.8-1/game-data.json` for comparison. The first icon build is `4.0.8-2`. Never rebuild a published number with changed bytes.
+Keep the published `dist/4.0.8-1/game-data.json` for comparison. The first icon build is `4.0.8-2`. `4.0.8-3` adds the Convene pools and servers. Never rebuild a published number with changed bytes.
 
 Dry-run fetches referenced textures by path, six requests at most, with positive and 404 results cached by commit under `scripts/ingest/.cache/`. A missing primary variant appears in `report.json` even if a credited Wuthering Tools fallback exists. Network errors stop the build. Missing owners stop publication. Both icon sources have credit rows but **neither is production-allowed**. The owner must approve each used source in `sources.json` before production.
 
@@ -25,9 +25,9 @@ Wreckborn Siren (6000234) lacks the 80×80 variant. Its other three images are a
 
 1. Create a private R2 bucket such as `wuwakit-assets-dev`. Leave public access and r2.dev off. Create an Object Read & Write token scoped to this bucket.
 2. On the dev Convex deployment with the ingest routes installed, set a fresh `INGEST_API_SECRET`. Copy the ingest package's `.env.example` to `.env` in the same directory. Fill the unprefixed fields with the dev HTTPS Convex site URL, the same secret, R2 account ID, bucket name and token credentials. Set `R2_PUBLIC_URL=http://127.0.0.1:8787`. Leave production fields empty.
-3. Run `bun run ingest:dry-run` and review the changes and coverage in `dist/4.0.8-2/report.json`. Keep the report, its checksum and the bundle together.
+3. Run `bun run ingest:dry-run` and review the changes and coverage in `dist/4.0.8-3/report.json`. Keep the report, its checksum and the bundle together.
 4. Start `bun run ingest:serve` in a separate terminal. It serves only matching hash paths on loopback. Run `bun run ingest:publish`. The command checks both the private R2 download and the local HTTP copy before writing Convex rows.
-5. Open the dev site's `/api/manifest/latest` on the Convex site URL. Confirm version `4.0.8-2`. From a page on `http://localhost:3000`, run the following in the browser console with the manifest's public URL and hash substituted.
+5. Open the dev site's `/api/manifest/latest` on the Convex site URL. Confirm version `4.0.8-3`. From a page on `http://localhost:3000`, run the following in the browser console with the manifest's public URL and hash substituted.
 
    ```js
    const response = await fetch("<gameDataUrl>");
@@ -36,13 +36,13 @@ Wreckborn Siren (6000234) lacks the 80×80 variant. Its other three images are a
    console.assert(response.ok && digest.toHex() === "<gameDataHash>");
    ```
 
-6. Run `bun run ingest:activate 4.0.8-1`. Repeat step 5 and check the original URL and hash. Restore the second active version with `bun run ingest:activate 4.0.8-2` if desired. Keep the local server running while using dev.
+6. Run `bun run ingest:activate 4.0.8-2`. Repeat step 5 and check the original URL and hash. Restore the newer version with `bun run ingest:activate 4.0.8-3` if desired. Keep the local server running while using dev.
 
 ## Production setup
 
 1. Create a separate `wuwakit-assets` bucket with a separate bucket-scoped token. Connect `cdn.wuwakit.com`, apply [the dashboard CORS policy](cors.json) and set a Cloudflare Cache Rule for hashed paths under `/game-data/` on that host. Allow caching successful responses for one year. Keep errors uncached.
 2. Set a separate secret on production Convex. Fill only the `PROD_` fields for production, including `PROD_R2_PUBLIC_URL=https://cdn.wuwakit.com`. Keep dev and production deployments and buckets distinct.
 3. Confirm credits and permissions in `sources.json`. The `allowed` list covers the two pinned inputs, WuwaLAB frames and Kuro data. New odds or drop sources also require explicit inclusion. Review a new dry run before releasing.
-4. Only after release approval, run `bun run ingest:publish --prod --confirm-production=4.0.8-2` with the exact current version. Rollback uses `bun run ingest:activate 4.0.8-1 --prod --confirm-production=4.0.8-1` with the selected published version in both places.
+4. Only after release approval, run `bun run ingest:publish --prod --confirm-production=4.0.8-3` with the exact current version. Rollback uses `bun run ingest:activate 4.0.8-2 --prod --confirm-production=4.0.8-2` with the selected published version in both places.
 
 If activation loses every reply, check `/api/manifest/latest` before retrying. The server may already have committed the switch. Repeating the same command is safe.

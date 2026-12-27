@@ -3,6 +3,7 @@ import type { GameDataBundle } from "../../../packages/shared-types/src/generate
 import patch from "../patch.json";
 import type { loadTables } from "./cache";
 import { combatConstants } from "./combat-constants";
+import { convene } from "./convene";
 import { tunerItemId } from "./echo-tables";
 import { normalizeEchoes } from "./echoes";
 import { normalizeKits } from "./effects";
@@ -115,7 +116,7 @@ export const assemble = Effect.fnUntraced(function* ({
     upgradeCosts,
     combatConstants: combat.combatConstants,
     yields,
-    convene: { pools: [], servers: [], standardFiveStars: [] },
+    convene,
     scenarios,
     resonatorDefaults,
   };

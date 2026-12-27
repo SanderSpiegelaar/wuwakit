@@ -150,6 +150,40 @@ Checked on 26 December 2026 by reading source code. No request was sent to the h
 | Expired URL | `code` -1, a Chinese `message`, and an empty `data` list. The source is not sure that this only means expiry. | One: [GoneTone][gt-err]. Others treat every `code` other than 0 as expired. | HTTP status, `code`, and `data` |
 | Request rate | Trackers wait 0.6 or 1 second between pools. [Solaris][so-api] handles HTTP 429. | Two or more: [GoneTone][gt-rate], [Convene Export][ce-rate] | Not tested |
 
+### Pool rules and servers
+
+Checked on 27 December 2026. The values are in `scripts/ingest/content/convene.json`. Every pool guarantees a 4-star within 10 pulls. The 5-star limit is 80, except 50 for type 5.
+
+| Type | Pool | 5-star result | Evidence |
+| --- | --- | --- | --- |
+| 1 | Featured Resonator | 50/50, then featured | Owner's in-game screenshot, [official notice][rules] |
+| 2 | Featured Weapon | Always featured | Owner's in-game screenshot |
+| 3, 5 | Standard Resonator, Novice | No featured item | [Official notice][rules] |
+| 4, 6 | Standard Weapon, Beginner's Choice | Always the chosen target | [Official notice][rules] |
+| 7 | Giveback Custom | Unknown. Two trackers ask for it, one says it does not exist. | [Convene Export][ce-pools] |
+| 8, 9 | New Voyage | Resonator 50/50, weapon always the target | Game8: [Resonator][nv-r], [weapon][nv-w] |
+| 10 | Collab Resonator | 50/50, then featured | [Game8][collab-r]. The official notice only refers to the in-game page. |
+| 11 | Collab Weapon | Always featured | [Official notice][collab-w] |
+| 12 | Reverb Resonator | 50/50, then the chosen target | [Official notice][reverb-r] |
+| 13 | Reverb Weapon | Always the chosen target | [Official notice][reverb-w] |
+
+The pity count of a collab is shared only inside that collab. A later collab may start again at 0. Bundle data does not hold this yet.
+
+The standard 5-stars are the five Resonators and five Winter Brume weapons from launch, plus five Synth Armament weapons since [version 3.0][v3]. The IDs match the Standard Weapon and Beginner's Choice pools in the game data.
+
+Servers use fixed offsets [without daylight saving][reset]: America UTC-5, Europe UTC+1, and Asia, HMT and SEA UTC+8. Three projects agree on the server IDs, such as [kuro.py][kuro-ids]. This is the offset of the server clock. Which clock the history response uses is still open, as in the table above.
+
+[rules]: https://wutheringwaves.kurogames.com/en/main/news/detail/758
+[nv-r]: https://game8.co/games/Wuthering-Waves/archives/599228
+[nv-w]: https://game8.co/games/Wuthering-Waves/archives/599253
+[collab-r]: https://game8.co/games/Wuthering-Waves/archives/603089
+[collab-w]: https://wutheringwaves.kurogames.com/en/main/news/detail/4860
+[reverb-r]: https://wutheringwaves.kurogames.com/en/main/news/detail/5065
+[reverb-w]: https://wutheringwaves.kurogames.com/en/main/news/detail/5076
+[v3]: https://wutheringwaves.kurogames.com/en/main/news/detail/3800
+[reset]: https://resetclock.org/wuthering-waves/daily-reset
+[kuro-ids]: https://github.com/Wuthery/kuro.py/blob/main/kuro/types.py
+
 ### Kuro's terms
 
 Read on 26 December 2026: the [Terms of Use][tos], effective 29 September 2025, and the [Privacy Policy][privacy], effective 6 March 2026. The text never mentions the history URL, log files, or pull trackers. The owner read this summary and accepted the use and its risk on 26 December 2026.

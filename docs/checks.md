@@ -45,6 +45,17 @@ The owner ran both on 2026-12-26 with commit `70a25b4`. The game offers only the
 - A click-through HUD stays invisible until `SetLayeredWindowAttributes` sets its opacity.
 - In windowed mode the captured frame includes the title bar and a one-pixel border. The windowed run stopped after saving the PNG, because the example compared the frame with `GetWindowRect`. It now uses the DWM frame bounds, which has not been rerun.
 
+## VIS-06 · Windows capture
+
+On 2026-12-27 the owner ran `capture_check` on the Windows PC and reported that everything worked as it should. The printed text, OS build and DX mode of each run were not recorded.
+
+- Eight saved images were reviewed. Sizes, colours and rows are correct at 1920×1080, 1920×1200, 2560×1440 and 2560×1600, and resizing gave a new image at the new size.
+- Windowed images include the title bar and a one-pixel border, as in PLAT-02.
+- During a switch of screen mode, one image showed the 2560×1440 game in the top left of a black 3840×2160 frame. The window had grown before the game drew at the new size. A reader must not trust the first frame after `Resized`.
+- No saved image shows settled fullscreen.
+
+## PLAT-02 · Windows setup
+
 Use the local Windows 10 or 11 desktop. Install Git, Rustup and Visual Studio Build Tools with **Desktop development with C++** and a Windows SDK. Only installation may require administrator approval.
 
 ```powershell
