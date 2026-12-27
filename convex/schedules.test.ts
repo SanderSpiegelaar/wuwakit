@@ -69,7 +69,9 @@ test("replayed banners retain history without filling schedule gaps", async () =
         cursor: null,
       })
     ).page;
-  expect(await history(banner.startsAt - 1, banner.startsAt)).toEqual([]);
+  expect(await history(banner.startsAt - 1, banner.startsAt)).toEqual([
+    { banner, current: false },
+  ]);
   expect(await history(banner.startsAt, banner.startsAt)).toEqual([
     { banner, current: true },
   ]);
@@ -87,6 +89,11 @@ test("invalid sources, intervals, JSON or bases reject the whole batch", async (
     { mode: "other" },
     { endsAt: cycles[0].startsAt - 1 },
     { stagesJson: "{" },
+    { stagesJson: '{"demo":{"enemyLevel":"70"}}' },
+    { stagesJson: '{"demo":{"resistances":{"ice":10}}}' },
+    { stagesJson: '{"demo":{"otherEnemies":{"add":{"enemyLevel":1.5}}}}' },
+    { stagesJson: "[]" },
+    { buffsJson: "null" },
   ]) {
     expect(
       // biome-ignore lint/performance/noAwaitInLoops: check each rejected batch in isolation.

@@ -70,6 +70,18 @@ test.each([
   ).toThrow();
 });
 
+test("rejects a duplicate phase in any order", () => {
+  const lower = { ...sample, sol3Phase: 7 };
+  for (const input of [
+    [sample, lower, lower],
+    [lower, lower, sample],
+  ]) {
+    expect(() => Effect.runSync(normalizeYields(rows, input))).toThrow(
+      "Duplicate yield"
+    );
+  }
+});
+
 test("coverage separates sourced materials from missing EXP and credits", () => {
   const value: unknown = structuredClone(golden);
   const bundle = value as GameDataBundle;

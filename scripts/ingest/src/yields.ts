@@ -66,6 +66,7 @@ export const normalizeYields = Effect.fnUntraced(function* (
 ) {
   const exchanges = yield* waveplateExchanges(rows);
   const activities = new Map<number, ActivityYield>();
+  const seen = new Set<string>();
   for (const sample of yield* Schema.decodeUnknownEffect(samples)(input)) {
     const { activityId, sol3Phase, source } = sample;
     const exchange = exchanges.get(activityId);
@@ -78,12 +79,14 @@ export const normalizeYields = Effect.fnUntraced(function* (
         message: `Unknown Waveplate exchange, reward level or item for ${activityId}`,
       });
     }
-    const previous = activities.get(activityId);
-    if (previous?.sol3Phase === sol3Phase) {
+    const key = `${activityId}:${sol3Phase}`;
+    if (seen.has(key)) {
       return yield* new YieldError({
         message: `Duplicate yield for ${activityId} phase ${sol3Phase}`,
       });
     }
+    seen.add(key);
+    const previous = activities.get(activityId);
     if (!previous || previous.sol3Phase < sol3Phase) {
       activities.set(activityId, {
         activityId,

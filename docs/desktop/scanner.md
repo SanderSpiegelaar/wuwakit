@@ -34,7 +34,7 @@ The target is under 20 ms per frame for steps 1, 2, 4, and 5 below, on CPU. Repo
 
 | Screen | Extract or display |
 | --- | --- |
-| Echo Bag | Echo and Sonata IDs, rarity, cost, level, main stat, visible substats, owner, lock, discard |
+| Echo Bag | Echo and Sonata IDs, rarity, cost, level, main stat, visible substats, owner, lock, discard. Only 4-star and 5-star Echoes are read. There are no stills yet to calibrate 2-star and 3-star ribbons, so those are deferred. |
 | Upgrade or Tune | Current piece, level, revealed rolls, and [tuning advice](../core/optimizer.md#echo-tuning) after animation settles. These screens show no Sonata, cost, or owner, and Tune hides the level, so the client [adds them from the same session](../core/account.md#identity-and-updates). Without them, show no verdict. The "Upgraded" result counts as an obstructed `EchoUpgrade`. |
 | Resonator Attributes, Forte, Resonance Chain | Character, level, ascension, stat summary, skill and node state, sequences. Forte and Chain show no name, so read the highlighted portrait. |
 | Resonator Echoes | The selected Echo's details and its slot from 1 to 5, where 1 is the main slot |

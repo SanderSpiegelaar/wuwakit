@@ -285,8 +285,9 @@ fn replay() -> Result<()> {
         passed += 1;
     }
     #[cfg(not(target_arch = "wasm32"))]
-    if let Some(reader) = bag_reader {
-        reader.report();
+    match bag_reader {
+        Some(reader) => reader.report(),
+        None => println!("Echo Bag records: not checked, OCR_MODEL is not set"),
     }
     println!("Screens: {passed} passed, {pending} pending, {missing} missing");
     Ok(())

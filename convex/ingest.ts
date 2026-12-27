@@ -1,5 +1,6 @@
 import type { Infer } from "convex/values";
 import { v } from "convex/values";
+import { validate } from "convex-helpers/validators";
 import type { MutationCtx } from "./_generated/server";
 import { internalMutation } from "./_generated/server";
 import { activeRow } from "./gameData";
@@ -11,6 +12,31 @@ export const batch = v.union(
   v.object({ table: v.literal("banners"), rows: v.array(bannerRow) }),
   v.object({ table: v.literal("gameVersions"), rows: v.array(versionRow) }),
   v.object({ table: v.literal("gameEntities"), rows: v.array(entityRow) })
+);
+
+const resistance = v.optional(v.number());
+// The decoded shape of `CycleStage` in wuwa-schema.
+const enemy = {
+  enemyLevel: v.optional(v.number()),
+  resistances: v.optional(
+    v.object({
+      glacio: resistance,
+      fusion: resistance,
+      electro: resistance,
+      aero: resistance,
+      spectro: resistance,
+      havoc: resistance,
+    })
+  ),
+  enemyBaseDef: v.optional(v.number()),
+};
+const buffs = v.array(v.string());
+const stages = v.record(
+  v.string(),
+  v.object({
+    ...enemy,
+    otherEnemies: v.optional(v.record(v.string(), v.object(enemy))),
+  })
 );
 
 function validInterval(row: Infer<typeof cycleRow | typeof bannerRow>) {
@@ -43,9 +69,23 @@ export function wellFormed(input: Infer<typeof batch>) {
         );
       case "endgameCycles":
         return input.rows.every((row) => {
-          JSON.parse(row.buffsJson);
-          JSON.parse(row.stagesJson);
-          return validInterval(row);
+          const decoded: unknown = JSON.parse(row.stagesJson);
+          return (
+            validate(buffs, JSON.parse(row.buffsJson)) &&
+            validate(stages, decoded) &&
+            Object.values(decoded)
+              .flatMap((stage) => [
+                stage,
+                ...Object.values(stage.otherEnemies ?? {}),
+              ])
+              .every(
+                ({ enemyLevel = 1 }) =>
+                  Number.isInteger(enemyLevel) &&
+                  enemyLevel >= 0 &&
+                  enemyLevel <= 0xff_ff
+              ) &&
+            validInterval(row)
+          );
         });
       case "banners":
         return input.rows.every(

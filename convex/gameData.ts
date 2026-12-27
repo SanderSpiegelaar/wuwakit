@@ -124,6 +124,7 @@ export const activeCycles = query({
   },
 });
 
+// Newest first, with confirmed upcoming banners before the current one.
 export const bannersByPool = query({
   args: { cardPoolType: v.number(), ...scheduleArgs },
   returns: paginationResultValidator(
@@ -132,21 +133,17 @@ export const bannersByPool = query({
   handler: async (ctx, { cardPoolType, now, cursor }) => {
     const result = await ctx.db
       .query("banners")
-      .withIndex("by_pool_start", (q) =>
-        q
-          .eq("cardPoolType", cardPoolType)
-          .lte("startsAt", Math.max(now.utc, now.server))
-      )
+      .withIndex("by_pool_start", (q) => q.eq("cardPoolType", cardPoolType))
       .order("desc")
       .paginate({ cursor, ...pageLimits });
     return {
       ...result,
-      page: result.page
-        .filter((row) => row.startsAt <= now[row.startsBasis])
-        .map(({ _id, _creationTime, ...banner }) => ({
-          banner,
-          current: now[banner.endsBasis] < banner.endsAt,
-        })),
+      page: result.page.map(({ _id, _creationTime, ...banner }) => ({
+        banner,
+        current:
+          banner.startsAt <= now[banner.startsBasis] &&
+          now[banner.endsBasis] < banner.endsAt,
+      })),
     };
   },
 });

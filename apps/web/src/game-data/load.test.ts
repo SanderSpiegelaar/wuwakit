@@ -55,7 +55,7 @@ afterEach(() => {
 
 function tab() {
   const changed = vi.fn<(patch: Patch | undefined) => void>();
-  const data = loader(changed);
+  const data = loader(changed, "1 millis");
   const run = (effect: Effect.Effect<void, never, BundleWorker>) =>
     Effect.runPromise(
       Effect.provideService(effect, BundleWorker, {
@@ -71,7 +71,7 @@ function tab() {
   return {
     changed,
     restore: () => run(data.restore),
-    update: (version: typeof first) => run(data.update(version)),
+    update: (version: typeof first | null) => run(data.update(version)),
     close: data.close,
   };
 }
@@ -142,6 +142,55 @@ test.each([
     reload.close();
   }
 );
+
+test("tries again after a failed download", async () => {
+  const browser = await loaded();
+  fetchBundle
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValueOnce(new Response(next.body));
+  await browser.update(next);
+  expect(browser.changed).toHaveBeenLastCalledWith(
+    expect.objectContaining({ version: next.version })
+  );
+  browser.close();
+});
+
+test("a failed query or another tab does not drop a running download", async () => {
+  const browser = await loaded();
+  const other = tab();
+  await other.restore();
+  let resolve!: (value: Response) => void;
+  fetchBundle.mockReturnValueOnce(
+    new Promise<Response>((done) => {
+      resolve = done;
+    })
+  );
+  const pending = browser.update(next);
+  await vi.waitFor(() => expect(fetchBundle).toHaveBeenCalledTimes(2));
+  await browser.update(null);
+  await other.update(first);
+  resolve(new Response(next.body));
+  await pending;
+  expect(browser.changed).toHaveBeenLastCalledWith(
+    expect.objectContaining({ version: next.version })
+  );
+  browser.close();
+  other.close();
+});
+
+test("a rollback is what an offline reload restores", async () => {
+  const stale = await loaded();
+  const browser = tab();
+  fetchBundle.mockResolvedValueOnce(new Response(next.body));
+  await browser.update(next);
+  await stale.update(first);
+  expect((await readCache()).map(({ patch }) => patch.version)).toEqual([
+    first.version,
+    next.version,
+  ]);
+  stale.close();
+  browser.close();
+});
 
 test("starts offline from the verified stored patch", async () => {
   (await loaded()).close();

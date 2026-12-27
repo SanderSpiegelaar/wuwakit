@@ -50,10 +50,19 @@ export function readCache() {
   });
 }
 
-// A later activation (including a deliberate rollback) supersedes pending downloads.
+// The latest wanted hash of any tab decides what a reload restores. After a
+// rollback the wanted bundle is the stored previous one, so make it current.
 export function want(hash: string) {
-  return transaction("readwrite", (store, index) => {
-    store.put({ ...index, wanted: hash }, "index");
+  return transaction("readwrite", (store, { current, previous }) => {
+    const stored = previous?.hash === hash;
+    store.put(
+      {
+        current: stored ? previous : current,
+        previous: stored ? current : previous,
+        wanted: hash,
+      },
+      "index"
+    );
     return () => true;
   });
 }

@@ -1,5 +1,6 @@
 import type { FunctionReturnType } from "convex/server";
-import { Context, Effect } from "effect";
+import type { Duration } from "effect";
+import { Context, Effect, Schedule } from "effect";
 import type { api } from "../../../../convex/_generated/api";
 import type { Patch } from "./cache";
 import { readCache, save, want } from "./cache";
@@ -80,7 +81,10 @@ const prepare = Effect.fn("gameData.prepare")(function* (
   });
 });
 
-export function loader(changed: (patch: Patch | undefined) => void) {
+export function loader(
+  changed: (patch: Patch | undefined) => void,
+  retryDelay: Duration.Input = "2 seconds"
+) {
   let active: Patch | undefined;
   let worker: Candidate["worker"] | undefined;
   let generation = 0;
@@ -115,14 +119,15 @@ export function loader(changed: (patch: Patch | undefined) => void) {
   });
 
   const update = Effect.fn("gameData.update")(function* (version: Version) {
-    generation += 1;
-    const id = generation;
     if (!version) {
+      // The query failed or nothing is published. Let a running download finish.
       if (!active) {
         changed(undefined);
       }
       return;
     }
+    generation += 1;
+    const id = generation;
     const patch = {
       version: version.version,
       hash: version.gameDataHash.toLowerCase(),
@@ -133,25 +138,38 @@ export function loader(changed: (patch: Patch | undefined) => void) {
     if (id !== generation || active?.hash === patch.hash) {
       return;
     }
-    const candidate = yield* Effect.tryPromise((signal) =>
-      download(version.gameDataUrl, signal)
-    ).pipe(
+    const candidate = yield* Effect.tryPromise((signal) => {
+      if (id !== generation) {
+        throw new Error("Superseded");
+      }
+      return download(version.gameDataUrl, signal);
+    }).pipe(
       Effect.flatMap((bytes) => prepare(patch, bytes)),
+      Effect.tapError(() =>
+        Effect.sync(() => {
+          if (id === generation && !active) {
+            changed(undefined);
+          }
+        })
+      ),
+      // Nothing else asks again while the tab stays open. Waits 2 s to about 4 min.
+      Effect.retry({
+        schedule: Schedule.exponential(retryDelay),
+        times: 7,
+        while: () => id === generation,
+      }),
       Effect.orElseSucceed(() => undefined)
     );
     if (!candidate) {
-      if (id === generation && !active) {
-        changed(undefined);
-      }
       return;
     }
-    const current =
-      id === generation &&
-      (!storage ||
-        (yield* Effect.tryPromise(() => save(patch, candidate.bytes)).pipe(
-          Effect.orElseSucceed(() => true)
-        )));
-    if (current && id === generation) {
+    if (storage && id === generation) {
+      // Another tab may want a different bundle on disk. This tab still uses its own.
+      yield* Effect.tryPromise(() => save(patch, candidate.bytes)).pipe(
+        Effect.ignore
+      );
+    }
+    if (id === generation) {
       activate(patch, candidate);
     } else {
       candidate.worker.terminate();
