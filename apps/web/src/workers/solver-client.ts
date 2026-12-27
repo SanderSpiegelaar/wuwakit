@@ -306,16 +306,10 @@ export function solverClient(connect: (crash: () => void) => Connection) {
     },
     // The verified bytes stay in memory, so this works when browser storage fails.
     bundle(patch: Patch) {
-      return Effect.try({
-        try: () => {
-          if (active?.patch.hash !== patch.hash) {
-            throw new Error("Bundle unavailable");
-          }
-          return active.worker.bundle();
-        },
-        catch: (cause) =>
-          new SolverError({ message: "Bundle unavailable", cause }),
-      });
+      const current = active;
+      return current?.patch.hash === patch.hash
+        ? Effect.sync(() => current.worker.bundle())
+        : Effect.fail(new SolverError({ message: "Bundle unavailable" }));
     },
     pity(patch: Patch, history: string) {
       const current = active;
