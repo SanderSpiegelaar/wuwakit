@@ -239,3 +239,25 @@ fn exact_costs_and_shortlist_scope_survive_missing_baseline() {
         TuningResult::NoTuningData {}
     );
 }
+
+#[test]
+fn missing_gear_limits_tuning_scope() {
+    let (b, mut s) = setup();
+    s.unknown_fields.push(UnknownField {
+        record: SnapshotRecord::Weapon(Uuid::from_u128(100)),
+        path: "level".into(),
+        code: ValidationCode::MissingField,
+    });
+    let result = fit(Advice::new(&b, &s, s.echoes[1].instance_id, 3, None)
+        .unwrap()
+        .start()
+        .finish()
+        .unwrap());
+    assert!(matches!(
+        result.next_tune,
+        ExactTuning::NoBaseline {
+            shortlist_truncated: true,
+            ..
+        }
+    ));
+}

@@ -498,6 +498,15 @@ pub fn compare<'a>(
 }
 
 impl<'a> Scorer<'a> {
+    fn gear_complete(&self) -> bool {
+        self.snapshot.unknown_fields.iter().all(|f| match f.record {
+            SnapshotRecord::Resonator(_) => true,
+            SnapshotRecord::Echo(item) | SnapshotRecord::Weapon(item) => {
+                self.request.exclude.contains(&item)
+            }
+        })
+    }
+
     fn score(
         &mut self,
         weapon: &SolverWeapon,
@@ -564,6 +573,7 @@ impl<'a> Scorer<'a> {
     }
 
     fn finish(self, complete: bool) -> Result<SearchResult, ScoreError> {
+        let full_search = complete && self.gear_complete();
         let Self {
             snapshot,
             plan,
@@ -598,14 +608,7 @@ impl<'a> Scorer<'a> {
         }
         Ok(SearchResult {
             builds,
-            // An unreadable Resonator or an excluded item is not a missing candidate.
-            full_search: complete
-                && snapshot.unknown_fields.iter().all(|f| match f.record {
-                    SnapshotRecord::Resonator(_) => true,
-                    SnapshotRecord::Echo(item) | SnapshotRecord::Weapon(item) => {
-                        self.request.exclude.contains(&item)
-                    }
-                }),
+            full_search,
             unknown_fields: diagnostics(snapshot),
             missing_teammates,
         })

@@ -107,14 +107,13 @@ pub(super) fn prune(run: &mut Run<'_>, default: &ResonatorDefault) {
             // Four dominant items may be occupied. Each other one yields a
             // different replacement, and worn items can still win on moves.
             let better = copies.iter().enumerate().filter(|&(j, other)| {
-                other.rarity >= item.rarity
+                // A better stat can leave the ranked score unchanged.
+                (other.instance_id < item.instance_id || other.owner == owner)
+                    && other.rarity >= item.rarity
                     && hits.get(&other.rarity) == hits.get(&item.rarity)
                     && keys
                         .iter()
                         .all(|&k| stats[j][k as usize] >= stats[i][k as usize])
-                    && keys
-                        .iter()
-                        .any(|&k| stats[j][k as usize] > stats[i][k as usize])
             });
             if item.owner == owner
                 || req.include.contains(&item.instance_id)

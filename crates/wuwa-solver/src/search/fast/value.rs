@@ -380,9 +380,9 @@ impl<'a> Job<'a> {
                 return Ok(None);
             }
         }
-        let result = |i: usize| {
-            self.totals[i].result(&self.plans[i], baseline.is_some(), self.search.truncated)
-        };
+        let truncated = self.search.truncated || !self.search.run.scorer.gear_complete();
+        let result =
+            |i: usize| self.totals[i].result(&self.plans[i], baseline.is_some(), truncated);
         let FullTuning::Exact(next_tune) = result(0)? else {
             unreachable!("one roll is exact")
         };
