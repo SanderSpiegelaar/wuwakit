@@ -177,6 +177,18 @@ export default function ProviderPage() {
           Clear settings
         </Button>
       </div>
+      {process.env.NEXT_PUBLIC_SOLVER_E2E === "1" && (
+        <Button
+          onClick={async () => {
+            const { runFixture } = await import(
+              "../../../e2e/provider-fixture"
+            );
+            await runFixture(setMessage);
+          }}
+        >
+          Open mock planner
+        </Button>
+      )}
       <p role="status">{message}</p>
     </fieldset>
   );
