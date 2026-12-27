@@ -72,6 +72,39 @@ change    { kind: "echo" | "weapon" | "resonator", op: "upsert" | "remove",
 
 Test a lost response, followed by a newer local edit, followed by a retry of the first batch. The newer edit must survive.
 
+### BACK-09 measurements
+
+Measured on 27 December 2026 on the dev deployment `hearty-robin-567`, class `s16`. The whole run used 17 MB of database I/O.
+
+- **Batch limits stay at 250 changes and 500 cleared rows.** The largest share of any transaction limit is 13% (ranges).
+- **Web pages hold 100 Echoes.** One changed Echo then reads 56 KB again, against 282 KB for pages of 500. Loading all 3,000 Echoes reads 1.7 MB at every page size.
+- **Replacing a row costs one extra range, and deleting costs one.**
+
+| Operation | Ranges | Docs read | Docs written | Bytes read | Bytes written | Wall ms |
+| --- | --- | --- | --- | --- | --- | --- |
+| First 250 Echoes | 256/4096 (6.25%) | 2/32000 (0.01%) | 252/16000 (1.57%) | 370/16777216 (0.00%) | 150638/16777216 (0.90%) | 915.0 |
+| Replace 250 Echoes | 506/4096 (12.35%) | 502/32000 (1.57%) | 252/16000 (1.57%) | 281910/16777216 (1.68%) | 150641/16777216 (0.90%) | 908.0 |
+| First upload, peak | 256/4096 (6.25%) | 4/32000 (0.01%) | 252/16000 (1.57%) | 796/16777216 (0.00%) | 150641/16777216 (0.90%) | 915.0 |
+| First upload, total | 8518 | 70 | 8400 | 14286 | 3658392 | 23783.0 |
+| Clear 500 Echoes | 528/4096 (12.89%) | 1000/32000 (3.13%) | 500/16000 (3.13%) | 563000/16777216 (3.36%) | 0/16777216 (0.00%) | 344.0 |
+| Edit one Echo | 8/4096 (0.20%) | 4/32000 (0.01%) | 3/16000 (0.02%) | 1536/16777216 (0.01%) | 989/16777216 (0.01%) | 33.0 |
+| Refresh 100 (0.00563% of 1 GB) | 27/4096 (0.66%) | 100/32000 (0.31%) | 0/16000 (0.00%) | 56300/16777216 (0.34%) | 0/16777216 (0.00%) | 787.4 |
+| Refresh 250 (0.01408% of 1 GB) | 27/4096 (0.66%) | 250/32000 (0.78%) | 0/16000 (0.00%) | 140750/16777216 (0.84%) | 0/16777216 (0.00%) | 818.0 |
+| Refresh 500 (0.02815% of 1 GB) | 27/4096 (0.66%) | 500/32000 (1.56%) | 0/16000 (0.00%) | 281500/16777216 (1.68%) | 0/16777216 (0.00%) | 855.3 |
+
+From the repository root with the Convex CLI signed in, run one copy at a time.
+
+```sh
+bun --no-env-file x convex dev --once --env-file scripts/back09.target
+bun --no-env-file scripts/measure-sync.mjs hearty-robin-567
+```
+
+The internal runner accepts only `!BACK-09-SYNTHETIC-ONLY!`. It clears that account before and after the run. Rerun after interruption. A non-digest device marker lets the real sync mutations resolve only that account after an ownership check. No bearer token hashes to that marker. The internal list and clearing functions share the code that runs after sign-in. Session lookup is excluded.
+
+The first upload comprises 14 inventory batches (3,000 five-substat Echoes, 300 weapons and 50 Resonators) and 20 batches of 250 pulls. Each counter shows usage, the backend limit and percentage. Peaks are per column. Totals span transactions and have no single transaction limit. Wall time includes the action’s mutation round trip, or CLI startup through live delivery for the edit’s refresh. It cannot establish the one-second user-code budget. Compare replace with insert and subtract the two indexed reads (device and Echoes) from the clearing step to check ranges per write.
+
+All three sizes watch the same bag through CLI subscriptions before one existing Echo changes. Refresh percentages use the free plan’s monthly 1 GB. Budget about 120 MB including crash recovery, allowing 2 KB per row for five passes over 8,350 rows (upload and two reads per clearing), 9,000 initial page reads and headroom for receipts, replacements and refreshes. The running total sums reported database bytes, excluding any retries or failed transactions whose counters never returned.
+
 ### Pulls payload
 
 ```text
