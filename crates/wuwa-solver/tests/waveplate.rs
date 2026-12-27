@@ -134,8 +134,9 @@ fn another_owned_exp_item_never_raises_the_cost() {
     };
     step.materials.clear();
     step.exp = 1300;
+    let base = b.upgrade_costs.exp_items[0].clone();
     let exp = |item_id, exp_per_item, fee| {
-        let mut i = b.upgrade_costs.exp_items[0].clone();
+        let mut i = base.clone();
         (i.kind, i.item_id) = (ExpKind::Resonator, item_id);
         (i.exp_per_item, i.shell_credits_per_item) = (exp_per_item, Some(fee));
         i
@@ -148,6 +149,15 @@ fn another_owned_exp_item_never_raises_the_cost() {
     }
     let two = estimate(&b, &step, &[item(9, 1), item(7, 2), item(2, 700)]).unwrap();
     assert_eq!(two.requirements, [item(2, 700), item(7, 2)]);
+    // Three of the middle size beat one large item plus one middle item.
+    step.exp = 8200;
+    b.upgrade_costs.exp_items = vec![exp(9, 3000, 1050), exp(6, 8000, 2800)];
+    for large in [0, 1] {
+        let balances = [item(9, 3), item(6, large), item(2, 3150)];
+        let result = estimate(&b, &step, &balances).unwrap();
+        assert_eq!(result.cost, Cost::Estimated { waveplates: 0 });
+        assert_eq!(result.requirements, [item(2, 3150), item(9, 3)]);
+    }
 }
 
 #[test]

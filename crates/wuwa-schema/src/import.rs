@@ -215,6 +215,7 @@ impl ImportPlan {
                 let stored = &self.before.$field;
                 let output = &mut self.after.$field;
                 let mut displaced = Vec::new();
+                let mut claimed = HashSet::new();
                 let known = |id: &Uuid| stored.iter().any(|old| old.instance_id == *id);
                 let wos = matches!(self.source, ImportSource::Wos { .. });
                 let mut free = stored.clone();
@@ -247,6 +248,7 @@ impl ImportPlan {
                     $(let keep_omitted = wos
                         && item.$hint.is_none()
                         && !stored.iter().any(|e| e.instance_id == row && e.$hint.is_some());)?
+                    let claims = item.equipped_by.flatten().is_some();
                     let read = ($observe)(item);
                     let found = match exact.get(&row) {
                         Some(&id) => ItemMatch::Known(id),
@@ -284,6 +286,9 @@ impl ImportPlan {
                     if !targets.insert(id) {
                         return Err(vec![error(&path, "Two rows target the same item")]);
                     }
+                    if claims {
+                        claimed.insert(id);
+                    }
                     let target = SnapshotRecord::$kind(id);
                     self.matches.push(if stored.iter().any(|old| old.instance_id == id) {
                         ImportMatch::Matched { row: key, target }
@@ -311,10 +316,10 @@ impl ImportPlan {
                         $(output[index].$slot = change.$slot;)?
                     }
                 }
-                // A source without slots can overfill an owner. Its own rows are the newer reading.
+                // A source without slots can overfill an owner. The owners it names are the newer reading.
                 $(for owner in overfilled(output) {
                     for item in output.iter_mut().filter(|e| {
-                        e.equipped_by == Some(Some(owner)) && !targets.contains(&e.instance_id)
+                        e.equipped_by == Some(Some(owner)) && !claimed.contains(&e.instance_id)
                     }) {
                         item.equipped_by = None;
                         item.$slot = None;

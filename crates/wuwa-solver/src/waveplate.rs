@@ -73,6 +73,32 @@ fn price(activity: &ActivityYield, runs: u64) -> u128 {
     u128::from(runs) * u128::from(activity.waveplates_per_run)
 }
 
+// Counts of owned items, largest first, that cover the need with the least EXP to spare, since EXP
+// costs credits. None when the items are not enough.
+fn least_waste(items: &[(u64, u64)], need: u64) -> Option<(u64, Vec<u64>)> {
+    let (&(exp, stock), rest) = items.split_first()?;
+    let fit = stock.min(need / exp);
+    let mut best: Option<(u64, Vec<u64>)> = None;
+    // shortcut: smaller items replace at most eight of a larger one, which is enough for the game's
+    // 1,000, 3,000, 8,000 and 20,000 EXP items. Widen it if a patch adds other sizes.
+    for count in (fit.saturating_sub(8)..=stock.min(fit + 1)).rev() {
+        let found = match need.checked_sub(count * exp) {
+            None | Some(0) => Some((count * exp - need, vec![0; rest.len()])),
+            Some(left) => least_waste(rest, left),
+        };
+        if let Some((waste, mut counts)) = found
+            && best.as_ref().is_none_or(|(least, _)| waste < *least)
+        {
+            counts.insert(0, count);
+            best = Some((waste, counts));
+            if waste == 0 {
+                break;
+            }
+        }
+    }
+    best
+}
+
 fn add_exp(
     bundle: &GameDataBundle,
     step: &UpgradeCost,
@@ -96,7 +122,6 @@ fn add_exp(
         .filter(|i| i.kind == kind)
         .collect();
     items.sort_by_key(|i| (std::cmp::Reverse(i.exp_per_item), i.item_id));
-    let mut remaining = step.exp;
     let mut use_items = |item: &ExpItem, count: u64| -> Result<(), ValidationError> {
         let qty = bill.entry(item.item_id).or_default();
         *qty = qty.checked_add(count).ok_or_else(overflow)?;
@@ -105,15 +130,9 @@ fn add_exp(
         *credits = credits.checked_add(fee).ok_or_else(overflow)?;
         Ok(())
     };
-    // Use whole owned items that fit. When they leave a tail, one more item of some size covers it
-    // and replaces every smaller one. Take the size that wastes the least EXP, since EXP costs credits.
-    let mut fit: Vec<(&ExpItem, u64)> = Vec::new();
-    let mut cover: Option<(u64, Vec<(&ExpItem, u64)>)> = None;
-    for &item in &items {
-        if remaining == 0 {
-            break;
-        }
-        let stock = owned.get(&item.item_id).copied().unwrap_or_else(|| {
+    let mut stock = Vec::new();
+    for item in &items {
+        let have = owned.get(&item.item_id).copied().unwrap_or_else(|| {
             assumed.insert(item.item_id);
             0
         });
@@ -122,29 +141,19 @@ fn add_exp(
             .iter()
             .find(|m| m.item_id == item.item_id)
             .map_or(0, |m| m.quantity);
-        let stock = stock.saturating_sub(reserved);
-        let count = stock.min(u64::from(remaining / item.exp_per_item));
-        if stock > count {
-            let mut used = fit.clone();
-            used.push((item, count + 1));
-            let waste = (count + 1) * u64::from(item.exp_per_item) - u64::from(remaining);
-            if cover.as_ref().is_none_or(|(least, _)| waste <= *least) {
-                cover = Some((waste, used));
-            }
+        stock.push((u64::from(item.exp_per_item), have.saturating_sub(reserved)));
+    }
+    if let Some((_, counts)) = least_waste(&stock, step.exp.into()) {
+        for (item, count) in items.into_iter().zip(counts) {
+            use_items(item, count)?;
         }
-        fit.push((item, count));
-        remaining -= count as u32 * item.exp_per_item;
-    }
-    let done = remaining == 0 || cover.is_some();
-    let used = match cover {
-        Some((_, used)) if remaining > 0 => used,
-        _ => fit,
-    };
-    for (item, count) in used {
-        use_items(item, count)?;
-    }
-    if done {
         return Ok(None);
+    }
+    // The owned items are not enough, so use them all.
+    let mut remaining = step.exp;
+    for (item, (_, count)) in items.iter().zip(stock) {
+        use_items(item, count)?;
+        remaining -= count as u32 * item.exp_per_item;
     }
     let choice = items
         .into_iter()

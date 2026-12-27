@@ -302,6 +302,11 @@ fn a_source_without_slots_never_leaves_more_than_five_echoes_on_one_owner() {
         answers.push(ImportAnswer::New { row });
     }
     doc.echoes.remove(0);
+    // A row that matches a stored copy but does not know its owner makes no claim.
+    let mut unclaimed = doc.echoes[1].clone();
+    unclaimed.instance_id = Uuid::from_u128(300);
+    (unclaimed.equipped_by, unclaimed.equipped_slot) = (None, None);
+    records.echoes.push(unclaimed);
     let source = ImportSource::Observations {
         records,
         unsupported_fields: vec![],
