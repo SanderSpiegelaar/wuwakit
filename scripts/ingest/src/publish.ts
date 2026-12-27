@@ -16,11 +16,22 @@ export const sha256 = (bytes: Uint8Array) =>
   createHash("sha256").update(bytes).digest("hex");
 export const versionPattern = /^\d+\.\d+\.\d+-[1-9]\d*$/u;
 
+const iconRecord = Schema.Struct({
+  id: Schema.String,
+  assets: Schema.Array(
+    Schema.Struct({
+      source: Schema.Literals(["alt3ri", "tools_assets"]),
+      key: Schema.String,
+    })
+  ),
+});
+const iconKey = /^icons\/(?<hash>[a-f0-9]{64})\.(?:webp|png)$/u;
 const reportSchema = Schema.fromJsonString(
   Schema.Struct({
     version: Schema.String,
     sha256: Schema.String,
     bytes: Schema.Int,
+    icons: Schema.Array(iconRecord),
   })
 );
 
@@ -93,6 +104,66 @@ export function approved(bundle: GameDataBundle, prod: boolean) {
   });
 }
 
+export const checkedIcons = Effect.fnUntraced(function* (
+  bundle: GameDataBundle,
+  records: readonly (typeof iconRecord.Type)[],
+  prod: boolean,
+  dir: string
+) {
+  const owners = new Map<string, string[]>();
+  for (const rows of Object.values(bundle.entities)) {
+    for (const { entity } of rows) {
+      owners.set(entity.slug, entity.assetKeys);
+    }
+  }
+  for (const echo of bundle.entities.echoes) {
+    for (const [i, p] of echo.phantoms.entries()) {
+      owners.set(`${echo.entity.slug}/phantom-${i}`, p.assetKeys);
+    }
+  }
+  const keys = new Map<string, string>();
+  for (const { id, assets } of records) {
+    const refs = owners.get(id);
+    const listed = [...new Set(assets.map((a) => a.key))];
+    if (
+      !refs?.length ||
+      refs.length !== listed.length ||
+      refs.some((key, i) => key !== listed[i])
+    ) {
+      return yield* fail(`Missing or mismatched icon: ${id}`);
+    }
+    owners.delete(id);
+    for (const { key, source } of assets) {
+      const hash = iconKey.exec(key)?.groups?.hash;
+      if (
+        !(hash && sources[source]?.trim()) ||
+        (prod && !sources.allowed.includes(source))
+      ) {
+        return yield* fail(`Invalid icon key or unapproved source: ${id}`);
+      }
+      keys.set(key, hash);
+    }
+  }
+  if (owners.size) {
+    return yield* fail("Incomplete icon report");
+  }
+  return yield* Effect.forEach(
+    keys,
+    ([key, hash]) =>
+      Effect.tryPromise({
+        try: async () => {
+          const bytes = await readFile(`${dir}/${key}`);
+          if (sha256(bytes) !== hash) {
+            throw fail("Icon hash mismatch");
+          }
+          return { key, bytes, hash };
+        },
+        catch: () => fail(`Missing or corrupt icon: ${key}`),
+      }),
+    { concurrency: 6 }
+  );
+});
+
 export const snapshot = Effect.fnUntraced(function* (
   version: string,
   prod: boolean
@@ -145,7 +216,13 @@ export const snapshot = Effect.fnUntraced(function* (
     try: () => batches(entityRows(bundle, version)),
     catch: () => fail("Invalid entity batch"),
   });
-  return { version, bytes, hash: report.sha256, bodies };
+  const icons = yield* checkedIcons(
+    bundle,
+    report.icons,
+    prod,
+    `dist/${version}`
+  );
+  return { version, bytes, hash: report.sha256, bodies, icons };
 });
 
 export const poster =
@@ -159,6 +236,16 @@ export const poster =
       },
     });
 
+export function contentType(key: string) {
+  if (key.endsWith(".webp")) {
+    return "image/webp";
+  }
+  if (key.endsWith(".png")) {
+    return "image/png";
+  }
+  return key.endsWith(".json") ? "application/json" : "text/plain";
+}
+
 export const storage =
   (sign: (key: string, method: "GET" | "PUT") => string) =>
   (key: string, body?: Buffer<ArrayBuffer>) => {
@@ -170,9 +257,7 @@ export const storage =
       headers: body
         ? {
             "If-None-Match": "*",
-            "Content-Type": key.endsWith(".json")
-              ? "application/json"
-              : "text/plain",
+            "Content-Type": contentType(key),
           }
         : undefined,
     });
@@ -240,17 +325,31 @@ export const publish = Effect.fnUntraced(function* (
   const { version, bytes, hash, bodies } = release;
   const key = `game-data/${version}/${hash}.json`;
   const gameDataUrl = new URL(key, target.publicUrl).href;
-  yield* send(() => target.object(key, bytes));
-  if (target.dev) {
-    const stored = yield* send(() => target.object(key));
-    if (sha256(stored.bytes) !== hash) {
-      return yield* fail("Private bucket hash mismatch");
+  const upload = Effect.fnUntraced(function* (
+    path: string,
+    data: Buffer<ArrayBuffer>,
+    expected: string
+  ) {
+    yield* send(() => target.object(path, data));
+    if (target.dev) {
+      const stored = yield* send(() => target.object(path));
+      if (sha256(stored.bytes) !== expected) {
+        return yield* fail("Private bucket hash mismatch");
+      }
     }
-  }
-  const downloaded = yield* send(() => new Request(gameDataUrl));
-  if (sha256(downloaded.bytes) !== hash) {
-    return yield* fail("Download hash mismatch");
-  }
+    const downloaded = yield* send(
+      () => new Request(new URL(path, target.publicUrl))
+    );
+    if (sha256(downloaded.bytes) !== expected) {
+      return yield* fail("Download hash mismatch");
+    }
+  });
+  yield* Effect.forEach(
+    release.icons,
+    (icon) => upload(`game-data/${version}/${icon.key}`, icon.bytes, icon.hash),
+    { concurrency: 6, discard: true }
+  );
+  yield* upload(key, bytes, hash);
   // Convex upserts replace rows. Reserve the version before any row can change.
   const marker = `versions/${version}.sha256`;
   yield* send(() => target.object(marker, Buffer.from(hash)));

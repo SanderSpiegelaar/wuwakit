@@ -10,10 +10,12 @@ import golden from "../../../tests/golden/bundle/valid.json";
 import patch from "../patch.json";
 import entities from "../samples/gameEntities.json";
 import versions from "../samples/gameVersions.json";
+import sources from "../sources.json";
 import {
   activate,
   approved,
   batches,
+  checkedIcons,
   entityRows,
   poster,
   publish,
@@ -33,7 +35,7 @@ const { releasedAt } = metadata;
 const bytes = Buffer.from(JSON.stringify(bundle));
 const hash = sha256(bytes);
 const rows = entityRows(bundle, version);
-const release = { bytes, hash, version, bodies: batches(rows) };
+const release = { icons: [], bytes, hash, version, bodies: batches(rows) };
 
 test("committed entity sample round trips and an unsettled source blocks prod", () => {
   const resonators = [JSON.parse(sample.payloadJson)];
@@ -170,6 +172,68 @@ async function mock(fault: string) {
   };
 }
 
+test("an absent icon credit prevents all writes, even for an existing report", async () => {
+  const server = await mock("success");
+  const original = sources.alt3ri;
+  const [item] = bundle.entities.items;
+  if (!item) {
+    throw new Error("Missing sample");
+  }
+  const key = `icons/${hash}.webp`;
+  const sampleBundle = {
+    ...bundle,
+    entities: {
+      items: [{ ...item, entity: { ...item.entity, assetKeys: [key] } }],
+      resonators: [],
+      weapons: [],
+      echoes: [],
+      sonatas: [],
+    },
+  };
+  try {
+    Reflect.deleteProperty(sources, "alt3ri");
+    const run = Effect.gen(function* () {
+      const icons = yield* checkedIcons(
+        sampleBundle,
+        [{ id: item.entity.slug, assets: [{ key, source: "alt3ri" }] }],
+        false,
+        "dist"
+      );
+      yield* publish({ ...release, icons }, server.target);
+    });
+    await expect(Effect.runPromise(run)).rejects.toThrow("unapproved");
+    expect(server.objects.size).toBe(0);
+    expect(server.writes).toEqual([]);
+  } finally {
+    sources.alt3ri = original;
+    server.close();
+  }
+});
+
+test("uploads the icon once and verifies both copies before activation", async () => {
+  const server = await mock("success");
+  const data = Buffer.from("mock image");
+  const digest = sha256(data);
+  const key = `icons/${digest}.webp`;
+  const path = `/private/game-data/${version}/${key}`;
+  const run = () =>
+    Effect.runPromise(
+      publish(
+        { ...release, icons: [{ key, bytes: data, hash: digest }] },
+        server.target
+      )
+    );
+  try {
+    await run();
+    expect(server.objects.get(path)).toEqual(data);
+    server.objects.set(path, Buffer.from("corrupt"));
+    await expect(run()).rejects.toThrow("Private bucket hash mismatch");
+    expect(server.writes).toEqual(order);
+  } finally {
+    server.close();
+  }
+});
+
 const order = ["gameEntities", "gameVersions", "activate"];
 test.each([
   ["upload", 3, []],
@@ -233,6 +297,7 @@ test("rejects missing dist, edited report and changed bytes of the same size", a
   const report = Buffer.from(
     JSON.stringify({
       version: patch.version,
+      icons: [],
       sha256: hash,
       bytes: bytes.length,
     })
