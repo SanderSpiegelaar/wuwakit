@@ -14,6 +14,8 @@ const row = <F extends Schema.Struct.Fields>(fields: F) =>
   Schema.Struct({ Id: number, ...fields });
 
 export const tables = {
+  "exchangereward/exchangereward": row({ Cost: pairs, RewardId: pairs }),
+  "drop/droppackage": row({ DropPreview: pairs }),
   "role/roleexpitem": row({ BasicExp: number }),
   "weapon/weaponexpitem": row({ BasicExp: number, Cost: number }),
   "phantom/phantomexpitem": Schema.Struct({ ItemId: number, Exp: number }),

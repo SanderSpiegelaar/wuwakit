@@ -15,6 +15,7 @@ import { normalizeScenarios } from "./scenarios";
 import { substatTiers } from "./substats";
 import { normalizeUpgradeCosts } from "./upgrade-costs";
 import { normalizeWeapons } from "./weapons";
+import { normalizeYields, yieldCoverage } from "./yields";
 
 export class BundleError extends Data.TaggedError("BundleError")<{
   message: string;
@@ -102,7 +103,7 @@ export const assemble = Effect.fnUntraced(function* ({
     equipment: Object.values(gear).flatMap((map) => [...map.values()].flat()),
   });
   const upgradeCosts = yield* normalizeUpgradeCosts(rows);
-  const yields: GameDataBundle["yields"] = [];
+  const { yields, unsourced } = yield* normalizeYields(rows);
   const { items } = yield* normalizeItems(
     materialIds(upgradeCosts, echoTables.costs, yields),
     rows["item/iteminfo"],
@@ -134,6 +135,7 @@ export const assemble = Effect.fnUntraced(function* ({
         name: weapons.find((w) => w.id === gap.id)?.entity.names.en,
       })),
       equipment: equipmentCoverage(gear),
+      yields: { ...yieldCoverage(bundle), unsourcedByWaveplateCost: unsourced },
     },
   };
 });
