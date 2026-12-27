@@ -261,7 +261,7 @@
   },
   {
     "cardPoolType": 1,
-    "featuredIds": [1409],
+    "featuredIds": [1409, 1109],
     "startsAt": 1781776800000,
     "startsBasis": "server",
     "endsAt": 1783598400000,
@@ -271,7 +271,7 @@
   },
   {
     "cardPoolType": 2,
-    "featuredIds": [21020056],
+    "featuredIds": [21020056, 21050086],
     "startsAt": 1781776800000,
     "startsBasis": "server",
     "endsAt": 1783598400000,
@@ -284,7 +284,7 @@
     "featuredIds": [1109],
     "startsAt": 1781344800000,
     "startsBasis": "server",
-    "endsAt": 1783598400000,
+    "endsAt": 1781776800000,
     "endsBasis": "server",
     "patchVersion": "3.4",
     "sourceUrl": "https://wutheringwaves.kurogames.com/en/main/news/detail/4885"
@@ -294,7 +294,7 @@
     "featuredIds": [21050086],
     "startsAt": 1781344800000,
     "startsBasis": "server",
-    "endsAt": 1783598400000,
+    "endsAt": 1781776800000,
     "endsBasis": "server",
     "patchVersion": "3.4",
     "sourceUrl": "https://wutheringwaves.kurogames.com/en/main/news/detail/4894"

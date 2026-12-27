@@ -2,7 +2,7 @@
 
 Coverage starts on 2026-06-08, the beginning of the patch containing the oldest pulls in the roughly six-month history on 2026-12-27. The last confirmed window closes on 2027-02-01 at noon server time. Leave gaps empty. Have the owner confirm each patch before upload.
 
-Each row groups all featured five-stars sharing a history pool and opening time. Use the complete illustrated schedule when the text notice only lists reruns. The 3.4 Lucilla and Cartethyia windows overlap from June 18. Their different starts give them separate keys. The solver treats simultaneous matching rows as ambiguous.
+Each row is one window in which a history pool's featured five-stars stay the same. Use the complete illustrated schedule when the text notice only lists reruns. The solver cannot use two rows that cover one pull, so start a new row when a pool's featured set changes. In 3.4 the Lucilla row stops when Cartethyia joins on June 18, and the next row lists both until July 9.
 
 Kuro lists the final minute inclusively. Store the next minute as the exclusive end, so 09:59 hands off to 10:00. Encode server wall times as UTC milliseconds. For update openings use the scheduled end of maintenance at 11:00 UTC+8 (03:00 UTC), per Kuro's notices for [4.0](https://wutheringwaves.kurogames.com/en/main/news/detail/5930), [3.8](https://wutheringwaves.kurogames.com/en/main/news/detail/5705), [3.7](https://wutheringwaves.kurogames.com/en/main/news/detail/5476), [3.6](https://wutheringwaves.kurogames.com/en/main/news/detail/5281), [3.5](https://wutheringwaves.kurogames.com/en/main/news/detail/4973) and [3.4](https://wutheringwaves.kurogames.com/en/main/news/detail/4765).
 
