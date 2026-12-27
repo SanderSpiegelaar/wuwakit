@@ -270,7 +270,7 @@ interface Target {
   post: ReturnType<typeof poster>;
 }
 
-const send = Effect.fnUntraced(
+export const send = Effect.fnUntraced(
   function* (make: () => Request) {
     const request = yield* Effect.try({
       try: make,
