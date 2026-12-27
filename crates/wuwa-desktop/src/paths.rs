@@ -9,7 +9,7 @@ use std::{
 pub struct Paths {
     pub data: PathBuf,
     _lock: Arc<File>,
-    pub(crate) patch: Arc<tokio::sync::OnceCell<anyhow::Result<crate::patch_data::Patch>>>,
+    pub(crate) patch: Arc<tokio::sync::OnceCell<crate::patch_data::Patch>>,
 }
 
 impl Paths {

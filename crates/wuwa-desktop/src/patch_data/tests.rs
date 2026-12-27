@@ -114,6 +114,8 @@ async fn wrong_hash_is_rejected() -> Result<()> {
         .unwrap();
     assert!(err.to_string().contains("SHA-256"));
     assert_eq!(Store::open(&paths).await?.versions().await?, (None, None));
+    let patch = serve(&paths, FIRST, BUNDLE, Bundle, FILES).await?;
+    assert_eq!(patch.version, FIRST);
     Ok(())
 }
 

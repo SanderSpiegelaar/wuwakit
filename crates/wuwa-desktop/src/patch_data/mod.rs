@@ -50,13 +50,9 @@ impl Patch {
 }
 
 impl Paths {
-    /// Await on Tokio. All callers share the startup request and the process lock.
+    /// Await on Tokio. All callers share one patch. After a failure the next call tries again.
     pub async fn patch_data(&self, base: Option<&Url>) -> Result<&Patch> {
-        self.patch
-            .get_or_init(|| start(self, base))
-            .await
-            .as_ref()
-            .map_err(|e| anyhow!("{e:#}"))
+        self.patch.get_or_try_init(|| start(self, base)).await
     }
 }
 
@@ -178,7 +174,9 @@ fn write(path: &Path, bytes: &[u8]) -> Result<()> {
 // Stage on the same filesystem and verify the bytes on disk before publishing.
 async fn update(root: &Path, base: &Url, current: Option<&Patch>) -> Result<Option<Patch>> {
     let client = Client::builder()
-        .timeout(Duration::from_secs(30))
+        // Sizes are limited, so a slow connection may take longer in total.
+        .connect_timeout(Duration::from_secs(10))
+        .read_timeout(Duration::from_secs(30))
         .redirect(reqwest::redirect::Policy::none())
         .build()?;
     let bytes = get(
