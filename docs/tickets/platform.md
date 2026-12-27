@@ -26,14 +26,14 @@ Scope: the workspace, CI, the two feasibility checks, one end-to-end check per p
 
 **Phase** 0 · **Size** S · **Needs** none
 
-**Goal.** A fresh clone installs, builds, and passes `just verify-all`. The scaffold is on `main` since December 26, 2026. What remains is the check below.
+**Goal.** A fresh clone installs, builds, and passes `just verify-ci`. The scaffold is on `main` since December 26, 2026. What remains is the check below.
 
 **Do.**
 - Compare the paths with the [workspace map](../architecture.md#workspace-map). Add `.gitattributes` with `* text=auto eol=lf`, so golden JSON and hashes match on Windows.
 - Better Auth and the Convex schema come from BACK. Do not add them here.
 
 **Done when.**
-- In a fresh clone, `bun install --frozen-lockfile` and `just verify-all` pass.
+- In a fresh clone, `bun install --frozen-lockfile` and `just verify-ci` pass.
 - `cargo run -p wuwakit-desktop` opens the window on macOS.
 - `git ls-files` lists no `.env` file, build output, or video.
 
@@ -131,7 +131,7 @@ Scope: the workspace, CI, the two feasibility checks, one end-to-end check per p
 **Goal.** A recognition regression turns a pull request red.
 
 **Do.**
-- Add `just verify-vision` to `verify-all` and to CI on Linux and Windows. Cache the OCR models by their SHA-256.
+- Add `just verify-vision` to `verify-ci` and to CI on Linux and Windows. Cache the OCR models by their SHA-256.
 - Upload `target/vision-debug/` when the job fails.
 - `fixtures/heavy/` is not in Git. Show its cases as [missing, not passed](../desktop/fixtures.md#label-and-replay).
 - Do not gate on the 20 ms target. CI hardware varies. VIS measures it on a named CPU.
@@ -244,7 +244,7 @@ Scope: the workspace, CI, the two feasibility checks, one end-to-end check per p
 
 **Done when.**
 - From an installed app and from the site, the link opens the commit that built it.
-- A build from the source archive, following the README, passes `just verify-all` on a clean machine.
+- A build from the source archive, following the README, passes `just verify-ci` on a clean machine.
 - CI fails when a new Rust dependency has a licence outside the allowed list.
 - The history scan result is in the pull request.
 
