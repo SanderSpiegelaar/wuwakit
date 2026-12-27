@@ -17,7 +17,13 @@ test("BACK-09 refuses other deployments and other tenants, even on cleanup", asy
     "https://hearty-robin-567.eu-west-1.convex.cloud"
   );
   const foreign = "alice" as typeof userId;
-  for (const operation of ["pair", "diff", "unpair", "clear"] as const) {
+  for (const operation of [
+    "pair",
+    "diff",
+    "import",
+    "unpair",
+    "clear",
+  ] as const) {
     // biome-ignore lint/performance/noAwaitInLoops: test each boundary independently.
     await expect(
       t.mutation(step, { userId: foreign, operation, offset: 0 })

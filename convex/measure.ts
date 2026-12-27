@@ -9,7 +9,7 @@ import {
   internalMutation,
   internalQuery,
 } from "./_generated/server";
-import { echoPage } from "./account";
+import { echoPage, IMPORT_LIMIT, saveImport } from "./account";
 import { clearPairingStep, resolveDevice } from "./devices";
 import { parsePulls } from "./pulls";
 import { parseDiff } from "./sync";
@@ -178,6 +178,7 @@ const operation = literals(
   "pulls",
   "replace",
   "edit",
+  "import",
   "unpair",
   "clear"
 );
@@ -232,7 +233,21 @@ export const step = internalMutation({
   ): Promise<Infer<typeof result>> => {
     devOnly();
     let count = 0;
-    if (op === "unpair") {
+    if (op === "import") {
+      // Replace changed Echoes in the populated bag after the subscription edit.
+      const echoes = Array.from(
+        { length: IMPORT_LIMIT },
+        (_, n) => change(n, n === 0 || n >= 250).record
+      );
+      count = await saveImport(ctx, userId, {
+        echoes,
+        weapons: [],
+        resonators: [],
+      });
+      if (count !== IMPORT_LIMIT) {
+        throw new Error("Incomplete import");
+      }
+    } else if (op === "unpair") {
       await unpair(ctx);
     } else if (op === "clear") {
       count = await clearPairingStep(ctx, userId, false);
@@ -265,7 +280,7 @@ export const step = internalMutation({
 
 const sample = v.object({ ...result.fields, operation, ms: v.number() });
 export const run = internalAction({
-  args: { ...tenant, phase: literals("upload", "edit", "cleanup") },
+  args: { ...tenant, phase: literals("upload", "edit", "import", "cleanup") },
   returns: v.object({ deploymentClass: v.string(), samples: v.array(sample) }),
   handler: async (ctx, { phase }) => {
     devOnly();
@@ -301,7 +316,10 @@ export const run = internalAction({
       }
       await measure("replace");
     } else {
-      await measure("edit");
+      if (phase === "import") {
+        await measure("unpair");
+      }
+      await measure(phase);
     }
     return {
       deploymentClass: (await ctx.meta.getDeploymentMetadata()).class,
