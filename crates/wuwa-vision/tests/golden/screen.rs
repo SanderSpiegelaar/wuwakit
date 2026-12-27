@@ -26,7 +26,8 @@ fn resized(frame: &Frame, width: usize, height: usize) -> Frame {
 
 pub(super) fn check(path: &Path, frame: &Frame, label: &Label, original: &Screen) {
     let expected = format!("{:?}", label.screen);
-    let verify = |screen: &Screen, size| {
+    let verify = |screen: &Screen, input: &Frame| {
+        let size = input.size();
         if path.components().any(|c| c.as_os_str() == "negative") {
             assert!(
                 screen.state == ScreenState::Unknown || screen.obstructed,
@@ -41,6 +42,7 @@ pub(super) fn check(path: &Path, frame: &Frame, label: &Label, original: &Screen
                 .bag
                 .as_ref()
                 .unwrap_or_else(|| panic!("{path:?} {size:?}"));
+            super::icons::check(input, bag, label, path);
             if let Some(level) = label.level {
                 let level_width = bag.level.right - bag.level.left;
                 let panel_width = bag.rarity.right - bag.rarity.left;
@@ -55,10 +57,11 @@ pub(super) fn check(path: &Path, frame: &Frame, label: &Label, original: &Screen
             }
         }
     };
-    verify(original, frame.size());
+    verify(original, frame);
     for (width, height) in [(1920, 1080), (2560, 1440)] {
-        let scaled = classify(&resized(frame, width, height));
-        verify(&scaled, (width, height));
+        let input = resized(frame, width, height);
+        let scaled = classify(&input);
+        verify(&scaled, &input);
         assert_eq!(original.obstructed, scaled.obstructed, "{path:?} {height}");
         if let (Some(a), Some(b)) = (&original.bag, &scaled.bag) {
             for (r, s) in a.fields().zip(b.fields()) {

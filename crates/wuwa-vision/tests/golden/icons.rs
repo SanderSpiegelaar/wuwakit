@@ -1,0 +1,274 @@
+use super::{Frame, Label, Path};
+use sha2::{Digest, Sha256};
+use std::sync::LazyLock;
+use wuwakit_schema::{
+    GameDataBundle, ScannerManifest,
+    manifest::{
+        EntityKind::{self, *},
+        IconHash,
+    },
+};
+use wuwakit_vision::{
+    anchors::EchoBag,
+    icons::Owner,
+    manifest::{Manifest, Template},
+};
+
+fn sha(bytes: &[u8]) -> String {
+    use std::fmt::Write;
+    Sha256::digest(bytes)
+        .iter()
+        .fold(String::new(), |mut s, b| {
+            write!(s, "{b:02x}").unwrap();
+            s
+        })
+}
+
+static ROWS: LazyLock<Vec<Template>> =
+    LazyLock::new(|| serde_json::from_str(include_str!("panel-hashes.json")).unwrap());
+
+// Populate only the entity references CORE-09 checks. The patch bundle stays local.
+static BUNDLE: LazyLock<GameDataBundle> = LazyLock::new(|| {
+    let mut b: GameDataBundle =
+        serde_json::from_str(include_str!("../../../../tests/golden/bundle/valid.json")).unwrap();
+    let e = &mut b.entities;
+    for t in ROWS.iter() {
+        let id = t.base_id;
+        match t.kind {
+            Echo => {
+                let mut x = e.echoes[0].clone();
+                x.id = id;
+                e.echoes.push(x);
+            }
+            Sonata => {
+                let mut x = e.sonatas[0].clone();
+                x.id = id.try_into().unwrap();
+                e.sonatas.push(x);
+            }
+            Resonator => {
+                use wuwakit_schema::bundle::entities::Element::*;
+                let mut x = e.resonators[0].clone();
+                x.id = id;
+                if let Some(element) = match id {
+                    1309 | 1310 => Some(Electro),
+                    1406 | 1408 => Some(Aero),
+                    1501 | 1502 => Some(Spectro),
+                    1604 | 1605 => Some(Havoc),
+                    _ => None,
+                } {
+                    x.entity.slug = format!("rover-{id}");
+                    x.element = element;
+                }
+                e.resonators.push(x);
+            }
+            _ => unreachable!(),
+        }
+    }
+    b
+});
+
+fn load(omit: Option<(EntityKind, u32)>) -> Manifest {
+    let rows: Vec<_> = ROWS
+        .iter()
+        .filter(|t| Some((t.kind, t.base_id)) != omit)
+        .collect();
+    let mut data: ScannerManifest =
+        serde_json::from_str(include_str!("../../../../tests/golden/manifest/valid.json")).unwrap();
+    data.icon_hashes = rows
+        .iter()
+        .map(|t| IconHash {
+            kind: t.kind,
+            base_id: t.base_id,
+            hash: t.hash.clone(),
+        })
+        .collect();
+    let bytes = serde_json::to_vec(&rows).unwrap();
+    data.template_bundle.as_mut().unwrap().sha256 = sha(&bytes);
+    let json = serde_json::to_string(&data).unwrap();
+    let mut active = None;
+    Manifest::install(
+        &mut active,
+        &json,
+        &sha(json.as_bytes()),
+        &BUNDLE,
+        Some(&bytes),
+    )
+    .unwrap();
+    active.unwrap()
+}
+
+static ACTIVE: LazyLock<Manifest> = LazyLock::new(|| load(None));
+
+#[test]
+fn bad_update_preserves_last_good_patch() {
+    let mut active = Some(load(None));
+    let json = serde_json::to_string(ACTIVE.data()).unwrap();
+    let bytes = serde_json::to_vec(&*ROWS).unwrap();
+    for (input, digest, templates) in [
+        (json.clone(), "0".repeat(64), bytes.as_slice()),
+        (json.clone(), sha(json.as_bytes()), &[][..]),
+        (json.replace("dct", "unknown"), String::new(), &bytes),
+        (
+            json.replace("\"version\":1", "\"version\":2"),
+            String::new(),
+            &bytes,
+        ),
+        (
+            json.replace("\"gameVersion\":\"test\"", "\"gameVersion\":\"other\""),
+            String::new(),
+            &bytes,
+        ),
+    ] {
+        let digest = if digest.is_empty() {
+            sha(input.as_bytes())
+        } else {
+            digest
+        };
+        assert!(Manifest::install(&mut active, &input, &digest, &BUNDLE, Some(templates)).is_err());
+        assert_eq!(active.as_ref().unwrap().data(), ACTIVE.data());
+    }
+}
+
+fn id(name: &str) -> u32 {
+    match name {
+        "Aero Predator" => 390070071,
+        "Boomie Zoomie" => 6000232,
+        "Calamity Effigy" => 6000221,
+        "Carapace" => 6000046,
+        "Chop Chop" => 6000079,
+        "Fallacy of No Return" => 6000060,
+        "Geospider S4" => 6000177,
+        "Ibar V2: Blast" => 6000242,
+        "Iron Roar: Fractured" => 6000240,
+        "Ironhoof" => 6000183,
+        "Kernel Puppet: Worry" => 6000208,
+        "Mirabelle MBD-01: Fractured" => 6000246,
+        "Scavenging Miner: Fractured" => 6000229,
+        "The False Sovereign" => 6000121,
+        "Thousand-Puppet Pavilion" => 6000218,
+        "Vanguard Junrock" => 390070051,
+        "Crown of Valor" => 20,
+        "Empyrean Anthem" => 13,
+        "Flash of Electric Reflection" => 37,
+        "Flower of Tinged Yearning" => 38,
+        "Heart of Evil's Purge" => 34,
+        "Lingering Tunes" => 9,
+        "Moonlit Clouds" => 8,
+        "Pact of Neonlight Leap" => 24,
+        "Rejuvenating Glow" => 7,
+        "Thorns of Ambition" => 39,
+        "Void Thunder" => 3,
+        "Vow for Tomorrow" => 40,
+        "Anna" => 1213,
+        "Augusta" => 1306,
+        "Baizhi" => 1103,
+        "Mortefi" => 1204,
+        "Qingxiao" => 1413,
+        "Rover" => 1309,
+        "Sanhua" => 1102,
+        "Verina" => 1503,
+        _ => panic!("unmapped label {name}"),
+    }
+}
+
+pub(super) fn check(frame: &Frame, bag: &EchoBag, label: &Label, path: &Path) {
+    let result = ACTIVE.identify(frame, bag);
+    let context = format!("{path:?} {:?} {result:?}", frame.size());
+    println!("{context}");
+    let echo = id(label.echo_name.as_deref().unwrap());
+    let sonata = id(label.sonata.as_deref().unwrap());
+    assert_eq!(result.echo.map(|m| m.id), Some(echo), "{context}");
+    assert_eq!(result.sonata.map(|m| m.id), Some(sonata), "{context}");
+    assert_eq!(result.locked, label.locked, "{context}");
+    assert_eq!(result.discarded, label.discarded, "{context}");
+    let owner = label.equipped_by.as_deref().map(id);
+    assert_eq!(
+        result.owner.map(|o| match o {
+            Owner::Unequipped => None,
+            Owner::Equipped(m) => Some(m.id),
+        }),
+        Some(owner),
+        "{context}"
+    );
+    if owner == Some(1309) {
+        let mut pixels = frame.rgb8().into_owned();
+        let (w, h) = frame.size();
+        let tile = bag.selected_tile;
+        let side = (tile.right - tile.left) / 2;
+        for y in tile.top..tile.top + side {
+            pixels[(y * w + tile.left) * 3..(y * w + tile.left + side) * 3].fill(0);
+        }
+        let hidden = Frame::new(
+            w,
+            h,
+            w * 3,
+            super::PixelFormat::Rgb8,
+            super::ColorEncoding::Srgb,
+            frame.timestamp(),
+            pixels,
+        )
+        .unwrap();
+        let mut expected = result;
+        expected.owner = None;
+        assert_eq!(
+            ACTIVE.identify(&hidden, bag),
+            expected,
+            "covered Rover badge {context}"
+        );
+    }
+    for (kind, key) in [
+        (Echo, Some(echo)),
+        (Sonata, Some(sonata)),
+        (Resonator, owner),
+    ] {
+        let Some(key) = key else { continue };
+        let missing = load(Some((kind, key))).identify(frame, bag);
+        let mut expected = result;
+        match kind {
+            Echo => expected.echo = None,
+            Sonata => expected.sonata = None,
+            Resonator => expected.owner = None,
+            _ => unreachable!(),
+        }
+        assert_eq!(missing, expected, "missing {kind:?} {context}");
+    }
+}
+
+#[test]
+fn same_art_with_a_different_emblem() -> super::Result<()> {
+    let dir =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/golden/3840x2160_16x9_sdr");
+    let (Some(a), Some(b)) = (
+        super::media(&dir.join("echo_1c_lv0.png"))?,
+        super::media(&dir.join("echo_3c_lv5.png"))?,
+    ) else {
+        return Ok(());
+    };
+    let frame = super::decode(a)?;
+    let source = super::decode(b)?;
+    let bag = wuwakit_vision::screen::classify(&frame).bag.unwrap();
+    let mut pixels = frame.rgb8().into_owned();
+    let other = source.rgb8();
+    let (w, h) = frame.size();
+    let rect = bag.sonata;
+    for y in rect.top..rect.bottom {
+        let range = (y * w + rect.left) * 3..(y * w + rect.right) * 3;
+        pixels[range.clone()].copy_from_slice(&other[range]);
+    }
+    let changed = Frame::new(
+        w,
+        h,
+        w * 3,
+        super::PixelFormat::Rgb8,
+        super::ColorEncoding::Srgb,
+        frame.timestamp(),
+        pixels,
+    )?;
+    let mut original = ACTIVE.identify(&frame, &bag);
+    let swapped = ACTIVE.identify(&changed, &bag);
+    assert_eq!(original.sonata.unwrap().id, 9);
+    assert_eq!(swapped.sonata.unwrap().id, 39);
+    original.sonata = swapped.sonata;
+    assert_eq!(original, swapped);
+    Ok(())
+}

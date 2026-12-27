@@ -3,6 +3,8 @@ pub mod anchors;
 pub mod capture;
 pub mod frame;
 pub mod hash;
+pub mod icons;
+pub mod manifest;
 pub mod screen;
 
 #[cfg(not(target_arch = "wasm32"))]
