@@ -11,8 +11,10 @@ use wuwakit_schema::{
 
 use crate::paths::Paths;
 
+pub(crate) mod outbox;
+
 #[derive(Clone)]
-pub struct Store(Connection);
+pub struct Store(Connection, tokio::sync::watch::Sender<()>);
 
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -38,7 +40,7 @@ impl Store {
     pub async fn open(paths: &Paths) -> Result<Self> {
         let db = Connection::open(paths.data.join("state.db")).await?;
         db.call_raw(migrate).await??;
-        Ok(Self(db))
+        Ok(Self(db, tokio::sync::watch::Sender::new(())))
     }
 
     pub(crate) async fn versions(&self) -> Result<(Option<String>, Option<String>)> {
@@ -79,7 +81,14 @@ impl Store {
             items.len() <= SYNC_BATCH_LIMIT,
             "Local write exceeds sync batch limit"
         );
-        self.0.call_raw(move |db| save(db, items)).await?
+        let changed = self.1.clone();
+        self.0
+            .call_raw(move |db| {
+                save(db, items)?;
+                changed.send_replace(());
+                Ok(())
+            })
+            .await?
     }
 
     pub async fn items(&self) -> Result<Vec<Item>> {
@@ -108,13 +117,13 @@ fn migrate(db: &mut rusqlite::Connection) -> Result<()> {
     let tx = db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
     let version: i64 = tx.pragma_query_value(None, "user_version", |row| row.get(0))?;
     match version {
-        0 => {
-            tx.execute_batch(include_str!("v1.sql"))?;
-            tx.commit()?;
-        }
+        0 => tx.execute_batch(include_str!("v1.sql"))?,
         1 => {}
+        2 => return Ok(()),
         _ => anyhow::bail!("Unsupported state.db schema version {version}"),
     }
+    tx.execute_batch("ALTER TABLE outbox ADD COLUMN batch_body TEXT; PRAGMA user_version = 2;")?;
+    tx.commit()?;
     Ok(())
 }
 
