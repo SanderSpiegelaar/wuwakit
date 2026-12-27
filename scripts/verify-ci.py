@@ -1,19 +1,20 @@
 """Run CI on disposable copies of committed HEAD. Invoke via just verify-ci."""
 import argparse
 import os
-from pathlib import Path
 import re
 import signal
 import subprocess as sp
+import sys
 import tempfile
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 IMAGE = """\
 FROM ubuntu:24.04
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y \
-    build-essential curl git ca-certificates pkg-config libfontconfig-dev \
+    build-essential libssl-dev curl git ca-certificates pkg-config libfontconfig-dev \
     libwayland-dev libx11-xcb-dev libxkbcommon-x11-dev
 ENV PATH="/root/.cargo/bin:${PATH}"
 RUN curl -fsSL https://sh.rustup.rs | sh -s -- -y --default-toolchain none
@@ -26,10 +27,14 @@ RUN cargo --version
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--skip-linux", action="store_true", help="omit Ubuntu Docker checks")
-args = parser.parse_args([arg for arg in os.sys.argv[1:] if arg])
+args = parser.parse_args([arg for arg in sys.argv[1:] if arg])
 logs = Path(tempfile.mkdtemp(prefix="wuwakit-ci-"))
 cache = Path.home() / "Library/Caches/wuwakit-ci"
 cache.mkdir(parents=True, exist_ok=True)
+# Use rust-toolchain.toml even when mise exports a different compiler.
+os.environ.pop("RUSTUP_TOOLCHAIN", None)
+cargo_home = Path(os.environ.get("CARGO_HOME", Path.home() / ".cargo"))
+os.environ["PATH"] = f"{cargo_home}/bin:{os.environ['PATH']}"
 os.environ.update(CARGO_PROFILE_DEV_DEBUG="0", CARGO_TARGET_DIR=str(cache / "target"))
 stop = threading.Event()
 signal.signal(signal.SIGINT, lambda *_: stop.set())
@@ -53,11 +58,10 @@ def check(name, cwd, *commands, data=None):
                     while proc.poll() is None:
                         if stop.wait(0.2):
                             os.killpg(proc.pid, signal.SIGTERM)
-                            time.sleep(1)
                             try:
+                                proc.wait(timeout=5)
+                            except sp.TimeoutExpired:
                                 os.killpg(proc.pid, signal.SIGKILL)
-                            except ProcessLookupError:
-                                pass
                             return False
                     if proc.returncode:
                         break
@@ -75,7 +79,7 @@ def check(name, cwd, *commands, data=None):
 
 def ports():
     for port in (3000, 24678, 13000, 18787):
-        if sp.run(["lsof", "-nP", f"-iTCP:{port}", "-sTCP:LISTEN"], stdout=sp.DEVNULL).returncode == 0:
+        if sp.run(["lsof", "-nP", f"-iTCP:{port}", "-sTCP:LISTEN"], check=False, stdout=sp.DEVNULL).returncode == 0:
             print(f"verify-e2e FAIL 0s  port {port} is already in use", flush=True)
             failed.append("verify-e2e")
             return False
