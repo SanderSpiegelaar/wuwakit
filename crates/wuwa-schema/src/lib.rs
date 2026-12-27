@@ -28,3 +28,6 @@ pub use snapshot::*;
 
 pub mod manifest;
 pub use manifest::{ScannerManifest, parse_manifest, validate_manifest};
+
+mod request;
+pub use request::SolverRequest;
