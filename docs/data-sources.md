@@ -19,7 +19,7 @@ The [owner confirmed permission](backend/game-data.md#verification-references) o
 | WuwaLAB | Ability timing from pinned Wuthering Tools files | owner's permission, December 26, 2026 | Frame data from WuwaLAB via Wuthering Tools |
 | Kuro Games | Game content, artwork, confirmed banner notices and [substat odds](#substat-tiers-and-odds) | owner's permission, December 26, 2026 | Wuthering Waves © Kuro Games |
 | Wuthering Waves Wiki (wiki.gg) | Echo stats and Forgery Challenge text | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | Wuthering Waves Wiki contributors (wiki.gg), CC BY-SA 4.0 |
-| Data Gathering community | Forgery Challenge samples and yields | owner's permission, December 26, 2026 | Drop samples from the Data Gathering community |
+| Data Gathering community | All drop samples and yields in its [spreadsheet](https://docs.google.com/spreadsheets/d/1DTM0dzTnKdeGyvkgJdPyyp19K_GmOFdovfB1mwN69Es) | owner's permission, December 26, 2026. The owner confirmed on December 27 that it covers the whole sheet | Drop samples from the Data Gathering community |
 
 Read Prydwen and wiki.gg by hand or use files they provide. Both block scripts. Use pinned `src/characters/*/frames.ts` from Wuthering Tools for WuwaLAB. Its API serves only its own site.
 
