@@ -1,11 +1,15 @@
 import { defineConfig } from "vitest/config";
 
+// Our CI runner has about two cores per job.
+const testTimeout = process.env.CI ? 30_000 : 5000;
+
 export default defineConfig({
   test: {
     projects: [
       {
         test: {
           name: "convex",
+          testTimeout,
           include: ["convex/**/*.test.ts"],
           environment: "edge-runtime",
           server: { deps: { inline: ["@convex-dev/better-auth"] } },
@@ -14,6 +18,7 @@ export default defineConfig({
       {
         test: {
           name: "node",
+          testTimeout,
           include: [
             "{apps,packages,scripts}/**/*.test.ts",
             "crates/wuwa-wasm/tests/parity/*.test.ts",
