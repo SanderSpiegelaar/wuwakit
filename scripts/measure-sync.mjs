@@ -174,9 +174,11 @@ export async function main(args) {
   let cleared;
   let upload;
   let pages;
+  let imported;
   try {
     upload = await run("upload");
     pages = await subscriptions();
+    imported = await run("import");
   } finally {
     cleared = await run("cleanup");
   }
@@ -199,6 +201,8 @@ export async function main(args) {
   printRow("First upload, total", initial, true);
   printRow("Clear 500 Echoes", [clear]);
   printRow("Edit one Echo", pages.edit.samples);
+  const batch = imported.samples.find((s) => s.operation === "import");
+  printRow(`Import ${batch.count} Echoes`, [batch]);
   for (const size of sizes) {
     const updates = pages.updates.get(size);
     printRow(

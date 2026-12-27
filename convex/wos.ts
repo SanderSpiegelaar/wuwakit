@@ -238,36 +238,62 @@ export function wosError(input: unknown): Issue {
       ? "UNKNOWN_FIELD"
       : "INVALID_FIELD";
   }
-  const error =
-    input.echoes.map(echoError).find(Boolean) ??
-    input.weapons.map(weaponError).find(Boolean) ??
-    input.resonators.map(resonatorError).find(Boolean);
-  if (error) {
-    return error;
-  }
-  const ids = [...input.echoes, ...input.weapons].map(
-    (item) => item.instanceId
-  );
-  if (duplicates(ids)) {
-    return "DUPLICATE_INSTANCE_ID";
-  }
-  const slots = input.echoes
-    .filter((item) => item.equippedSlot !== undefined)
-    .map((item) => `${item.equippedBy}:${item.equippedSlot}`);
-  if (duplicates(slots)) {
-    return "DUPLICATE_ECHO_SLOT";
-  }
-  const owners = input.weapons
-    .map((item) => item.equippedBy)
-    .filter((owner) => typeof owner === "number");
-  if (duplicates(owners)) {
-    return "DUPLICATE_WEAPON_OWNER";
-  }
-  if (duplicates(input.resonators.map((item) => item.resonatorId))) {
-    return "DUPLICATE_RESONATOR";
-  }
+  const result = checkInventory(input);
+  return "reason" in result ? result.reason : undefined;
 }
 
-function duplicates(values: (string | number)[]) {
-  return new Set(values).size !== values.length;
+export function echoSlot(item: Infer<typeof echoItem>) {
+  return item.equippedSlot === undefined
+    ? undefined
+    : `${item.equippedBy}:${item.equippedSlot}`;
+}
+
+function duplicate<T>(
+  seen: Set<T>,
+  key: T | null | undefined,
+  code: ValidationCode
+) {
+  if (key === null || key === undefined) {
+    return;
+  }
+  if (seen.has(key)) {
+    return code;
+  }
+  seen.add(key);
+}
+
+export function checkInventory(
+  input: Pick<Infer<typeof document>, "echoes" | "weapons" | "resonators">
+) {
+  const ids = new Set<string>();
+  const slots = new Set<string>();
+  const owners = new Set<number>();
+  const resonators = new Set<number>();
+  for (const [index, item] of input.echoes.entries()) {
+    const reason =
+      echoError(item) ??
+      duplicate(ids, item.instanceId, "DUPLICATE_INSTANCE_ID") ??
+      duplicate(slots, echoSlot(item), "DUPLICATE_ECHO_SLOT");
+    if (reason) {
+      return { table: "echoes", index, reason };
+    }
+  }
+  for (const [index, item] of input.weapons.entries()) {
+    const reason =
+      weaponError(item) ??
+      duplicate(ids, item.instanceId, "DUPLICATE_INSTANCE_ID") ??
+      duplicate(owners, item.equippedBy, "DUPLICATE_WEAPON_OWNER");
+    if (reason) {
+      return { table: "weapons", index, reason };
+    }
+  }
+  for (const [index, item] of input.resonators.entries()) {
+    const reason =
+      resonatorError(item) ??
+      duplicate(resonators, item.resonatorId, "DUPLICATE_RESONATOR");
+    if (reason) {
+      return { table: "resonators", index, reason };
+    }
+  }
+  return { ids, slots, owners };
 }

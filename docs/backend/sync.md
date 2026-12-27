@@ -105,6 +105,18 @@ The first upload comprises 14 inventory batches (3,000 five-substat Echoes, 300 
 
 All three sizes watch the same bag through CLI subscriptions before one existing Echo changes. Refresh percentages use the free plan’s monthly 1 GB. Budget about 120 MB including crash recovery, allowing 2 KB per row for five passes over 8,350 rows (upload and two reads per clearing), 9,000 initial page reads and headroom for receipts, replacements and refreshes. The running total sums reported database bytes, excluding any retries or failed transactions whose counters never returned.
 
+### Browser imports
+
+`account.applyImport` takes three arrays of reviewed, merged WOS records (`echoes`, `weapons`, `resonators`). It returns the number of rows written, including displaced items. A replay returns zero. An omitted item keeps its data unless another item claims its position, in which case its owner and slot become unknown.
+
+The mutation throws a `ConvexError` with `data.code` set to `DEVICE_PAIRED`, `TOO_MANY_RECORDS` or `INVALID_RECORD`. The last includes `table`, zero-based `index` in that array and WOS `reason`.
+
+The command above unpairs the synthetic device after the edit and replaces all 3,000 Echoes in one import. It reads the populated account and excludes session lookup. The combined limit (`IMPORT_LIMIT`) is provisional pending the dev run.
+
+| Operation | Ranges | Docs read | Docs written | Bytes read | Bytes written | Wall ms |
+| --- | --- | --- | --- | --- | --- | --- |
+| Import 3000 Echoes | pending | pending | pending | pending | pending | pending |
+
 ### Pulls payload
 
 ```text

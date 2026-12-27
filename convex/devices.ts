@@ -12,7 +12,7 @@ export function resolveDevice(ctx: QueryCtx, tokenHash: string) {
     .unique();
 }
 
-function currentDevice(ctx: QueryCtx, userId: string) {
+export function currentDevice(ctx: QueryCtx, userId: string) {
   return ctx.db
     .query("syncTokens")
     .withIndex("by_user", (q) => q.eq("userId", userId))
