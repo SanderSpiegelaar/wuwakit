@@ -174,7 +174,9 @@ async fn interrupted_session_makes_later_change_unclear() -> Result<()> {
         panic!()
     };
     assert_eq!(inv.pending()[&p].candidates, [id]);
+    let sender = inv.store.writes();
     inv.remove(id).await?;
+    assert!(sender.has_changed()?);
     assert!(inv.answer(p, Some(id)).await.is_err());
     assert_eq!(inv.answer(p, None).await?, p);
     assert_eq!(f.open().await?.item(p).level, Some(5));

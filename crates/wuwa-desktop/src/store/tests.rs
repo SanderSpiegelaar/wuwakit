@@ -91,11 +91,11 @@ async fn newer_schema_is_refused() -> Result<()> {
     let paths = Paths::acquire(dir.path())?;
     let path = paths.data.join("state.db");
     rusqlite::Connection::open(&path)?.execute_batch(
-        "CREATE TABLE future (data TEXT); INSERT INTO future VALUES ('keep'); PRAGMA user_version = 2;",
+        "CREATE TABLE future (data TEXT); INSERT INTO future VALUES ('keep'); PRAGMA user_version = 3;",
     )?;
     let before = std::fs::read(&path)?;
     let result = Store::open(&paths).await;
-    assert!(matches!(result, Err(e) if e.to_string().contains("schema version 2")));
+    assert!(matches!(result, Err(e) if e.to_string().contains("schema version 3")));
     assert_eq!(std::fs::read(path)?, before);
     Ok(())
 }

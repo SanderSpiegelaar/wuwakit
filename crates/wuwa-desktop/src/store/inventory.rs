@@ -49,6 +49,7 @@ impl Store {
     }
 
     pub(crate) async fn remove_item(&self, kind: RecordKind, id: Uuid) -> Result<()> {
+        let changed = self.1.clone();
         self.0
             .call_raw(move |db| {
                 let tx = db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
@@ -64,6 +65,7 @@ impl Store {
                     [serde_json::to_string(&Change::Remove { kind, id })?],
                 )?;
                 tx.commit()?;
+                changed.send_replace(());
                 Ok(())
             })
             .await?
