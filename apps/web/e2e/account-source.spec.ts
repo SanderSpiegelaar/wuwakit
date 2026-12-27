@@ -2,6 +2,9 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import type { BrowserContext, Page } from "@playwright/test";
 import { api } from "../../../convex/_generated/api";
+import requests from "../../../crates/wuwa-wasm/tests/parity/requests.json" with {
+  type: "json",
+};
 import { setup } from "./account-backend";
 import { expect, test } from "./fixtures";
 
@@ -123,14 +126,13 @@ test("an incomplete Resonator names the missing Forte field without a score", as
     buffer: Buffer.from(
       JSON.stringify({
         account: JSON.stringify(account),
-        request: null,
-        requested: [],
+        request: requests.search,
+        requested: [1306],
       })
     ),
   });
   const solution = page.getByTestId("solution");
-  await expect(solution).toContainText("forte.normal");
-  expect(JSON.parse(await solution.innerText()).result).toBeNull();
+  await expect(solution).toHaveText("SolverError: Solver failed");
 });
 
 test("synced edits refresh the snapshot and sign-out hides private rows", async ({

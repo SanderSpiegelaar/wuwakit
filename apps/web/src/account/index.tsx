@@ -53,12 +53,16 @@ function useSnapshot(json?: string) {
   const patch = use(ActivePatch);
   const registry = use(RegistryContext);
   const key = useId();
+  const [attempt, setAttempt] = useState(0);
   const [snapshot, setSnapshot] = useState<{
     json: string;
     patch: typeof patch;
-    solution?: Solution;
+    solution: Solution | "invalid" | "stopped";
   }>();
   useEffect(() => {
+    if (attempt > 0) {
+      setSnapshot(undefined);
+    }
     if (!patch || json === undefined) {
       return;
     }
@@ -72,22 +76,38 @@ function useSnapshot(json?: string) {
             { account: json, request: null, requested: [] },
             registry
           )
+        ).pipe(
+          // Rust gives a cause when it refuses the account. A crash has none.
+          Effect.catch((error) =>
+            Effect.succeed<"invalid" | "stopped">(
+              error.cause ? "invalid" : "stopped"
+            )
+          )
         ),
         { signal: controller.signal }
       )
       .then(
         (solution) => setSnapshot({ json, patch, solution }),
-        () => {
-          if (!controller.signal.aborted) {
-            setSnapshot({ json, patch });
-          }
-        }
+        () => undefined
       );
     return () => controller.abort();
-  }, [json, key, patch, registry]);
-  return snapshot && snapshot.json === json && snapshot.patch === patch
-    ? (snapshot.solution ?? null)
-    : undefined;
+  }, [attempt, json, key, patch, registry]);
+  const current =
+    snapshot && snapshot.json === json && snapshot.patch === patch
+      ? snapshot.solution
+      : undefined;
+  return {
+    solution: typeof current === "object" ? current : undefined,
+    invalid: current === "invalid",
+    stopped: current === "stopped" && (
+      <p role="alert">
+        The solver stopped before it could check these records.{" "}
+        <Button onClick={() => setAttempt((n) => n + 1)} variant="outline">
+          Try again
+        </Button>
+      </p>
+    ),
+  };
 }
 
 function Records({
@@ -135,7 +155,7 @@ function Synced({ children }: { children: ReactNode }) {
     weapons: weapons.results,
     resonators: resonators.results,
   };
-  const snapshot = useSnapshot(
+  const { solution, invalid, stopped } = useSnapshot(
     !loading && patch
       ? JSON.stringify({ schemaVersion: 1, patch: patch.version, ...records })
       : undefined
@@ -146,12 +166,11 @@ function Synced({ children }: { children: ReactNode }) {
         source: "synced",
         records,
         loading,
-        gaps: snapshot?.gaps ?? [],
+        gaps: solution?.gaps ?? [],
       }}
     >
-      {snapshot === null && (
-        <p role="alert">Could not validate synced records.</p>
-      )}
+      {stopped}
+      {!!invalid && <p role="alert">Could not validate synced records.</p>}
       {children}
     </Records>
   );
@@ -192,8 +211,11 @@ function Local({ children }: { children: ReactNode }) {
     };
   }, []);
   const json = stored?.json;
-  const snapshot = useSnapshot(json);
-  if (stored === null || snapshot === null) {
+  const { solution, invalid, stopped } = useSnapshot(json);
+  if (stopped) {
+    return stopped;
+  }
+  if (stored === null || invalid) {
     return (
       <p role="alert">
         This import is unreadable or needs a newer version of WuWaKit. It has
@@ -212,7 +234,7 @@ function Local({ children }: { children: ReactNode }) {
       </>
     );
   }
-  if (snapshot?.result !== null) {
+  if (solution?.result !== null) {
     return (
       <p role="status">
         {patch === null
@@ -230,10 +252,10 @@ function Local({ children }: { children: ReactNode }) {
     <Records
       account={{
         source: "local",
-        records: snapshot.document,
+        records: solution.document,
         revision: json,
         loading: false,
-        gaps: snapshot.gaps,
+        gaps: solution.gaps,
       }}
     >
       {!!ImportFixture && <ImportFixture revision={json} />}

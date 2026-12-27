@@ -59,6 +59,24 @@ test("bind the key to one provider and exact endpoint on this device", async ({
   await assertPrivate();
 });
 
+test("a second tab cannot restore a key that was cleared elsewhere", async ({
+  context,
+  page,
+}) => {
+  const other = await context.newPage();
+  await page.goto("/provider");
+  await page.getByLabel("Model").fill("test-model");
+  await page.getByLabel("API key").fill(key);
+  await page.getByRole("button", { name: "Save settings" }).click();
+  await other.goto("/provider");
+  await expect(other.getByLabel("API key")).toHaveValue(key);
+  await page.getByRole("button", { name: "Clear settings" }).click();
+  await expect(other.getByLabel("API key")).toHaveValue("");
+  await other.getByLabel("Model").fill("next-model");
+  await other.getByRole("button", { name: "Save settings" }).click();
+  expect(await stored(other)).toBe(false);
+});
+
 test("detect a URL-encoded key in an app request", async ({ page }) => {
   const assertPrivate = await watchKey(page, key, []);
   await page.route("**/control", (route) => route.fulfill({ status: 204 }));

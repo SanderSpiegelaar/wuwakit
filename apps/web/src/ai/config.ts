@@ -71,6 +71,26 @@ export function saveConfig(value: ProviderConfig) {
   return true;
 }
 
+// Another tab can clear the key or change its destination.
+export function subscribe(refresh: () => void) {
+  function changed(event: StorageEvent) {
+    if (event.key === storageKey || event.key === null) {
+      refresh();
+    }
+  }
+  function shown(event: PageTransitionEvent) {
+    if (event.persisted) {
+      refresh();
+    }
+  }
+  window.addEventListener("storage", changed);
+  window.addEventListener("pageshow", shown);
+  return () => {
+    window.removeEventListener("storage", changed);
+    window.removeEventListener("pageshow", shown);
+  };
+}
+
 export function clearConfig() {
   localStorage.removeItem(storageKey);
 }

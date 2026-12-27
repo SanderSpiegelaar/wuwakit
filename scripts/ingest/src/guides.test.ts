@@ -67,6 +67,7 @@ test("Phase 1 guides stay below 400 tokens estimated at four JSON characters per
     whimperingWastes: "T2",
     value: "T1.5",
   });
+  expect(rows[1]?.summaryNotes).toContain("S6");
   expect(rows[2]?.topWeapons).toEqual([]);
 });
 

@@ -13,6 +13,7 @@ import {
   providers,
   readConfig,
   saveConfig,
+  subscribe,
 } from "@/ai/config";
 
 const initial = { provider: providers[0] as Provider, baseUrl: "", model: "" };
@@ -29,20 +30,28 @@ export default function ProviderPage() {
   const url = destination(provider, baseUrl);
 
   useEffect(() => {
-    try {
-      const saved = readConfig();
-      if (saved && key.current) {
-        setDraft({
-          provider: saved.provider,
-          model: saved.model,
-          baseUrl: saved.baseUrl,
-        });
-        key.current.value = saved.apiKey;
+    function load(empty?: typeof initial) {
+      try {
+        const saved = readConfig();
+        const next = saved ?? empty;
+        if (next && key.current) {
+          setDraft({
+            provider: next.provider,
+            model: next.model,
+            baseUrl: next.baseUrl,
+          });
+          key.current.value = saved?.apiKey ?? "";
+        }
+      } catch {
+        setMessage(unavailable);
       }
-    } catch {
-      setMessage(unavailable);
     }
+    load();
     setReady(true);
+    return subscribe(() => {
+      load(initial);
+      setMessage("Settings changed in another tab.");
+    });
   }, [setDraft]);
 
   function reset(next: typeof initial, notice: string) {

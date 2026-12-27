@@ -136,6 +136,10 @@ function normalize(
         )
       )
     ),
+    summaryNotes:
+      source === "build_db" && build.name === "Mortefi"
+        ? "The endgame and Whimpering Wastes ratings assume S6. The source rates S0 lower."
+        : undefined,
     tierRatings: {
       endgame: rating.tower_of_adversity.tier,
       whimperingWastes: rating.whimpering_wastes.tier,
