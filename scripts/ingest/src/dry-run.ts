@@ -1,7 +1,9 @@
 // @effect-diagnostics unstableApiUsage:off
+
 import { createHash } from "node:crypto";
 import { gzipSync } from "node:zlib";
 import * as NodeFileSystem from "@effect/platform-node-shared/NodeFileSystem";
+import { Image } from "bun";
 import { ConfigProvider, Effect, FileSystem, Layer, Schema } from "effect";
 import { FetchHttpClient } from "effect/http";
 import type { GameDataBundle } from "../../../packages/shared-types/src/generated/GameDataBundle";
@@ -9,6 +11,7 @@ import patch from "../patch.json";
 import { assemble, BundleError } from "./bundle";
 import { checkRows, compareBundles, serialize, validate } from "./bundle-check";
 import { cache, loadTables } from "./cache";
+import { iconPlan, resolveIcons } from "./icons";
 import { fetchPatch } from "./upstream";
 
 const version = Schema.String.check(
@@ -32,7 +35,15 @@ await Effect.gen(function* () {
     });
   }
   const { requests } = yield* fetchPatch(cache);
-  const { bundle, coverage } = yield* assemble(yield* loadTables);
+  const tables = yield* loadTables;
+  const { bundle, coverage } = yield* assemble(tables);
+  const start = performance.now();
+  const icons = yield* resolveIcons(
+    iconPlan(bundle.entities, tables.rows),
+    dir,
+    (data) => new Image(data).metadata()
+  );
+  yield* Effect.logInfo("Icon resolution ms", performance.now() - start);
   const json = serialize(bundle);
   yield* checkRows(bundle, json);
   yield* validate(json);
@@ -72,6 +83,7 @@ await Effect.gen(function* () {
       gzipBytes,
       sections,
       coverage,
+      icons,
       changes,
     },
     null,
@@ -84,7 +96,15 @@ await Effect.gen(function* () {
     `${dir}/report.sha256`,
     createHash("sha256").update(report).digest("hex")
   );
-  yield* Effect.logInfo(dir, report);
+  yield* Effect.logInfo(dir, {
+    bytes,
+    gzipBytes,
+    coverage,
+    changes,
+    missingIcons: icons
+      .filter((row) => row.missing.length)
+      .map(({ id, missing }) => ({ id, missing })),
+  });
 }).pipe(
   Effect.provideService(
     ConfigProvider.ConfigProvider,
