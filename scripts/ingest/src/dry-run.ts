@@ -41,7 +41,11 @@ await Effect.gen(function* () {
   const icons = yield* resolveIcons(
     iconPlan(bundle.entities, tables.rows),
     dir,
-    (data) => new Image(data).metadata()
+    async (data) => {
+      // Metadata only reads the header. Decoding finds a truncated file.
+      await new Image(data).resize(1, 1).png().bytes();
+      return new Image(data).metadata();
+    }
   );
   yield* Effect.logInfo("Icon resolution ms", performance.now() - start);
   const json = serialize(bundle);

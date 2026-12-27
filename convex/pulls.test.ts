@@ -178,7 +178,6 @@ test("rejects unknown fields, sensitive text and invalid entries atomically", as
   await Promise.all(
     [
       { ...base, userId: "bob" },
-      { ...base, schemaVersion: 2 },
       { ...base, pulls: new Array(251).fill(pull(1)) },
     ].map(async (body) => {
       expect((await post(body)).status).toBe(400);
@@ -198,6 +197,9 @@ test("rejects unknown fields, sensitive text and invalid entries atomically", as
       expect(await response.json()).toMatchObject({ list: "pulls", index: 1 });
     })
   );
+  const newer = await post({ ...base, schemaVersion: 2, future: true });
+  expect(newer.status).toBe(400);
+  expect((await newer.json()).error.code).toBe("UNSUPPORTED_SCHEMA_VERSION");
   const response = await post({
     ...base,
     coverage: [

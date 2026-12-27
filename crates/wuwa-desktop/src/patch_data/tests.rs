@@ -28,9 +28,8 @@ async fn serve<'a>(
 ) -> Result<&'a Patch> {
     let listener = TcpListener::bind("127.0.0.1:0").await?;
     let base = Url::parse(&format!("http://{}/", listener.local_addr()?))?;
-    let manifest = MANIFEST
-        .replace("https://example.org/ocr", &format!("{base}model"))
-        .replace("\"ocr\"", &format!("\"{OCR_NAME}\""));
+    // No address of this server in here: its hash must stay equal between two starts.
+    let manifest = MANIFEST.replace("\"ocr\"", &format!("\"{OCR_NAME}\""));
     let scanner = matches!(reply, Scanner);
     let info = LatestManifest {
         version: version.into(),
@@ -199,6 +198,31 @@ async fn prune_only_owned_versions_and_recover_corrupt_active() -> Result<()> {
         Store::open(&paths).await?.versions().await?,
         (Some(SECOND.into()), None)
     );
+    Ok(())
+}
+
+#[tokio::test]
+async fn late_manifest_is_fetched_and_keeps_the_rollback_version() -> Result<()> {
+    let local = tempfile::tempdir()?;
+    install(local.path(), FIRST).await?;
+    install(local.path(), SECOND).await?;
+    let root = local.path().join("wuwakit/patches");
+    fs::write(root.join(SECOND).join(".tmpAbC123"), "partial model")?;
+    {
+        let paths = Paths::acquire(local.path())?;
+        let all = ["/api/manifest/latest", "/data", "/scanner"];
+        let patch = serve(&paths, SECOND, BUNDLE, Scanner, &all).await?;
+        assert!(patch.scanner.is_some());
+        assert_eq!(
+            Store::open(&paths).await?.versions().await?,
+            (Some(SECOND.into()), Some(FIRST.into()))
+        );
+    }
+    assert_eq!(fs::read_dir(&root)?.count(), 2);
+    // A cleanup that stopped before its last step must not block a version.
+    fs::create_dir(root.join(THIRD))?;
+    install(local.path(), THIRD).await?;
+    assert_eq!(fs::read_dir(&root)?.count(), 2);
     Ok(())
 }
 

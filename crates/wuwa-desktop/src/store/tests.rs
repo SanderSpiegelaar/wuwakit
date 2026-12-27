@@ -133,3 +133,15 @@ async fn invalid_record_rolls_back_whole_write() -> Result<()> {
     assert!(outbox(&store).await?.is_empty());
     Ok(())
 }
+
+#[tokio::test]
+async fn two_first_opens_both_succeed() -> Result<()> {
+    for _ in 0..10 {
+        let dir = tempfile::tempdir()?;
+        let paths = Paths::acquire(dir.path())?;
+        let (a, b) = tokio::join!(Store::open(&paths), Store::open(&paths));
+        a?;
+        b?;
+    }
+    Ok(())
+}

@@ -104,10 +104,11 @@ impl Store {
 }
 
 fn migrate(db: &mut rusqlite::Connection) -> Result<()> {
-    let version: i64 = db.pragma_query_value(None, "user_version", |row| row.get(0))?;
+    // Take the write lock before reading, so two first opens cannot both create the tables.
+    let tx = db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
+    let version: i64 = tx.pragma_query_value(None, "user_version", |row| row.get(0))?;
     match version {
         0 => {
-            let tx = db.transaction()?;
             tx.execute_batch(include_str!("v1.sql"))?;
             tx.commit()?;
         }

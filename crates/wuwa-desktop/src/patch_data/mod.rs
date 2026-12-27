@@ -27,6 +27,7 @@ pub struct Patch {
     pub version: String,
     pub bundle: GameDataBundle,
     pub scanner: Option<ScannerManifest>,
+    info: LatestManifest,
     dir: PathBuf,
 }
 
@@ -150,16 +151,17 @@ fn load(dir: PathBuf, version: &str) -> Result<Patch> {
     ensure!(info.version == version, "Cached version mismatch");
     let data = verified(read(&dir.join(DATA), DATA_LIMIT)?, &info.game_data_hash)?;
     let bundle = parse_bundle(&data).map_err(|e| anyhow!("Invalid game data: {e:?}"))?;
-    let scanner = if let Some(hash) = info.manifest_hash {
-        let json = verified(read(&dir.join(SCANNER), DATA_LIMIT)?, &hash)?;
+    let scanner = if let Some(hash) = &info.manifest_hash {
+        let json = verified(read(&dir.join(SCANNER), DATA_LIMIT)?, hash)?;
         Some(parse_manifest(&json, &bundle).map_err(|e| anyhow!("Invalid scanner data: {e:?}"))?)
     } else {
         None
     };
     Ok(Patch {
-        version: info.version,
+        version: info.version.clone(),
         bundle,
         scanner,
+        info,
         dir,
     })
 }
@@ -186,17 +188,23 @@ async fn update(root: &Path, base: &Url, current: Option<&Patch>) -> Result<Opti
     )
     .await?;
     let info = index(&bytes)?;
-    if current.is_some_and(|p| p.version == info.version) {
+    // A published version can gain a scanner manifest later. A new address alone changes nothing.
+    let same = |p: &Patch| {
+        p.version == info.version
+            && p.info.game_data_hash == info.game_data_hash
+            && p.info.manifest_hash == info.manifest_hash
+    };
+    if current.is_some_and(same) {
         return Ok(None);
     }
     if let Ok(patch) = cached(root, &info.version)
-        && index(&read(&patch.dir.join(INDEX), INDEX_LIMIT)?)? == info
+        && same(&patch)
     {
         return Ok(Some(patch));
     }
     let data = get(&client, &info.game_data_url, DATA_LIMIT).await?;
-    let scanner = match info.manifest_url {
-        Some(url) => Some(get(&client, &url, DATA_LIMIT).await?),
+    let scanner = match &info.manifest_url {
+        Some(url) => Some(get(&client, url, DATA_LIMIT).await?),
         None => None,
     };
     let staging = tempfile::Builder::new()
@@ -211,10 +219,14 @@ async fn update(root: &Path, base: &Url, current: Option<&Patch>) -> Result<Opti
     }
     let mut patch = load(stage.to_owned(), &info.version)?;
     let dir = root.join(&info.version);
+    let stage = staging.keep();
     if dir.symlink_metadata().is_ok() {
-        remove_patch(&dir, &info.version)?;
+        // Move the old copy aside. The next cleanup removes it if it is ours.
+        let mut aside = stage.clone().into_os_string();
+        aside.push("-old");
+        fs::rename(&dir, aside)?;
     }
-    fs::rename(staging.keep(), &dir)?;
+    fs::rename(stage, &dir)?;
     patch.dir = dir;
     Ok(Some(patch))
 }
@@ -224,23 +236,30 @@ fn remove_patch(dir: &Path, version: &str) -> Result<()> {
         dir.symlink_metadata()?.is_dir() && valid_version(version),
         "Invalid patch directory"
     );
-    ensure!(
-        read(&dir.join(OWNER), 64)? == version.as_bytes(),
-        "Invalid patch marker"
-    );
-    let names = [DATA, SCANNER, MODEL, INDEX, OWNER];
+    let mut files = Vec::new();
     for entry in fs::read_dir(dir)? {
         let entry = entry?;
+        let name = entry.file_name();
         ensure!(
-            entry.file_type()?.is_file() && names.iter().any(|name| entry.file_name() == *name),
+            entry.file_type()?.is_file()
+                && ([DATA, SCANNER, MODEL, INDEX, OWNER].iter().any(|n| name == *n)
+                    // A model download that never finished.
+                    || name.to_string_lossy().starts_with(".tmp")),
             "Unrecognized patch contents"
         );
+        files.push(name);
     }
-    for name in names {
-        let path = dir.join(name);
-        if path.try_exists()? {
-            fs::remove_file(path)?;
+    // An empty folder is a cleanup that stopped after the marker.
+    if !files.is_empty() {
+        ensure!(
+            read(&dir.join(OWNER), 64)? == version.as_bytes(),
+            "Invalid patch marker"
+        );
+        files.retain(|name| name != OWNER);
+        for name in files {
+            fs::remove_file(dir.join(name))?;
         }
+        fs::remove_file(dir.join(OWNER))?;
     }
     fs::remove_dir(dir)?;
     Ok(())
@@ -255,6 +274,7 @@ fn prune(root: &Path, active: &str, previous: Option<&str>) -> Result<()> {
         };
         let staged = version
             .strip_prefix(".stage-")
+            .map(|s| s.strip_suffix("-old").unwrap_or(s))
             .and_then(|s| s.rsplit_once('-'))
             .map(|(v, _)| v);
         let version = staged.unwrap_or(version);
@@ -290,7 +310,14 @@ async fn start(paths: &Paths, base: Option<&Url>) -> Result<Patch> {
         result => result?,
     };
     let (patch, keep) = match next {
-        Some(patch) => (patch, current.map(|p| p.version)),
+        Some(patch) => {
+            let keep = match current {
+                // The same version with a new manifest leaves the rollback version alone.
+                Some(p) if p.version == patch.version => previous.clone(),
+                other => other.map(|p| p.version),
+            };
+            (patch, keep)
+        }
         None => {
             let patch = current.context("No cached patch")?;
             let keep = previous.clone().filter(|v| *v != patch.version);

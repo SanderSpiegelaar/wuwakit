@@ -96,6 +96,11 @@ impl<'a> Advice<'a> {
             .par_iter()
             .map(|&id| {
                 let mut job = Job::new(self, id)?;
+                // Nearly all time goes to improving the shortlist. Use every core, as `parallel` does.
+                while let Some(improve) = &mut job.search.improve {
+                    improve.parallel(&mut job.search.run)?;
+                    job.search.step(1)?;
+                }
                 loop {
                     if let Some(fit) = job.step(4096)? {
                         return Ok(fit);
@@ -321,7 +326,13 @@ impl<'a> Job<'a> {
         self.layout += 1;
         if self.layout == self.layouts.len() {
             self.layout = 0;
-            self.totals[self.plan].add(outcome.probability, 100. * (self.best - base) / base);
+            // Addition order changes the last digits, so compare as the search ranks.
+            let gain = if rank_score(self.best) > rank_score(base) {
+                100. * (self.best - base) / base
+            } else {
+                0.
+            };
+            self.totals[self.plan].add(outcome.probability, gain);
             self.outcome += 1;
             if self.outcome == plan.outcomes.len() {
                 self.outcome = 0;

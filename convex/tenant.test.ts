@@ -63,6 +63,16 @@ test.each(userFunctions)("%s rejects anonymous callers", async (_, fn) => {
   await expect(setup().query(fn, first)).rejects.toThrow("Unauthenticated");
 });
 
+test("pull history rejects anonymous callers", async () => {
+  const t = setup();
+  await expect(
+    t.query(api.account.listPulls, { ...first, cardPoolType: 1 })
+  ).rejects.toThrow("Unauthenticated");
+  await expect(t.query(api.account.listCoverage)).rejects.toThrow(
+    "Unauthenticated"
+  );
+});
+
 test("each session pages only its own WOS records in write-key order", async () => {
   const t = setup();
   const alice = await asUser(t, "alice");

@@ -53,7 +53,15 @@ function Token({ token }: { token: string }) {
   );
 }
 
-function Pair({ hasData, paired }: { hasData: boolean; paired: boolean }) {
+function Pair({
+  hasData,
+  paired,
+  onBusy,
+}: {
+  hasData: boolean;
+  paired: boolean;
+  onBusy: (busy: boolean) => void;
+}) {
   const pair = useAction(api.devices.pair);
   const { pending, error, run } = useDeviceAction();
   const [name, setName] = useState("");
@@ -61,7 +69,14 @@ function Pair({ hasData, paired }: { hasData: boolean; paired: boolean }) {
   const [token, setToken] = useState<string>();
   function create(sameGameAccount?: boolean) {
     run(
-      () => pair({ deviceName: name.trim(), sameGameAccount }),
+      async () => {
+        onBusy(true);
+        try {
+          return await pair({ deviceName: name.trim(), sameGameAccount });
+        } finally {
+          onBusy(false);
+        }
+      },
       (result) => {
         if (result === null) {
           setStep("replace");
@@ -174,6 +189,7 @@ function DevicePanel() {
   const revoke = useMutation(api.devices.revoke);
   const { pending, error, run } = useDeviceAction();
   const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
   if (!state) {
     return <p role="status">Loading devices…</p>;
   }
@@ -221,13 +237,14 @@ function DevicePanel() {
       ) : (
         <p>No desktop paired.</p>
       )}
-      <Dialog onOpenChange={setOpen} open={open}>
+      {/* Closing while the token is created would lose the only copy. */}
+      <Dialog onOpenChange={(next) => busy || setOpen(next)} open={open}>
         <DialogTrigger render={<Button />}>
           {device ? "Replace desktop" : "Pair a desktop"}
         </DialogTrigger>
         {!!open && (
           <DialogContent className="max-h-[90dvh] overflow-y-auto wrap-anywhere">
-            <Pair hasData={hasData} paired={!!device} />
+            <Pair hasData={hasData} onBusy={setBusy} paired={!!device} />
           </DialogContent>
         )}
       </Dialog>

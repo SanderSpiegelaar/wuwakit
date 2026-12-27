@@ -56,6 +56,7 @@ async function setup(context: BrowserContext, baseURL?: string) {
   );
   const subscribers = new Set<() => Promise<void>>();
   const answers: (boolean | undefined)[] = [];
+  const gate = { opened: Promise.resolve() };
   // Bridge the browser's Convex socket to the real in-memory handlers.
   await context.routeWebSocket("ws://127.0.0.1:3210/**", (socket) => {
     let version = { querySet: 0, identity: 0, ts: "AAAAAAAAAAA=" };
@@ -118,6 +119,7 @@ async function setup(context: BrowserContext, baseURL?: string) {
         strictEqual(udfPath, pair ? "devices:pair" : "devices:revoke");
         if (pair) {
           answers.push(args.sameGameAccount);
+          await gate.opened;
         }
         const result = pair
           ? await user.action(api.devices.pair, args)
@@ -136,7 +138,7 @@ async function setup(context: BrowserContext, baseURL?: string) {
       }
     });
   });
-  return { user, answers };
+  return { user, answers, gate };
 }
 
 async function start(page: Page, replace = false) {
@@ -155,11 +157,20 @@ test("pair once, forget the token and revoke across tabs", async ({
   page,
   baseURL,
 }) => {
-  await setup(context, baseURL);
+  const { gate } = await setup(context, baseURL);
+  let resolve = () => {
+    // Replaced below.
+  };
+  gate.opened = new Promise((done) => {
+    resolve = done;
+  });
   await page.setViewportSize({ width: 375, height: 812 });
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/devices");
   await start(page);
+  await expect(page.getByText("Creating token…")).toBeVisible();
+  await page.keyboard.press("Escape");
+  resolve();
   const code = page.locator("code");
   await expect(code).toBeVisible();
   const token = await code.innerText();

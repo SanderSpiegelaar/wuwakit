@@ -9,7 +9,7 @@ import type { MutationCtx } from "./_generated/server";
 import { internalMutation } from "./_generated/server";
 import { resolveDevice } from "./devices";
 import { conveneCoverage, convenePull } from "./schema";
-import { digest, uint } from "./wos";
+import { digest, otherVersion, uint } from "./wos";
 
 const envelope = v.object({
   schemaVersion: v.number(),
@@ -97,10 +97,7 @@ export function parsePulls(
       error: { code: "INVALID_JSON", path: "$", message: "Invalid JSON" },
     };
   }
-  if (!validate(envelope, input)) {
-    return { error: shapeError(envelope, input, "$") };
-  }
-  if (input.schemaVersion !== 1) {
+  if (otherVersion(input)) {
     return {
       error: {
         code: "UNSUPPORTED_SCHEMA_VERSION",
@@ -108,6 +105,9 @@ export function parsePulls(
         message: "Unsupported schema version",
       },
     };
+  }
+  if (!validate(envelope, input)) {
+    return { error: shapeError(envelope, input, "$") };
   }
   if (input.pulls.length > 250) {
     return {

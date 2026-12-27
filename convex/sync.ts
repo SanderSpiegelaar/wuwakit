@@ -12,6 +12,7 @@ import { resolveDevice } from "./devices";
 import {
   echoError,
   echoItem,
+  otherVersion,
   resonatorError,
   resonatorState,
   uuid,
@@ -81,6 +82,15 @@ const envelope = v.object({
 export function parseDiff(
   input: unknown
 ): DiffError | { batchId: string; changes: Change[] } {
+  if (otherVersion(input)) {
+    return {
+      error: {
+        code: "UNSUPPORTED_SCHEMA_VERSION",
+        path: "schemaVersion",
+        message: "Unsupported WOS schema version",
+      },
+    };
+  }
   if (!validate(envelope, input)) {
     return {
       error: {
@@ -89,15 +99,6 @@ export function parseDiff(
           : "INVALID_FIELD",
         path: "$",
         message: "Invalid diff request",
-      },
-    };
-  }
-  if (input.schemaVersion !== 1) {
-    return {
-      error: {
-        code: "UNSUPPORTED_SCHEMA_VERSION",
-        path: "schemaVersion",
-        message: "Unsupported WOS schema version",
       },
     };
   }

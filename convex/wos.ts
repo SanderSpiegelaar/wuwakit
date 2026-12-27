@@ -217,15 +217,19 @@ const document = v.object({
   resonators: v.array(resonatorState),
 });
 
-export function wosError(input: unknown): Issue {
-  // A newer document may have other fields, so its version decides first.
-  if (
+/** Newer input may have other fields, so check its version first. */
+export function otherVersion(input: unknown) {
+  return (
     typeof input === "object" &&
     input !== null &&
     "schemaVersion" in input &&
     typeof input.schemaVersion === "number" &&
     input.schemaVersion !== 1
-  ) {
+  );
+}
+
+export function wosError(input: unknown): Issue {
+  if (otherVersion(input)) {
     return "UNSUPPORTED_SCHEMA_VERSION";
   }
   if (!validate(document, input)) {

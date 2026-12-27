@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { Effect } from "effect";
 import type { GameDataBundle } from "../../../packages/shared-types/src/generated/GameDataBundle";
 import patch from "../patch.json";
@@ -169,7 +169,10 @@ const download = async (source: Source, path: string) => {
     throw new Error("Empty icon");
   }
   await mkdir(file.slice(0, file.lastIndexOf("/")), { recursive: true });
-  await writeFile(file, bytes ?? "");
+  // A half-written file would count as cached, and an empty one as a 404.
+  const temp = `${file}.${crypto.randomUUID()}`;
+  await writeFile(temp, bytes ?? "");
+  await rename(temp, file);
   return bytes;
 };
 export const resolveIcons = Effect.fnUntraced(function* (
