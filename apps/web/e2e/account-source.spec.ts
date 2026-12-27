@@ -1,0 +1,227 @@
+import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import type { BrowserContext, Page } from "@playwright/test";
+import { api } from "../../../convex/_generated/api";
+import { setup } from "./account-backend";
+import { expect, test } from "./fixtures";
+
+const instanceId = "01111111-2222-4333-8444-555555555555";
+const local = {
+  schemaVersion: 1,
+  patch: "4.0.0-1",
+  echoes: [{ instanceId, echoId: 100 }],
+  weapons: [],
+  resonators: [],
+};
+
+async function signedOut(context: BrowserContext, baseURL?: string) {
+  const { user, refreshAll } = await setup(context, baseURL);
+  const body = await readFile(
+    new URL("../../../tests/golden/bundle/valid.json", import.meta.url)
+  );
+  const url = "https://assets.example/account.json";
+  await user.run((ctx) =>
+    ctx.db.insert("gameVersions", {
+      version: local.patch,
+      isActive: true,
+      releasedAt: 1,
+      gameDataUrl: url,
+      gameDataHash: createHash("sha256").update(body).digest("hex"),
+    })
+  );
+  await context.route(url, (route) =>
+    route.fulfill({
+      body,
+      contentType: "application/json",
+      headers: { "access-control-allow-origin": "*" },
+    })
+  );
+  const session = "**/api/auth/get-session*";
+  await context.route(session, (route) =>
+    route.fulfill({ body: "null", contentType: "application/json" })
+  );
+  return { user, refreshAll, login: () => context.unroute(session) };
+}
+
+function save(page: Page, document: unknown = local) {
+  return page.getByLabel("Import fixture").setInputFiles({
+    name: "account.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(document)),
+  });
+}
+
+test("a signed-out import survives reload, names missing fields and stays private through sign-in", async ({
+  context,
+  page,
+  baseURL,
+}) => {
+  const { login, user, refreshAll } = await signedOut(context, baseURL);
+  const uploads: string[] = [];
+  context.on("request", (request) => {
+    if (
+      request.url().includes(instanceId) ||
+      request.postData()?.includes(instanceId)
+    ) {
+      uploads.push(request.url());
+    }
+  });
+  page.on("websocket", (socket) =>
+    socket.on("framesent", ({ payload }) => {
+      if (payload.toString().includes(instanceId)) {
+        uploads.push(socket.url());
+      }
+    })
+  );
+  await page.goto("/echoes");
+  await expect(page.getByText("Test Rover")).toHaveCount(0);
+  await save(page);
+  const row = page.getByRole("row").filter({ hasText: "#100" });
+  await expect(row).toBeVisible();
+  await page.reload();
+  await expect(row).toBeVisible();
+  await expect(row.getByRole("cell").nth(3)).toHaveText("Unknown");
+  await page.getByText("Unknown required fields", { exact: false }).click();
+  await expect(page.getByText(`echo ${instanceId} · level`)).toBeVisible();
+  await login();
+  await page.reload();
+  await expect(page.getByText("Test Rover")).toBeVisible();
+  await expect(page.getByText("No Echoes to show")).toBeVisible();
+  await expect(row).toHaveCount(0);
+  expect(uploads).toEqual([]);
+  await user.mutation(api.account.applyImport, {
+    echoes: [{ instanceId, echoId: 101 }],
+    weapons: [],
+    resonators: [],
+  });
+  await refreshAll();
+  await expect(page.getByText("#101")).toBeVisible();
+  await page.getByRole("button", { name: "Imported on this device" }).click();
+  await expect(row).toBeVisible();
+  await expect(page.getByText("#101")).toHaveCount(0);
+});
+
+test("an incomplete Resonator names the missing Forte field without a score", async ({
+  context,
+  baseURL,
+  page,
+}) => {
+  await signedOut(context, baseURL);
+  await page.goto("/echoes");
+  const account = { ...local, echoes: [], resonators: [{ resonatorId: 1306 }] };
+  await save(page, account);
+  await page.getByText("Unknown required fields", { exact: false }).click();
+  await expect(page.getByText("resonator 1306 · forte.normal")).toBeVisible();
+  await page.getByLabel("Solver fixture").setInputFiles({
+    name: "snapshot.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(
+      JSON.stringify({
+        account: JSON.stringify(account),
+        request: null,
+        requested: [],
+      })
+    ),
+  });
+  const solution = page.getByTestId("solution");
+  await expect(solution).toContainText("forte.normal");
+  expect(JSON.parse(await solution.innerText()).result).toBeNull();
+});
+
+test("synced edits refresh the snapshot and sign-out hides private rows", async ({
+  context,
+  baseURL,
+  page,
+}) => {
+  const { login, user, refreshAll } = await signedOut(context, baseURL);
+  await login();
+  await user.mutation(api.account.applyImport, localRecords());
+  await page.goto("/echoes");
+  await page.getByText("Unknown required fields", { exact: false }).click();
+  const gap = page.getByText(`echo ${instanceId} · level`);
+  await expect(gap).toBeVisible();
+  await user.mutation(api.account.applyImport, localRecords(5));
+  await refreshAll();
+  await expect(page.getByText(`echo ${instanceId} · cost`)).toBeVisible();
+  await expect(gap).toHaveCount(0);
+  await page.getByText("Test Rover").click();
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(
+    page.getByText("No account imported on this device.")
+  ).toBeVisible();
+  await expect(page.getByText("#100")).toHaveCount(0);
+});
+
+function localRecords(level?: number) {
+  return {
+    echoes: [{ instanceId, echoId: 100, level }],
+    weapons: [],
+    resonators: [],
+  };
+}
+
+test("other tabs see complete writes and deletion requires confirmation", async ({
+  context,
+  baseURL,
+  page,
+}) => {
+  await signedOut(context, baseURL);
+  const other = await context.newPage();
+  await page.goto("/echoes");
+  await other.goto("/echoes");
+  await expect(
+    other.getByText("No account imported on this device.")
+  ).toBeVisible();
+  await save(page);
+  await expect(other.getByText("#100")).toBeVisible();
+  await save(other, { ...local, echoes: [{ instanceId, echoId: 102 }] });
+  await expect(page.getByText("#102")).toBeVisible();
+  const remove = page.getByRole("button", { name: "Delete import" });
+  await remove.click();
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByText("#102")).toBeVisible();
+  await remove.click();
+  await page.getByRole("button", { name: "Confirm deletion" }).click();
+  await expect(
+    other.getByText("No account imported on this device.")
+  ).toBeVisible();
+});
+
+for (const raw of ["{", JSON.stringify({ ...local, schemaVersion: 99 })]) {
+  test(`preserves unsupported local data (${raw.length} bytes) against stale saves`, async ({
+    context,
+    baseURL,
+    page,
+  }) => {
+    await signedOut(context, baseURL);
+    await page.goto("/echoes");
+    await expect(page.getByLabel("Import fixture")).toBeVisible();
+    const stored = (value?: string) =>
+      page.evaluate(
+        (next) =>
+          new Promise((resolve, reject) => {
+            const open = indexedDB.open("wuwakit-account");
+            open.onsuccess = () => {
+              const tx = open.result.transaction("account", "readwrite");
+              open.result.close();
+              const store = tx.objectStore("account");
+              if (next) {
+                store.put(next, "wos");
+              }
+              const read = store.get("wos");
+              tx.oncomplete = () => resolve(read.result);
+              tx.onabort = () => reject(tx.error);
+            };
+          }),
+        value
+      );
+    await stored(raw);
+    await save(page);
+    await expect(page.getByText("Changed", { exact: true })).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole("main").getByRole("alert")).toContainText(
+      "unreadable or needs a newer version"
+    );
+    expect(await stored()).toBe(raw);
+  });
+}

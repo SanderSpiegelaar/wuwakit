@@ -50,8 +50,7 @@ export default function RootLayout({
           id="main"
           tabIndex={-1}
         >
-          {children}
-          <GameDataStatus />
+          <GameDataStatus>{children}</GameDataStatus>
         </main>
       </body>
     </html>

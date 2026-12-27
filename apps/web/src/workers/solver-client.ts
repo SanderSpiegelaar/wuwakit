@@ -7,18 +7,21 @@ import type { ScenarioResult } from "../../../../packages/shared-types/src/gener
 import type { SolverRequest } from "../../../../packages/shared-types/src/generated/SolverRequest";
 import type { TuningResult } from "../../../../packages/shared-types/src/generated/TuningResult";
 import type { UnknownField } from "../../../../packages/shared-types/src/generated/UnknownField";
+import type { WosDocument } from "../../../../packages/shared-types/src/generated/WosDocument";
 import type { Patch } from "../game-data/cache";
 
 export interface Input {
   account: string;
-  request: SolverRequest;
+  request: SolverRequest | null;
   requested: number[];
 }
 
-export interface Solution {
-  gaps: UnknownField[];
-  result: ScenarioResult | BuildResult | TuningResult;
-}
+export type Solution =
+  | { document: WosDocument; gaps: UnknownField[]; result: null }
+  | {
+      gaps: UnknownField[];
+      result: ScenarioResult | BuildResult | TuningResult;
+    };
 
 export type Step = { progress: number } | Solution;
 

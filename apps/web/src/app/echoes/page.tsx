@@ -6,34 +6,18 @@ import {
   useTable,
 } from "@tanstack/react-table";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import type { PaginatedQueryArgs, PaginatedQueryReference } from "convex/react";
-import { usePaginatedQuery, useQuery } from "convex/react";
+import { useQuery } from "convex/react";
 import { AudioLines } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { AccountView, useAccount } from "@/account";
+import { useAllPages } from "@/account/pages";
 import { api } from "../../../../../convex/_generated/api";
 import type { EchoItem } from "../../../../../packages/shared-types/src/generated/EchoItem";
-import { PersonalView } from "../account";
+
 import { EmptyState } from "../empty-state";
 import { catalog, flag, iconUrl, owner, stat, substats } from "./display";
-
-const pageSize = 100;
-
-function useAllPages<Q extends PaginatedQueryReference>(
-  query: Q,
-  args: PaginatedQueryArgs<Q>
-) {
-  const { results, status, loadMore } = usePaginatedQuery(query, args, {
-    initialNumItems: pageSize,
-  });
-  useEffect(() => {
-    if (status === "CanLoadMore") {
-      loadMore(pageSize);
-    }
-  }, [status, loadMore]);
-  return { results, status };
-}
 
 function useCatalog(kind: "echo" | "resonator" | "sonata") {
   const { results } = useAllPages(api.gameData.entitiesByKind, { kind });
@@ -77,11 +61,36 @@ function EchoName({
 const features = tableFeatures({});
 const column = createColumnHelper<typeof features, EchoItem>();
 
-function Inventory({ data }: { data: EchoItem[] }) {
+function SyncedInventory({ data }: { data: EchoItem[] }) {
   const bundleUrl = useQuery(api.gameData.activeVersion)?.gameDataUrl;
   const echoes = useCatalog("echo");
   const sonatas = useCatalog("sonata");
   const resonators = useCatalog("resonator");
+  return (
+    <Inventory
+      bundleUrl={bundleUrl}
+      data={data}
+      echoes={echoes}
+      resonators={resonators}
+      sonatas={sonatas}
+    />
+  );
+}
+
+const empty = catalog([]);
+function Inventory({
+  data,
+  bundleUrl,
+  echoes = empty,
+  sonatas = empty,
+  resonators = empty,
+}: {
+  data: EchoItem[];
+  bundleUrl?: string;
+  echoes?: ReturnType<typeof catalog>;
+  sonatas?: ReturnType<typeof catalog>;
+  resonators?: ReturnType<typeof catalog>;
+}) {
   const columns = useMemo(
     () =>
       column.columns([
@@ -160,7 +169,7 @@ function Inventory({ data }: { data: EchoItem[] }) {
       tabIndex={0}
     >
       <table
-        aria-label="Synced Echoes"
+        aria-label="Echoes"
         aria-rowcount={rows.length + 1}
         className="w-full min-w-[72rem] table-fixed text-left text-sm tabular-nums [&_:is(th,td)]:p-3 [&_:is(th,td):first-child]:w-48 [&_:is(th,td):nth-child(2)]:w-40 [&_:is(th,td):nth-child(6)]:w-60"
       >
@@ -210,9 +219,17 @@ function Inventory({ data }: { data: EchoItem[] }) {
 }
 
 function EchoList() {
-  const { results, status } = useAllPages(api.account.listEchoes, {});
-  if (status === "LoadingFirstPage") {
+  const { records, loading, source } = useAccount();
+  const results = records.echoes;
+  if (loading && !results.length) {
     return <p role="status">Loading Echoes…</p>;
+  }
+  if (!results.length && source === "local") {
+    return (
+      <EmptyState icon={AudioLines} title="No Echoes to show">
+        This import has no Echoes.
+      </EmptyState>
+    );
   }
   if (!results.length) {
     return (
@@ -229,9 +246,13 @@ function EchoList() {
     <>
       <p className="text-muted-foreground my-3 text-sm" role="status">
         {results.length} {results.length === 1 ? "Echo" : "Echoes"}
-        {status !== "Exhausted" && " · Loading more…"}
+        {!!loading && " · Loading more…"}
       </p>
-      <Inventory data={results} />
+      {source === "local" ? (
+        <Inventory data={results} />
+      ) : (
+        <SyncedInventory data={results} />
+      )}
     </>
   );
 }
@@ -240,9 +261,9 @@ export default function EchoBag() {
   return (
     <>
       <h1 className="text-2xl font-semibold tracking-tight">Echo bag</h1>
-      <PersonalView>
+      <AccountView>
         <EchoList />
-      </PersonalView>
+      </AccountView>
     </>
   );
 }
