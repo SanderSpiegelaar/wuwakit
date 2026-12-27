@@ -407,3 +407,5 @@ pub fn parallel(
     }
     search.run.scorer.finish(!search.truncated)
 }
+
+pub mod value;

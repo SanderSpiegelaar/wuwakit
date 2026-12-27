@@ -552,3 +552,5 @@ impl<'a> Scorer<'a> {
         })
     }
 }
+
+pub use fast::value;

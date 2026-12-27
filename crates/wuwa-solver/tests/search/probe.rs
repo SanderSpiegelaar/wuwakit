@@ -412,3 +412,5 @@ fn several_required_items() {
         assert!(score >= Some(3294.8));
     }
 }
+
+mod tuning_value;
