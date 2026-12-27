@@ -158,10 +158,17 @@ test("supports use stat weights and missing defaults are unsupported", async ({
   }
   healer.score = { kind: "stat_weights", weights: { atk_flat: 1 } };
   const body = JSON.stringify(data);
-  const select = await open(page, baseURL, body, account);
+  const unequipped = {
+    ...account,
+    weapons: account.weapons.map((weapon) => ({
+      ...weapon,
+      equippedBy: undefined,
+    })),
+  };
+  const select = await open(page, baseURL, body, unequipped);
   await select.selectOption("1503");
   const session = new Session(body);
-  session.loadAccount(JSON.stringify(account), new Uint32Array([1503]));
+  session.loadAccount(JSON.stringify(unequipped), new Uint32Array([1503]));
   session.start(JSON.stringify({ ...requests.search, resonatorId: 1503 }));
   expect(session.step(1024)).toBe(true);
   session.start(
