@@ -3,7 +3,7 @@ use wuwakit_schema::{
     MaterialBalance,
     bundle::{
         entities::Forte,
-        upgrade_costs::{SynthesisRecipe, UpgradeCost, UpgradeTarget},
+        upgrade_costs::{ExpItem, ExpKind, SynthesisRecipe, UpgradeCost, UpgradeTarget},
         yields::MaterialYield,
     },
 };
@@ -162,7 +162,13 @@ fn synthesis_reserves_the_lower_bill_and_spends_once() {
     });
     b.upgrade_costs.steps = vec![
         step(forte(Forte::Normal, 2), vec![item(7, 1), item(9, 1)]),
-        step(forte(Forte::Intro, 2), vec![item(7, 2)]),
+        step(
+            UpgradeTarget::MinorNode {
+                resonator_id: AUGUSTA,
+                node_index: 4,
+            },
+            vec![item(7, 2)],
+        ),
     ];
     let p = run(&b, &s, &[], 240);
     // Three runs yield 4.5 lower items. Spend four, then one run pays the last two.
@@ -350,8 +356,8 @@ fn only_the_best_free_upgrade_can_spend_the_shared_balance() {
     assert_eq!(p.upgrades.free[0].action, a);
     assert_eq!(p.ranking[0].action, z);
     assert_eq!(p.ranking[0].remaining_waveplates, 80);
-    assert_eq!(p.budget.schedule[0].action, z);
-    assert_eq!(p.budget.schedule[0].waveplates, 80);
+    assert_eq!(p.budget.schedule[1].action, z);
+    assert_eq!(p.budget.schedule[1].waveplates, 80);
     b.upgrade_costs.steps.reverse();
     assert_eq!(p, run(&b, &s, &[item(7, 3)], 240));
 
@@ -365,7 +371,7 @@ fn only_the_best_free_upgrade_can_spend_the_shared_balance() {
     let p = run(&b, &s, &[item(7, 4)], 240);
     assert_eq!(p.upgrades.free[1].action, idle);
     assert_eq!(p.ranking[0].remaining_waveplates, 80);
-    assert_eq!(p.budget.schedule[0].waveplates, 80);
+    assert_eq!(p.budget.schedule[1].waveplates, 80);
 }
 
 #[test]
@@ -394,4 +400,165 @@ fn minor_nodes_require_their_column_ascension_and_lower_node() {
             assert_eq!(run(&b, &s, &[], 240).upgrades.blocked, [(AUGUSTA, node)]);
         }
     }
+}
+
+#[test]
+fn scarce_items_go_to_the_highest_ready_gain_even_when_it_costs_more() {
+    let (mut b, s) = fixture();
+    let normal = forte(Forte::Normal, 2);
+    let node = UpgradeTarget::MinorNode {
+        resonator_id: AUGUSTA,
+        node_index: 4,
+    };
+    b.upgrade_costs.steps = vec![
+        step(node, vec![item(999, 1)]),
+        step(normal, vec![item(999, 1), item(7, 1)]),
+    ];
+    let p = run(&b, &s, &[item(999, 1)], 240);
+    assert!(p.upgrades.free.is_empty());
+    assert_eq!(p.upgrades.unranked[0].action, node);
+    assert_eq!(p.ranking[0].action, normal);
+    assert_eq!(p.budget.schedule[0].waveplates, 40);
+
+    // Normal 2 spends the first boss item. Normal 3 needs 20 runs,
+    // but gets the second boss item even though the node takes one run.
+    let next = forte(Forte::Normal, 3);
+    b.upgrade_costs.steps[0].materials.push(item(7, 1));
+    b.upgrade_costs
+        .steps
+        .push(step(next, vec![item(999, 1), item(7, 30)]));
+    let p = run(&b, &s, &[item(999, 2)], 240);
+    assert_eq!(p.budget.schedule[0].action, normal);
+    assert!(p.budget.schedule[1..].iter().all(|r| r.action == next));
+    assert_eq!(
+        p.budget.schedule.iter().map(|r| r.waveplates).sum::<u32>(),
+        840
+    );
+    b.upgrade_costs.steps.reverse();
+    assert_eq!(p, run(&b, &s, &[item(999, 2)], 240));
+}
+
+#[test]
+fn zero_gain_leaves_the_budget_unassigned() {
+    let (mut b, s) = fixture();
+    b.upgrade_costs.steps = vec![step(forte(Forte::Skill, 2), vec![item(7, 1)])];
+    let p = run(&b, &s, &[], 240);
+    assert_eq!(p.ranking[0].dps_gain_per60_wp, 0.);
+    assert!(p.budget.schedule.is_empty() && p.activities.is_empty());
+}
+
+#[test]
+fn free_intermediate_level_appears_on_its_completion_day() {
+    let (mut b, s) = fixture();
+    let [a, mid, z] = [2, 3, 4].map(|level| forte(Forte::Normal, level));
+    // Two runs give three items. Two pay for level 2, the spare pays for 3.
+    b.upgrade_costs.steps = vec![
+        step(a, vec![item(7, 2)]),
+        step(mid, vec![item(7, 1)]),
+        step(z, vec![item(7, 1)]),
+    ];
+    let p = run(&b, &s, &[], 40);
+    assert_eq!(
+        p.budget
+            .schedule
+            .iter()
+            .map(|r| (r.day, r.action, r.waveplates))
+            .collect::<Vec<_>>(),
+        [(1, a, 40), (2, a, 40), (2, mid, 0), (3, z, 40)]
+    );
+    assert_eq!(p.activities.len(), p.budget.schedule.len());
+    assert!(p.activities[2].runs.is_empty());
+}
+
+#[test]
+fn seven_potions_cover_two_levels_and_charge_seven_fees() {
+    let (mut b, mut s) = fixture();
+    s.resonators[0].level = 80;
+    let levels = &mut b.entities.resonators[0].levels;
+    for level in 80..=82 {
+        let mut row = levels[0].clone();
+        row.level = level;
+        row.base_atk_points = f64::from(level) * 5.;
+        levels.push(row);
+    }
+    b.upgrade_costs.exp_items = vec![ExpItem {
+        item_id: 43010004,
+        kind: ExpKind::Resonator,
+        exp_per_item: 20000,
+        shell_credits_per_item: Some(7000),
+    }];
+    b.upgrade_costs.steps = [(81, 67400), (82, 69400)]
+        .map(|(to_level, exp)| UpgradeCost {
+            exp,
+            ..step(
+                UpgradeTarget::ResonatorLevel {
+                    resonator_id: AUGUSTA,
+                    to_level,
+                },
+                vec![],
+            )
+        })
+        .into();
+    // Four potions leave 12,600 EXP. Three more cover the remaining 56,800.
+    b.yields[0].drops[0].item_id = 2;
+    b.yields[0].drops[0].expected_quantity_per_run = 7000.;
+    let p = run(&b, &s, &[item(43010004, 7)], 280);
+    assert_eq!(p.budget.schedule.len(), 2);
+    assert_eq!(p.budget.schedule[1].action, b.upgrade_costs.steps[1].target);
+    assert_eq!(p.budget.schedule[0].waveplates, 160);
+    assert_eq!(p.budget.schedule[1].waveplates, 120);
+}
+
+#[test]
+fn weapon_exp_covers_the_next_level_but_stops_at_ascension() {
+    let (mut b, mut s) = fixture();
+    let w = &mut s.weapons[0];
+    w.level = 78;
+    w.ascension = 5;
+    let weapon_id = w.weapon_id;
+    let levels = &mut b
+        .entities
+        .weapons
+        .iter_mut()
+        .find(|w| w.id == weapon_id)
+        .unwrap()
+        .levels;
+    for (level, ascension) in [(78, 5), (79, 5), (80, 5), (80, 6), (81, 6)] {
+        let mut row = levels[0].clone();
+        row.level = level;
+        row.ascension = ascension;
+        row.base_atk_points = f64::from(level + ascension) * 5.;
+        levels.push(row);
+    }
+    b.upgrade_costs.exp_items = vec![ExpItem {
+        item_id: 43020004,
+        kind: ExpKind::Weapon,
+        exp_per_item: 20000,
+        shell_credits_per_item: Some(8000),
+    }];
+    let level = |to_level| UpgradeTarget::WeaponLevel {
+        weapon_id,
+        to_level,
+    };
+    let ascend = UpgradeTarget::WeaponAscension {
+        weapon_id,
+        to_ascension: 6,
+    };
+    b.upgrade_costs.steps = [81, 80, 79]
+        .map(|n| UpgradeCost {
+            exp: 5000,
+            ..step(level(n), vec![])
+        })
+        .into();
+    b.upgrade_costs.steps.push(step(ascend, vec![]));
+    // One core covers both levels before ascension. The other 10,000 EXP expires.
+    let p = run(&b, &s, &[item(43020004, 1), item(2, 8000)], 240);
+    assert_eq!(
+        p.budget
+            .schedule
+            .iter()
+            .map(|r| r.action)
+            .collect::<Vec<_>>(),
+        [level(79), level(80), ascend]
+    );
 }
