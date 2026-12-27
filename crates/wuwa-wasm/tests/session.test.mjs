@@ -168,6 +168,7 @@ test("cancel and reuse one snapshot for search, evaluation and advice", () => {
         kind: "evaluate",
         scenario: "solo",
         loadout,
+        teammates: [],
         stage: b.combatConstants.enemies[0],
       })
     );
@@ -199,7 +200,9 @@ test("failed requests report typed errors and leave the session usable", () => {
   const bundle = fixture();
   assert.throws(
     () =>
-      new Session(JSON.stringify({ ...bundle, requiredWosSchemaVersion: 2 })),
+      new Session(
+        JSON.stringify({ ...bundle, requiredWosSchemaVersion: 2, newData: [] })
+      ),
     { code: "UNSUPPORTED_SCHEMA_VERSION" }
   );
   const session = new Session(JSON.stringify(bundle));
@@ -222,19 +225,56 @@ test("failed requests report typed errors and leave the session usable", () => {
       () => session.start(JSON.stringify({ ...tune, extra: true })),
       { code: "UNKNOWN_FIELD" }
     );
-    session.start(
-      JSON.stringify({
-        kind: "evaluate",
-        scenario: "solo",
-        stage: null,
-        loadout: {
-          resonatorId,
-          weaponInstanceId,
-          echoInstanceIds: [instanceId, instanceId, null, null, null],
+    const loadout = {
+      resonatorId,
+      weaponInstanceId,
+      echoInstanceIds: [instanceId, null, null, null, null],
+    };
+    const evaluate = {
+      kind: "evaluate",
+      scenario: "solo",
+      stage: null,
+      loadout,
+      teammates: [],
+    };
+    const [enemy] = bundle.combatConstants.enemies;
+    for (const [change, code] of [
+      [
+        {
+          loadout: {
+            ...loadout,
+            echoInstanceIds: [instanceId, instanceId, null, null, null],
+          },
         },
-      })
+        "INVALID_SLOT",
+      ],
+      [{ teammates: [loadout] }, "INVALID_SLOT"],
+      [{ stage: { ...enemy, enemyBaseDef: -1 } }, "INVALID_FIELD"],
+      [{ stage: { ...enemy, level: 0 } }, "INVALID_FIELD"],
+    ]) {
+      assert.throws(
+        () => session.start(JSON.stringify({ ...evaluate, ...change })),
+        { code }
+      );
+    }
+    assert.throws(
+      () =>
+        session.start(
+          JSON.stringify({
+            kind: "search",
+            resonatorId,
+            scenario: null,
+            stage: null,
+            costLimit: 12,
+            energyRegenFloorPct: null,
+            critRateFloorPct: null,
+            include: ["00000000-0000-4000-8000-0000000000ff"],
+            exclude: [],
+            shortlist: null,
+          })
+        ),
+      { code: "MISSING_FIELD" }
     );
-    assert.throws(() => session.step(1), { code: "INVALID_SLOT" });
     session.start(JSON.stringify(tune));
     assert.throws(() => session.step(-1), { code: "INVALID_FIELD" });
     assert.equal(session.step(1), false);

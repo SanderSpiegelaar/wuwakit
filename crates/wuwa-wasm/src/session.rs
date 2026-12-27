@@ -1,4 +1,4 @@
-use std::rc::Rc;
+use std::{collections::HashSet, rc::Rc};
 
 use self_cell::self_cell;
 use wasm_bindgen::prelude::*;
@@ -43,7 +43,7 @@ self_cell!(
 );
 
 enum Plan<'a> {
-    Evaluate(&'a Loadout, ScenarioPlan<'a>),
+    Evaluate(Vec<Build<'a>>, ScenarioPlan<'a>),
     Search(u32, Search<'a>, Option<usize>),
     Tune(Advice<'a>),
 }
@@ -59,7 +59,7 @@ self_cell!(
 type Cursor<'a> = Option<Work<'a>>;
 
 enum Work<'a> {
-    Evaluate(&'a Loadout, &'a ScenarioPlan<'a>),
+    Evaluate(&'a [Build<'a>], &'a ScenarioPlan<'a>),
     Search(Box<FastSearch<'a>>),
     Tune(Box<Steps<'a>>),
 }
@@ -71,10 +71,11 @@ impl Inputs {
         Ok(match &self.request {
             SolverRequest::Evaluate {
                 loadout,
+                teammates,
                 scenario,
                 stage,
             } => Plan::Evaluate(
-                loadout,
+                self.builds(loadout, teammates)?,
                 ScenarioPlan::new(bundle, loadout.resonator_id, scenario, stage.as_ref())
                     .map_err(score)?
                     .with_unlocks(&snapshot.unlocks),
@@ -89,20 +90,33 @@ impl Inputs {
                 include,
                 exclude,
                 shortlist,
-            } => Plan::Search(
-                *resonator_id,
-                Search {
-                    scenario: scenario.as_deref(),
-                    stage: stage.as_ref(),
-                    cost_limit: *cost_limit,
-                    energy_regen_floor_pct: *energy_regen_floor_pct,
-                    crit_rate_floor_pct: *crit_rate_floor_pct,
-                    include,
-                    exclude,
-                    ..Search::default()
-                },
-                shortlist.map(|n| n as usize),
-            ),
+            } => {
+                // A search for an absent item can only end after every combination.
+                if include.iter().any(|id| {
+                    !snapshot.echoes.iter().any(|e| e.instance_id == *id)
+                        && !snapshot.weapons.iter().any(|w| w.instance_id == *id)
+                }) {
+                    return Err(error(
+                        MissingField,
+                        "include",
+                        "Record absent from snapshot",
+                    ));
+                }
+                Plan::Search(
+                    *resonator_id,
+                    Search {
+                        scenario: scenario.as_deref(),
+                        stage: stage.as_ref(),
+                        cost_limit: *cost_limit,
+                        energy_regen_floor_pct: *energy_regen_floor_pct,
+                        crit_rate_floor_pct: *crit_rate_floor_pct,
+                        include,
+                        exclude,
+                        ..Search::default()
+                    },
+                    shortlist.map(|n| n as usize),
+                )
+            }
             SolverRequest::Tune {
                 instance_id,
                 cost_limit,
@@ -118,6 +132,33 @@ impl Inputs {
                 .map_err(score)?,
             ),
         })
+    }
+
+    fn builds(&self, own: &Loadout, team: &[Loadout]) -> Result<Vec<Build<'_>>, JsValue> {
+        let mut used = HashSet::new();
+        for member in std::iter::once(own).chain(team) {
+            let items = member.echo_instance_ids.iter().flatten();
+            if team
+                .iter()
+                .filter(|t| t.resonator_id == member.resonator_id)
+                .count()
+                + usize::from(own.resonator_id == member.resonator_id)
+                > 1
+                || !items
+                    .chain([&member.weapon_instance_id])
+                    .all(|id| used.insert(id))
+            {
+                return Err(error(
+                    InvalidSlot,
+                    "teammates",
+                    "Expected distinct Resonators and instances",
+                ));
+            }
+        }
+        std::iter::once(own)
+            .chain(team)
+            .map(|l| self.build(l))
+            .collect()
     }
 
     fn build(&self, loadout: &Loadout) -> Result<Build<'_>, JsValue> {
@@ -153,6 +194,13 @@ impl Inputs {
                     .ok_or_else(|| missing("echoInstanceIds"))?,
             );
         }
+        if echoes.iter().map(|e| u32::from(e.cost)).sum::<u32>() > 12 {
+            return Err(error(
+                InvalidField,
+                "echoInstanceIds",
+                "Echo cost exceeds 12",
+            ));
+        }
         Build::new(&self.bundle, state, weapon, &echoes).map_err(validation)
     }
 }
@@ -161,7 +209,7 @@ impl Prepared {
     fn start(&self) -> Result<Work<'_>, JsValue> {
         let input = self.borrow_owner();
         Ok(match self.borrow_dependent() {
-            Plan::Evaluate(loadout, plan) => Work::Evaluate(loadout, plan),
+            Plan::Evaluate(builds, plan) => Work::Evaluate(builds, plan),
             Plan::Search(id, request, cap) => Work::Search(Box::new(
                 FastSearch::new(&input.bundle, &input.snapshot, *id, request, *cap)
                     .map_err(score)?,
@@ -175,6 +223,20 @@ impl Prepared {
 impl Session {
     #[wasm_bindgen(constructor)]
     pub fn new(bundle_json: &str) -> Result<Session, JsValue> {
+        // Another version may hold unknown fields, so check it before the strict parse.
+        #[derive(serde::Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        struct Header {
+            required_wos_schema_version: u32,
+        }
+        let header: Header = decode(bundle_json)?;
+        if header.required_wos_schema_version != wuwakit_schema::WOS_SCHEMA_VERSION {
+            return Err(error(
+                UnsupportedSchemaVersion,
+                "requiredWosSchemaVersion",
+                "Unsupported bundle version",
+            ));
+        }
         let bundle = decode(bundle_json)?;
         validate_bundle(&bundle).map_err(|e| match e {
             BundleError::UnsupportedSchema(_) => error(
@@ -255,7 +317,7 @@ impl Session {
             State::Done(_) => return Ok(true),
             State::Idle => return Err(no_job()),
         };
-        let next = job.with_dependent_mut(|plan, cursor| {
+        let next = job.with_dependent_mut(|_, cursor| {
             let mut work = cursor.take().ok_or_else(no_job)?;
             let budget = budget as usize;
             let ready = match &mut work {
@@ -268,9 +330,8 @@ impl Session {
                 return Ok(None);
             }
             match work {
-                Work::Evaluate(loadout, scenario) => {
-                    let build = plan.borrow_owner().build(loadout)?;
-                    output(&scenario.evaluate(&[build]).map_err(score)?)
+                Work::Evaluate(builds, scenario) => {
+                    output(&scenario.evaluate(builds).map_err(score)?)
                 }
                 Work::Search(search) => output(&search.cancel().map_err(score)?.best()),
                 Work::Tune(steps) => output(&steps.finish().map_err(score)?),

@@ -152,7 +152,7 @@ fn answers_are_bound_to_candidates_and_account_content() {
 }
 
 #[test]
-fn two_rows_cannot_update_one_item_or_claim_one_slot() {
+fn surplus_copy_is_new_and_two_rows_cannot_claim_one_slot() {
     let (patch, doc) = fixtures();
     let mut records = empty(&doc);
     for id in [5, 6] {
@@ -162,8 +162,11 @@ fn two_rows_cannot_update_one_item_or_claim_one_slot() {
         records.echoes.push(item);
     }
     let plan = plan_import(wos(&records), &doc, &patch);
-    assert_eq!(plan.errors[0].path, "echoes[1]");
-    assert!(plan.apply(&doc, &[], &patch).is_err());
+    assert!(matches!(
+        plan.matches[..],
+        [ImportMatch::Matched { .. }, ImportMatch::New { .. }]
+    ));
+    assert_eq!(plan.after.echoes.len(), doc.echoes.len() + 1);
     for e in &mut records.echoes {
         e.equipped_slot = Some(2);
     }
@@ -218,4 +221,32 @@ fn answers_cannot_reuse_one_target_or_skip_a_row() {
     let errors = plan.apply(&doc, &answers, &patch).unwrap_err();
     assert_eq!(errors[0].path, "weapons[1]");
     assert_eq!(plan.after, doc);
+}
+
+#[test]
+fn identical_copies_repeat_with_fresh_ids() {
+    let (patch, doc) = fixtures();
+    let mut records = empty(&doc);
+    for id in [5, 6] {
+        let mut item = doc.echoes[0].clone();
+        item.instance_id = Uuid::from_u128(id);
+        item.equipped_by = Some(None);
+        item.equipped_slot = None;
+        records.echoes.push(item);
+    }
+    let observed = |records: &WosDocument| ImportSource::Observations {
+        records: records.clone(),
+        unsupported_fields: vec![],
+    };
+    let bag = empty(&doc);
+    let saved = plan_import(observed(&records), &bag, &patch)
+        .apply(&bag, &[], &patch)
+        .unwrap();
+    assert_eq!(saved.echoes.len(), 2);
+    for (item, id) in records.echoes.iter_mut().zip([7, 8]) {
+        item.instance_id = Uuid::from_u128(id);
+    }
+    let again = plan_import(observed(&records), &saved, &patch);
+    assert!(again.changed.is_empty());
+    assert_eq!(again.apply(&saved, &[], &patch).unwrap(), saved);
 }

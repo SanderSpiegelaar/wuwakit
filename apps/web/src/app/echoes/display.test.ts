@@ -29,7 +29,7 @@ test("observations distinguish unknown, confirmed empty and present values", () 
 });
 
 test("only published icons resolve relative to the active manifest", () => {
-  const manifest = "https://assets.example/4.0/scanner-manifest.json";
+  const manifest = "https://assets.example/4.0/bundle.json";
   expect(iconUrl(manifest, "icons/a.webp")).toBe(
     "https://assets.example/4.0/icons/a.webp"
   );

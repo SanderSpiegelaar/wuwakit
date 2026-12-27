@@ -10,7 +10,7 @@ Run VIS-09 as usual. Also run the following command against the same directory c
 cargo run -p wuwakit-vision --release --example panel_hashes -- dist/4.0.8-3 > panel-hashes.json
 ```
 
-Publish the output bytes unchanged as the manifest's `templateBundle` with their SHA-256. The JSON contains 64-bit integers that JavaScript numbers cannot preserve. The scanner checks each template against the manifest's kind, base ID and whole-icon DCT hash. All 360 entries agreed with VIS-09 locally. Without templates, only button and empty-slot detection work. No icon files belong in Git.
+Publish the output bytes unchanged as the manifest's `templateBundle` with their SHA-256. The JSON contains 64-bit integers that JavaScript numbers cannot preserve. The scanner checks each template against the manifest's kind, base ID and whole-icon DCT hash. All 360 entries agreed with VIS-09 locally. A manifest loads only when each Echo, Sonata and Resonator in it has a template. Without templates, only button and empty-slot detection work. No icon files belong in Git.
 
 The generator uses Echo `IconBig` (including Phantom owners), Sonata `FetterElementPath` and Resonator `RoleHeadIcon`. The three DCT strips cover the left half, center half and right half of the normalized crop. Eight 64-bit masks capture two brightness levels and six signed channel differences. Distances sum differing bits. The runner-up must have a different base ID.
 
@@ -25,7 +25,7 @@ Reject above the maximum distance or below the minimum lead over the next ID. Th
 | Portrait | 85 | 81 | 4 | 18 | 26 | 8 |
 | Rover attribute | 120 | 101 | 19 | 35 | 70 | 35 |
 
-Removing each labelled ID and its templates produced 144 unknowns in 144 trials, with every other field unchanged. For example, without Worry the next Puppet led by at most 4. The closest wrong Echo clearing the lead requirement scored 126. Without the correct Sonata, candidates within the distance limit led by at most 17. Without the correct Rover portrait, the nearest other portrait led by at most 9.
+Removing each labelled ID and its templates produced 144 unknowns in 144 trials, with every other field unchanged. That covers only the icons in these stills. Of all 209 Echoes and 39 Sonatas, 24 Echoes and 7 Sonatas pass as a similar one when their own template is absent, such as Nightmare: Crownless as Crownless. This matters when the game updates before the manifest. VIS-11 checks the Echo against its name and the Sonata against the Echo's own list. For example, without Worry the next Puppet led by at most 4. The closest wrong Echo clearing the lead requirement scored 126. Without the correct Sonata, candidates within the distance limit led by at most 17. Without the correct Rover portrait, the nearest other portrait led by at most 9.
 
 The Rover tile's upper badge matched Electro (ID 3) at 44/176, 101/171 and 60/186. Other tiles scored at least 149. Only the badge below the portrait disambiguates the four IDs sharing that portrait. Covering it gave unknown. The bottom tile emblem and the panel emblem indicate Sonata. The owner crop ends before the text.
 

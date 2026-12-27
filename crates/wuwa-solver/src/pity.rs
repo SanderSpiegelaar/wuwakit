@@ -80,10 +80,13 @@ pub fn pity(
     let position = |p: &&ConvenePull| (p.pulled_at, p.time_ordinal);
     history.sort_unstable_by_key(position);
     history.dedup();
-    if history
-        .windows(2)
-        .any(|pair| position(&pair[0]) == position(&pair[1]))
-    {
+    // Ordinals count from 0 within one time. A jump means a pull is missing.
+    let mut next = (i64::MIN, 0);
+    if history.iter().any(|p| {
+        let expected = if p.pulled_at == next.0 { next.1 } else { 0 };
+        next = (p.pulled_at, p.time_ordinal.saturating_add(1));
+        p.time_ordinal != expected
+    }) {
         return unknown;
     }
 

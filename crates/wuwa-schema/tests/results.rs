@@ -48,6 +48,7 @@ fn failed_searches_have_only_their_tag() {
 #[test]
 fn item_moves_include_the_bag_and_both_item_kinds() {
     round_trip::<ItemMove>(json!({"itemKind":"echo","instanceId":ID,"from":null,"to":1}));
+    round_trip::<ItemMove>(json!({"itemKind":"echo","instanceId":ID,"to":1}));
     round_trip::<ItemMove>(json!({"itemKind":"weapon","instanceId":ID,"from":1,"to":null}));
 }
 

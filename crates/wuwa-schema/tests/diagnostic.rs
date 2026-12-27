@@ -119,6 +119,7 @@ fn required_flags_and_nullable_values_cannot_be_omitted() {
         "/topUnrolledEchoCandidates/0/fullTuning/estimated",
         "/topUnrolledEchoCandidates/0/verdict",
         "/conveneState/0/pityExact",
+        "/squadDiagnostics/0/currentDps",
         "/squadDiagnostics/0/dpsGainPct",
         "/squadDiagnostics/0/recommendedSwaps/0/to",
     ] {
@@ -249,10 +250,10 @@ fn golden_uses_bundle_catalog_and_consistent_synthetic_results() {
     );
     let squad = &d.squad_diagnostics.unwrap()[0];
     assert_eq!(squad.team, [build.resonator_id]);
-    assert_eq!(build.dps, Some(squad.current.current_dps));
+    assert_eq!(build.dps, squad.current_dps);
     assert_eq!(
         squad.optimal_conflict_free_dps,
-        squad.current.current_dps * (1.0 + squad.current.dps_gain_pct.unwrap() / 100.0)
+        squad.current_dps.unwrap() * (1.0 + squad.dps_gain_pct.unwrap() / 100.0)
     );
     let candidate = &d.top_unrolled_echo_candidates.unwrap()[0];
     assert!(catalog.sonatas.iter().any(|s| s.id == candidate.sonata));
@@ -316,4 +317,21 @@ fn secondary_enemies_are_kept_for_display() {
     .unwrap();
     assert_eq!(stage.primary.enemy_level, Some(70));
     assert_eq!(stage.other_enemies.unwrap()["scout"].enemy_level, Some(65));
+}
+
+#[test]
+fn multi_team_outcomes_round_trip() {
+    let mut squad = golden()["squadDiagnostics"][0].clone();
+    squad["currentDps"] = Value::Null;
+    squad["dpsGainPct"] = Value::Null;
+    for value in [
+        json!({"outcome": "found", "squads": [squad], "loadouts": []}),
+        json!({"outcome": "nothingFoundWithinShortlist",
+            "searchLimits": {"exhaustive": false, "shortlistSize": 64}}),
+        json!({"outcome": "infeasible", "team": [1306, 1204]}),
+    ] {
+        let result: wuwakit_schema::MultiTeamResult =
+            serde_json::from_value(value.clone()).unwrap();
+        assert_eq!(json!(result), value);
+    }
 }

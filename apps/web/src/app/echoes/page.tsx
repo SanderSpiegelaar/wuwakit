@@ -78,7 +78,7 @@ const features = tableFeatures({});
 const column = createColumnHelper<typeof features, EchoItem>();
 
 function Inventory({ data }: { data: EchoItem[] }) {
-  const manifest = useQuery(api.gameData.activeVersion)?.manifestUrl;
+  const bundleUrl = useQuery(api.gameData.activeVersion)?.gameDataUrl;
   const echoes = useCatalog("echo");
   const sonatas = useCatalog("sonata");
   const resonators = useCatalog("resonator");
@@ -94,7 +94,7 @@ function Inventory({ data }: { data: EchoItem[] }) {
               <EchoName
                 id={id}
                 name={entity?.names.en}
-                src={iconUrl(manifest, entity?.assetKeys?.[0])}
+                src={iconUrl(bundleUrl, entity?.assetKeys?.[0])}
               />
             );
           },
@@ -126,7 +126,7 @@ function Inventory({ data }: { data: EchoItem[] }) {
           header: "Discarded",
         }),
       ]),
-    [echoes, manifest, resonators, sonatas]
+    [echoes, bundleUrl, resonators, sonatas]
   );
   const table = useTable({
     features,

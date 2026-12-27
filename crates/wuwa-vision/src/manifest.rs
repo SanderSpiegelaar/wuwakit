@@ -124,6 +124,16 @@ impl Manifest {
                 {
                     return Err("incompatible panel templates".into());
                 }
+                // An absent template lets a similar icon pass as certain.
+                if data.icon_hashes.iter().any(|i| {
+                    use EntityKind::{Echo, Resonator, Sonata};
+                    matches!(i.kind, Echo | Sonata | Resonator)
+                        && !rows
+                            .iter()
+                            .any(|t| t.kind == i.kind && t.base_id == i.base_id)
+                }) {
+                    return Err("incomplete panel templates".into());
+                }
                 rows
             }
             _ => return Err("missing or unexpected template bundle".into()),

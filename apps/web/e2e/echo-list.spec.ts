@@ -103,9 +103,9 @@ test("catalog names and icons follow the active publication", async ({
   baseURL,
   page,
 }) => {
-  const { user, refreshAll } = await setup(context, baseURL);
+  const { user } = await setup(context, baseURL);
   const version = "4.0-1";
-  const publication = await user.run(async (ctx) => {
+  await user.run(async (ctx) => {
     await ctx.db.insert(
       "echoes",
       accountRow(await requireUserId(ctx), {
@@ -135,22 +135,14 @@ test("catalog names and icons follow the active publication", async ({
         })
       )
     );
-    return ctx.db.insert("gameVersions", {
+    await ctx.db.insert("gameVersions", {
       version,
       isActive: true,
       releasedAt: 1,
-      gameDataUrl: "https://assets.example/game.json",
+      gameDataUrl: "https://assets.example/4.0/bundle.json",
       gameDataHash: "test",
     });
   });
-  await page.goto("/echoes");
-  const row = page.locator('tr[aria-rowindex="2"]');
-  await expect(row).toContainText("Crownless");
-  await expect(row).toContainText("#100");
-  await expect(row).toContainText("Havoc Eclipse");
-  await expect(row).toContainText("Rover");
-  await expect(row).toContainText("ATK 5%");
-  await expect(row.locator("img")).toHaveCount(0);
   const src = "https://assets.example/4.0/icons/test.webp";
   await page.route(src, (route) =>
     route.fulfill({
@@ -158,11 +150,12 @@ test("catalog names and icons follow the active publication", async ({
       body: '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"/>',
     })
   );
-  await user.run((ctx) =>
-    ctx.db.patch("gameVersions", publication, {
-      manifestUrl: "https://assets.example/4.0/scanner-manifest.json",
-    })
-  );
-  await refreshAll();
+  await page.goto("/echoes");
+  const row = page.locator('tr[aria-rowindex="2"]');
+  await expect(row).toContainText("Crownless");
+  await expect(row).toContainText("#100");
+  await expect(row).toContainText("Havoc Eclipse");
+  await expect(row).toContainText("Rover");
+  await expect(row).toContainText("ATK 5%");
   await expect(row.locator("img")).toHaveAttribute("src", src);
 });

@@ -1,7 +1,7 @@
 //! Planner inputs. Only the sections selected for an action cross the boundary.
 use crate::{
-    Bottleneck, ConveneState, CurrentBuild, ExactTuning, FullTuning, ItemMove, Loadout, StatKey,
-    StatRoll, TuningVerdict,
+    Bottleneck, ConveneState, ExactTuning, FullTuning, ItemMove, Loadout, StatKey, StatRoll,
+    TuningVerdict,
     account::observed,
     bundle::{entities::Element, upgrade_costs::UpgradeTarget},
 };
@@ -171,7 +171,14 @@ pub enum MultiTeamResult {
         squads: Vec<SquadDiagnostic>,
         loadouts: Vec<Loadout>,
     },
-    NothingFoundWithinShortlist {},
+    #[serde(rename_all = "camelCase")]
+    NothingFoundWithinShortlist {
+        search_limits: SearchLimits,
+    },
+    // No legal assignment exists for this squad.
+    Infeasible {
+        team: Vec<u32>,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
@@ -179,8 +186,11 @@ pub enum MultiTeamResult {
 #[ts(export)]
 pub struct SquadDiagnostic {
     pub team: Vec<u32>,
-    #[serde(flatten)]
-    pub current: CurrentBuild,
+    // Both are null without a complete current build.
+    #[serde(deserialize_with = "Deserialize::deserialize")]
+    pub current_dps: Option<f64>,
+    #[serde(deserialize_with = "Deserialize::deserialize")]
+    pub dps_gain_pct: Option<f64>,
     pub optimal_conflict_free_dps: f64,
     pub bottlenecks: Vec<Bottleneck>,
     pub recommended_swaps: Vec<ItemMove>,

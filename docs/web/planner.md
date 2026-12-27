@@ -44,7 +44,7 @@ Exclude raw logs, credentials, account identifiers, screenshots, and unrelated i
 
 ### Field paths
 
-The complete [synthetic diagnostic](../../tests/golden/diagnostic/complete.json) covers these paths. `[]` denotes a list and `*` a map key. Each action can omit unused sections. Always send the version, patch and coverage. Omit unknown locks. A null swap owner means the bag, a null verdict means no recommendation, and a null guarantee means unknown. When pity is inexact it is a lower bound.
+The complete [synthetic diagnostic](../../tests/golden/diagnostic/complete.json) covers these paths. `[]` denotes a list and `*` a map key. Each action can omit unused sections. Always send the version, patch and coverage. Omit unknown locks. A null swap owner means the bag and an absent one is unknown. Current DPS and gain are null without a complete current build, a null verdict means no recommendation, and a null guarantee means unknown. When pity is inexact it is a lower bound.
 
 | Parent | Keys |
 | --- | --- |

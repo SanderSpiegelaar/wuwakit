@@ -3,4 +3,4 @@ import type { Bottleneck } from "./Bottleneck";
 import type { ItemMove } from "./ItemMove";
 import type { SearchLimits } from "./SearchLimits";
 
-export type SquadDiagnostic = { team: Array<number>, optimalConflictFreeDps: number, bottlenecks: Array<Bottleneck>, recommendedSwaps: Array<ItemMove>, searchLimits: SearchLimits, currentDps: number, dpsGainPct: number | null, };
+export type SquadDiagnostic = { team: Array<number>, currentDps: number | null, dpsGainPct: number | null, optimalConflictFreeDps: number, bottlenecks: Array<Bottleneck>, recommendedSwaps: Array<ItemMove>, searchLimits: SearchLimits, };

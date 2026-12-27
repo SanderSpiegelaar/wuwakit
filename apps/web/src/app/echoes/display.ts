@@ -24,11 +24,14 @@ export function catalog(rows: { gameId: number; payloadJson: string }[]) {
 
 const iconPath = /^icons\/[\w.-]+$/u;
 
-export function iconUrl(manifest: string | undefined, key: string | undefined) {
-  if (!(manifest && key && iconPath.test(key))) {
+export function iconUrl(
+  bundleUrl: string | undefined,
+  key: string | undefined
+) {
+  if (!(bundleUrl && key && iconPath.test(key))) {
     return;
   }
-  const url = URL.parse(key, manifest);
+  const url = URL.parse(key, bundleUrl);
   if (url?.protocol === "https:" || url?.protocol === "http:") {
     return url.href;
   }

@@ -198,27 +198,46 @@ impl ImportPlan {
         }
 
         let mut targets = HashSet::new();
-        // Both item kinds use the same CORE-11 API. Match against the original
-        // bag so earlier rows cannot change the candidates for later ones.
+        // Both item kinds use the same CORE-11 API. Direct and exact rows claim their
+        // stored copy first, whatever the row order. Each copy matches one row.
         macro_rules! items {
             ($field:ident, $kind:ident, $observe:expr $(, $slot:ident, $hint:ident)?) => {{
                 let stored = &self.before.$field;
                 let output = &mut self.after.$field;
                 let mut displaced = Vec::new();
+                let known = |id: &Uuid| stored.iter().any(|old| old.instance_id == *id);
+                let wos = matches!(self.source, ImportSource::Wos { .. });
+                let mut free = stored.clone();
+                let mut exact = HashMap::new();
+                if wos {
+                    exact.extend(records.$field.iter().map(|r| r.instance_id).filter(known).map(|id| (id, id)));
+                    free.retain(|old| !exact.contains_key(&old.instance_id));
+                }
+                for item in &records.$field {
+                    let row = item.instance_id;
+                    if exact.contains_key(&row) {
+                        continue;
+                    }
+                    if let ItemMatch::Known(id) = ($observe)(item.clone()).match_item(&free, None) {
+                        exact.insert(row, id);
+                        free.retain(|old| old.instance_id != id);
+                    }
+                }
                 for (i, item) in records.$field.into_iter().enumerate() {
                     let path = format!("{}[{i}]", stringify!($field));
                     let row = item.instance_id;
                     let key = SnapshotRecord::$kind(row);
-                    let direct = matches!(self.source, ImportSource::Wos { .. })
-                        && stored.iter().any(|old| old.instance_id == row);
-                    $(let keep_omitted = matches!(self.source, ImportSource::Wos { .. })
+                    $(let keep_omitted = wos
                         && item.$hint.is_none()
                         && !stored.iter().any(|e| e.instance_id == row && e.$hint.is_some());)?
                     let read = ($observe)(item);
-                    let found = if direct { ItemMatch::Known(row) } else { read.match_item(stored, None) };
-                    let (id, changes) = match found {
-                        ItemMatch::Known(id) => (id, read.merge(id, stored, bundle)),
-                        ItemMatch::New => (row, read.resolve(Answer::New(row), stored, None, bundle)),
+                    let found = match exact.get(&row) {
+                        Some(&id) => ItemMatch::Known(id),
+                        None => read.match_item(&free, None),
+                    };
+                    let id = match found {
+                        ItemMatch::Known(id) => id,
+                        ItemMatch::New => row,
                         ItemMatch::Unclear(candidates) => {
                             let Some(choice) = choices.remove(&row) else {
                                 // Even an unanswered observation must be legal on its own.
@@ -226,12 +245,18 @@ impl ImportPlan {
                                 self.matches.push(ImportMatch::Unclear { row: key, candidates });
                                 continue;
                             };
-                            let id = match choice { Answer::Same(id) | Answer::New(id) => id };
-                            (id, read.resolve(choice, stored, None, bundle))
+                            match choice {
+                                Answer::Same(id) if candidates.contains(&id) => id,
+                                Answer::New(id) => id,
+                                Answer::Same(_) => return Err(vec![error(&path, "Answer is not a candidate")]),
+                            }
                         }
                         ItemMatch::Wait => return Err(vec![error(&path, "Missing item identity")]),
                     };
-                    let changes = changes.map_err(|e| at(&path, e))?;
+                    if id == row && !exact.contains_key(&row) && known(&row) {
+                        return Err(vec![error(&path, "New item requires an unused ID")]);
+                    }
+                    let changes = read.merge(id, stored, bundle).map_err(|e| at(&path, e))?;
                     if !targets.insert(id) {
                         return Err(vec![error(&path, "Two rows target the same item")]);
                     }

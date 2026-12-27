@@ -57,9 +57,14 @@ pub enum ItemKind {
 pub struct ItemMove {
     pub item_kind: ItemKind,
     pub instance_id: Uuid,
-    // A null owner represents the bag.
-    #[serde(deserialize_with = "Deserialize::deserialize")]
-    pub from: Option<u32>,
+    // A null owner represents the bag. An absent source owner is unknown.
+    #[serde(
+        default,
+        deserialize_with = "crate::account::observed",
+        skip_serializing_if = "Option::is_none"
+    )]
+    #[ts(optional)]
+    pub from: Option<Option<u32>>,
     #[serde(deserialize_with = "Deserialize::deserialize")]
     pub to: Option<u32>,
 }

@@ -61,6 +61,18 @@ impl<'a> ScenarioPlan<'a> {
             .ok_or_else(|| invalid("scenario.enemyId"))?
             .clone();
         if let Some(stage) = stage {
+            if stage.level == 0 {
+                return Err(invalid("stage.level"));
+            }
+            if stage
+                .enemy_base_def
+                .is_some_and(|def| !(def.is_finite() && def >= 0.))
+            {
+                return Err(invalid("stage.enemyBaseDef"));
+            }
+            if stage.resistances_pct.values().any(|r| !r.is_finite()) {
+                return Err(invalid("stage.resistancesPct"));
+            }
             enemy.level = stage.level;
             enemy.resistances_pct.clone_from(&stage.resistances_pct);
             enemy.enemy_base_def = stage.enemy_base_def;

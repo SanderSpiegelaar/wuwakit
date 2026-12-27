@@ -2,4 +2,4 @@
 import type { Enemy } from "./Enemy";
 import type { Loadout } from "./Loadout";
 
-export type SolverRequest = { "kind": "evaluate", loadout: Loadout, scenario: string, stage: Enemy | null, } | { "kind": "search", resonatorId: number, scenario: string | null, stage: Enemy | null, costLimit: number, energyRegenFloorPct: number | null, critRateFloorPct: number | null, include: Array<string>, exclude: Array<string>, shortlist: number | null, } | { "kind": "tune", instanceId: string, costLimit: number, shortlist: number | null, };
+export type SolverRequest = { "kind": "evaluate", loadout: Loadout, teammates: Array<Loadout>, scenario: string, stage: Enemy | null, } | { "kind": "search", resonatorId: number, scenario: string | null, stage: Enemy | null, costLimit: number, energyRegenFloorPct: number | null, critRateFloorPct: number | null, include: Array<string>, exclude: Array<string>, shortlist: number | null, } | { "kind": "tune", instanceId: string, costLimit: number, shortlist: number | null, };

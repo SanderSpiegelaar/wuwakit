@@ -104,9 +104,19 @@ fn bad_update_preserves_last_good_patch() {
     let mut active = Some(load(None));
     let json = serde_json::to_string(ACTIVE.data()).unwrap();
     let bytes = serde_json::to_vec(&*ROWS).unwrap();
+    let partial: Vec<_> = ROWS
+        .iter()
+        .filter(|t| (t.kind, t.base_id) != (ROWS[0].kind, ROWS[0].base_id))
+        .collect();
+    let partial = serde_json::to_vec(&partial).unwrap();
     for (input, digest, templates) in [
         (json.clone(), "0".repeat(64), bytes.as_slice()),
         (json.clone(), sha(json.as_bytes()), &[][..]),
+        (
+            json.replace(&sha(&bytes), &sha(&partial)),
+            String::new(),
+            &partial,
+        ),
         (json.replace("dct", "unknown"), String::new(), &bytes),
         (
             json.replace("\"version\":1", "\"version\":2"),

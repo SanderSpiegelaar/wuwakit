@@ -15,6 +15,8 @@ use crate::{Loadout, bundle::combat_constants::Enemy};
 pub enum SolverRequest {
     Evaluate {
         loadout: Loadout,
+        // Teammates without a loadout are reported as missing builds.
+        teammates: Vec<Loadout>,
         scenario: String,
         stage: Option<Enemy>,
     },

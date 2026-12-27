@@ -230,3 +230,18 @@ fn impossible_streak_at_pool_limit_does_not_prove_a_guarantee() {
         state(0, false, None)
     );
 }
+
+#[test]
+fn missing_ordinal_may_hide_a_five() {
+    let mut last = pull(1, 1000, 0);
+    last.time_ordinal = 2;
+    assert_eq!(
+        pity(
+            &rules(1),
+            &coverage(1),
+            &[pull(1, 1000, 1306), last],
+            &[banner(1)]
+        ),
+        state(0, false, None)
+    );
+}

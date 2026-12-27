@@ -232,6 +232,7 @@ These facts affect several tickets.
 **Do.**
 - `screens/echo_bag.rs`: name, rarity, cost, level, main stat, substats, owner, lock, discard, as in the [screen table](../desktop/scanner.md#recognized-screens).
 - Resolve the name to an Echo ID with the entity list in the game-data bundle, and check it against the art. If they disagree, defer the reading.
+- Check the Sonata against the Echo's own `sonataIds` in the bundle. If it is not there, defer the reading. An icon without a template can [pass as a similar one](../desktop/icon-matching.md#acceptance-margins).
 - Join wrapped labels before matching them to a stat key. ATK, HP, and DEF are flat or percentage depending on the percent sign, so a missing sign must be a retry.
 - Skip the second stat row.
 - Follow the [unknown-value rules](../core/account.md#unknown-values): `[]` only when the whole substat area was visible and empty, `equipped_by: null` only when the owner line is confirmed absent.
