@@ -1,5 +1,6 @@
 //! Build search over a checked snapshot.
 mod fast;
+pub mod multi;
 pub use fast::FastSearch;
 #[cfg(not(target_arch = "wasm32"))]
 pub use fast::parallel;
@@ -17,6 +18,7 @@ use wuwakit_schema::{
     bundle::{combat_constants::Enemy, resonator_defaults::ResonatorDefault},
 };
 
+#[derive(Clone, Copy)]
 pub struct Search<'a> {
     pub scenario: Option<&'a str>,
     pub stage: Option<&'a Enemy>,
@@ -335,7 +337,7 @@ struct Scorer<'a> {
     bundle: &'a GameDataBundle,
     snapshot: &'a SolverSnapshot,
     state: &'a SolverResonator,
-    request: &'a Search<'a>,
+    request: Search<'a>,
     constraints: Constraints,
     plan: ScenarioPlan<'a>,
     team: Vec<Build<'a>>,
@@ -350,7 +352,7 @@ impl<'a> Run<'a> {
         bundle: &'a GameDataBundle,
         snapshot: &'a SolverSnapshot,
         id: u32,
-        request: &'a Search<'a>,
+        request: &Search<'a>,
     ) -> Result<Self, ScoreError> {
         let defaults = resonator_default(bundle, id).map_err(ScoreError::Unsupported)?;
         let constraints = Constraints::new(bundle, defaults, request)?;
@@ -425,7 +427,7 @@ impl<'a> Run<'a> {
                 bundle,
                 snapshot,
                 state,
-                request,
+                request: *request,
                 constraints,
                 plan,
                 team,

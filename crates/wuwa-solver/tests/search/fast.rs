@@ -479,3 +479,6 @@ fn several_required_echoes_and_a_required_weapon_match_the_full_search() {
         }
     }
 }
+
+#[path = "multi.rs"]
+mod multi;
