@@ -1,4 +1,7 @@
+import type { BrowserContext } from "@playwright/test";
 import { test as base, expect } from "@playwright/test";
+import { betterAuth } from "better-auth";
+import { testUtils } from "better-auth/plugins";
 
 const hydration = /hydrat|server.rendered HTML|did not match/iu;
 
@@ -22,3 +25,32 @@ export const test = base.extend<{ browserErrors: undefined }>({
   ],
 });
 export { expect } from "@playwright/test";
+
+export async function signIn(context: BrowserContext, baseURL?: string) {
+  // Only Playwright hosts this in-memory Better Auth instance.
+  const auth = betterAuth({
+    baseURL,
+    secret: crypto.randomUUID(),
+    plugins: [testUtils()],
+  });
+  const { test: helpers } = await auth.$context;
+  const user = await helpers.saveUser(
+    helpers.createUser({ name: "Test Rover" })
+  );
+  await context.addCookies(await helpers.getCookies({ userId: user.id }));
+  await context.route("**/api/auth/**", async (route) => {
+    const request = route.request();
+    const response = await auth.handler(
+      new Request(request.url(), {
+        method: request.method(),
+        headers: await request.allHeaders(),
+        body: request.postData(),
+      })
+    );
+    await route.fulfill({
+      status: response.status,
+      contentType: "application/json",
+      body: await response.text(),
+    });
+  });
+}
