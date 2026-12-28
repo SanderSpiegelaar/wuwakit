@@ -163,6 +163,12 @@ export function Details(props: Props) {
       );
     }
     const invalid = Object.keys(messages);
+    function status(known: string, fields: [string, unknown][]) {
+      const missing = fields.filter(
+        ([key, value]) => value === undefined && !edits[key]
+      ).length;
+      return missing ? `${missing} missing` : known;
+    }
 
     return (
       <form
@@ -220,7 +226,15 @@ export function Details(props: Props) {
           className="mt-6"
         >
           <h2 className="mb-5">Optional details</h2>
-          <DetailRow className="border-t" title="Resonator" value={name}>
+          <DetailRow
+            className="border-t"
+            title="Resonator"
+            value={status(name, [
+              ["level", resonator.level],
+              ["ascension", resonator.ascension],
+              ["resonanceChain", resonator.resonanceChain],
+            ])}
+          >
             <div className={grid}>
               {progression("", "Resonator", resonator, character?.levels)}
               {field(
@@ -258,11 +272,16 @@ export function Details(props: Props) {
           </DetailRow>
           <DetailRow
             title="Stat nodes and Inherent Skills"
-            value={
-              resonator.minorNodes && resonator.inherentSkills
-                ? "Known"
-                : undefined
-            }
+            value={status("Known", [
+              ...Array.from({ length: 8 }, (_, i): [string, unknown] => [
+                `minorNodes.${i}`,
+                resonator.minorNodes?.[i],
+              ]),
+              ...[0, 1].map((i): [string, unknown] => [
+                `inherentSkills.${i}`,
+                resonator.inherentSkills?.[i],
+              ]),
+            ])}
           >
             <p className="mb-4">
               Complete each group or leave it unknown. Stat nodes follow the
@@ -292,7 +311,11 @@ export function Details(props: Props) {
           {!!weapon && (
             <DetailRow
               title="Weapon"
-              value={display("weaponId", weapon.weaponId, bundle)}
+              value={status(display("weaponId", weapon.weaponId, bundle), [
+                ["weapon.level", weapon.level],
+                ["weapon.ascension", weapon.ascension],
+                ["weapon.rank", weapon.rank],
+              ])}
             >
               <div className={grid}>
                 {progression("weapon.", "Weapon", weapon, equipped?.levels)}

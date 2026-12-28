@@ -96,6 +96,16 @@ test("complete a Tacet Lab import and compare Augusta's build", async ({
   await capture(320);
   const open = (text: string) =>
     page.locator("summary").filter({ hasText: text }).first().click();
+  for (const [row, missing] of [
+    ["Resonator", "1 missing"],
+    ["Stat nodes", "10 missing"],
+    ["Weapon", "1 missing"],
+  ]) {
+    // biome-ignore lint/performance/noAwaitInLoops: Check each closed row in order.
+    await expect(
+      page.locator("summary").filter({ hasText: row }).first()
+    ).toContainText(missing as string);
+  }
   await open("Resonator");
   await expect(page.getByLabel("Resonator level")).toHaveValue("90");
   await page.getByLabel("Resonator ascension").selectOption("6");
