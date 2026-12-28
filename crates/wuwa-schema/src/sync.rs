@@ -333,6 +333,9 @@ pub fn validate_diff_json(json: &str) -> Result<DiffRequest, DiffError> {
     check_version(json).map_err(global)?;
     let request: Request = decode(json).map_err(global)?;
     check_batch("changes", request.changes.len()).map_err(global)?;
+    if request.batch_id.len() > 1024 {
+        return Err(global(invalid("batchId", "Batch ID exceeds 1024 bytes")));
+    }
     let mut changes = Vec::with_capacity(request.changes.len());
     for (index, raw) in request.changes.into_iter().enumerate() {
         changes.push(validate_change(raw.get()).map_err(|mut error| {

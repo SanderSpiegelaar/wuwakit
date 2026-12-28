@@ -81,6 +81,18 @@ fn pulls_match_server_text_and_coverage_limits() {
 }
 
 #[test]
+fn diff_batch_id_is_bounded_in_utf8_bytes() {
+    let request = |batch_id: String| {
+        json!({"schemaVersion":1,"patch":"p","batchId":batch_id,"changes":[]}).to_string()
+    };
+    validate_diff_json(&request("é".repeat(512))).unwrap();
+    let error = validate_diff_json(&request("é".repeat(513))).unwrap_err();
+    assert_eq!(error.index, None);
+    assert_eq!(error.error.code, ValidationCode::InvalidField);
+    assert_eq!(error.error.path, "batchId");
+}
+
+#[test]
 fn request_limits_and_versions_have_no_item_index() {
     assert_eq!(SYNC_BATCH_LIMIT, 250);
     let mut request: Value = serde_json::from_str(PULLS).unwrap();
