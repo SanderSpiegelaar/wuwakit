@@ -38,6 +38,21 @@ const bytes = Buffer.from(JSON.stringify(bundle));
 const hash = sha256(bytes);
 const rows = entityRows(bundle, version);
 const release = { icons: [], bytes, hash, version, bodies: batches(rows) };
+const [item] = bundle.entities.items;
+if (!item) {
+  throw new Error("Missing sample");
+}
+const iconKey = `icons/${hash}.webp`;
+const sampleBundle = {
+  ...bundle,
+  entities: {
+    items: [{ ...item, entity: { ...item.entity, assetKeys: [iconKey] } }],
+    resonators: [],
+    weapons: [],
+    echoes: [],
+    sonatas: [],
+  },
+};
 
 test("committed entity sample round trips and an unsettled source blocks prod", () => {
   const resonators = [JSON.parse(sample.payloadJson)];
@@ -183,27 +198,17 @@ async function mock(fault: string) {
 test("an absent icon credit prevents all writes, even for an existing report", async () => {
   const server = await mock("success");
   const original = sources.alt3ri;
-  const [item] = bundle.entities.items;
-  if (!item) {
-    throw new Error("Missing sample");
-  }
-  const key = `icons/${hash}.webp`;
-  const sampleBundle = {
-    ...bundle,
-    entities: {
-      items: [{ ...item, entity: { ...item.entity, assetKeys: [key] } }],
-      resonators: [],
-      weapons: [],
-      echoes: [],
-      sonatas: [],
-    },
-  };
   try {
     Reflect.deleteProperty(sources, "alt3ri");
     const run = Effect.gen(function* () {
       const icons = yield* checkedIcons(
         sampleBundle,
-        [{ id: item.entity.slug, assets: [{ key, source: "alt3ri" }] }],
+        [
+          {
+            id: item.entity.slug,
+            assets: [{ key: iconKey, source: "alt3ri" }],
+          },
+        ],
         false,
         "dist"
       );
@@ -399,18 +404,13 @@ function runScanner(
   target: Awaited<ReturnType<typeof mock>>["target"],
   fault = ""
 ) {
-  const [item] = bundle.entities.items;
-  if (!item) {
-    throw new Error("Missing sample");
-  }
-  const key = `icons/${hash}.webp`;
   const manifest = JSON.stringify({
     hashAlgorithm: { name: "dct", version: 1 },
     models: [{ sha256: hash }],
     templateBundle: { sha256: hash },
   });
   const files = new Map([
-    [`dist/${key}`, bytes],
+    [`dist/${iconKey}`, bytes],
     [`dist/${version}/inference.onnx`, Buffer.from("model")],
     ["scripts/ingest/Apache-2.0.txt", Buffer.from("license")],
     [`dist/${version}/LICENSE.txt`, Buffer.from("license")],
@@ -425,7 +425,7 @@ function runScanner(
     ],
   ]);
   if (fault === "missing icon") {
-    files.delete(`dist/${key}`);
+    files.delete(`dist/${iconKey}`);
   }
   read.mockReset().mockImplementation((path: string) => {
     const data = files.get(path);
@@ -442,20 +442,11 @@ function runScanner(
   return Effect.runPromise(
     Effect.gen(function* () {
       yield* checkedIcons(
-        {
-          ...bundle,
-          entities: {
-            items: [{ ...item, entity: { ...item.entity, assetKeys: [key] } }],
-            resonators: [],
-            weapons: [],
-            echoes: [],
-            sonatas: [],
-          },
-        },
+        sampleBundle,
         [
           {
             id: fault === "unknown entity" ? "missing" : item.entity.slug,
-            assets: [{ key, source: "alt3ri" }],
+            assets: [{ key: iconKey, source: "alt3ri" }],
           },
         ],
         false,
