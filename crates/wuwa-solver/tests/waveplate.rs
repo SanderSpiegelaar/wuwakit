@@ -1,5 +1,5 @@
 use wuwakit_schema::{
-    GameDataBundle, MaterialBalance,
+    GameDataBundle, MaterialBalance, ValidationCode,
     bundle::{
         entities::Forte,
         upgrade_costs::{ExpKind, SynthesisRecipe, UpgradeCost, UpgradeTarget},
@@ -188,6 +188,37 @@ fn mixed_exp_drops_are_priced_by_their_combined_exp() {
         result.requirements,
         [item(2, 1400), item(7, 1), item(9, 1)]
     );
+}
+
+#[test]
+fn positive_decimal_yield_keeps_its_material_source() {
+    let (mut b, mut step) = fixture();
+    step.materials = vec![item(7, 1)];
+    b.yields[0].sample_size = 400;
+    b.yields[0].drops = vec![MaterialYield {
+        item_id: 7,
+        expected_quantity_per_run: 0.0038910505836575876,
+        source: "fixture".into(),
+    }];
+    let result = estimate(&b, &step, &[]).unwrap();
+    assert_eq!(result.cost, Cost::Estimated { waveplates: 10_280 });
+    assert_eq!(result.runs, [(8, 257)].into());
+}
+
+#[test]
+fn unsupported_yield_precision_is_reported() {
+    let (mut b, mut step) = fixture();
+    step.materials = vec![item(7, 1)];
+    b.yields[0].sample_size = 400;
+    b.yields[0].drops = vec![MaterialYield {
+        item_id: 7,
+        expected_quantity_per_run: 1e-20,
+        source: "fixture".into(),
+    }];
+    let error = estimate(&b, &step, &[]).unwrap_err();
+    assert_eq!(error.code, ValidationCode::InvalidField);
+    assert_eq!(error.path, "yields");
+    assert_eq!(error.message, "Unsupported yield precision");
 }
 
 #[test]

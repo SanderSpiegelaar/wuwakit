@@ -545,7 +545,7 @@ fn spend(
         .collect();
     for m in &price.requirements {
         let id = m.item_id;
-        if ready || (sources(bundle, id, 1, &Counts::new()).next().is_none() && !free(bundle, id)) {
+        if ready || (sources(bundle, id, 1, &Counts::new())?.is_empty() && !free(bundle, id)) {
             bill.remove(&id);
             consume(bundle, owned, &bill, id, m.quantity)?;
         }
@@ -687,7 +687,7 @@ impl Calendar {
                 continue;
             }
             let done = self.previous.entry(activity.activity_id).or_default();
-            for (id, gain) in drops(activity, 1, *done) {
+            for (id, gain) in drops(activity, 1, *done).map_err(ScoreError::Invalid)? {
                 let stock = self.owned.entry(id).or_default();
                 *stock = stock
                     .checked_add(gain)
