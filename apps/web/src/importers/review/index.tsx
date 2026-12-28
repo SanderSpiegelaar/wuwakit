@@ -479,7 +479,7 @@ function Review({
       {!!preview && <Unsupported plan={preview.plan} />}
       <div className="mt-5 flex flex-wrap gap-2">
         {saved ? (
-          <Button onClick={restart} variant="link">
+          <Button className="px-0" onClick={restart} variant="link">
             Import another file
           </Button>
         ) : (
