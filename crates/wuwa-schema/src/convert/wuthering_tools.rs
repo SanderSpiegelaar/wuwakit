@@ -14,7 +14,6 @@ use crate::{
     WeaponItem, WosDocument,
     bundle::entities::Entity,
     import::ImportSource,
-    patch::shows,
 };
 use serde::de::DeserializeOwned;
 use serde_json::{Map, Value, json};
@@ -225,7 +224,6 @@ fn echo(
         None => format!("{path}.stat (not chosen)"),
     });
     let mut rolls = vec![];
-    let mut roll_fields = vec![];
     let mut complete = true;
     for i in 1..=5 {
         let k = format!("echoSubStatsType{i}");
@@ -243,7 +241,6 @@ fn echo(
                     loss.push(format!("{path}.{k} position"))
                 }
                 rolls.push(display_roll(key, value));
-                roll_fields.push((k, v));
             }
             _ => {
                 loss.push(format!("{path}.{v} (not chosen, substats unknown)"));
@@ -251,52 +248,11 @@ fn echo(
             }
         }
     }
-    if !complete {
-        for (i, roll) in rolls.iter().enumerate() {
-            let (k, v) = &roll_fields[i];
-            if roll.key.is_main_only() {
-                return Err(error(
-                    MainOnlyStat,
-                    format!("{path}.{k}"),
-                    "This stat is restricted to main stats",
-                ));
-            }
-            if rolls[..i].iter().any(|r| r.key == roll.key) {
-                return Err(error(
-                    DuplicateSubstat,
-                    format!("{path}.{k}"),
-                    "Duplicate substat type",
-                ));
-            }
-            match bundle
-                .echo_tables
-                .substats
-                .iter()
-                .find(|t| t.rarity_stars == rarity && t.key == roll.key)
-            {
-                None => {
-                    return Err(error(
-                        MissingPatchData,
-                        format!("{path}.{v}"),
-                        "No matching table or row in this patch",
-                    ));
-                }
-                Some(t) if !t.values.iter().any(|&v| shows(roll.key, v, roll.value)) => {
-                    return Err(error(
-                        InvalidStatValue,
-                        format!("{path}.{v}"),
-                        "Value absent from legal tiers",
-                    ));
-                }
-                Some(_) => {}
-            }
-        }
-    }
     report(o, path, loss);
     let Some(echo_id) = echo_id else {
         return Ok((id, None));
     };
-    let item = EchoItem {
+    let mut item = EchoItem {
         instance_id,
         echo_id,
         sonata_id,
@@ -304,20 +260,29 @@ fn echo(
         rarity: Some(rarity),
         level: None,
         main_stat: None,
-        substats: complete.then_some(rolls),
+        substats: Some(rolls),
         fingerprint: None,
         equipped_by: None,
         equipped_slot: None,
         locked: None,
         discarded: None,
     };
+    let nested = |mut errors: Vec<crate::ValidationError>| {
+        for e in &mut errors {
+            e.path = format!("{path}.{}", e.path);
+        }
+        errors
+    };
+    if !complete {
+        // The rolls are dropped below, so nothing else would reject an illegal one.
+        let json =
+            serde_json::to_string(&item).map_err(|e| error(InvalidJson, path, e.to_string()))?;
+        crate::validate_echo_json(&json).map_err(nested)?;
+        item.validate_against_patch(bundle).map_err(nested)?;
+        item.substats = None;
+    }
     if sonata_id.is_none() {
-        item.validate_against_patch(bundle).map_err(|mut errors| {
-            for e in &mut errors {
-                e.path = format!("{path}.{}", e.path);
-            }
-            errors
-        })?;
+        item.validate_against_patch(bundle).map_err(nested)?;
         return Ok((id, None));
     }
     Ok((id, Some(item)))
