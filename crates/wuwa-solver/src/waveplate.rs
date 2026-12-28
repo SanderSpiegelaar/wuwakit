@@ -172,6 +172,9 @@ fn least_waste(items: &[(u64, u64)], need: u64) -> Option<(u64, Vec<u64>)> {
     best
 }
 
+/// The item kind and amount of EXP that nothing supplies.
+type MissingExp = Option<(ExpKind, u32)>;
+
 /// EXP items that cover a step.
 #[derive(Clone, Default)]
 struct ExpMix<'a> {
@@ -202,7 +205,7 @@ fn exp_mixes<'a>(
     owned: &Counts,
     previous: &Counts,
     assumed: &mut BTreeSet<u32>,
-) -> Result<(Vec<ExpMix<'a>>, Option<(ExpKind, u32)>), ValidationError> {
+) -> Result<(Vec<ExpMix<'a>>, MissingExp), ValidationError> {
     if step.exp == 0 {
         return Ok((vec![ExpMix::default()], None));
     }
@@ -516,7 +519,7 @@ fn plan(
     owned: &Counts,
     previous: &Counts,
     source: Option<(u32, u64)>,
-    missing_exp: Option<(ExpKind, u32)>,
+    missing_exp: MissingExp,
     mut assumed: BTreeSet<u32>,
 ) -> Result<Estimate, ValidationError> {
     let mut runs = BTreeMap::<u32, u64>::new();
