@@ -11,6 +11,7 @@ import {
   uploadBanners,
 } from "./banners";
 import { batchUpload } from "./batch-upload";
+import { poster } from "./publish";
 
 const [opening, switchRow] = decodeBanners(banners).filter(
   (row) => row.patchVersion === "4.0" && row.cardPoolType === 1
@@ -100,13 +101,7 @@ test("reports the stale key and posts only the confirmed history across a gap", 
     await Effect.runPromise(
       uploadBanners(
         rows,
-        batchUpload(
-          (path, body) =>
-            new Request(`https://example.invalid/api/ingest/${path}`, {
-              method: "POST",
-              body,
-            })
-        )
+        batchUpload(poster(new URL("https://example.invalid"), "mock"))
       )
     );
     expect(bodies).toHaveLength(1);

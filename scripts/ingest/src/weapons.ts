@@ -3,6 +3,7 @@ import type { PassiveValue } from "../../../packages/shared-types/src/generated/
 import type { StatRoll } from "../../../packages/shared-types/src/generated/StatRoll";
 import type { Weapon } from "../../../packages/shared-types/src/generated/Weapon";
 import { catalogEntity } from "./items";
+import { weaponTypes } from "./resonators";
 import type { tables } from "./tables";
 
 type Row<K extends keyof typeof tables> = (typeof tables)[K]["Type"];
@@ -21,13 +22,6 @@ export class WeaponError extends Data.TaggedError("WeaponError")<{
   message: string;
 }> {}
 
-const types = new Map<number, Weapon["weaponType"]>([
-  [1, "broadblade"],
-  [2, "sword"],
-  [3, "pistols"],
-  [4, "gauntlets"],
-  [5, "rectifier"],
-]);
 const properties = new Map<number, StatRoll["key"]>([
   [2, "hp_flat"],
   [7, "atk_flat"],
@@ -173,7 +167,6 @@ export const normalizeWeapons = Effect.fnUntraced(function* (
 ) {
   const weapons: Weapon[] = [];
   const skipped: number[] = [];
-  const missingIcons: number[] = [];
   const incomplete: PassiveGap[] = [];
   for (const row of raw["weapon/weaponconf"]) {
     const id = row.ItemId;
@@ -183,7 +176,7 @@ export const normalizeWeapons = Effect.fnUntraced(function* (
     }
     const name = texts.get(row.WeaponName)?.trim();
     const description = texts.get(row.Desc);
-    const weaponType = types.get(row.WeaponType);
+    const weaponType = weaponTypes[row.WeaponType];
     if (!(name && description && weaponType)) {
       return yield* new WeaponError({
         id,
@@ -191,9 +184,6 @@ export const normalizeWeapons = Effect.fnUntraced(function* (
       });
     }
     const entity = catalogEntity("weapon", id, name, row.Icon);
-    if (!entity.assetKeys.length) {
-      missingIcons.push(id);
-    }
     const levels = yield* levelsFor(row, raw);
     const { values, missing } = yield* ranksFor(
       row,
@@ -210,5 +200,5 @@ export const normalizeWeapons = Effect.fnUntraced(function* (
       passiveValuesByRank: values,
     });
   }
-  return { weapons, skipped, missingIcons, incomplete };
+  return { weapons, skipped, incomplete };
 });

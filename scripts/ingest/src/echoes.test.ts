@@ -1,10 +1,8 @@
-// Effect filesystem APIs are pinned to 4.2.2.
-// @effect-diagnostics unstableApiUsage:off
-import * as NodeFileSystem from "@effect/platform-node-shared/NodeFileSystem";
-import { Effect, FileSystem, Result } from "effect";
+import { Effect, Result } from "effect";
 import { expect, test } from "vitest";
 import sample from "../samples/echoes/patch-4.0.json";
 import { normalizeEchoes } from "./echoes";
+import { readStills } from "./golden-stills";
 
 const { rows } = sample;
 const texts = new Map(Object.entries(sample.texts));
@@ -107,29 +105,8 @@ test("rejects orphan Phantoms and missing joins with typed failures", () => {
   }
 });
 
-interface Still {
-  cost?: number;
-  echo_name: string;
-  level: number;
-  main_stat?: { key: string; value: number };
-  rarity?: number;
-}
-
 test("VIS Echo stills truncate exact percentages to tenths", async () => {
-  const stills = await Effect.runPromise(
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const root = "fixtures/golden";
-      const files = yield* fs.readDirectory(root, { recursive: true });
-      return yield* Effect.forEach(
-        files.filter((f) => f.endsWith(".expected.json")),
-        (f) =>
-          fs
-            .readFileString(`${root}/${f}`)
-            .pipe(Effect.map((body): Still => JSON.parse(body)))
-      );
-    }).pipe(Effect.provide(NodeFileSystem.layer))
-  );
+  const stills = await readStills();
   const labelled = stills.filter((s) => s.main_stat);
   expect(labelled.length).toBeGreaterThan(0);
   for (const still of labelled) {
