@@ -6,6 +6,7 @@
 
 # Rust and WebAssembly
 /target/
+crates/*/target/
 crates/wuwa-wasm/pkg/
 
 # JavaScript and Next.js

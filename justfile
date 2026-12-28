@@ -5,6 +5,29 @@ set windows-shell := ["powershell.exe", "-NoLogo", "-Command"]
 default:
     @just --list
 
+# Type-check one crate while editing, e.g. `just check solver`. Uses Blaze where it works, else Cargo
+[unix]
+[positional-arguments]
+[script('sh')]
+check crate:
+    set -eu
+    PATH="$PATH:${HOME:-}/.blaze/bin"
+    case "$1" in desktop | vision) ;; *)
+        if command -v blaze > /dev/null; then
+            code=0
+            blaze check "crates/wuwa-$1" || code=$?
+            # 2 means that Blaze met code it does not support yet.
+            [ "$code" = 2 ] || exit "$code"
+            echo "Blaze could not check everything. Running cargo check."
+        fi ;;
+    esac
+    cargo check --locked -p "wuwakit-$1"
+
+# Type-check one crate while editing. Blaze has no Windows release yet
+[windows]
+check crate:
+    cargo check --locked -p {{quote("wuwakit-" + crate)}}
+
 # Fast Rust lint + test loop
 verify-rust:
     cargo fmt --all --check

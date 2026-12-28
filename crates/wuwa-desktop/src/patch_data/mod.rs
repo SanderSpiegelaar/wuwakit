@@ -223,7 +223,7 @@ async fn update(root: &Path, base: &Url, current: Option<&Patch>) -> Result<Opti
     let dir = root.join(&info.version);
     let exists = dir.symlink_metadata().is_ok();
     ensure!(
-        !exists || owned_patch(&dir, &info.version)?,
+        !exists || owned_patch(&dir)?,
         "Refusing to replace a patch directory WuWaKit does not own"
     );
     let stage = staging.keep();
@@ -238,28 +238,24 @@ async fn update(root: &Path, base: &Url, current: Option<&Patch>) -> Result<Opti
     Ok(Some(patch))
 }
 
-fn recognized(entry: &fs::DirEntry) -> Result<bool> {
-    let name = entry.file_name();
-    Ok(entry.file_type()?.is_file()
-        && ([DATA, SCANNER, MODEL, INDEX, OWNER].iter().any(|n| name == *n)
-            // A model download that never finished.
-            || name.to_string_lossy().starts_with(".tmp")))
+/// A model download that never finished: `.tmp` and six random characters, as `tempfile` names it.
+fn partial(name: &str) -> bool {
+    name.strip_prefix(".tmp")
+        .is_some_and(|id| id.len() == 6 && id.bytes().all(|b| b.is_ascii_alphanumeric()))
 }
 
-fn owned_patch(dir: &Path, version: &str) -> Result<bool> {
+/// Whether a folder may be moved aside. A damaged marker still counts, or the patch could never
+/// be repaired. Deleting needs an intact one, see `remove_patch`.
+fn owned_patch(dir: &Path) -> Result<bool> {
     if !dir.symlink_metadata()?.is_dir() {
         return Ok(false);
     }
-    let mut empty = true;
-    for entry in fs::read_dir(dir)? {
-        empty = false;
-        ensure!(recognized(&entry?)?, "Unrecognized patch contents");
-    }
     // A cleanup that stopped after the marker left an empty folder.
-    if empty {
-        return Ok(true);
-    }
-    Ok(read(&dir.join(OWNER), 64).is_ok_and(|bytes| bytes == version.as_bytes()))
+    Ok(fs::read_dir(dir)?.next().is_none()
+        || dir
+            .join(OWNER)
+            .symlink_metadata()
+            .is_ok_and(|m| m.is_file()))
 }
 
 fn remove_patch(dir: &Path, version: &str) -> Result<()> {
@@ -271,7 +267,14 @@ fn remove_patch(dir: &Path, version: &str) -> Result<()> {
     for entry in fs::read_dir(dir)? {
         let entry = entry?;
         let name = entry.file_name();
-        ensure!(recognized(&entry)?, "Unrecognized patch contents");
+        ensure!(
+            entry.file_type()?.is_file()
+                && ([DATA, SCANNER, MODEL, INDEX, OWNER]
+                    .iter()
+                    .any(|n| name == *n)
+                    || name.to_str().is_some_and(partial)),
+            "Unrecognized patch contents"
+        );
         files.push(name);
     }
     // An empty folder is a cleanup that stopped after the marker.

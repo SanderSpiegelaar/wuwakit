@@ -1,0 +1,3 @@
+# Tests from all agents and terminals share one CPU limit on this machine.
+[scheduler]
+tests = true

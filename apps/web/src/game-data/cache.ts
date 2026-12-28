@@ -6,7 +6,8 @@ export interface Patch {
 interface Index {
   current?: Patch;
   previous?: Patch;
-  wanted?: Patch;
+  // Tabs from before versions were stored write only the hash.
+  wanted?: Patch | string;
 }
 
 // Issue all requests inside the transaction, including reads of the index shared by tabs.
@@ -76,19 +77,20 @@ export function want(patch: Patch) {
 
 export function save(patch: Patch, bytes: ArrayBuffer) {
   return transaction("readwrite", (store, index) => {
-    if (
-      index.wanted?.hash !== patch.hash ||
-      index.wanted?.version !== patch.version
-    ) {
+    const { wanted } = index;
+    const labelled = typeof wanted === "string" ? undefined : wanted;
+    if ((labelled?.hash ?? wanted) !== patch.hash) {
       return () => false;
     }
-    const previous =
-      index.current?.hash === patch.hash ? index.previous : index.current;
+    const stored = index.current?.hash === patch.hash;
+    // The same bytes can be wanted under a newer version. Keep that version.
+    const current = labelled ?? (stored ? index.current : patch);
+    const previous = stored ? index.previous : index.current;
     if (index.previous && index.previous.hash !== previous?.hash) {
       store.delete(index.previous.hash);
     }
     store.put(bytes, patch.hash);
-    store.put({ current: patch, previous, wanted: patch }, "index");
+    store.put({ current, previous, wanted: current }, "index");
     return () => true;
   });
 }
