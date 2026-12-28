@@ -9,7 +9,9 @@ import type { ConveneState } from "../../../../packages/shared-types/src/generat
 import type { GameDataBundle } from "../../../../packages/shared-types/src/generated/GameDataBundle";
 import type { ImportPlan } from "../../../../packages/shared-types/src/generated/ImportPlan";
 import type { MultiTeamResult } from "../../../../packages/shared-types/src/generated/MultiTeamResult";
+import type { ResonatorDamage } from "../../../../packages/shared-types/src/generated/ResonatorDamage";
 import type { ScenarioResult } from "../../../../packages/shared-types/src/generated/ScenarioResult";
+import type { SkillDamage } from "../../../../packages/shared-types/src/generated/SkillDamage";
 import type { SolverRequest } from "../../../../packages/shared-types/src/generated/SolverRequest";
 import type { TuningOdds } from "../../../../packages/shared-types/src/generated/TuningOdds";
 import type { TuningOddsRequest } from "../../../../packages/shared-types/src/generated/TuningOddsRequest";
@@ -28,7 +30,9 @@ export interface BuildSheet {
   energyRegen: number;
   erShortfall: boolean;
   hp: number;
+  resonators: ResonatorDamage[];
   score: number;
+  skills: SkillDamage[];
 }
 
 export interface Input<R extends SolverRequest | null = SolverRequest | null> {

@@ -20,6 +20,7 @@ import type { GameDataBundle } from "../../../../../../packages/shared-types/src
 import type { Loadout } from "../../../../../../packages/shared-types/src/generated/Loadout";
 import type { SolverRequest } from "../../../../../../packages/shared-types/src/generated/SolverRequest";
 import type { WeaponItem } from "../../../../../../packages/shared-types/src/generated/WeaponItem";
+import { DamageTable } from "./sections";
 import { resonatorName, Swaps } from "./swaps";
 
 type Search = Extract<SolverRequest, { kind: "search" }>;
@@ -532,6 +533,12 @@ export function Results({
       {details}
       <div className="mt-8" key="rows">
         <Stats current={current} proposed={proposed} />
+        <DamageTable
+          bundle={bundle}
+          current={current}
+          proposed={proposed}
+          support={support}
+        />
         <DetailRow
           title="Full build"
           value={`1 weapon, ${result.loadout.echoInstanceIds.filter(Boolean).length} Echoes`}

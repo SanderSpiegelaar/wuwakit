@@ -2,6 +2,7 @@
 mod data;
 
 use uuid::Uuid;
+use wuwakit_formulas::effects::Build;
 use wuwakit_schema::{
     BuildResult, EquipmentOwner, GameDataBundle, SnapshotRecord, SolverEcho, SolverSnapshot,
     SolverUnlocks, StatKey, UnknownField, ValidationCode,
@@ -10,7 +11,7 @@ use wuwakit_schema::{
         scenarios::HitReference,
     },
 };
-use wuwakit_solver::search::{FastSearch, Search, exhaustive};
+use wuwakit_solver::search::{FastSearch, Search, compare, exhaustive};
 
 const AUGUSTA: u32 = 1306;
 
@@ -205,6 +206,44 @@ fn weighted_score_is_distinct_from_dps() {
     assert!((best.score - 110.).abs() < 1e-8);
     assert_ne!(best.proposed_dps, best.score);
     assert!(best.current.is_none() && best.stat_delta.is_none());
+}
+
+#[test]
+fn comparison_includes_skill_and_resonator_damage() {
+    let (b, s) = fixture();
+    let request = Search::default();
+    let result = exhaustive(&b, &s, AUGUSTA, &request).unwrap();
+    let best = &result.builds[0];
+    let weapon = s
+        .weapons
+        .iter()
+        .find(|w| w.instance_id == best.loadout.weapon_instance_id)
+        .unwrap();
+    let echoes: Vec<_> = best
+        .loadout
+        .echo_instance_ids
+        .iter()
+        .flatten()
+        .map(|id| s.echoes.iter().find(|e| e.instance_id == *id).unwrap())
+        .collect();
+    let build = Build::new(&b, &s.resonators[0], weapon, &echoes).unwrap();
+    let comparison = compare(&b, &s, &request, build).unwrap();
+    assert_eq!(comparison.proposed.score, best.proposed_dps);
+    assert_eq!(comparison.proposed.resonators.len(), 1);
+    let skill_damage: f64 = comparison.proposed.skills.iter().map(|s| s.damage).sum();
+    let resonator_damage: f64 = comparison
+        .proposed
+        .resonators
+        .iter()
+        .map(|r| r.damage)
+        .sum();
+    assert!(skill_damage > 0.);
+    assert_eq!(skill_damage, resonator_damage);
+    assert!(
+        comparison
+            .current
+            .is_some_and(|current| !current.skills.is_empty())
+    );
 }
 
 #[test]

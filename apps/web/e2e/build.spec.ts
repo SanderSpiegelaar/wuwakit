@@ -33,6 +33,10 @@ const whole = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 const oneDecimal = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 1,
 });
+const share = new Intl.NumberFormat("en-US", {
+  style: "percent",
+  maximumFractionDigits: 1,
+});
 
 async function open(
   page: Page,
@@ -149,6 +153,72 @@ test("keyboard comparison at 375px matches Rust for the Phase 1 roster and resto
   await expect(
     page.getByText("We checked every combination allowed")
   ).toBeVisible();
+});
+
+test("damage table matches Rust for the current and proposed build", async ({
+  page,
+  baseURL,
+}) => {
+  const select = await open(page, baseURL);
+  await select.selectOption("1306");
+  await expect(
+    page.getByRole("heading", { name: "Same DPS for Augusta" })
+  ).toBeVisible();
+  const session = new Session(parity_bundle());
+  session.loadAccount(JSON.stringify(equipped), new Uint32Array([1306]));
+  const request = JSON.stringify(requests.search);
+  session.start(request);
+  expect(session.step(1024)).toBe(true);
+  const result = session.result();
+  const sheet = session.comparison(request, JSON.stringify(result.loadout));
+  session.free();
+  await page
+    .locator("summary")
+    .filter({ hasText: "Where DPS comes from" })
+    .click();
+  const section = page
+    .locator("details")
+    .filter({ hasText: "Where DPS comes from" });
+  const skillLabel = (skill: { kind: string; value: string }) => {
+    if (skill.kind === "category") {
+      return skill.value;
+    }
+    const labels: Record<string, string> = {
+      normal: "Basic Attack",
+      skill: "Resonance Skill",
+      circuit: "Forte Circuit",
+      liberation: "Resonance Liberation",
+      intro: "Intro Skill",
+    };
+    return labels[skill.value] ?? skill.value;
+  };
+  const sides = [
+    { build: sheet.current, column: 0 },
+    { build: sheet.proposed, column: 1 },
+  ].filter((side) => side.build !== null) as {
+    build: {
+      skills: { skill: { kind: string; value: string }; damage: number }[];
+      resonators: { dps: number; damage: number }[];
+    };
+    column: number;
+  }[];
+  for (const { build, column } of sides) {
+    const total = build.resonators.reduce((sum, row) => sum + row.damage, 0);
+    for (const skill of build.skills) {
+      const row = section
+        .getByRole("row")
+        .filter({ hasText: skillLabel(skill.skill) });
+      const cell = row.getByRole("cell").nth(column);
+      // biome-ignore lint/performance/noAwaitInLoops: Check each rendered attack row.
+      await expect(cell).toContainText(
+        share.format(total > 0 ? skill.damage / total : 0)
+      );
+      await expect(cell).toContainText(`${format.format(skill.damage)} damage`);
+    }
+  }
+  await expect(section).toContainText(
+    `${whole.format(sheet.proposed.resonators[0].dps)} DPS`
+  );
 });
 
 test("supports use stat weights and missing defaults are unsupported", async ({

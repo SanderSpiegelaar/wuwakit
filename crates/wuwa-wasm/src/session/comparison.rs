@@ -1,5 +1,5 @@
 use super::*;
-use wuwakit_schema::StatKey::*;
+use wuwakit_schema::{ResonatorDamage, SkillDamage, StatKey::*};
 use wuwakit_solver::search::{BuildSheet, compare};
 
 #[derive(serde::Serialize)]
@@ -14,6 +14,8 @@ struct Sheet {
     score: f64,
     er_shortfall: bool,
     crit_shortfall: bool,
+    skills: Vec<SkillDamage>,
+    resonators: Vec<ResonatorDamage>,
 }
 
 fn sheet(build: BuildSheet) -> Sheet {
@@ -27,6 +29,8 @@ fn sheet(build: BuildSheet) -> Sheet {
         score: build.score,
         er_shortfall: build.er_shortfall,
         crit_shortfall: build.crit_shortfall,
+        skills: build.skills,
+        resonators: build.resonators,
     }
 }
 
