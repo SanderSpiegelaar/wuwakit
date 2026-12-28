@@ -1,0 +1,196 @@
+.product {
+  padding-bottom: var(--section-gap);
+  overflow-wrap: anywhere;
+}
+.product .page-hero {
+  min-height: clamp(27rem, 37vw, 35rem);
+  padding-top: calc(var(--header-height) + 2rem);
+  margin-top: calc(-1 * var(--header-height));
+}
+.product .page-hero::before {
+  position: absolute;
+  inset: 0 calc(-1 * var(--gutter) / 0.9);
+  z-index: -1;
+  content: "";
+  background:
+    linear-gradient(0deg, var(--color-ground), transparent 40%),
+    linear-gradient(90deg, var(--color-ground) 26%, transparent 65%),
+    var(--portrait),
+    var(--world) right center / 85% auto no-repeat;
+}
+.product .page-hero > div {
+  max-width: min(47%, 34rem);
+}
+.product .page-hero p {
+  max-width: 29rem;
+}
+.product section:not(.page-hero) {
+  margin-top: var(--section-gap);
+}
+.product .page-hero + section {
+  margin-top: 2rem;
+}
+.product h2 {
+  margin-bottom: 1.5rem;
+}
+.product h3 {
+  margin-bottom: 0.75rem;
+}
+.product strong {
+  color: var(--color-ink);
+}
+.product .split,
+.product .pair,
+.product .rules {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 2.5rem;
+}
+.product .pair,
+.product .rules {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.product .rules {
+  gap: 0 3rem;
+}
+.product .rules li,
+.product .lined li,
+.product .safeguards li {
+  padding-block: 1.25rem;
+  border-top: 1px solid var(--color-rule);
+}
+.product .safeguards li,
+.product .lined li {
+  display: flex;
+  align-items: flex-start;
+}
+.product .rules strong {
+  display: block;
+  margin-bottom: 0.5rem;
+}
+.product .points {
+  padding-left: 1.25rem;
+  list-style: square;
+}
+.product .points li + li {
+  margin-top: 0.75rem;
+}
+.product :is(.site-table, .pair, .site-callout, .site-action) {
+  margin-top: 1.5rem;
+}
+.product .split > .site-table {
+  margin-top: 0;
+}
+.product .site-table :is(td, th) {
+  vertical-align: top;
+}
+.product .site-table tbody th {
+  width: 30%;
+}
+.product .site-table tr > * {
+  max-width: var(--container-read);
+}
+.product .site-callout {
+  font-size: 1rem;
+}
+.product .site-callout a {
+  display: flex;
+}
+.safeguards svg,
+.lined svg {
+  flex: none;
+  margin-right: 0.875rem;
+  color: var(--color-accent);
+}
+@media (max-width: 62rem) {
+  .product .page-hero::before {
+    background:
+      linear-gradient(0deg, var(--color-ground) 15%, transparent 53%),
+      linear-gradient(
+        90deg,
+        var(--color-ground) 30%,
+        color-mix(in srgb, var(--color-ground) 75%, transparent) 50%,
+        transparent 72%
+      ),
+      var(--portrait),
+      var(--world) center / cover;
+    background-size: auto, auto, var(--tablet-size), cover;
+  }
+  .product .page-hero > div {
+    max-width: 54%;
+  }
+  .product h1 {
+    font-size: clamp(2.5rem, 5.6vw, 3.75rem);
+  }
+  .product .split {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 43.75rem) {
+  .product .page-hero {
+    min-height: 0;
+    padding: 94vw 0 1rem;
+  }
+  .product .page-hero::before {
+    inset: 0 -1rem auto;
+    height: 106vw;
+    background:
+      linear-gradient(
+        0deg,
+        var(--color-ground),
+        transparent 40%,
+        transparent 80%,
+        var(--color-ground)
+      ),
+      var(--mobile-art),
+      var(--world) center / cover;
+  }
+  .product .page-hero > div {
+    max-width: 100%;
+  }
+  .product .pair {
+    grid-template-columns: 1fr;
+    gap: 1.25rem;
+  }
+  .product .rules {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .product .split {
+    gap: 1rem;
+  }
+  .product .site-action {
+    display: flex;
+    width: 100%;
+    white-space: normal;
+  }
+  .product .site-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .product .site-table tr {
+    display: grid;
+    gap: 0.625rem;
+    padding-block: 1rem;
+    border-top: 1px solid var(--color-rule);
+  }
+  .product .site-table tr :is(td, th) {
+    width: auto;
+    padding: 0;
+    border: 0;
+  }
+  .product .site-table td:not(:only-of-type) {
+    display: grid;
+    grid-template-columns: 40% 1fr;
+    gap: 0.75rem;
+  }
+  .product .site-table td:not(:only-of-type)::before {
+    font-size: var(--text-small);
+    color: var(--color-soft);
+    text-align: left;
+    content: attr(data-label);
+  }
+}

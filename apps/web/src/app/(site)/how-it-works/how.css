@@ -1,0 +1,262 @@
+.how {
+  --world: url("/site/mortefi-world.webp");
+  --portrait:
+    url("/site/mortefi.webp") left 29vw top -1rem / 88% auto no-repeat;
+  --tablet-size: 95% auto;
+  --mobile-art: url("/site/mortefi.webp") center top 6vw / 171% auto no-repeat;
+}
+.kinds,
+.checks {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2rem;
+}
+.kinds svg {
+  width: 5rem;
+  height: 5rem;
+  margin-bottom: 1.5rem;
+  color: var(--color-accent);
+  stroke-width: 1;
+}
+.kinds :where(div:nth-child(2)) svg {
+  color: var(--color-gain);
+}
+.kinds :where(div:last-child) svg {
+  color: var(--color-warning);
+}
+.kinds p {
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-rule);
+}
+.roll-key,
+.damage-result {
+  display: flex;
+  gap: 2rem;
+  align-items: center;
+  padding: clamp(1rem, 3vw, 2.5rem);
+  background: var(--color-panel);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-md);
+}
+.roll-key figcaption {
+  min-width: 32%;
+  padding-top: 9rem;
+  color: var(--color-ink);
+  text-align: center;
+  background: url("/site/false-sovereign.webp") center top / 9rem no-repeat;
+}
+.roll-bars {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+.roll-bars i {
+  width: 1rem;
+  height: 4rem;
+  background: var(--color-accent);
+}
+.roll-bars i:not(:first-child) {
+  height: 2rem;
+  background: var(--color-soft);
+  border-radius: 1rem;
+}
+.roll-bars i:nth-child(3) {
+  height: 3rem;
+  background: repeating-linear-gradient(
+    135deg,
+    var(--color-warning) 0 2px,
+    transparent 2px 5px
+  );
+}
+.roll-bars i:nth-child(4) {
+  height: 3rem;
+  background: transparent;
+  border: 2px solid var(--color-soft);
+}
+.roll-bars i:last-child {
+  height: 1rem;
+}
+.damage-steps {
+  margin-top: 1.5rem;
+  counter-reset: hit;
+}
+.damage-steps li {
+  display: grid;
+  grid-template-columns: 2rem 1fr 1fr;
+  gap: 2rem;
+  padding-block: 2rem;
+  counter-increment: hit;
+  border-top: 1px solid var(--color-rule);
+}
+.damage-steps li::before {
+  font: 650 1.5rem var(--font-display);
+  color: var(--color-accent);
+  content: counter(hit);
+}
+.damage-steps strong {
+  display: block;
+  font: 650 1.375rem var(--font-display);
+  text-align: right;
+}
+.damage-steps :where(li) div {
+  text-align: right;
+}
+.damage-result {
+  color: var(--color-ink);
+  background: linear-gradient(
+    115deg,
+    var(--color-panel) 15%,
+    var(--color-glow)
+  );
+}
+.damage-result div {
+  flex: 1;
+}
+.damage-result dd {
+  font: 650 var(--text-h1) var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+.damage-result dd::after {
+  display: block;
+  width: 40%;
+  height: 0.65rem;
+  content: "";
+  background: currentColor;
+  border-radius: var(--radius-md);
+}
+.damage-result div:nth-child(2) dd {
+  color: var(--color-accent);
+}
+.damage-result div:nth-child(2) dd::after {
+  width: 100%;
+}
+.damage-result div:last-child dd::after {
+  width: 70%;
+}
+.checks {
+  grid-template-columns: 2fr 1fr;
+  align-items: end;
+}
+.checks .site-table tbody th {
+  width: 65%;
+}
+.checks td {
+  color: var(--color-gain);
+}
+.checks tr:last-child td {
+  color: var(--color-warning);
+}
+.how #scanner {
+  padding-block: 4rem;
+  background: linear-gradient(90deg, var(--color-panel) 50%, transparent 50%);
+  border-block: 1px solid var(--color-rule);
+  box-shadow: -50vw 0 var(--color-panel);
+}
+.sources li {
+  display: flex;
+  gap: 1.25rem;
+  margin-block: 2rem;
+}
+.sources svg,
+.sources li:first-child::before {
+  flex: none;
+  width: 30%;
+  height: 6rem;
+  padding: 1.5rem;
+  color: var(--color-accent);
+  background: var(--color-ground);
+  stroke-width: 1.25;
+}
+.sources li:first-child::before {
+  content: "";
+  background: url("/site/game.webp") center / cover;
+}
+.source-code {
+  position: relative;
+  padding-block: 3rem;
+  isolation: isolate;
+}
+.source-code p {
+  max-width: 28rem;
+}
+.source-code::before {
+  position: absolute;
+  inset: -3rem 0;
+  z-index: -1;
+  content: "";
+  background:
+    linear-gradient(90deg, var(--color-ground) 26%, transparent),
+    url("/site/night.webp") center / cover;
+  mask: linear-gradient(transparent, black 45%, transparent);
+}
+@media (max-width: 62rem) {
+  .kinds {
+    grid-template-columns: 1fr 1fr;
+  }
+  .checks {
+    grid-template-columns: 1fr;
+  }
+  .roll-key,
+  .sources li {
+    display: block;
+  }
+  .sources li:first-child::before {
+    display: block;
+    width: 100%;
+    height: 12rem;
+  }
+  .damage-result dd {
+    font-size: 2.5rem;
+  }
+}
+@media (max-width: 43.75rem) {
+  .kinds {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .kinds > div {
+    position: relative;
+    padding: 1.5rem 0 1.5rem 5rem;
+    border-top: 1px solid var(--color-rule);
+  }
+  .kinds svg {
+    position: absolute;
+    left: 0;
+    width: 4rem;
+    height: 4rem;
+  }
+  .kinds p {
+    padding: 0;
+    border: 0;
+  }
+  .roll-key {
+    margin-top: 1.5rem;
+  }
+  .roll-bars {
+    margin-top: 1rem;
+  }
+  .damage-steps li {
+    grid-template-columns: 1.5rem 1fr;
+    gap: 1rem;
+  }
+  .damage-steps li > :last-child {
+    grid-column: 2;
+  }
+  .damage-result {
+    display: grid;
+    gap: 1rem;
+  }
+  .checks .site-table tbody th {
+    width: auto;
+  }
+  .how #scanner {
+    gap: 3rem;
+    padding-block: 2rem;
+    background: none;
+    box-shadow: none;
+  }
+  .source-code {
+    padding: 0;
+  }
+}

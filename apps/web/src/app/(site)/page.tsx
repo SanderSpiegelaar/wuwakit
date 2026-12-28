@@ -135,9 +135,7 @@ export default function Home() {
             shows the result next to what you wear now.
           </p>
           <p>It supports Augusta, Mortefi and Verina so far.</p>
-          <Link href={appRoutes.builds} prefetch={false}>
-            Compare builds
-          </Link>
+          <Link href="/echo-optimizer">See what the optimizer does</Link>
         </section>
         <section>
           <h2>Plan several squads from one bag</h2>
@@ -161,6 +159,7 @@ export default function Home() {
             press keys or ask for administrator rights.
           </p>
           <Callout>We make no guarantee about anti-cheat enforcement.</Callout>
+          <Link href="/how-it-works#scanner">See what WuWaKit reads</Link>
         </div>
       </section>
     </>
