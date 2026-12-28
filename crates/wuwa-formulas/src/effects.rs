@@ -622,13 +622,14 @@ impl ResolvedHit<'_> {
     ) -> Result<Option<Skip>, ValidationError> {
         let amount = |value| effect_amount(value, passive, stacks);
         let stacks = f64::from(stacks);
+        let row = self.row;
         let applies = |scope: &DamageScope| match scope {
-            DamageScope::All {} => matches!(self.row.kind, HitKind::Damage { .. }),
+            DamageScope::All {} => matches!(row.kind, HitKind::Damage { .. }),
             DamageScope::Category { category } => {
-                matches!(self.row.kind,HitKind::Damage{category:c,..} if c==*category)
+                matches!(row.kind,HitKind::Damage{category:c,..} if c==*category)
             }
-            DamageScope::Hits { hit_ids } => hit_ids.contains(&self.row.id),
-            DamageScope::Coordinated {} => self.row.coordinated == Some(true),
+            DamageScope::Hits { hit_ids } => hit_ids.contains(&row.id),
+            DamageScope::Coordinated {} => row.coordinated == Some(true),
         };
         match &e.effect {
             EffectKind::StatBonus { stat, amount: v } => {
