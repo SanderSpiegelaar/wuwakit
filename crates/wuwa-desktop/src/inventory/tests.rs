@@ -780,3 +780,108 @@ async fn owner_change_after_the_slot_reading_drops_the_slot() -> Result<()> {
     assert_eq!(inv.item(id).equipped_slot, None);
     Ok(())
 }
+
+#[tokio::test]
+async fn legacy_weapon_match_resolves_without_panicking() -> Result<()> {
+    let f = Fixture::new().await?;
+    let mut inv = f.open().await?;
+    let read = |rank, owner| {
+        Observation::Weapon(WeaponObservation {
+            weapon_id: Some(2),
+            level: Some(1),
+            ascension: Some(0),
+            rank: Some(rank),
+            equipped_by: Some(Some(owner)),
+        })
+    };
+    let Outcome::Saved(holder) = inv.observe(WeaponInventory, 3, read(1, 1204)).await? else {
+        panic!()
+    };
+    inv.end_session();
+    let Outcome::Pending(p) = inv.observe(WeaponInventory, 2, read(2, 1204)).await? else {
+        panic!()
+    };
+    f.db.execute(
+        r#"UPDATE items SET screen_times = '{"weaponInventory":3}' WHERE id = ?1"#,
+        [holder.to_string()],
+    )?;
+    f.db.execute(
+        r#"UPDATE pending_matches SET screen_times = '{"weaponInventory":2}' WHERE id = ?1"#,
+        [p.to_string()],
+    )?;
+    let mut inv = f.open().await?;
+    assert_eq!(inv.answer(p, None).await?, p);
+    let inv = f.open().await?;
+    let holder = inv
+        .weapons()
+        .iter()
+        .find(|w| w.instance_id == holder)
+        .unwrap();
+    let resolved = inv.weapons().iter().find(|w| w.instance_id == p).unwrap();
+    assert_eq!(holder.equipped_by, Some(Some(1204)));
+    assert_eq!(resolved.equipped_by, None);
+    Ok(())
+}
+
+#[tokio::test]
+async fn legacy_echo_match_resolves_without_panicking() -> Result<()> {
+    let f = Fixture::new().await?;
+    let mut inv = f.open().await?;
+    inv.scan(1, reading(1, 0)).await?;
+    let holder = inv.scan(3, reading(1204, 25)).await?;
+    inv.end_session();
+    let Outcome::Pending(p) = inv
+        .observe(ResonatorEchoes, 2, Observation::Echo(reading(1204, 5)))
+        .await?
+    else {
+        panic!()
+    };
+    f.db.execute(
+        r#"UPDATE items SET screen_times = '{"resonatorEchoes":3}' WHERE id = ?1"#,
+        [holder.to_string()],
+    )?;
+    f.db.execute(
+        r#"UPDATE pending_matches SET screen_times = '{"resonatorEchoes":2,"echoBag":4}'"#,
+        [],
+    )?;
+    let mut inv = f.open().await?;
+    assert_eq!(inv.answer(p, None).await?, p);
+    let inv = f.open().await?;
+    assert_eq!(inv.item(holder).equipped_slot, Some(1));
+    assert_eq!(inv.item(p).equipped_slot, None);
+    assert_eq!(inv.item(p).equipped_by, Some(Some(1204)));
+    Ok(())
+}
+
+#[tokio::test]
+async fn legacy_echo_owner_change_resolves_without_panicking() -> Result<()> {
+    let f = Fixture::new().await?;
+    let mut inv = f.open().await?;
+    let a = inv.scan(1, reading(1, 0)).await?;
+    inv.end_session();
+    let read = EchoObservation {
+        equipped_by: Some(Some(1204)),
+        equipped_slot: None,
+        ..reading(1204, 5)
+    };
+    let Outcome::Pending(p) = inv
+        .observe(ResonatorEchoes, 2, Observation::Echo(read))
+        .await?
+    else {
+        panic!()
+    };
+    f.db.execute(
+        r#"UPDATE items SET screen_times = '{"resonatorEchoes":1}' WHERE id = ?1"#,
+        [a.to_string()],
+    )?;
+    f.db.execute(
+        r#"UPDATE pending_matches SET screen_times = '{"resonatorEchoes":2}' WHERE id = ?1"#,
+        [p.to_string()],
+    )?;
+    let mut inv = f.open().await?;
+    assert_eq!(inv.answer(p, Some(a)).await?, a);
+    let inv = f.open().await?;
+    assert_eq!(inv.item(a).equipped_by, Some(Some(1204)));
+    assert_eq!(inv.item(a).equipped_slot, None);
+    Ok(())
+}

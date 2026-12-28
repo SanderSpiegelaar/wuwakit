@@ -88,6 +88,41 @@ fn key(upsert: &Upsert) -> &str {
     }
 }
 
+fn legacy_placement_time(times: &Times) -> Option<i64> {
+    use ScreenGroup::*;
+    [EchoBag, ResonatorEchoes, WeaponInventory]
+        .into_iter()
+        .filter_map(|group| times.get(&group).copied())
+        .max()
+}
+
+fn restore_legacy_times(times: &mut Times, pending: bool) {
+    use ScreenGroup::*;
+    if times.contains_key(&EquipmentOwner) {
+        return;
+    }
+    let Some(last) = legacy_placement_time(times) else {
+        return;
+    };
+    times.insert(EquipmentOwner, last);
+    if !times.contains_key(&WeaponInventory) {
+        let slot = if pending {
+            times.get(&ResonatorEchoes).copied().unwrap_or(last)
+        } else {
+            last
+        };
+        times.entry(EchoSlot).or_insert(slot);
+    }
+}
+
+fn field_time(times: &Times, field: ScreenGroup) -> i64 {
+    times
+        .get(&field)
+        .copied()
+        .or_else(|| legacy_placement_time(times))
+        .unwrap_or(i64::MIN)
+}
+
 impl Observation {
     fn record_placement(&self, times: &mut Times, time: i64) {
         let (owner, slot) = match self {
@@ -124,8 +159,12 @@ fn lose_place(item: &mut Upsert, times: &mut Times, time: i64) {
 
 impl<'a> Inventory<'a> {
     pub async fn load(store: Store, patch: &'a GameDataBundle) -> Result<Self> {
+        let mut pending = store.pending().await?;
+        for matched in pending.values_mut() {
+            restore_legacy_times(&mut matched.screen_times, true);
+        }
         let mut inventory = Self {
-            pending: store.pending().await?,
+            pending,
             store,
             patch,
             echoes: vec![],
@@ -135,7 +174,8 @@ impl<'a> Inventory<'a> {
             session: CaptureSession::default(),
             selected: None,
         };
-        for item in inventory.store.items().await? {
+        for mut item in inventory.store.items().await? {
+            restore_legacy_times(&mut item.screen_times, false);
             inventory.apply(item);
         }
         Ok(inventory)
@@ -216,10 +256,12 @@ impl<'a> Inventory<'a> {
                     (Upsert::Weapon { .. }, Upsert::Weapon { .. }) => EquipmentOwner,
                     _ => unreachable!(),
                 };
-                if prior.get(&field) > screen_times.get(&field) {
-                    lose_place(target, &mut screen_times, prior[&field]);
+                let prior_time = field_time(&prior, field);
+                let target_time = field_time(&screen_times, field);
+                if prior_time > target_time {
+                    lose_place(target, &mut screen_times, prior_time);
                 } else {
-                    lose_place(other, &mut prior, screen_times[&field]);
+                    lose_place(other, &mut prior, target_time);
                     items.push(Item {
                         upsert: other.clone(),
                         screen_times: prior,
@@ -433,7 +475,8 @@ impl<'a> Inventory<'a> {
                         times.remove(&EchoSlot);
                     }
                     if moved && !stale_owner && owner.is_some() && e.equipped_slot.is_none() {
-                        times.insert(EchoSlot, times[&EquipmentOwner]);
+                        let owner_time = field_time(times, EquipmentOwner);
+                        times.insert(EchoSlot, owner_time);
                     }
                 }
                 Observation::Weapon(w) if stale_owner => w.equipped_by = None,
