@@ -5,6 +5,7 @@ import type { ConveneCoverage } from "../packages/shared-types/src/generated/Con
 import type { ConvenePull } from "../packages/shared-types/src/generated/ConvenePull";
 import type { PullsError } from "../packages/shared-types/src/generated/PullsError";
 import type { PullsResponse } from "../packages/shared-types/src/generated/PullsResponse";
+import { SYNC_BATCH_LIMIT } from "../packages/shared-types/src/generated/SYNC_BATCH_LIMIT";
 import type { MutationCtx } from "./_generated/server";
 import { internalMutation } from "./_generated/server";
 import { resolveDevice } from "./devices";
@@ -109,12 +110,12 @@ export function parsePulls(
   if (!validate(envelope, input)) {
     return { error: shapeError(envelope, input, "$") };
   }
-  if (input.pulls.length > 250) {
+  if (input.pulls.length > SYNC_BATCH_LIMIT) {
     return {
       error: {
         code: "INVALID_FIELD",
         path: "pulls",
-        message: "Expected at most 250 pulls",
+        message: `Expected at most ${SYNC_BATCH_LIMIT} pulls`,
       },
     };
   }

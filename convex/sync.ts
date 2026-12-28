@@ -3,6 +3,7 @@ import { v } from "convex/values";
 import { literals, validate } from "convex-helpers/validators";
 import type { DiffError } from "../packages/shared-types/src/generated/DiffError";
 import type { DiffResponse } from "../packages/shared-types/src/generated/DiffResponse";
+import { SYNC_BATCH_LIMIT } from "../packages/shared-types/src/generated/SYNC_BATCH_LIMIT";
 import type { ValidationCode } from "../packages/shared-types/src/generated/ValidationCode";
 import { internal } from "./_generated/api";
 import type { MutationCtx } from "./_generated/server";
@@ -100,12 +101,12 @@ export function parseDiff(
       },
     };
   }
-  if (input.changes.length > 250) {
+  if (input.changes.length > SYNC_BATCH_LIMIT) {
     return {
       error: {
         code: "INVALID_FIELD",
         path: "changes",
-        message: "Expected at most 250 changes",
+        message: `Expected at most ${SYNC_BATCH_LIMIT} changes`,
       },
     };
   }
