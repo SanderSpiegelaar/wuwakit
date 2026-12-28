@@ -5,23 +5,23 @@
       "args": []
     },
     "convex": {
-      "command": "npx",
-      "args": ["-y", "convex@latest", "mcp", "start"],
+      "command": "bunx",
+      "args": ["convex@latest", "mcp", "start"],
       "env": {
         "CONVEX_DEPLOY_KEY": "${CONVEX_DEPLOY_KEY:-}"
       }
     },
     "next-devtools": {
-      "command": "npx",
-      "args": ["-y", "next-devtools-mcp@latest"]
+      "command": "bunx",
+      "args": ["next-devtools-mcp@latest"]
     },
     "shadcn": {
-      "command": "npx",
-      "args": ["-y", "shadcn@latest", "mcp"]
+      "command": "bunx",
+      "args": ["shadcn@latest", "mcp"]
     },
     "chrome-devtools": {
-      "command": "npx",
-      "args": ["-y", "chrome-devtools-mcp@latest", "--no-usage-statistics"]
+      "command": "bunx",
+      "args": ["chrome-devtools-mcp@latest", "--no-usage-statistics"]
     },
     "spannercg": {
       "command": "spannercg",
