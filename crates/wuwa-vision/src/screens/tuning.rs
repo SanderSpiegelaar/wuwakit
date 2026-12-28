@@ -26,11 +26,7 @@ pub fn read(frame: &Frame, ocr: &mut Ocr, patch: &GameDataBundle) -> Result<Opti
         return Ok(None);
     }
     let rgb = frame.rgb8();
-    let image = Image {
-        width,
-        height,
-        pixels: rgb.as_chunks().0,
-    };
+    let image = Image::from_rgb(width, height, &rgb);
     let pixels = Pixels::from_raw(width as u32, height as u32, &rgb).ok_or("invalid RGB frame")?;
     // Reference units relative to the selected menu tab, or the centered modal title.
     let scale = |v: usize| (v * height + 1080) / 2160;

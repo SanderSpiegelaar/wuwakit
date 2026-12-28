@@ -28,7 +28,15 @@ pub(crate) struct Image<'a> {
     pub pixels: &'a [[u8; 3]],
 }
 
-impl Image<'_> {
+impl<'a> Image<'a> {
+    pub fn from_rgb(width: usize, height: usize, rgb: &'a [u8]) -> Self {
+        Self {
+            width,
+            height,
+            pixels: rgb.as_chunks::<3>().0,
+        }
+    }
+
     pub fn row(&self, y: usize) -> &[[u8; 3]] {
         &self.pixels[y * self.width..][..self.width]
     }
@@ -107,11 +115,7 @@ impl Image<'_> {
 pub fn classify(frame: &Frame) -> Screen {
     let (width, height) = frame.size();
     let rgb = frame.rgb8();
-    let image = Image {
-        width,
-        height,
-        pixels: rgb.as_chunks::<3>().0,
-    };
+    let image = Image::from_rgb(width, height, &rgb);
     let mut state = image.state();
     let center = width * 500 / height;
     let upgraded = state == ScreenState::Unknown
