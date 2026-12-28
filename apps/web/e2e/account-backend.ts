@@ -65,6 +65,7 @@ export async function setup(context: BrowserContext, baseURL?: string) {
   const refreshAll = () =>
     Promise.all([...subscribers].map((update) => update()));
   const answers: (boolean | undefined)[] = [];
+  const frames: string[] = [];
   const gate = { opened: Promise.resolve() };
   // Bridge the browser's Convex socket to the real in-memory handlers.
   await context.routeWebSocket("ws://127.0.0.1:3210/**", (socket) => {
@@ -139,7 +140,9 @@ export async function setup(context: BrowserContext, baseURL?: string) {
       return user.action(makeFunctionReference<"action">(path), args);
     }
     socket.onMessage(async (raw) => {
-      const message = JSON.parse(raw.toString());
+      const text = raw.toString();
+      frames.push(text);
+      const message = JSON.parse(text);
       if (message.type === "Authenticate") {
         transition([], { identity: message.baseVersion + 1 });
       } else if (message.type === "ModifyQuerySet") {
@@ -169,6 +172,7 @@ export async function setup(context: BrowserContext, baseURL?: string) {
   return {
     user: current,
     answers,
+    frames,
     gate,
     refreshAll,
     async signInAgain() {
