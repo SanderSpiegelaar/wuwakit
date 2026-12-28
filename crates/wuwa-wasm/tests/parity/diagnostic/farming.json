@@ -1,0 +1,54 @@
+{
+  "budget": {
+    "days": 7,
+    "schedule": [
+      {
+        "action": {
+          "forte": "normal",
+          "kind": "forte",
+          "resonatorId": 1306,
+          "toLevel": 10
+        },
+        "day": 1,
+        "waveplates": 240
+      },
+      {
+        "action": {
+          "forte": "normal",
+          "kind": "forte",
+          "resonatorId": 1306,
+          "toLevel": 10
+        },
+        "day": 2,
+        "waveplates": 80
+      }
+    ],
+    "waveplatesPerDay": 240
+  },
+  "coverage": {
+    "poolsWithGaps": [],
+    "truncatedFields": [],
+    "unknownFields": [
+      "echoes"
+    ],
+    "unknownMaterials": [
+      7
+    ]
+  },
+  "patch": "test",
+  "schemaVersion": 1,
+  "waveplateRoiRanking": [
+    {
+      "action": {
+        "forte": "normal",
+        "kind": "forte",
+        "resonatorId": 1306,
+        "toLevel": 10
+      },
+      "deterministic": true,
+      "dpsGainPer60Wp": 0.7191677775623184,
+      "rank": 1,
+      "remainingWaveplates": 320
+    }
+  ]
+}

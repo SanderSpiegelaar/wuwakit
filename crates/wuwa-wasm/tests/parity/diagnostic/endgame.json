@@ -1,0 +1,165 @@
+{
+  "builds": [
+    {
+      "dps": 210.66528355488003,
+      "finalStats": [
+        {
+          "key": "hp_flat",
+          "value": 12312.0
+        },
+        {
+          "key": "atk_flat",
+          "value": 1055.362
+        },
+        {
+          "key": "def_flat",
+          "value": 1143.0
+        },
+        {
+          "key": "energy_regen",
+          "value": 100.0
+        },
+        {
+          "key": "crit_rate",
+          "value": 5.0
+        },
+        {
+          "key": "crit_dmg",
+          "value": 150.0
+        }
+      ],
+      "level": 90,
+      "mainEchoId": 6000164,
+      "resonanceChain": 0,
+      "resonatorId": 1204,
+      "scenarioId": "mortefi",
+      "sonatas": {
+        "20": 1
+      },
+      "unknownFields": [],
+      "weaponId": 21030084,
+      "weaponRank": 1
+    },
+    {
+      "dps": 339.21048746519995,
+      "finalStats": [
+        {
+          "key": "hp_flat",
+          "value": 10300.0
+        },
+        {
+          "key": "atk_flat",
+          "value": 1409.8799999999999
+        },
+        {
+          "key": "def_flat",
+          "value": 1112.0
+        },
+        {
+          "key": "energy_regen",
+          "value": 100.0
+        },
+        {
+          "key": "crit_rate",
+          "value": 25.150000000000006
+        },
+        {
+          "key": "crit_dmg",
+          "value": 150.0
+        }
+      ],
+      "level": 90,
+      "resonanceChain": 0,
+      "resonatorId": 1306,
+      "scenarioId": "augusta",
+      "sonatas": {},
+      "unknownFields": [],
+      "weaponId": 21010046,
+      "weaponRank": 1
+    }
+  ],
+  "coverage": {
+    "poolsWithGaps": [],
+    "truncatedFields": [],
+    "unknownFields": [
+      "echoes"
+    ],
+    "unknownMaterials": []
+  },
+  "patch": "test",
+  "schemaVersion": 1,
+  "squadDiagnostics": [
+    {
+      "bottlenecks": [
+        {
+          "current": 100.0,
+          "issue": "ER_SHORTFALL",
+          "resonator": 1306,
+          "target": 105.0
+        }
+      ],
+      "currentDps": 339.21048746519995,
+      "dpsGainPct": 41.556944116109,
+      "optimalConflictFreeDps": 480.176000177094,
+      "recommendedSwaps": [
+        {
+          "from": null,
+          "instanceId": "00000000-0000-4000-8000-000000000004",
+          "itemKind": "echo",
+          "to": 1306,
+          "toSlot": 1
+        },
+        {
+          "from": 1204,
+          "instanceId": "00000000-0000-4000-8000-000000000005",
+          "itemKind": "echo",
+          "to": 1306,
+          "toSlot": 2
+        }
+      ],
+      "searchLimits": {
+        "exhaustive": false,
+        "shortlistSize": 64
+      },
+      "stageBuffsNotCalculated": false,
+      "team": [
+        1306
+      ]
+    },
+    {
+      "bottlenecks": [
+        {
+          "deltaPct": 15.323430115598777,
+          "instanceId": "00000000-0000-4000-8000-000000000006",
+          "issue": "SUBOPTIMAL_WEAPON_ASSIGNMENT",
+          "resonator": 1204
+        }
+      ],
+      "currentDps": 210.66528355488003,
+      "dpsGainPct": -0.6444294388687642,
+      "optimalConflictFreeDps": 209.30769445017603,
+      "recommendedSwaps": [
+        {
+          "from": 1204,
+          "instanceId": "00000000-0000-4000-8000-000000000002",
+          "itemKind": "weapon",
+          "to": null
+        },
+        {
+          "from": null,
+          "instanceId": "00000000-0000-4000-8000-000000000006",
+          "itemKind": "weapon",
+          "to": 1204
+        }
+      ],
+      "searchLimits": {
+        "exhaustive": false,
+        "shortlistSize": 64
+      },
+      "stageBuffsNotCalculated": false,
+      "team": [
+        1204
+      ]
+    }
+  ]
+}
