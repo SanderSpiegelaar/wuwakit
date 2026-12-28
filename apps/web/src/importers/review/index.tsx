@@ -25,6 +25,12 @@ import { changes, records } from "./plan";
 import type { ServerAccount } from "./use-review";
 import { useReview } from "./use-review";
 
+function sourceRecords({ source }: ImportPlan) {
+  return records(
+    source.kind === "observations" ? source.records : JSON.parse(source.json)
+  );
+}
+
 function questionContent({
   base,
   match,
@@ -44,11 +50,7 @@ function questionContent({
 }) {
   const row = String(match.row.id);
   const stored = records(base.before);
-  const incoming = records(
-    base.source.kind === "observations"
-      ? base.source.records
-      : JSON.parse(base.source.json)
-  ).get(row);
+  const incoming = sourceRecords(base).get(row);
   const single = match.candidates.length === 1;
   const yours = stored.get(match.candidates[0] ?? "");
   const fields = Object.keys(incoming ?? {}).filter(visible);
@@ -131,6 +133,21 @@ function questionContent({
             </strong>
             <span className="text-muted-foreground">
               Add it separately. Check who has each copy before saving.
+            </span>
+          </span>
+          <ArrowRight aria-hidden size={20} />
+        </button>
+        <button
+          className={choiceStyle}
+          onClick={() => choose({ kind: "defer", row })}
+          type="button"
+        >
+          <span>
+            <strong className="display-heading block text-2xl">
+              Not sure, decide later
+            </strong>
+            <span className="text-muted-foreground">
+              Skip it for now. We’ll ask again at your next import.
             </span>
           </span>
           <ArrowRight aria-hidden size={20} />
@@ -476,6 +493,27 @@ function currentQuestion(review: ReviewState, disabled: boolean) {
     : undefined;
 }
 
+function Skipped({ preview }: { preview: ReviewState["preview"] }) {
+  if (!preview?.plan.skipped.length) {
+    return null;
+  }
+  const { plan, bundle } = preview;
+  const incoming = sourceRecords(plan);
+  return (
+    <DetailRow title="Left for later" value={plan.skipped.length}>
+      <p>
+        These items and the moves that depend on them are not imported. Import
+        the same gear again to decide.
+      </p>
+      <p>
+        {plan.skipped
+          .map(({ id }) => itemName(incoming.get(id), bundle))
+          .join(", ")}
+      </p>
+    </DetailRow>
+  );
+}
+
 function Unsupported({ plan }: { plan: ImportPlan | undefined }) {
   if (!plan?.unsupportedFields.length) {
     return null;
@@ -567,6 +605,7 @@ function Review({
         review={review}
       />
       {!!showChanges && <Changes bundle={preview.bundle} plan={preview.plan} />}
+      {!!showChanges && <Skipped preview={preview} />}
       {!!preview && <Unsupported plan={preview.plan} />}
       <div className="mt-5 flex flex-wrap gap-2">
         {saved ? (

@@ -268,8 +268,7 @@ test("signed-in local review works without an authenticated Convex connection", 
   expect(imports.attempts).toBe(0);
 });
 
-// biome-ignore lint/suspicious/noSkippedTests: R7 in the base WASM counts a fingerprint as an Echo change.
-test.fixme("saving a complete Echo again makes no additional write", async ({
+test("saving a complete Echo again makes no additional write", async ({
   page,
   baseURL,
 }) => {

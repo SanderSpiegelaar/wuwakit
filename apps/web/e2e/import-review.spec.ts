@@ -177,6 +177,32 @@ test("review a match or owner loss and rematch after another tab saves", async (
   });
 });
 
+test("a deferred question keeps the saved item and comes back at the next import", async ({
+  page,
+}) => {
+  await review(page, original);
+  await save(page);
+  const records = {
+    ...empty,
+    weapons: [upgraded],
+    resonators: [{ resonatorId: 1, level: 1 }],
+  };
+  const later = page.getByRole("button", { name: "Not sure, decide later" });
+  await review(page, records);
+  await later.click();
+  const skipped = page.locator("details", { hasText: "Left for later" });
+  await skipped.locator("summary").click();
+  await expect(skipped.getByText("Blade", { exact: true })).toBeVisible();
+  await expect(page.getByText("1 item will change.")).toBeVisible();
+  await save(page);
+  expect(JSON.parse(await stored(page))).toMatchObject({
+    weapons: [weapon],
+    resonators: [{ resonatorId: 1, level: 1 }],
+  });
+  await review(page, records);
+  await expect(later).toBeVisible();
+});
+
 test("cancel and an aborted write preserve the exact stored bytes", async ({
   page,
 }) => {
