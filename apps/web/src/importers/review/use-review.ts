@@ -91,6 +91,7 @@ export function useReview(source: ImportSource, server?: ServerAccount) {
         after: document,
         matches: [],
         changed: [],
+        skipped: [],
         unsupportedFields:
           source.kind === "observations" ? source.unsupportedFields : [],
         errors: [],

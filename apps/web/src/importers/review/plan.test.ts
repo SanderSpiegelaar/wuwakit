@@ -20,6 +20,7 @@ const plan: ImportPlan = {
   changed: [{ kind: "echo", id: "stored" }],
   errors: [],
   matches: [],
+  skipped: [],
   unsupportedFields: [],
 };
 

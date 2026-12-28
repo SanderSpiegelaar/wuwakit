@@ -14,7 +14,7 @@ export function applicable(plan: ImportPlan, answers: ImportAnswer[]) {
     const candidates = questions.get(answer.row);
     return (
       candidates &&
-      (answer.kind === "new" || candidates.includes(answer.target))
+      (answer.kind !== "same" || candidates.includes(answer.target))
     );
   });
 }
