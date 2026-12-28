@@ -67,7 +67,6 @@ export const normalizeItems = Effect.fnUntraced(function* (
   const items: Item[] = [];
   const awaitingYield: number[] = [];
   const missingNames: number[] = [];
-  const missingIcons: number[] = [];
   for (const id of ids) {
     const row = byId.get(id);
     const name = row && texts.get(row.Name)?.trim();
@@ -76,9 +75,6 @@ export const normalizeItems = Effect.fnUntraced(function* (
       continue;
     }
     const entity = catalogEntity("item", id, name, row.Icon);
-    if (!entity.assetKeys.length) {
-      missingIcons.push(id);
-    }
     const reason = reasons.get(id);
     if (!reason) {
       awaitingYield.push(id);
@@ -92,5 +88,5 @@ export const normalizeItems = Effect.fnUntraced(function* (
   if (missingNames.length) {
     return yield* new MissingItemNames({ ids: missingNames });
   }
-  return { items, missingIcons, awaitingYield };
+  return { items, awaitingYield };
 });
