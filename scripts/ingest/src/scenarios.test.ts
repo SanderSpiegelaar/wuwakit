@@ -109,6 +109,12 @@ function totals(hits = scenario?.hits ?? []) {
       (sums[key] ?? 0) + (row.levels[0]?.multiplierPct ?? Number.NaN) * count;
   };
   for (const { resonatorId, hit, count, activeBuffs } of hits) {
+    if (
+      hit.kind === "main_echo" &&
+      hit.echoId !== echoes.get(resonatorId)?.id
+    ) {
+      throw new Error(`Wrong main Echo ${hit.echoId} for ${resonatorId}`);
+    }
     add(
       resonatorId,
       hit.kind === "main_echo"
