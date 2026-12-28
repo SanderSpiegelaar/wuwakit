@@ -297,22 +297,13 @@ pub(super) fn check(frame: &Frame, bag: &EchoBag, label: &Label, path: &Path) {
     );
     if owner == Some(1309) {
         let mut pixels = frame.rgb8().into_owned();
-        let (w, h) = frame.size();
+        let (w, _) = frame.size();
         let tile = bag.selected_tile;
         let side = (tile.right - tile.left) / 2;
         for y in tile.top..tile.top + side {
             pixels[(y * w + tile.left) * 3..(y * w + tile.left + side) * 3].fill(0);
         }
-        let hidden = Frame::new(
-            w,
-            h,
-            w * 3,
-            super::PixelFormat::Rgb8,
-            super::ColorEncoding::Srgb,
-            frame.timestamp(),
-            pixels,
-        )
-        .unwrap();
+        let hidden = super::screen::changed(frame, pixels).unwrap();
         let mut expected = result;
         expected.owner = None;
         assert_eq!(
@@ -354,21 +345,13 @@ fn same_art_with_a_different_emblem() -> super::Result<()> {
     let bag = wuwakit_vision::screen::classify(&frame).bag.unwrap();
     let mut pixels = frame.rgb8().into_owned();
     let other = source.rgb8();
-    let (w, h) = frame.size();
+    let (w, _) = frame.size();
     let rect = bag.sonata;
     for y in rect.top..rect.bottom {
         let range = (y * w + rect.left) * 3..(y * w + rect.right) * 3;
         pixels[range.clone()].copy_from_slice(&other[range]);
     }
-    let changed = Frame::new(
-        w,
-        h,
-        w * 3,
-        super::PixelFormat::Rgb8,
-        super::ColorEncoding::Srgb,
-        frame.timestamp(),
-        pixels,
-    )?;
+    let changed = super::screen::changed(&frame, pixels)?;
     let mut original = ACTIVE.identify(&frame, &bag);
     let swapped = ACTIVE.identify(&changed, &bag);
     assert_eq!(original.sonata.unwrap().id, 9);

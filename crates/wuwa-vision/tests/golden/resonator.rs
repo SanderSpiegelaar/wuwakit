@@ -62,20 +62,12 @@ fn overview() -> Result<()> {
         assert_eq!(roll.value, expected.value);
     }
     // Hide the leading 1 of 14,753, leaving a plausible 4,753.
-    let (w, h) = frame.size();
+    let (w, _) = frame.size();
     let mut rgb = frame.rgb8().into_owned();
     for y in 701..761 {
         rgb[(y * w + 990) * 3..(y * w + 1015) * 3].fill(0);
     }
-    let partial = Frame::new(
-        w,
-        h,
-        w * 3,
-        PixelFormat::Rgb8,
-        ColorEncoding::Srgb,
-        frame.timestamp(),
-        rgb,
-    )?;
+    let partial = super::screen::changed(&frame, rgb)?;
     assert_eq!(attributes::read(&partial, &mut ocr, &patch)?, None);
     let role = patch
         .entities
@@ -113,7 +105,7 @@ fn chain_stills() -> Result<()> {
         assert_eq!(chain::read(frame, &ACTIVE), expected);
         check_scaled(frame, expected)?;
     }
-    let (w, h) = s0.size();
+    let (w, _) = s0.size();
     let active = s6.rgb8();
     // Hide one arm of the highlight, hide the face, add a second highlight, or activate only the second node.
     for (left, top, right, bottom, copy_s6) in [
@@ -131,15 +123,7 @@ fn chain_stills() -> Result<()> {
                 pixels[range].fill(0);
             }
         }
-        let changed = Frame::new(
-            w,
-            h,
-            w * 3,
-            PixelFormat::Rgb8,
-            ColorEncoding::Srgb,
-            s0.timestamp(),
-            pixels,
-        )?;
+        let changed = super::screen::changed(&s0, pixels)?;
         assert_eq!(chain::read(&changed, &ACTIVE), None, "region {left},{top}");
         if left == 3450 {
             check_scaled(&changed, None)?;

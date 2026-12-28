@@ -21,20 +21,12 @@ pub(super) fn check(frame: &Frame, label: &Label, path: &Path, ocr: &mut Ocr) ->
     let actual = read(frame, ocr, &icons::BUNDLE)?;
     assert_eq!(actual.as_ref(), Some(&expected), "{path:?}");
     let masked = |left, top, right, bottom| {
-        let (w, h) = frame.size();
+        let (w, _) = frame.size();
         let mut rgb = frame.rgb8().into_owned();
         for y in top..bottom {
             rgb[(y * w + left) * 3..(y * w + right) * 3].fill(0);
         }
-        Frame::new(
-            w,
-            h,
-            w * 3,
-            PixelFormat::Rgb8,
-            ColorEncoding::Srgb,
-            frame.timestamp(),
-            rgb,
-        )
+        super::screen::changed(frame, rgb)
     };
     if path.ends_with("tune_modal_result.png") {
         assert_eq!(
@@ -66,21 +58,13 @@ pub(super) fn check(frame: &Frame, label: &Label, path: &Path, ocr: &mut Ocr) ->
     }
     if path.ends_with("tune_screen_lv10_after.png") {
         // Place a second level in the preview position beside the current one.
-        let (w, h) = frame.size();
+        let (w, _) = frame.size();
         let mut rgb = frame.rgb8().into_owned();
         for y in 398..454 {
             let row = y * w;
             rgb.copy_within((row + 410) * 3..(row + 520) * 3, (row + 570) * 3);
         }
-        let preview = Frame::new(
-            w,
-            h,
-            w * 3,
-            PixelFormat::Rgb8,
-            ColorEncoding::Srgb,
-            frame.timestamp(),
-            rgb,
-        )?;
+        let preview = super::screen::changed(frame, rgb)?;
         assert_eq!(read(&preview, ocr, &icons::BUNDLE)?, None);
     }
     Ok(())

@@ -62,22 +62,14 @@ impl Reader {
         if path.ends_with("echo_3c_lv5.png") {
             let bag = wuwakit_vision::screen::classify(frame).bag.unwrap();
             let row = bag.stats[2];
-            let (w, h) = frame.size();
+            let (w, _) = frame.size();
             let mut pixels = frame.rgb8().into_owned();
             for y in row.top..row.bottom {
                 pixels
                     [(y * w + row.right - (row.right - row.left) / 5) * 3..(y * w + row.right) * 3]
                     .fill(0);
             }
-            let hidden = Frame::new(
-                w,
-                h,
-                w * 3,
-                super::PixelFormat::Rgb8,
-                super::ColorEncoding::Srgb,
-                frame.timestamp(),
-                pixels,
-            )?;
+            let hidden = super::screen::changed(frame, pixels)?;
             assert!(matches!(
                 read_with_reason(&hidden, &mut self.ocr, &ACTIVE, &BUNDLE)?,
                 Err(Deferred::Stat { .. } | Deferred::IncompleteStats)

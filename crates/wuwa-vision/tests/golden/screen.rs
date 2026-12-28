@@ -24,6 +24,19 @@ fn resized(frame: &Frame, width: usize, height: usize) -> Frame {
     .unwrap()
 }
 
+pub(super) fn changed(frame: &Frame, pixels: Vec<u8>) -> super::Result<Frame> {
+    let (w, h) = frame.size();
+    Ok(Frame::new(
+        w,
+        h,
+        w * 3,
+        PixelFormat::Rgb8,
+        ColorEncoding::Srgb,
+        frame.timestamp(),
+        pixels,
+    )?)
+}
+
 pub(super) fn check(path: &Path, frame: &Frame, label: &Label, original: &Screen) {
     let expected = format!("{:?}", label.screen);
     let verify = |screen: &Screen, input: &Frame| {
@@ -94,18 +107,7 @@ fn obscured_and_conflicting_landmarks() -> super::Result<()> {
     assert!(!original.obstructed);
     let bag = original.bag.unwrap();
     let rgb = frame.rgb8();
-    let changed = |pixels| {
-        Frame::new(
-            w,
-            h,
-            w * 3,
-            PixelFormat::Rgb8,
-            ColorEncoding::Srgb,
-            frame.timestamp(),
-            pixels,
-        )
-        .unwrap()
-    };
+    let changed = |pixels| self::changed(&frame, pixels).unwrap();
 
     // Move the real pointer from below the grid onto the name.
     let mut pixels = rgb.to_vec();
