@@ -466,7 +466,11 @@
       "providerResonatorId": 1306,
       "stacksFrom": [[733, 1], [780, 2], [823, 3], [865, 4], [932, 5]],
       "until": 1500,
-      "withoutInherentSkill": { "node": 1, "stacksFrom": [[733, 1]], "until": 1153 },
+      "withoutInherentSkill": {
+        "node": 1,
+        "stacksFrom": [[733, 1]],
+        "until": 1153
+      },
       "why": "One stack per shield, 0.5s apart: Ruler’s Realm on Intro, then Glory’s Favor on her hits at 779, 822, 864 and 931. A stack counts from the frame after the hit. Without Glory’s Favor only the Intro shield remains, for 7s."
     },
     {
@@ -474,7 +478,11 @@
       "providerResonatorId": 1306,
       "stacksFrom": [[733, 1], [780, 2], [823, 3], [865, 4], [932, 5]],
       "until": 1500,
-      "withoutInherentSkill": { "node": 1, "stacksFrom": [[733, 1]], "until": 973 },
+      "withoutInherentSkill": {
+        "node": 1,
+        "stacksFrom": [[733, 1]],
+        "until": 973
+      },
       "why": "Same shields as the weapon. Her hits are never 4s apart. Without Glory’s Favor only the Intro shield remains, for 4s."
     },
     {
@@ -482,7 +490,11 @@
       "providerResonatorId": 1306,
       "stacksFrom": [[733, 1], [780, 2], [823, 3], [865, 4], [932, 5]],
       "until": 1500,
-      "withoutInherentSkill": { "node": 1, "stacksFrom": [[733, 1]], "until": 973 },
+      "withoutInherentSkill": {
+        "node": 1,
+        "stacksFrom": [[733, 1]],
+        "until": 973
+      },
       "why": "Same shields as the weapon. Her hits are never 4s apart. Without Glory’s Favor only the Intro shield remains, for 4s."
     },
     {

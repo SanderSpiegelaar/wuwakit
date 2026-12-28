@@ -19,7 +19,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # `zoomies` is our own Linux runner. Its image has no Rust, so jobs install the pinned rustup.
-# It downloads from GitHub at about 4 MB/s, so checkouts leave out the 120 MB of agent skills
+# It downloads from GitHub at about 4 MB/s, so the web job leaves out the 120 MB of agent skills
 # in /.agents, which no check reads.
 env:
   # Leave room for GPUI and its test binaries.
@@ -63,13 +63,10 @@ jobs:
     env:
       OCR_SHA256: b5f833dfc5d0eb71da397b4efa06ebeee9b431b690a47d6af40d77d8eabc557f
     steps:
+      # Not sparse: Git LFS cannot scan the partial clone a sparse checkout makes.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          sparse-checkout-cone-mode: false
-          sparse-checkout: |
-            /*
-            !/.agents/
       - name: Install system libraries and rustup
         if: runner.os == 'Linux'
         # apt and rustup wait on different servers, so they run together.
@@ -100,7 +97,6 @@ jobs:
           key: golden-${{ runner.os }}-${{ hashFiles('fixtures/golden/**/*.png') }}
       - name: Fetch golden stills from Git LFS
         if: steps.stills.outputs.cache-hit != 'true'
-        # Not sparse: the action skips the LFS download in sparse mode.
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           clean: false
