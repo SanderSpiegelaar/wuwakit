@@ -422,6 +422,18 @@ impl Session {
         Ok(gaps)
     }
 
+    /// Validates an account and reports snapshot gaps without replacing the loaded one.
+    #[wasm_bindgen(js_name = inspectAccount)]
+    pub fn inspect_account(&self, json: &str) -> Result<JsValue, JsValue> {
+        let doc = account(json)?;
+        let requested: Vec<u32> = doc.resonators.iter().map(|r| r.resonator_id).collect();
+        let gaps = match SolverSnapshot::build(&doc, &self.bundle, &requested) {
+            Ok(snapshot) => snapshot.unknown_fields,
+            Err(issues) => issues,
+        };
+        output(&(doc, gaps))
+    }
+
     pub fn start(&mut self, json: &str) -> Result<(), JsValue> {
         let (account, snapshot) = self
             .loaded
