@@ -82,4 +82,7 @@ pub struct Plan {
     pub activities: Vec<Farming>,
     // Earlier steps can exhaust an unsourced balance.
     pub unavailable: Vec<(u32, UpgradeTarget, Estimate)>,
+    // Later steps have no estimate in the initial ranking.
+    #[serde(skip)]
+    pub scheduled_assumed_zero: std::collections::BTreeSet<u32>,
 }

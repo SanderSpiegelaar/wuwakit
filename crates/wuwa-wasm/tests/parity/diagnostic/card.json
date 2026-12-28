@@ -9,7 +9,9 @@
       "unknownFields": [
         "dps",
         "finalStats",
-        "forte.skill"
+        "forte.skill",
+        "mainEchoId",
+        "sonatas"
       ],
       "weaponId": 21010046,
       "weaponRank": 1
@@ -22,7 +24,9 @@
       "echoes",
       "resonators[1306].dps",
       "resonators[1306].finalStats",
-      "resonators[1306].forte.skill"
+      "resonators[1306].forte.skill",
+      "resonators[1306].mainEchoId",
+      "resonators[1306].sonatas"
     ],
     "unknownMaterials": []
   },

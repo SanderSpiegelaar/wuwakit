@@ -244,7 +244,8 @@ pub fn native_diagnostics() -> serde_json::Value {
         match input.prepare().unwrap() {
             Plan::Teams(teams) => {
                 let squads: Vec<_> = teams.iter().map(TeamInput::squad).collect();
-                results.teams = Some(
+                results.teams = diagnostic::Teams::found(
+                    &input.request,
                     MultiSearch::new(&bundle, &snapshot, &squads)
                         .unwrap()
                         .finish()
@@ -253,8 +254,18 @@ pub fn native_diagnostics() -> serde_json::Value {
             }
             Plan::Farming(plan) => results.schedule = Some(plan),
             Plan::Tune(advice) => {
-                let id = serde_json::from_value(job["instanceId"].clone()).unwrap();
-                results.tuning.insert(id, advice.start().finish().unwrap());
+                let SolverRequest::Tune {
+                    instance_id,
+                    cost_limit,
+                    shortlist,
+                } = input.request
+                else {
+                    unreachable!()
+                };
+                results.settings = Some((cost_limit, shortlist));
+                results
+                    .tuning
+                    .insert(instance_id, advice.start().finish().unwrap());
             }
             _ => unreachable!(),
         }
