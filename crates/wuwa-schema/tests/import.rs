@@ -401,6 +401,7 @@ fn older_exports_use_the_selected_catalog_and_still_require_the_supported_schema
     assert_eq!(plan.apply(&initial, &[], &patch).unwrap(), doc);
 
     older.echoes[0].echo_id = 99999;
+    older.echoes[0].fingerprint = None;
     let invalid = plan_import(wos(&older), &initial, &patch);
     assert_eq!(invalid.errors[0].code, ValidationCode::UnknownPatchId);
     assert_eq!(invalid.errors[0].path, "echoes[0].echoId");
@@ -498,4 +499,42 @@ fn deferring_a_weapon_does_not_displace_or_update_its_candidate() {
         plan.review(&[ImportAnswer::Defer { row: Uuid::nil() }], &patch)
             .is_err()
     );
+}
+
+#[test]
+fn slotless_claim_cannot_overfill_a_resonator_and_remove_a_deferred_echo() {
+    let (patch, mut doc) = fixtures();
+    let mut records = empty(&doc);
+    for slot in 2..=5 {
+        let mut saved = doc.echoes[1].clone();
+        saved.instance_id = Uuid::from_u128(200 + u128::from(slot));
+        saved.equipped_by = Some(Some(1204));
+        saved.equipped_slot = Some(slot);
+        doc.echoes.push(saved);
+    }
+    let mut question = doc.echoes[0].clone();
+    let row = Uuid::from_u128(100);
+    question.instance_id = row;
+    question.level = None;
+    question.fingerprint = None;
+    question.equipped_by = Some(None);
+    question.equipped_slot = None;
+    records.echoes.push(question);
+    let mut incoming = doc.echoes[1].clone();
+    incoming.equipped_by = Some(Some(1204));
+    records.echoes.push(incoming);
+    let plan = plan_import(wos(&records), &doc, &patch);
+    let reviewed = plan.review(&[ImportAnswer::Defer { row }], &patch).unwrap();
+    assert_eq!(reviewed.skipped.len(), 2);
+    assert_eq!(reviewed.after, doc);
+
+    let mut leaving = doc.echoes[2].clone();
+    leaving.equipped_by = Some(None);
+    leaving.equipped_slot = None;
+    records.echoes.push(leaving);
+    let plan = plan_import(wos(&records), &doc, &patch);
+    let reviewed = plan.review(&[ImportAnswer::Defer { row }], &patch).unwrap();
+    assert_eq!(reviewed.skipped, [SnapshotRecord::Echo(row)]);
+    assert_eq!(reviewed.after.echoes[1].equipped_by, Some(Some(1204)));
+    assert_eq!(reviewed.after.echoes[0], doc.echoes[0]);
 }

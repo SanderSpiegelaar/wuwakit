@@ -5,4 +5,4 @@ import type { SnapshotRecord } from "./SnapshotRecord";
 import type { ValidationError } from "./ValidationError";
 import type { WosDocument } from "./WosDocument";
 
-export type ImportPlan = { source: ImportSource, before: WosDocument, after: WosDocument, matches: Array<ImportMatch>, changed: Array<SnapshotRecord>, unsupportedFields: Array<string>, errors: Array<ValidationError>, };
+export type ImportPlan = { source: ImportSource, before: WosDocument, after: WosDocument, matches: Array<ImportMatch>, changed: Array<SnapshotRecord>, skipped: Array<SnapshotRecord>, unsupportedFields: Array<string>, errors: Array<ValidationError>, };
