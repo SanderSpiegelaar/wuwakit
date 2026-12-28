@@ -491,13 +491,7 @@ test("scanner replay adds four assets and resends every row", async () => {
         ?.toString()
     ).toBe(templates);
     // The rows go out again, because an earlier publication may have stopped halfway.
-    const sent = [
-      ...release.bodies.map((body) => JSON.parse(body).table),
-      "gameVersions",
-      "activate",
-    ];
-    expect(sent).toContain("gameEntities");
-    expect(writes).toEqual([...sent, ...sent]);
+    expect(writes).toEqual([...order, ...order]);
     expect(state.active).toBe(version);
     expect(state.versions).toEqual([
       {
