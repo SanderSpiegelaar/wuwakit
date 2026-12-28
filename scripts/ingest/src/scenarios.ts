@@ -205,6 +205,13 @@ function indexEffects(refs: References): Effects {
   ]);
 }
 
+function increasingFrames(frames: readonly (readonly [number, number])[]) {
+  return frames.every(
+    ([frame], i) =>
+      i === 0 || frame > (frames[i - 1]?.[0] ?? Number.POSITIVE_INFINITY)
+  );
+}
+
 const checkContent = Effect.fnUntraced(function* (
   { id, enemyId, resonatorIds, actions, windows }: Content,
   refs: References,
@@ -226,10 +233,22 @@ const checkContent = Effect.fnUntraced(function* (
       return yield* invalid(`${id}: unknown Resonator ${member}`);
     }
   }
-  for (const { effectId, providerResonatorId: by } of windows) {
+  for (const {
+    effectId,
+    providerResonatorId: by,
+    stacksFrom,
+    withoutInherentSkill,
+  } of windows) {
     const entry = effects.get(effectId);
     if (!entry || (entry.owner ?? by) !== by) {
       return yield* invalid(`${id}: unknown effect ${effectId} of ${by}`);
+    }
+    if (
+      !increasingFrames(stacksFrom) ||
+      (withoutInherentSkill &&
+        !increasingFrames(withoutInherentSkill.stacksFrom))
+    ) {
+      return yield* invalid(`${id}: ${effectId} stack frames must increase`);
     }
   }
 });

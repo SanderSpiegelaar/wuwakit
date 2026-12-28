@@ -1,7 +1,12 @@
 import { S3Client } from "bun";
 import { ConfigProvider, Effect, Redacted } from "effect";
 import patch from "../patch.json";
-import { activationConfig, publishConfig } from "./env";
+import {
+  activationConfig,
+  isConvexSite,
+  isLocalOrigin,
+  publishConfig,
+} from "./env";
 import {
   activate,
   PublishError,
@@ -15,8 +20,6 @@ import {
 import { scannerFiles } from "./scanner";
 
 const account = /^[a-f0-9]{32}$/u;
-const local = /^http:\/\/(?:127\.0\.0\.1|localhost):\d+\/$/u;
-const site = /^https:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)?\.convex\.site\/$/u;
 
 const run = Effect.gen(function* () {
   const [command, ...args] = process.argv.slice(2);
@@ -39,10 +42,7 @@ const run = Effect.gen(function* () {
   const provider = prod ? ConfigProvider.nested(env, "PROD") : env;
   const { convexSiteUrl, ingestApiSecret } =
     yield* activationConfig.parse(provider);
-  if (
-    !site.test(convexSiteUrl.href) &&
-    (prod || !local.test(convexSiteUrl.href))
-  ) {
+  if (!isConvexSite(convexSiteUrl, prod)) {
     return yield* new PublishError({ message: "Invalid Convex site" });
   }
   const post = poster(convexSiteUrl, Redacted.value(ingestApiSecret));
@@ -57,7 +57,7 @@ const run = Effect.gen(function* () {
       account.test(config.r2AccountId) &&
       (prod
         ? publicUrl.href === "https://cdn.wuwakit.com/"
-        : local.test(publicUrl.href))
+        : isLocalOrigin(publicUrl))
     )
   ) {
     return yield* new PublishError({

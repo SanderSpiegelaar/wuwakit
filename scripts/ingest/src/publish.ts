@@ -4,7 +4,12 @@ import { Data, Effect, Schema } from "effect";
 import type { GameDataBundle } from "../../../packages/shared-types/src/generated/GameDataBundle";
 import patch from "../patch.json";
 import sources from "../sources.json";
-import { checkRows, validate } from "./bundle-check";
+import {
+  bundleSources,
+  checkRows,
+  maxBundleBytes,
+  validate,
+} from "./bundle-check";
 
 export class PublishError extends Data.TaggedError("PublishError")<{
   message: string;
@@ -14,7 +19,7 @@ export class PublishError extends Data.TaggedError("PublishError")<{
 const fail = (message: string) => new PublishError({ message });
 export const sha256 = (bytes: Uint8Array) =>
   createHash("sha256").update(bytes).digest("hex");
-export const versionPattern = /^\d+\.\d+\.\d+-[1-9]\d*$/u;
+export const versionPattern = /^(?=.{1,64}$)\d+\.\d+\.\d+-[1-9]\d*$/u;
 
 const iconRecord = Schema.Struct({
   id: Schema.String,
@@ -67,7 +72,10 @@ export function batches(rows: ReturnType<typeof entityRows>) {
     if (bytes + overhead > 4 * 1024 * 1024) {
       throw fail("Entity exceeds batch limit");
     }
-    if (group.length === 500 || size + bytes + 1 > 4 * 1024 * 1024) {
+    if (
+      group.length === 500 ||
+      size + bytes + Number(group.length > 0) > 4 * 1024 * 1024
+    ) {
       bodies.push(`${prefix}${group.join(",")}]}`);
       group = [];
       size = overhead;
@@ -87,10 +95,7 @@ export function approved(bundle: GameDataBundle, prod: boolean) {
     "wuthering_tools",
     "wuwalab",
     "kuro",
-    ...bundle.echoTables.substats.flatMap((t) =>
-      t.odds ? [t.odds.source] : []
-    ),
-    ...bundle.yields.flatMap((y) => y.drops.map((d) => d.source)),
+    ...bundleSources(bundle),
   ];
   return used.every((id) => {
     const credit = sources[id as keyof typeof sources];
@@ -186,6 +191,9 @@ export const snapshot = Effect.fnUntraced(function* (
       ),
     catch: () => fail("Missing dist files. Run ingest:dry-run"),
   });
+  if (bytes && bytes.length > maxBundleBytes) {
+    return yield* fail("Bundle exceeds 64 MiB");
+  }
   if (
     !(bytes && reportBytes && checksum) ||
     sha256(reportBytes) !== checksum.toString()
