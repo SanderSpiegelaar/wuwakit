@@ -185,7 +185,11 @@ test("endgame builds use the selected team scenario and stage", () => {
     );
     expect(build.scenarioId).toBe("alternate");
     expect(builds).toContainEqual(
-      expect.objectContaining({ resonatorId: 1204, weaponId: 21030084, dps: 0 })
+      expect.objectContaining({
+        resonatorId: 1204,
+        weaponId: 21_030_084,
+        dps: 0,
+      })
     );
     expect(build.dps).toBeCloseTo(squadDiagnostics[0].currentDps);
   } finally {

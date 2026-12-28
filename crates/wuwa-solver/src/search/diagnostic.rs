@@ -4,7 +4,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use wuwakit_schema::{
     AccountDiagnostic, ConfirmedBanner, ConveneCoverage, ConvenePull, DIAGNOSTIC_SCHEMA_VERSION,
     DiagnosticBuild, DiagnosticCoverage, DiagnosticRoster, EchoCandidate, ExactTuning, FullTuning,
-    SquadDiagnostic, StatRoll, TuningResult, WeightedSquad, WosDocument, waveplate::Plan,
+    ResonatorDamage, SquadDiagnostic, StatRoll, TuningResult, WeightedSquad, WosDocument,
+    waveplate::Plan,
 };
 
 pub enum Action<'a> {
@@ -188,27 +189,37 @@ pub fn diagnostic(
                     .iter()
                     .find(|s| s.id == request.scenario)
                     .ok_or_else(|| invalid("squads.scenario", ValidationCode::InvalidField))?;
-                let search = Search {
-                    scenario: Some(&scenario.id),
-                    stage: request.stage.as_ref(),
-                    ..Search::default()
+                let mut ids = scenario.resonator_ids.clone();
+                ids.sort_unstable();
+                let current = ids
+                    .iter()
+                    .map(|&id| current_build(bundle, snapshot, id))
+                    .collect::<Option<Vec<_>>>();
+                let damage = if let (Some(&target), Some(team)) = (ids.first(), current) {
+                    ScenarioPlan::new(bundle, target, &scenario.id, request.stage.as_ref())?
+                        .with_unlocks(&snapshot.unlocks)
+                        .for_team()
+                        .evaluate(&team)?
+                        .resonators
+                } else {
+                    Vec::new()
                 };
-                for &id in &scenario.resonator_ids {
-                    builds.push(build(bundle, account, snapshot, id, &fields, &search)?);
+                for id in ids {
+                    builds.push(build(
+                        bundle,
+                        account,
+                        snapshot,
+                        id,
+                        &fields,
+                        Some((&scenario.id, &damage)),
+                    )?);
                 }
             }
             builds.sort_by_key(|row| row.resonator_id);
             result.builds = Some(builds);
         }
         Action::Card(id) => {
-            result.builds = Some(vec![build(
-                bundle,
-                account,
-                snapshot,
-                id,
-                &fields,
-                &Search::default(),
-            )?]);
+            result.builds = Some(vec![build(bundle, account, snapshot, id, &fields, None)?]);
         }
         Action::Pulls {
             coverage,
@@ -292,7 +303,7 @@ fn build(
     snapshot: &SolverSnapshot,
     id: u32,
     fields: &[UnknownField],
-    search: &Search<'_>,
+    squad: Option<(&str, &[ResonatorDamage])>,
 ) -> Result<DiagnosticBuild, ScoreError> {
     let r = account
         .resonators
@@ -339,10 +350,14 @@ fn build(
             .sonatas()
             .map(|s| (s.id, s.pieces))
             .collect();
-        let stats = if let Ok(default) = resonator_default(bundle, id) {
-            let run = Run::new(bundle, snapshot, id, search)?;
+        let stats = if let Some((scenario, damage)) = squad {
+            row.scenario_id = Some(scenario.to_owned());
+            row.dps = damage.iter().find(|r| r.resonator_id == id).map(|r| r.dps);
+            sheet(&current)?
+        } else if let Ok(default) = resonator_default(bundle, id) {
+            let run = Run::new(bundle, snapshot, id, &Search::default())?;
             let (stats, dps) = run.scorer.baseline.expect("current build was resolved");
-            row.scenario_id = Some(search.scenario.unwrap_or(&default.scenario_id).to_owned());
+            row.scenario_id = Some(default.scenario_id.clone());
             row.dps = Some(dps);
             stats
         } else {
