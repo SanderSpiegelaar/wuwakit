@@ -285,7 +285,13 @@ export async function echoPage(
     .query("echoes")
     .withIndex("by_user_instance", (q) => q.eq("userId", userId))
     .paginate(paginationOpts);
-  return { ...result, page: result.page.map(recordOnly) };
+  return {
+    ...result,
+    page: result.page.map((row) => {
+      const { fingerprint: _fingerprint, ...echo } = recordOnly(row);
+      return echo;
+    }),
+  };
 }
 
 export const listWeapons = query({

@@ -1,6 +1,7 @@
 import { betterAuth } from "better-auth/minimal";
 import { testUtils } from "better-auth/plugins";
 import { httpRouter } from "convex/server";
+import { ConvexError } from "convex/values";
 import { validate } from "convex-helpers/validators";
 import type { DiffError } from "../packages/shared-types/src/generated/DiffError";
 import { api, internal } from "./_generated/api";
@@ -118,11 +119,18 @@ http.route({
     if ("error" in diff) {
       return syncError(diff);
     }
-    const result = await ctx.runMutation(internal.sync.applyDiff, {
-      tokenHash,
-      ...diff,
-    });
-    return result ? Response.json(result) : syncError();
+    try {
+      const result = await ctx.runMutation(internal.sync.applyDiff, {
+        tokenHash,
+        ...diff,
+      });
+      return result ? Response.json(result) : syncError();
+    } catch (error) {
+      if (error instanceof ConvexError) {
+        return syncError(error.data as DiffError);
+      }
+      throw error;
+    }
   }),
 });
 

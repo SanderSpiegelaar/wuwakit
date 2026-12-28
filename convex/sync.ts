@@ -1,8 +1,9 @@
 import type { Infer } from "convex/values";
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { literals, validate } from "convex-helpers/validators";
 import type { DiffError } from "../packages/shared-types/src/generated/DiffError";
 import type { DiffResponse } from "../packages/shared-types/src/generated/DiffResponse";
+import { SYNC_BATCH_LIMIT } from "../packages/shared-types/src/generated/SYNC_BATCH_LIMIT";
 import type { ValidationCode } from "../packages/shared-types/src/generated/ValidationCode";
 import { internal } from "./_generated/api";
 import type { MutationCtx } from "./_generated/server";
@@ -15,6 +16,7 @@ import {
   otherVersion,
   resonatorError,
   resonatorState,
+  uint,
   uuid,
   weaponError,
   weaponItem,
@@ -45,10 +47,7 @@ function changeError(item: Change): ValidationCode | undefined {
     const n = Number(item.id);
     const valid =
       item.kind === "resonator"
-        ? Number.isInteger(n) &&
-          n >= 0 &&
-          n <= 0xff_ff_ff_ff &&
-          String(n) === item.id
+        ? uint(n, 0xff_ff_ff_ff) && String(n) === item.id
         : uuid.test(item.id);
     return valid ? undefined : "INVALID_FIELD";
   }
@@ -102,12 +101,12 @@ export function parseDiff(
       },
     };
   }
-  if (input.changes.length > 250) {
+  if (input.changes.length > SYNC_BATCH_LIMIT) {
     return {
       error: {
         code: "INVALID_FIELD",
         path: "changes",
-        message: "Expected at most 250 changes",
+        message: `Expected at most ${SYNC_BATCH_LIMIT} changes`,
       },
     };
   }
@@ -142,9 +141,33 @@ export function parseDiff(
   return { batchId: input.batchId, changes };
 }
 
-async function applyChange(ctx: MutationCtx, userId: string, item: Change) {
+async function applyChange(
+  ctx: MutationCtx,
+  userId: string,
+  item: Change,
+  index: number
+) {
   const { kind, id } = item;
   const table = kind === "echo" ? "echoes" : "weapons";
+  if (item.op === "upsert" && kind !== "resonator") {
+    const other = kind === "echo" ? "weapons" : "echoes";
+    const taken = await ctx.db
+      .query(other)
+      .withIndex("by_user_instance", (q) =>
+        q.eq("userId", userId).eq("instanceId", id)
+      )
+      .unique();
+    if (taken) {
+      throw new ConvexError({
+        error: {
+          code: "DUPLICATE_INSTANCE_ID",
+          path: `changes[${index}]`,
+          message: "Instance ID already used",
+        },
+        index,
+      });
+    }
+  }
   const previous =
     kind === "resonator"
       ? await ctx.db
@@ -238,9 +261,9 @@ export const applyDiff = internalMutation({
     if (stored) {
       return { batchId, applied: stored.applied };
     }
-    for (const item of changes) {
+    for (const [index, item] of changes.entries()) {
       // biome-ignore lint/performance/noAwaitInLoops: repeated IDs must see earlier changes in the same transaction.
-      await applyChange(ctx, userId, item);
+      await applyChange(ctx, userId, item, index);
     }
     const now = Date.now();
     const applied = changes.map((item) => item.id);
