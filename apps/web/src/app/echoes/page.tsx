@@ -6,9 +6,9 @@ import {
   useTable,
 } from "@tanstack/react-table";
 import { defaultRangeExtractor, useVirtualizer } from "@tanstack/react-virtual";
+import { AnswerPanel, PageGrid } from "@workspace/ui/components/page-grid";
 import { useQuery } from "convex/react";
 import { AudioLines } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 import {
@@ -30,45 +30,12 @@ import type { EchoItem } from "../../../../../packages/shared-types/src/generate
 import type { Entity } from "../../../../../packages/shared-types/src/generated/Entity";
 import { EmptyState } from "../empty-state";
 import { useBag } from "./controls";
-import { catalog, flag, iconUrl, owner, stat, substats } from "./display";
+import { Bars, EchoDetail, EchoIcon, Legend } from "./details";
+import { catalog, stat, substats } from "./display";
 
 function useCatalog(kind: "echo" | "resonator" | "sonata") {
   const { results } = useAllPages(api.gameData.entitiesByKind, { kind });
   return useMemo(() => catalog(results), [results]);
-}
-
-function EchoName({
-  id,
-  name,
-  src,
-}: {
-  id: number;
-  name?: string;
-  src?: string;
-}) {
-  const [failed, setFailed] = useState<string>();
-  const icon = failed === src ? undefined : src;
-  return (
-    <span className="flex items-center gap-2 font-medium">
-      {!!icon && (
-        <Image
-          alt=""
-          className="shrink-0 rounded-lg"
-          height={40}
-          onError={() => setFailed(src)}
-          src={icon}
-          unoptimized
-          width={40}
-        />
-      )}
-      <span>
-        {name || `#${id}`}
-        {!!name && !icon && (
-          <span className="text-muted-foreground block text-xs">#{id}</span>
-        )}
-      </span>
-    </span>
-  );
 }
 
 const features = tableFeatures({});
@@ -124,83 +91,118 @@ function Inventory({
   sonatas?: ReturnType<typeof catalog>;
   resonators?: ReturnType<typeof catalog>;
 }) {
-  const { controls, matches } = useBag(data, echoes, sonatas, resonators);
-  const table = useEchoTable(matches, echoes, sonatas, resonators, bundleUrl);
+  const { loading } = useAccount();
+  const { controls, matches, clear } = useBag(
+    data,
+    echoes,
+    sonatas,
+    resonators
+  );
+  const [selected, setSelected] = useState<string>();
+  const origin = useRef<{ button: HTMLButtonElement; pageY: number } | null>(
+    null
+  );
+  const item = selected && matches.find((echo) => echo.instanceId === selected);
+  function close() {
+    setSelected(undefined);
+  }
+  useLayoutEffect(() => {
+    if (item) {
+      function closeOnEscape(event: KeyboardEvent) {
+        if (event.key === "Escape") {
+          setSelected(undefined);
+        }
+      }
+      document.addEventListener("keydown", closeOnEscape);
+      return () => document.removeEventListener("keydown", closeOnEscape);
+    }
+    if (origin.current?.button.isConnected) {
+      const { button, pageY } = origin.current;
+      button.focus({ preventScroll: true });
+      window.scrollTo(0, pageY);
+      button.scrollIntoView({ block: "nearest" });
+    }
+    origin.current = null;
+    if (selected) {
+      setSelected(undefined);
+    }
+  }, [item, selected]);
   return (
-    <>
+    <PageGrid
+      answer={
+        item ? (
+          <EchoDetail
+            bundleUrl={bundleUrl}
+            close={close}
+            echoes={echoes}
+            item={item}
+            key={item.instanceId}
+            resonators={resonators}
+            sonatas={sonatas}
+          />
+        ) : (
+          <AnswerPanel>
+            <h1>Echoes</h1>
+            <p role="status">
+              {data.length} {data.length === 1 ? "Echo" : "Echoes"}
+              {!!loading && " · Loading more Echoes…"}
+            </p>
+            <Legend />
+          </AnswerPanel>
+        )
+      }
+    >
       {controls}
-      {matches.length !== data.length && (
+      {matches.length > 0 && matches.length !== data.length && (
         <p className="mb-2 text-sm" role="status">
-          {matches.length
-            ? `${matches.length} matching Echoes`
-            : "No matching Echoes"}
+          {matches.length} matching {matches.length === 1 ? "Echo" : "Echoes"}
         </p>
       )}
-      <Viewport table={table} />
-    </>
+      {matches.length ? (
+        <Viewport
+          bundleUrl={bundleUrl}
+          echoes={echoes}
+          matches={matches}
+          open={(id, button) => {
+            origin.current = { button, pageY: window.scrollY };
+            setSelected(id);
+          }}
+          selected={selected}
+        />
+      ) : (
+        <EmptyState action={clear} title="No matching Echoes">
+          <p role="status">No Echo fits the current search and filters.</p>
+        </EmptyState>
+      )}
+    </PageGrid>
   );
 }
-function useEchoTable(
-  matches: EchoItem[],
-  echoes: typeof empty,
-  sonatas: typeof empty,
-  resonators: typeof empty,
-  bundleUrl?: string
-) {
-  const columns = useMemo(
-    () =>
-      column.columns([
-        column.accessor("echoId", {
-          header: "Echo",
-          cell: ({ row }) => {
-            const id = row.original.echoId;
-            const entity = echoes.get(id);
-            return (
-              <EchoName
-                id={id}
-                name={entity?.names.en}
-                src={iconUrl(bundleUrl, entity?.assetKeys?.[0])}
-              />
-            );
-          },
-        }),
-        column.accessor("sonataId", {
-          header: "Sonata",
-          cell: ({ row }) => {
-            const { sonataId } = row.original;
-            return sonataId === undefined
-              ? "Unknown"
-              : sonatas.get(sonataId)?.names.en || `#${sonataId}`;
-          },
-        }),
-        column.accessor((item) => item.cost ?? "Unknown", { header: "Cost" }),
-        column.accessor((item) => item.level ?? "Unknown", { header: "Level" }),
-        column.accessor(
-          (item) => (item.mainStat ? stat(item.mainStat) : "Unknown"),
-          { header: "Main stat" }
-        ),
-        column.accessor((item) => substats(item.substats), {
-          header: "Substats",
-        }),
-        column.accessor("equippedBy", {
-          cell: ({ row }) => owner(row.original.equippedBy, resonators),
-          header: "Owner",
-        }),
-        column.accessor((item) => flag(item.locked), { header: "Locked" }),
-        column.accessor((item) => flag(item.discarded), {
-          header: "Discarded",
-        }),
-      ]),
-    [echoes, bundleUrl, resonators, sonatas]
-  );
-  return useTable({
+const columns = column.columns([
+  column.display({ id: "icon", header: "Icon" }),
+  column.accessor("echoId", { header: "Echo" }),
+  column.accessor("mainStat", { header: "Main stat" }),
+  column.accessor("level", { header: "Level" }),
+  column.accessor("substats", { header: "Substats" }),
+]);
+function Viewport({
+  matches,
+  selected,
+  echoes,
+  bundleUrl,
+  open,
+}: {
+  matches: EchoItem[];
+  selected?: string;
+  echoes: typeof empty;
+  bundleUrl?: string;
+  open: (id: string, button: HTMLButtonElement) => void;
+}) {
+  const table = useTable({
     features,
     columns,
     data: matches,
     getRowId: (item) => item.instanceId,
   });
-}
-function Viewport({ table }: { table: ReturnType<typeof useEchoTable> }) {
   const { rows } = table.getRowModel();
   const [focused, setFocused] = useState<string>();
   const lastIndex = useRef(0);
@@ -208,21 +210,21 @@ function Viewport({ table }: { table: ReturnType<typeof useEchoTable> }) {
     () => (focused ? rows.findIndex((row) => row.id === focused) : -1),
     [rows, focused]
   );
+  const pinned = selected ? rows.findIndex((row) => row.id === selected) : -1;
   const pending = useRef<number | null>(null);
   const rangeExtractor = useCallback(
     (range: Parameters<typeof defaultRangeExtractor>[0]) => {
       const indices = defaultRangeExtractor(range);
       // Keep the focused DOM node mounted even if a live sort moves it outside the window.
-      if (active >= 0 && !indices.includes(active)) {
-        if (active < range.startIndex) {
-          indices.unshift(active);
-        } else {
-          indices.push(active);
+      for (const index of [active, pinned]) {
+        if (index >= 0 && !indices.includes(index)) {
+          indices.push(index);
+          indices.sort((a, b) => a - b);
         }
       }
       return indices;
     },
-    [active]
+    [active, pinned]
   );
   const getItemKey = useCallback(
     (index: number) => rows[index]?.id ?? index,
@@ -232,10 +234,9 @@ function Viewport({ table }: { table: ReturnType<typeof useEchoTable> }) {
   const virtual = useVirtualizer({
     count: rows.length,
     getScrollElement: () => scroll.current,
-    estimateSize: () => 76,
+    estimateSize: () => 85,
     getItemKey,
     rangeExtractor,
-    scrollPaddingStart: 48,
     overscan: 5,
   });
   const visible = virtual.getVirtualItems();
@@ -269,7 +270,7 @@ function Viewport({ table }: { table: ReturnType<typeof useEchoTable> }) {
       return;
     }
     const node = scroll.current?.querySelector<HTMLElement>(
-      `tr[data-index="${index}"]`
+      `tr[data-index="${index}"] button`
     );
     if (node) {
       node.focus({ preventScroll: true });
@@ -286,8 +287,9 @@ function Viewport({ table }: { table: ReturnType<typeof useEchoTable> }) {
   return (
     // biome-ignore lint/a11y/noNoninteractiveElementInteractions: End must track the final row while its height is measured.
     <section
+      aria-description="Use the up and down arrow keys to move between Echoes. Press Enter to open one."
       aria-label="Echo inventory"
-      className="bg-card max-h-[65dvh] overflow-auto rounded-xl border focus-visible:outline-2"
+      className="-mx-2.5 max-h-[max(55dvh,calc(100dvh-15rem))] overflow-auto border-t focus-visible:outline-2"
       onBlur={(event) => {
         if (
           event.relatedTarget &&
@@ -325,9 +327,9 @@ function Viewport({ table }: { table: ReturnType<typeof useEchoTable> }) {
       <table
         aria-label="Echoes"
         aria-rowcount={rows.length + 1}
-        className="w-full min-w-[72rem] table-fixed text-left text-sm tabular-nums [&_:is(th,td)]:p-3 [&_:is(th,td):first-child]:w-48 [&_:is(th,td):nth-child(2)]:w-40 [&_:is(th,td):nth-child(6)]:w-60"
+        className="w-full table-fixed text-left"
       >
-        <thead className="bg-muted sticky top-0">
+        <thead className="sr-only">
           {table.getHeaderGroups().map((group) => (
             <tr aria-rowindex={1} key={group.id}>
               {group.headers.map((header) => (
@@ -341,34 +343,63 @@ function Viewport({ table }: { table: ReturnType<typeof useEchoTable> }) {
         <tbody>
           {visible.map(({ index, key, start: top }, position) => {
             const row = rows[index];
+            if (!row) {
+              return null;
+            }
+            const item = row.original;
+            const entity = echoes.get(item.echoId);
             return (
-              row && (
-                <Fragment key={key}>
-                  {(position === 0 ||
-                    index - 1 !== visible[position - 1]?.index) && (
-                    <tr
-                      inert
-                      style={{
-                        height: top - (visible[position - 1]?.end ?? 0),
-                      }}
-                    />
-                  )}
+              <Fragment key={key}>
+                {(position === 0 ||
+                  index - 1 !== visible[position - 1]?.index) && (
                   <tr
-                    aria-rowindex={index + 2}
-                    className="border-t wrap-anywhere focus-visible:outline-2 focus-visible:-outline-offset-2"
-                    data-index={index}
-                    onFocus={() => setFocused(row.id)}
-                    ref={virtual.measureElement}
-                    tabIndex={-1}
+                    inert
+                    style={{
+                      height: top - (visible[position - 1]?.end ?? 0),
+                    }}
+                  />
+                )}
+                <tr
+                  aria-current={row.id === selected ? true : undefined}
+                  aria-rowindex={index + 2}
+                  className="text-muted-foreground aria-current:bg-accent relative grid min-h-[85px] grid-cols-[48px_minmax(0,1fr)_auto] items-center gap-x-3 border-b px-2.5 py-2 text-[0.9375rem] has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 aria-current:rounded-xl min-[701px]:grid-cols-[60px_minmax(0,1fr)_84px_64px] min-[701px]:gap-x-5"
+                  data-index={index}
+                  onFocus={() => setFocused(row.id)}
+                  ref={virtual.measureElement}
+                >
+                  <td className="row-span-3 min-[701px]:row-span-2">
+                    <EchoIcon bundleUrl={bundleUrl} entity={entity} />
+                  </td>
+                  <td className="text-foreground self-end text-[1.0625rem]">
+                    <button
+                      aria-describedby={`stats-${index} level-${index} rolls-${index}`}
+                      aria-expanded={selected === row.id}
+                      className="hover:text-primary text-left font-semibold after:absolute after:inset-0 focus-visible:outline-none"
+                      onClick={(event) => open(row.id, event.currentTarget)}
+                      tabIndex={-1}
+                      type="button"
+                    >
+                      {entity?.names.en || `#${item.echoId}`}
+                    </button>
+                  </td>
+                  <td className="col-start-2 self-start" id={`stats-${index}`}>
+                    {item.mainStat ? stat(item.mainStat) : "Unknown"}
+                  </td>
+                  <td
+                    className="col-start-2 text-sm before:content-['Level_'] min-[701px]:col-start-3 min-[701px]:row-start-1 min-[701px]:row-end-3 min-[701px]:text-[0.9375rem]"
+                    id={`level-${index}`}
                   >
-                    {row.getAllCells().map((cell) => (
-                      <td key={cell.id}>
-                        <table.FlexRender cell={cell} />
-                      </td>
-                    ))}
-                  </tr>
-                </Fragment>
-              )
+                    {item.level ?? "Unknown"}
+                  </td>
+                  <td
+                    className="col-start-3 row-start-1 row-end-4 min-[701px]:col-start-4 min-[701px]:row-end-3"
+                    id={`rolls-${index}`}
+                  >
+                    <span className="sr-only">{substats(item.substats)}</span>
+                    <Bars rolls={item.substats} />
+                  </td>
+                </tr>
+              </Fragment>
             );
           })}
           <tr
@@ -397,19 +428,24 @@ function EchoList() {
     }
   }, [results.length]);
   if (loading && !results.length) {
-    return <p role="status">Loading Echoes…</p>;
+    return (
+      <EmptyState standalone title="Loading Echoes">
+        <p role="status">We’re opening your Echo list.</p>
+      </EmptyState>
+    );
   }
   if (!results.length && source === "local") {
     return (
-      <EmptyState icon={AudioLines} title="No Echoes to show">
-        This import has no Echoes.
+      <EmptyState icon={AudioLines} standalone title="No Echoes in this import">
+        Choose a card or backup that includes Echoes.
       </EmptyState>
     );
   }
   if (!results.length) {
     return (
       <div ref={emptyState} tabIndex={-1}>
-        <EmptyState icon={AudioLines} title="No Echoes to show">
+        <EmptyState icon={AudioLines} standalone title="No synced Echoes yet">
+          <p>No Echoes to show</p>
           Pair your desktop on the{" "}
           <Link className="underline" href="/devices">
             Devices page
@@ -419,43 +455,33 @@ function EchoList() {
       </div>
     );
   }
+  if (source === "local") {
+    return <LocalInventory data={results} />;
+  }
   return (
-    <>
-      <p className="text-muted-foreground my-3 text-sm" role="status">
-        {results.length} {results.length === 1 ? "Echo" : "Echoes"}
-        {!!loading && " · Loading more…"}
-      </p>
-      {source === "local" ? (
-        <LocalInventory data={results} />
-      ) : (
-        <div
-          onBlurCapture={(event) => {
-            if (event.relatedTarget) {
-              hadFocus.current = false;
-            }
-          }}
-          onFocusCapture={() => {
-            hadFocus.current = true;
-          }}
-        >
-          <SyncedInventory data={results} />
-        </div>
-      )}
-    </>
+    <div
+      onBlurCapture={(event) => {
+        if (event.relatedTarget) {
+          hadFocus.current = false;
+        }
+      }}
+      onFocusCapture={() => {
+        hadFocus.current = true;
+      }}
+    >
+      <SyncedInventory data={results} />
+    </div>
   );
 }
 
 export default function EchoBag() {
   return (
-    <>
-      <h1 className="text-2xl font-semibold tracking-tight">Echo bag</h1>
-      <AccountView>
-        <Suspense fallback={<p role="status">Loading Echoes…</p>}>
-          <NuqsAdapter>
-            <EchoList />
-          </NuqsAdapter>
-        </Suspense>
-      </AccountView>
-    </>
+    <AccountView>
+      <Suspense fallback={<p role="status">Loading Echoes…</p>}>
+        <NuqsAdapter>
+          <EchoList />
+        </NuqsAdapter>
+      </Suspense>
+    </AccountView>
   );
 }

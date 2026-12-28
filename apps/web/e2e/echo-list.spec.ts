@@ -48,7 +48,7 @@ test("sync adds, retries, updates in place and keeps equal copies", async ({
   await expect(rows).toHaveCount(1);
   await send("level", echo(1, 10));
   await expect(
-    rows.getByRole("cell", { name: "10", exact: true })
+    rows.getByRole("cell", { name: "Level 10", exact: true })
   ).toBeVisible();
   expect(await first.evaluate((node) => node.isConnected)).toBe(true);
   await send("copy", echo(2, 10));
@@ -85,9 +85,19 @@ test("3,000 live Echoes stay virtualized and keyboard reachable", async ({
   await user.run((ctx) => ctx.db.patch("echoes", last, { level: 25 }));
   await refreshAll();
   await expect(
-    row.getByRole("cell", { name: "25", exact: true })
+    row.getByRole("cell", { name: "Level 25", exact: true })
   ).toBeInViewport();
   await expect(region).toBeFocused();
+  await region.press("ArrowDown");
+  await page.keyboard.press("End");
+  const button = row.getByRole("button");
+  await expect(button).toBeFocused();
+  const top = await region.evaluate((node) => node.scrollTop);
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { name: "#100" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(button).toBeFocused();
+  expect(await region.evaluate((node) => node.scrollTop)).toBe(top);
   expect(await page.locator("tr").count()).toBeLessThan(100);
 });
 test("visitors can sign in to return to the bag", async ({ page }) => {
@@ -153,9 +163,16 @@ test("catalog names and icons follow the active publication", async ({
   await page.goto("/echoes");
   const row = page.locator('tr[aria-rowindex="2"]');
   await expect(row).toContainText("Crownless");
-  await expect(row).toContainText("#100");
-  await expect(row).toContainText("Havoc Eclipse");
-  await expect(row).toContainText("Rover");
+  await expect(row).not.toContainText("Havoc Eclipse");
+  await expect(row).not.toContainText("Rover");
+  await row.getByRole("button").click();
+  await expect(
+    page.getByText("Cost 1 · Sonata Havoc Eclipse · Owner Rover")
+  ).toBeVisible();
+  await page.getByText("Echo details").click();
+  await expect(page.getByText("Catalog number · #100")).toBeVisible();
+  await expect(page.getByText("Locked · No")).toBeVisible();
+  await expect(page.getByText("Discarded · Yes")).toBeVisible();
   await expect(row).toContainText("ATK 5%");
   await expect(row.locator("img")).toHaveCount(0);
   await user.run((ctx) =>

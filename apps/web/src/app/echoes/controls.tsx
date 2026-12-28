@@ -1,7 +1,8 @@
 import { Button } from "@workspace/ui/components/button";
 import { Input } from "@workspace/ui/components/input";
+import { Select } from "@workspace/ui/components/select";
 import { useQueryStates } from "nuqs";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import type { EchoItem } from "../../../../../packages/shared-types/src/generated/EchoItem";
 import type { catalog } from "./display";
 import { filters, selectEchoes, stats, validSearch } from "./filters";
@@ -24,6 +25,10 @@ export function useBag(
   resonators: Names
 ) {
   const [values, set] = useQueryStates(filters);
+  const [open, setOpen] = useState(false);
+  const count = Object.entries(values).filter(
+    ([key, value]) => key !== "sort" && value
+  ).length;
   const matches = useMemo(
     () => selectEchoes(data, values, echoes),
     [data, values, echoes]
@@ -58,14 +63,13 @@ export function useBag(
     return (
       <label className="grid gap-1">
         {label}
-        <select
-          className="bg-background h-9 min-w-0 rounded-md border px-2"
+        <Select
           onChange={(event) => set({ [key]: event.target.value || null })}
           value={values[key] ?? ""}
         >
           <option value="">{key === "sort" ? "Original order" : "Any"}</option>
           {children}
-        </select>
+        </Select>
       </label>
     );
   }
@@ -74,62 +78,77 @@ export function useBag(
       {label}
     </option>
   ));
+  const clear = (
+    <Button onClick={() => set(null)} variant="outline">
+      Clear filters
+    </Button>
+  );
   const controls = (
-    <div className="mb-3 grid grid-cols-2 items-end gap-3 text-sm sm:grid-cols-3 lg:grid-cols-5">
-      <label className="col-span-2 grid gap-1">
-        Search Echoes
-        <Input
-          maxLength={80}
-          onChange={(event) => {
-            const q = event.target.value;
-            if (validSearch(q)) {
-              set({ q });
-            }
-          }}
-          placeholder="Echo name or catalog number"
-          type="search"
-          value={values.q}
-        />
-      </label>
-      {select("sonata", "Sonata", choices.sonata)}
-      {select("main", "Main stat", rolls)}
-      {select("sub", "Substat", rolls)}
-      {select(
-        "level",
-        "Level",
-        levels.map((level) => <option key={level}>{level}</option>)
-      )}
-      {select(
-        "owner",
-        "Owner",
-        <>
-          <option value="none">Unequipped</option>
-          {choices.owner}
-        </>
-      )}
-      {select(
-        "sort",
-        "Sort by",
-        <>
-          <option value="highest">Highest level</option>
-          <option value="lowest">Lowest level</option>
-          <option value="name">Echo name</option>
-        </>
-      )}
-      <label className="flex min-h-9 items-center gap-2">
-        <input
-          checked={!!values.unknown}
-          onChange={(event) =>
-            set({ unknown: event.target.checked ? "yes" : null })
-          }
-          type="checkbox"
-        />
-        Has unknown fields
-      </label>
-      <Button onClick={() => set(null)} variant="outline">
-        Clear filters
+    <div className="mb-5">
+      <Button
+        aria-controls="bag-filters"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        variant="outline"
+      >
+        Filters{count ? ` (${count})` : ""}
       </Button>
+      <div hidden={!open} id="bag-filters">
+        <div className="mt-4 grid grid-cols-2 items-end gap-3 text-sm sm:grid-cols-3 [&>label]:min-w-0">
+          <label className="col-span-2 grid gap-1">
+            Search Echoes
+            <Input
+              maxLength={80}
+              onChange={(event) => {
+                const q = event.target.value;
+                if (validSearch(q)) {
+                  set({ q });
+                }
+              }}
+              placeholder="Echo name or catalog number"
+              type="search"
+              value={values.q}
+            />
+          </label>
+          {select("sonata", "Sonata", choices.sonata)}
+          {select("main", "Main stat", rolls)}
+          {select("sub", "Substat", rolls)}
+          {select(
+            "level",
+            "Level",
+            levels.map((level) => <option key={level}>{level}</option>)
+          )}
+          {select(
+            "owner",
+            "Owner",
+            <>
+              <option value="none">Unequipped</option>
+              {choices.owner}
+            </>
+          )}
+          {select(
+            "sort",
+            "Sort by",
+            <>
+              <option value="highest">Highest level</option>
+              <option value="lowest">Lowest level</option>
+              <option value="name">Echo name</option>
+            </>
+          )}
+          <label className="flex min-h-11 items-center gap-2">
+            <input
+              checked={!!values.unknown}
+              onChange={(event) =>
+                set({ unknown: event.target.checked ? "yes" : null })
+              }
+              type="checkbox"
+            />
+            Has unknown fields
+          </label>
+          {!!matches.length && clear}
+        </div>
+      </div>
     </div>
   );
-  return { matches, controls };
+  return { matches, controls, clear };
 }
