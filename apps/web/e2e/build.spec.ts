@@ -27,6 +27,7 @@ const equipped = {
     equippedSlot: i + 1,
   })),
 };
+const statsRow = /^Stats/u;
 const format = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
 
 async function open(
@@ -60,15 +61,30 @@ test("keyboard comparison at 375px matches Rust for the Phase 1 roster and resto
   await select.focus();
   await page.keyboard.press("a");
   await expect(select).toHaveValue("1306");
+  await expect(
+    page.getByRole("heading", { name: "Same DPS for Augusta" })
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Keep your current build" })
+  ).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(
+    page.locator("summary").filter({ hasText: "Scenario · augusta" })
+  ).toBeFocused();
+  await expect(
+    page.getByText(`${format.format(expected.search.proposedDps)} DPS`, {
+      exact: true,
+    })
+  ).toHaveCount(2);
+  await page.keyboard.press("Tab");
+  await expect(
+    page.locator("summary").filter({ hasText: statsRow })
+  ).toBeFocused();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
   await page.keyboard.press("Tab");
   await expect(page.getByRole("combobox", { name: "Scenario" })).toBeFocused();
-  await expect(page.getByText("augusta DPS change · 0%")).toBeVisible();
-  await expect(
-    page.getByText(
-      `augusta DPS · ${format.format(expected.search.proposedDps)}`,
-      { exact: true }
-    )
-  ).toHaveCount(2);
   const bundle: GameDataBundle = JSON.parse(parity_bundle());
   const scenarios = new Map(
     bundle.resonatorDefaults.map((d) => [d.resonatorId, d.scenarioId])
@@ -84,26 +100,37 @@ test("keyboard comparison at 375px matches Rust for the Phase 1 roster and resto
     const sheet = session.comparison(request, JSON.stringify(result.loadout));
     // biome-ignore lint/performance/noAwaitInLoops: Each selection replaces the previous comparison.
     await select.selectOption(String(id));
-    const proposed = page.getByRole("article").last();
-    await expect(proposed).toContainText(
-      `${scenarios.get(id)} DPS · ${format.format(result.proposedDps)}`
-    );
-    await expect(proposed).toContainText(format.format(sheet.proposed.atk));
+    await expect(
+      page
+        .locator("summary")
+        .filter({ hasText: `Scenario · ${scenarios.get(id)}` })
+    ).toBeVisible();
+    await expect(
+      page.locator("section").getByText("New", { exact: true }).locator("..")
+    ).toContainText(`${format.format(result.proposedDps)} DPS`);
+    await page.locator("summary").filter({ hasText: statsRow }).click();
+    await expect(
+      page.getByRole("row").filter({ hasText: "ATK" }).getByRole("cell").last()
+    ).toHaveText(format.format(sheet.proposed.atk));
+    await page.locator("summary").filter({ hasText: statsRow }).click();
   }
   await page.getByRole("combobox", { name: "Scenario" }).selectOption("team");
-  await expect(page.getByText("team DPS change")).toBeVisible();
+  await expect(page.getByText("Scenario · team")).toBeVisible();
   await page.getByRole("combobox", { name: "Loadout" }).selectOption("weapon");
-  await page.getByLabel("ER floor").fill("155");
-  await expect(page.getByText("ER bottleneck")).toBeVisible();
+  await page.getByLabel("Energy Regen floor").fill("155");
+  await page.locator("summary").filter({ hasText: "Bottlenecks" }).click();
+  await expect(page.getByText("Energy Regen bottleneck")).toBeVisible();
   await expect(page.getByText("Missing teammate build")).toHaveCount(0);
   session.free();
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth)
   ).toBeLessThanOrEqual(375);
   await page.getByLabel("Echo cost limit").selectOption("10");
-  await page.getByLabel("ER floor").fill("999");
-  await page.getByLabel("Crit Rate floor").fill("1");
-  await expect(page.getByText("Infeasible")).toBeVisible();
+  await page.getByLabel("Energy Regen floor").fill("999");
+  await page.getByLabel("Crit. Rate floor").fill("1");
+  await expect(
+    page.getByText("We checked every combination allowed")
+  ).toBeVisible();
   await expect
     .poll(() => new URL(page.url()).searchParams.get("crit"))
     .toBe("1");
@@ -113,8 +140,11 @@ test("keyboard comparison at 375px matches Rust for the Phase 1 roster and resto
     crit: "1",
   });
   await page.reload();
+  await page.locator("summary").filter({ hasText: "Minimum stats" }).click();
   await expect(page.getByLabel("Echo cost limit")).toHaveValue("10");
-  await expect(page.getByText("Infeasible")).toBeVisible();
+  await expect(
+    page.getByText("We checked every combination allowed")
+  ).toBeVisible();
 });
 
 test("supports use stat weights and missing defaults are unsupported", async ({
@@ -149,55 +179,67 @@ test("supports use stat weights and missing defaults are unsupported", async ({
   );
   expect(session.step(1024)).toBe(true);
   await expect(
-    page.getByText(
-      `Stat-weight score · ${format.format(session.result().score)}`
-    )
+    page.getByText(`${format.format(session.result().score)} points`)
   ).toBeVisible();
   session.free();
+  await expect(
+    page.getByRole("heading", { name: "Stat-weight score for Verina" })
+  ).toBeVisible();
   await expect(page.getByText("DPS")).toHaveCount(0);
-  await expect(page.getByText("Current build unavailable")).toBeVisible();
+  await expect(page.getByText("No current comparison")).toBeVisible();
+  await page.locator("summary").filter({ hasText: "Bottlenecks" }).click();
   await expect(page.getByText("Squad bottlenecks unavailable")).toBeVisible();
   await expect(page.getByText("Missing gear observations")).toBeVisible();
   await select.selectOption("1204");
-  await expect(page.getByText("Unsupported Resonator")).toBeVisible();
+  await expect(page.getByText("Builds unavailable")).toBeVisible();
 });
+
+function interceptSearch(mode: "hold" | "changeMain") {
+  window.Worker = class extends Worker {
+    constructor(url: URL | string, options?: WorkerOptions) {
+      super(url, options);
+      this.addEventListener("message", (event) => {
+        if (mode === "changeMain") {
+          const ids = event.data?.value?.result?.loadout?.echoInstanceIds;
+          if (ids) {
+            [ids[0], ids[1]] = [ids[1], ids[0]];
+          }
+          return;
+        }
+        if (
+          event.data?.value?.result?.outcome === "found" &&
+          !document.body.dataset.held
+        ) {
+          event.stopImmediatePropagation();
+          document.body.dataset.held = "yes";
+          window.addEventListener(
+            "release",
+            () =>
+              this.dispatchEvent(
+                new MessageEvent("message", { data: event.data })
+              ),
+            { once: true }
+          );
+        }
+      });
+    }
+  };
+}
 
 test("a new floor cancels the old answer and distinguishes shortlist exhaustion", async ({
   page,
   baseURL,
 }) => {
-  await page.addInitScript(() => {
-    window.Worker = class extends Worker {
-      constructor(url: URL | string, options?: WorkerOptions) {
-        super(url, options);
-        this.addEventListener("message", (event) => {
-          if (
-            event.data?.value?.result?.outcome === "found" &&
-            !document.body.dataset.held
-          ) {
-            event.stopImmediatePropagation();
-            document.body.dataset.held = "yes";
-            window.addEventListener(
-              "release",
-              () =>
-                this.dispatchEvent(
-                  new MessageEvent("message", { data: event.data })
-                ),
-              { once: true }
-            );
-          }
-        });
-      }
-    };
-  });
+  await page.addInitScript(interceptSearch, "hold" as const);
   const select = await open(page, baseURL, parity_bundle(), {
     ...equipped,
     echoes: distinctEchoes(24),
   });
   await select.selectOption("1306");
   await expect(page.locator("body")).toHaveAttribute("data-held", "yes");
-  await page.getByLabel("ER floor").fill("999");
-  const empty = page.getByText("Nothing found within the shortlist");
+  await page.locator("summary").filter({ hasText: "Minimum stats" }).click();
+  await page.getByLabel("Energy Regen floor").fill("999");
+  const empty = page.getByText("No build on the shortlist");
   await expect(empty).toBeVisible();
   await page.evaluate(() => window.dispatchEvent(new Event("release")));
   await page.evaluate(
@@ -208,8 +250,8 @@ test("a new floor cancels the old answer and distinguishes shortlist exhaustion"
   );
   await expect(empty).toBeVisible();
   await expect(page.getByRole("article")).toHaveCount(0);
-  await page.getByLabel("ER floor").fill("0");
-  await expect(page.getByText("Best within the shortlist")).toBeVisible();
+  await page.getByLabel("Energy Regen floor").fill("0");
+  await expect(page.getByText("Best build we checked")).toBeVisible();
 });
 
 test("equipped Echoes without slots appear in the current build", async ({
@@ -221,6 +263,7 @@ test("equipped Echoes without slots appear in the current build", async ({
     echoes: equipped.echoes.map((e) => ({ ...e, equippedSlot: undefined })),
   });
   await select.selectOption("1306");
+  await page.locator("summary").filter({ hasText: "Full build" }).click();
   const current = page.getByRole("article").first();
   await expect(current.getByText("Equipped · unknown slot")).toHaveCount(2);
   await expect(
@@ -262,6 +305,14 @@ test("a better free copy shows Rust's weapon bottleneck and both levels", async 
   session.free();
   const select = await open(page, baseURL, body, document);
   await select.selectOption("1306");
+  await page
+    .locator("summary")
+    .filter({ hasText: "Thunderflare Dominion" })
+    .click();
+  await page.getByRole("checkbox", { name: "Mark done" }).check();
+  await expect(page.getByRole("checkbox", { name: "Mark done" })).toBeChecked();
+  await page.locator("summary").filter({ hasText: "Full build" }).click();
+  await page.locator("summary").filter({ hasText: "Bottlenecks" }).click();
   await expect(page.getByText("Weapon bottleneck")).toContainText(
     `Thunderflare Dominion · Lv. 90 · Rank 1 · +${format.format(issue.deltaPct)}% ${requests.bottlenecks.squad.scenario} squad DPS`
   );
@@ -271,4 +322,57 @@ test("a better free copy shows Rust's weapon bottleneck and both levels", async 
   await expect(page.getByRole("article").last()).toContainText(
     "Thunderflare Dominion · Lv. 90 · Rank 1"
   );
+});
+
+test("the gain and borrowed Echoes reflect the selected loadout", async ({
+  page,
+  baseURL,
+}) => {
+  const select = await open(page, baseURL, parity_bundle(), {
+    ...equipped,
+    echoes: account.echoes.map((echo, i) => ({
+      ...echo,
+      equippedBy: i === 0 ? 1204 : null,
+      equippedSlot: i === 0 ? 1 : undefined,
+    })),
+  });
+  await select.selectOption("1306");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(
+    `${format.format(expected.search.current.dpsGainPct)}% more DPS`
+  );
+  await expect(
+    page.getByRole("heading", { name: "Change 2 Echoes" })
+  ).toBeVisible();
+  await expect(page.getByText("Their build will change.")).toBeVisible();
+  await expect(page.getByText("Not equipped.")).toBeVisible();
+  await page
+    .locator("summary")
+    .filter({ hasText: "Their build will change." })
+    .click();
+  await page.getByRole("checkbox", { name: "Mark done" }).check();
+  await page.reload();
+  await page
+    .locator("summary")
+    .filter({ hasText: "Their build will change." })
+    .click();
+  await expect(
+    page.getByRole("checkbox", { name: "Mark done" })
+  ).not.toBeChecked();
+});
+
+test("only a change of main Echo counts when equipped copies move slots", async ({
+  page,
+  baseURL,
+}) => {
+  // The parity Echoes tie, so Rust normally keeps their current order.
+  await page.addInitScript(interceptSearch, "changeMain" as const);
+  const select = await open(page, baseURL);
+  await select.selectOption("1306");
+  await expect(
+    page.getByRole("heading", { name: "Change 1 Echo", exact: true })
+  ).toBeVisible();
+  await expect(
+    page.getByText("Keep the old main Echo in another slot.")
+  ).toBeVisible();
+  await expect(page.locator("main li details")).toHaveCount(1);
 });
