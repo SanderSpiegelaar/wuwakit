@@ -97,6 +97,10 @@ For Echo cleanup, the model returns only a candidate path, a fixed action (`keep
 
 For farming, the model selects an upgrade by its `budget.schedule[i]` path and cites the same row or its matching ranking as reasons. The browser writes all wording. It hides unsupported references and accepts no model prose.
 
+For pull advice, the model selects a target path, a pool path and one of `pullNow`, `save`, `wait` or `completeHistory`. The client checks the selected target, roster, history and active confirmed banners before displaying its own wording. Pulling now requires a missing target featured in that pool, exact pity, a known guarantee and no gap. Only synced pools are included. Historical banners and raw pulls stay local to the calculation. Server times require a known region.
+
+Endgame advice remains disabled until an active cycle is available.
+
 ## Acceptance checks
 
 Use a mock provider and synthetic configuration. Inspect outgoing destinations and bodies. Verify no provider key reaches the app backend. Test a blocked origin, a missing Forte level, an unavailable cycle, a changed provider, and an interrupted stream. Check all four actions against a fixed diagnostic and reject unsupported numeric claims.

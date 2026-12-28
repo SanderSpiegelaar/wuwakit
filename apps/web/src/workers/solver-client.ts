@@ -41,6 +41,7 @@ export interface Input<R extends SolverRequest | null = SolverRequest | null> {
   account: string;
   compare?: boolean;
   planner?: { action: "farming" } | { action: "cleanup"; remaining: string[] };
+  pullHistory?: string;
   request: R;
   requested: number[];
 }
@@ -75,7 +76,12 @@ export type Solution<R extends SolverRequest | null = SolverRequest | null> =
         };
         result: Results[R["kind"]];
       }
-    : { document: WosDocument; gaps: UnknownField[]; result: null };
+    : {
+        diagnostic?: AccountDiagnostic;
+        document: WosDocument;
+        gaps: UnknownField[];
+        result: null;
+      };
 
 export type Step = { progress: number } | Solution;
 

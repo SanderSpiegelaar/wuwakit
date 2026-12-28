@@ -10,6 +10,7 @@ import { useQuery } from "convex/react";
 import Link from "next/link";
 import { use, useState } from "react";
 import { AccountView, useAccount } from "@/account";
+import { pityText } from "@/ai/pulls";
 import { step } from "@/ai/upgrade";
 import { appRoutes } from "@/app/routes";
 import type { Patch } from "@/game-data/cache";
@@ -21,11 +22,17 @@ import type { GameDataBundle } from "../../../../../../../packages/shared-types/
 import type { MaterialBalance } from "../../../../../../../packages/shared-types/src/generated/MaterialBalance";
 import { chanceText } from "../../echoes/build-chance";
 import { Amount, quantity } from "../farming/controls";
+import { PullHistory } from "./pull-history";
 import { useAdvice } from "./use-advice";
 import type { Action } from "./use-diagnostic";
 import { useDiagnostic } from "./use-diagnostic";
+import { usePulls } from "./use-pulls";
 
-const labels = { farming: "Weekly farming plan", cleanup: "Echo bag cleanup" };
+const labels = {
+  farming: "Weekly farming plan",
+  cleanup: "Echo bag cleanup",
+  pulls: "Pull advice",
+};
 const unknown: MaterialBalance[] = [];
 interface Props {
   balances: MaterialBalance[];
@@ -99,16 +106,80 @@ function Summary({
   );
 }
 
-function Planner({ patch, bundle, balances }: Props) {
-  const [action, setAction] = useState<Action>("farming");
+function PullSummary({
+  data,
+  bundle,
+}: {
+  data: AccountDiagnostic;
+  bundle: GameDataBundle;
+}) {
+  const names = (ids: number[]) =>
+    ids
+      .map(
+        (id) =>
+          bundle.entities.resonators.find((r) => r.id === id)?.entity.names
+            .en ?? `Resonator ${id}`
+      )
+      .join(", ");
+  return (
+    <>
+      {!data.confirmedBanners?.length && (
+        <p className="my-4">No confirmed schedule is loaded.</p>
+      )}
+      {data.conveneState?.map((pool) => {
+        const featured =
+          data.confirmedBanners
+            ?.filter((row) => row.cardPoolType === pool.cardPoolType)
+            .flatMap((row) => row.featuredIds) ?? [];
+        return (
+          <div className="border-b py-4" key={pool.cardPoolType}>
+            <h3 className="font-semibold">
+              {
+                bundle.convene.pools.find(
+                  (p) => p.cardPoolType === pool.cardPoolType
+                )?.name
+              }{" "}
+              · Pool {pool.cardPoolType}
+            </h3>
+            <p>{pityText(pool)}</p>
+            {!!data.coverage.poolsWithGaps.includes(pool.cardPoolType) && (
+              <p>History gap · Older pulls are missing.</p>
+            )}
+            {!pool.pityExact && (
+              <p>History is incomplete. Pity is a lower bound.</p>
+            )}
+            {featured.length > 0 && <p>Featured now · {names(featured)}</p>}
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
+function Planner({
+  patch,
+  bundle,
+  balances,
+  action,
+  setAction,
+  history,
+}: Props & {
+  action: Action;
+  setAction: (value: Action) => void;
+  history?: string;
+}) {
+  const [targets, setTargets] = useState<number[]>([]);
+  const pulls = usePulls(patch, bundle, history, targets);
   const [daily, setDaily] = useState("240");
-  const { data, message, cost } = useDiagnostic(
+  const calculation = useDiagnostic(
     patch,
     bundle,
     action,
     balances,
     quantity(daily, 1, 0xff_ff_ff_ff)
   );
+  const { cost } = calculation;
+  const { data, message } = action === "pulls" ? pulls : calculation;
   const { answer, outdated, provider, start, stop, running } = useAdvice(
     action,
     data,
@@ -125,7 +196,7 @@ function Planner({ patch, bundle, balances }: Props) {
           </p>
           <fieldset className="my-5" disabled={running}>
             <legend className="sr-only">Choose advice</legend>
-            {(["farming", "cleanup"] as const).map((value) => (
+            {(["farming", "cleanup", "pulls"] as const).map((value) => (
               <label
                 className="flex min-h-11 items-center gap-3 font-medium"
                 key={value}
@@ -141,7 +212,38 @@ function Planner({ patch, bundle, balances }: Props) {
                 {labels[value]}
               </label>
             ))}
+            <label className="text-muted-foreground flex min-h-11 items-center gap-3">
+              <input className="size-4" disabled name="action" type="radio" />
+              Endgame advice
+            </label>
+            <p className="text-muted-foreground ml-7 text-sm">
+              Unavailable. No active endgame cycle is loaded.
+            </p>
           </fieldset>
+          {action === "pulls" && (
+            <fieldset disabled={running}>
+              <legend className="font-semibold">Target Resonators</legend>
+              <div className="max-h-44 overflow-y-auto">
+                {bundle.entities.resonators.map(({ id, entity }) => (
+                  <label className="flex min-h-11 items-center gap-3" key={id}>
+                    <input
+                      checked={targets.includes(id)}
+                      className="accent-primary size-4"
+                      onChange={(event) =>
+                        setTargets(
+                          event.target.checked
+                            ? [...targets, id]
+                            : targets.filter((t) => t !== id)
+                        )
+                      }
+                      type="checkbox"
+                    />
+                    {entity.names.en ?? id}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          )}
           {action === "farming" && (
             <Amount
               label="Waveplates per day"
@@ -182,21 +284,33 @@ function Planner({ patch, bundle, balances }: Props) {
       }
     >
       <h2>{labels[action]}</h2>
-      <p className="text-muted-foreground my-3">
-        Only Augusta, Mortefi and Verina in one scenario. Damage hasn’t been
-        checked against recorded hits.
-      </p>
-      {action === "farming" ? (
-        <p>
-          Drop amounts and Waveplate costs are estimates. Unknown material
-          balances count as none owned. Tacet Fields aren’t ranked.
-        </p>
+      {action === "pulls" ? (
+        <>
+          <p className="mt-3">
+            Compare your targets with your roster, synced history and confirmed
+            Resonator banners. Only pools with synced history are included.
+          </p>
+          {!!data && <PullSummary bundle={bundle} data={data} />}
+        </>
       ) : (
-        <p>
-          Review only. Your bag may be incomplete. Unknown locks count as
-          locked. Chances cover all remaining slots
-          {!!cost && ` with a cost limit of ${cost}`}.
-        </p>
+        <>
+          <p className="text-muted-foreground my-3">
+            Only Augusta, Mortefi and Verina in one scenario. Damage hasn’t been
+            checked against recorded hits.
+          </p>
+          {action === "farming" ? (
+            <p>
+              Drop amounts and Waveplate costs are estimates. Unknown material
+              balances count as none owned. Tacet Fields aren’t ranked.
+            </p>
+          ) : (
+            <p>
+              Review only. Your bag may be incomplete. Unknown locks count as
+              locked. Chances cover all remaining slots
+              {!!cost && ` with a cost limit of ${cost}`}.
+            </p>
+          )}
+        </>
       )}
       <div className="mt-4 font-medium" role="status">
         {!!outdated && "Outdated advice hidden. Your inputs changed. "}
@@ -216,7 +330,7 @@ function Planner({ patch, bundle, balances }: Props) {
           ))}
         </section>
       )}
-      {!!data && (
+      {!!data && action !== "pulls" && (
         <>
           <h3 className="mt-6 border-b pb-3 font-semibold">
             {action === "farming" ? "Scheduled upgrades" : "Echoes to review"}
@@ -232,6 +346,7 @@ function Planner({ patch, bundle, balances }: Props) {
 }
 
 function Ready({ patch }: { patch: Patch }) {
+  const [action, setAction] = useState<Action>("farming");
   const bundle = useBundle(patch);
   const { source } = useAccount();
   const materials = useQuery(
@@ -245,7 +360,22 @@ function Ready({ patch }: { patch: Patch }) {
   if (!(bundle && balances)) {
     return <p role="status">Loading gear and materials…</p>;
   }
-  return <Planner balances={balances} bundle={bundle} patch={patch} />;
+  const renderPlanner = (history?: string) => (
+    <Planner
+      action={action}
+      balances={balances}
+      bundle={bundle}
+      history={history}
+      patch={patch}
+      setAction={setAction}
+    />
+  );
+  if (action === "pulls" && source === "synced") {
+    return (
+      <PullHistory pools={bundle.convene.pools}>{renderPlanner}</PullHistory>
+    );
+  }
+  return renderPlanner();
 }
 
 export default function PlannerPage() {

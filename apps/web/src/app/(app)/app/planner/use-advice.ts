@@ -23,6 +23,11 @@ function destination() {
   }
 }
 
+const actions = {
+  pulls: "Pull advice",
+  farming: "weekly farming plan",
+  cleanup: "Echo bag cleanup",
+} as const;
 interface Answer {
   action: Action;
   data: AccountDiagnostic;
@@ -82,7 +87,7 @@ export function useAdvice(
     try {
       const request = streamAnswer(
         providerModel(config),
-        action === "farming" ? "weekly farming plan" : "Echo bag cleanup",
+        actions[action],
         data,
         bundle.entities,
         (section) => {

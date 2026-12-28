@@ -71,7 +71,7 @@ function Status() {
           ],
           [
             "AI advice",
-            "Ask your provider to explain a weekly farming plan or review Echo upgrade chances. No real provider has been tested yet.",
+            "Your provider can highlight scheduled upgrades, flag Echoes to review or suggest when to save pulls. WuWaKit checks the references and writes the advice. No real provider has been tested yet.",
           ],
         ]}
       />
@@ -378,7 +378,7 @@ export default function HowItWorks() {
               [
                 "Planner data and advice",
                 "In this tab while the planner is open",
-                "Your provider receives the previewed schedule and rankings or Echo candidates, plus patch and missing details, when you start.",
+                "When you start, your provider receives the patch, coverage gaps and the previewed upgrades, Echoes or pull details. Pull advice includes roster and target IDs, pity, guarantees and active banners. Raw history stays out of the request.",
               ],
               [
                 "Your AI key",

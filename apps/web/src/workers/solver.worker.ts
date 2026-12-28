@@ -158,7 +158,14 @@ const api = {
     }
     return session.pity(history);
   },
-  start({ account, requested, request, compare, planner: batch }: Input) {
+  start({
+    account,
+    requested,
+    request,
+    compare,
+    pullHistory,
+    planner: batch,
+  }: Input) {
     if (!session) {
       throw new Error("Bundle unavailable");
     }
@@ -166,6 +173,15 @@ const api = {
       const [document, found]: [WosDocument, Solution["gaps"]] =
         session.inspectAccount(account);
       gaps = found;
+      if (pullHistory) {
+        session.loadAccount(account, new Uint32Array());
+        return {
+          result: null,
+          document,
+          gaps,
+          diagnostic: session.diagnostic(pullHistory),
+        };
+      }
       return { result: null, document, gaps };
     }
     planner = batch;

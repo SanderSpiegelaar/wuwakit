@@ -113,7 +113,7 @@ test("schema violations never reach the section callback", async () => {
 });
 
 async function plannerReply(
-  action: "weekly farming plan" | "Echo bag cleanup",
+  action: "weekly farming plan" | "Echo bag cleanup" | "Pull advice",
   items: unknown[],
   data = complete as AccountDiagnostic
 ) {
@@ -220,4 +220,66 @@ test("a locked Echo can still be the next one to tune", async () => {
   expect(await plannerReply("Echo bag cleanup", [item], data)).toEqual([
     "Echo candidate 1 · Tune next · Lock unknown, treated as locked",
   ]);
+});
+
+test("pulling now requires a current matching banner, missing target and reliable history", async () => {
+  const data = structuredClone(complete) as AccountDiagnostic;
+  const now = Date.now();
+  const banner = {
+    cardPoolType: 1,
+    featuredIds: [1306],
+    startsAt: now - 1000,
+    endsAt: now + 60_000,
+    startsBasis: "utc" as const,
+    endsBasis: "utc" as const,
+  };
+  const pool = {
+    cardPoolType: 1,
+    pity: 12,
+    pityExact: true,
+    guaranteed: false,
+  };
+  data.conveneState = [pool];
+  data.coverage.poolsWithGaps = [];
+  data.confirmedBanners = [banner];
+  const item = {
+    target: "roster.targetIds[0]",
+    pool: "conveneState[0]",
+    action: "pullNow",
+  };
+  const results = await plannerReply(
+    "Pull advice",
+    [
+      item,
+      { ...item, action: "wait" },
+      { ...item, target: "roster.ownedIds[0]" },
+      { ...item, pool: "conveneState[2]" },
+    ],
+    data
+  );
+  expect(results[0]).toContain("Pull for Augusta");
+  expect(results.slice(1).every((value) => hidden.test(value))).toBe(true);
+  const invalid = [
+    { confirmedBanners: [] },
+    { confirmedBanners: [{ ...banner, endsAt: now }] },
+    { confirmedBanners: [{ ...banner, startsAt: now + 50_000 }] },
+    { confirmedBanners: [{ ...banner, cardPoolType: 2 }] },
+    { confirmedBanners: [{ ...banner, featuredIds: [1204] }] },
+    { roster: { ownedIds: [1306], targetIds: [1306] } },
+    { conveneState: [{ ...pool, guaranteed: null }] },
+    { conveneState: [{ ...pool, pityExact: false }] },
+    { coverage: { ...data.coverage, poolsWithGaps: [1] } },
+  ];
+  await Promise.all(
+    invalid.map(async (change) => {
+      const [text] = await plannerReply("Pull advice", [item], {
+        ...data,
+        ...change,
+      });
+      expect(text).toMatch(hidden);
+    })
+  );
+  await expect(
+    plannerReply("Pull advice", [{ ...item, text: "invented" }], data)
+  ).rejects.toBeDefined();
 });

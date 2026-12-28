@@ -18,11 +18,11 @@ import { ActivePatch } from "@/game-data/status";
 import { runtime } from "@/lib/runtime";
 import { Solver } from "@/workers/solver-client";
 import { api } from "../../../../../../../convex/_generated/api";
-import type { ConfirmedBanner } from "../../../../../../../packages/shared-types/src/generated/ConfirmedBanner";
 import type { ConveneCoverage } from "../../../../../../../packages/shared-types/src/generated/ConveneCoverage";
 import type { ConvenePull } from "../../../../../../../packages/shared-types/src/generated/ConvenePull";
 import type { ConveneState } from "../../../../../../../packages/shared-types/src/generated/ConveneState";
 import type { Pool } from "../../../../../../../packages/shared-types/src/generated/Pool";
+import { BannerPages } from "./banner-pages";
 
 function Pity({
   coverage,
@@ -118,43 +118,7 @@ interface HistoryProps {
   target: HTMLDivElement;
 }
 
-function BannerPages({
-  banners = [],
-  cursor = null,
-  ...history
-}: HistoryProps & { banners?: ConfirmedBanner[]; cursor?: string | null }) {
-  const { cardPoolType } = history.coverage;
-  // Only the intervals matter, and a constant time lets players share the cached result.
-  const result = useQuery(api.gameData.bannersByPool, {
-    cardPoolType,
-    cursor,
-    now: { utc: 0, server: 0 },
-  });
-  if (!result) {
-    return createPortal(<p role="status">Loading banners…</p>, history.target);
-  }
-  const rows = banners.concat(
-    result.page.map(({ banner: { patchVersion, sourceUrl, ...row } }) => row)
-  );
-  if (!result.isDone) {
-    return (
-      <BannerPages {...history} banners={rows} cursor={result.continueCursor} />
-    );
-  }
-  const { coverage, pulls, patch, pool } = history;
-  return (
-    <Pity
-      coverage={coverage}
-      history={JSON.stringify({ coverage, pulls, banners: rows })}
-      patch={patch}
-      pool={pool}
-      target={history.target}
-    />
-  );
-}
-
 const pageSize = 50;
-
 function Timeline({
   pulls,
   gapEndsAt,
@@ -234,12 +198,22 @@ function History({
       {status === "Exhausted" && (
         <>
           <BannerPages
-            coverage={coverage}
-            patch={patch}
-            pool={pool}
-            pulls={results}
-            target={target}
-          />
+            cardPoolType={coverage.cardPoolType}
+            loading={createPortal(
+              <p role="status">Loading banners…</p>,
+              target
+            )}
+          >
+            {(banners) => (
+              <Pity
+                coverage={coverage}
+                history={JSON.stringify({ coverage, pulls: results, banners })}
+                patch={patch}
+                pool={pool}
+                target={target}
+              />
+            )}
+          </BannerPages>
           {results.length ? (
             <DetailRow
               title="Pull history"

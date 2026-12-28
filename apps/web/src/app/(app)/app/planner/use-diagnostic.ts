@@ -13,7 +13,7 @@ import { savedCost } from "../../echo-cost";
 import { scheduleRequest } from "../farming/use-plan";
 import { candidates } from "./candidates";
 
-export type Action = "farming" | "cleanup";
+export type Action = "farming" | "cleanup" | "pulls";
 const noGaps: ReturnType<typeof useAccount>["gaps"] = [];
 const members = [1306, 1204, 1503];
 const messages = {
@@ -32,7 +32,7 @@ function prepare(
   bundle: GameDataBundle,
   account: string,
   records: ReturnType<typeof useAccount>["records"],
-  action: Action,
+  action: Exclude<Action, "pulls">,
   balances: MaterialBalance[],
   daily: number | undefined,
   costLimit: number,
@@ -119,7 +119,7 @@ export function useDiagnostic(
   const issues = gaps.length ? gaps : noGaps;
   const input = useMemo(
     () =>
-      loading
+      loading || action === "pulls"
         ? undefined
         : prepare(
             bundle,
@@ -171,6 +171,9 @@ export function useDiagnostic(
     return () => controller.abort();
   }, [input, key, patch, registry, action]);
   const result = answer && answer.input === input ? answer.value : undefined;
+  if (action === "pulls") {
+    return {};
+  }
   if (typeof input === "string") {
     return { message: input };
   }
