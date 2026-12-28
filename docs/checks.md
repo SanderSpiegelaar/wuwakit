@@ -8,7 +8,7 @@ CI uses the committed Convex bindings and test-provided configuration. It needs 
 
 ## Browser
 
-After `bun install`, run `bun run --cwd apps/web playwright install chromium --only-shell` once. Run `just verify-e2e` from the repository root. Playwright needs ports 13000 and 18787 free and stops each server after its suite. No Cloudflare login or deployment is needed.
+After `bun install`, run `bun run --cwd apps/web playwright install chromium --only-shell` once. Run `just verify-e2e` from the repository root. The Workers preview runs every spec. Turbopack development runs only `solver`, `navigation` and `game-data`, which cover WASM loading and hydration. Playwright needs ports 13000 and 18787 free and stops each server after its suite. No Cloudflare login or deployment is needed.
 
 On 2026-12-26, Chromium headless shell 161.0.8219.4 on macOS arm64 passed both checks in 12.1 seconds including the builds.
 
