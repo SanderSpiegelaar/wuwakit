@@ -2,13 +2,14 @@ import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { cost, guides, imports, odds } from "@/app/routes";
 import { Tag } from "../components";
-import { EchoHero, pageMetadata, Table } from "../echo";
+import { EchoHero } from "../echo";
+import { Facts, productMetadata } from "../product";
 import { chance, premium, tiers } from "./data";
 import "./guides.css";
 
-export const metadata = pageMetadata(
-  guides,
-  "Wuthering Waves Echo Guides: Odds, Costs, Import | WuWaKit",
+export const metadata = productMetadata(
+  guides.path,
+  "Wuthering Waves Echo Guides: Odds, Costs, Import",
   "Look up the chance of every 5-star Echo substat value, the cost of each step to +25, and how to bring your Echoes into WuWaKit from any platform."
 );
 export default function Guides() {
@@ -87,8 +88,8 @@ export default function Guides() {
               Compare the imports <ArrowRight />
             </Link>
           </div>
-          <Table
-            head={["Import", "You play on", "Status"]}
+          <Facts
+            columns={["Import", "You play on", "Status"]}
             label="Imports"
             rows={[
               ["JSON file", "Any platform", "Available"],

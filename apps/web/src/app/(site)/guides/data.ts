@@ -48,19 +48,19 @@ export const savePremium: [string, string, string, string, string][] = [
   ["+15", "39,600", "103,000", "20", "14,300"],
   ["+20", "79,100", "63,500", "10", "8,350"],
 ];
-export const advanced = [
+export const advanced: [string, string, string, string, string][] = [
   ["+0 to +5", "Slot 1", "3,520", "10", "1,352"],
   ["+5 to +10", "Slot 2", "9,680", "10", "1,968"],
   ["+10 to +15", "Slot 3", "18,480", "10", "2,848"],
   ["+15 to +20", "Slot 4", "31,600", "10", "4,160"],
   ["Total", "4 slots", "63,280", "40", "10,328"],
 ];
-export const saveAdvanced = [
+export const saveAdvanced: [string, string, string, string, string][] = [
   ["+5", "3,520", "59,760", "30", "8,976"],
   ["+10", "13,200", "50,080", "20", "7,008"],
   ["+15", "31,680", "31,600", "10", "4,160"],
 ];
-export const medium = [
+export const medium: [string, string, string, string, string][] = [
   ["+0 to +5", "Slot 1", "1,760", "10", "676"],
   ["+5 to +10", "Slot 2", "4,840", "10", "984"],
   ["+10 to +15", "Slot 3", "9,240", "10", "1,424"],

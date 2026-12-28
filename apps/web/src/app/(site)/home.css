@@ -263,7 +263,7 @@
   text-decoration: none;
   background:
     linear-gradient(90deg, var(--color-panel) 34%, transparent),
-    right center / auto 100% no-repeat url("/site/drake.webp"),
+    right center / auto 100% no-repeat url("/site/electro-drake.webp"),
     var(--color-panel);
   border-radius: var(--radius-md);
 }

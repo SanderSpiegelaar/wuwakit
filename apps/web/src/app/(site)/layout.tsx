@@ -1,7 +1,7 @@
 import { Menu } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { appRoutes, origin, pages } from "../routes";
+import { appRoutes, origin, pages, repository } from "../routes";
 import { action } from "./components";
 import "./site.css";
 
@@ -62,16 +62,14 @@ function Footer() {
               {label}
             </Link>
           ))}
-          <a href="https://github.com/SanderSpiegelaar/wuwakit">
-            Source code (GPL-3.0)
-          </a>
+          <a href={repository}>Source code (GPL-3.0)</a>
         </nav>
         <p>
           WuWaKit is an unofficial fan project. It is not made by Kuro Games.
         </p>
         <p>
           Wuthering Waves © Kuro Games. Icons provided by alt3ri. Game data
-          compiled by Arikatsu.
+          compiled by Arikatsu. Frame data from WuwaLAB via Wuthering Tools.
         </p>
       </div>
     </footer>

@@ -34,6 +34,13 @@ test("sitemap lists the public pages and their HTML works without JavaScript", a
   async function checkDocument(path: string, url: string) {
     await visit(page, path);
     await expect(page.locator("h1")).toHaveCount(1);
+    const scripts = await page
+      .locator('script[type="application/ld+json"]')
+      .allTextContents();
+    expect(scripts.length, path).toBeGreaterThan(0);
+    for (const script of scripts) {
+      expect(() => JSON.parse(script), path).not.toThrow();
+    }
     const title = (await page.title()).trim();
     const description =
       (

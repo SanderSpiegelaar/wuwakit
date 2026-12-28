@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { appRoutes, imports } from "@/app/routes";
 import { action, Callout, Tag } from "../../components";
-import { CalculatorLink, EchoHero, pageMetadata, Table } from "../../echo";
+import { CalculatorLink, EchoHero } from "../../echo";
+import { Facts, productMetadata } from "../../product";
 import "./import.css";
-export const metadata = pageMetadata(
-  imports,
-  "Import Echoes from PC, Phone or Console | WuWaKit",
+export const metadata = productMetadata(
+  imports.path,
+  "Import Echoes from PC, Phone or Console",
   "Import a JSON backup from WuWaKit, Wuthering Tools or Tacet Lab. Review your gear and save it in this browser. Windows scanning and build cards are planned."
 );
 export default function Imports() {
@@ -22,8 +23,8 @@ export default function Imports() {
       </EchoHero>
       <div className="site-width echo-body import-guide">
         <section>
-          <Table
-            head={["You play on", "Import", "What you get", "Status"]}
+          <Facts
+            columns={["You play on", "Import", "What you get", "Status"]}
             label="Ways to import"
             rows={[
               [
@@ -62,8 +63,8 @@ export default function Imports() {
           <p>
             Choose a full account backup from the tool where you keep your gear.
           </p>
-          <Table
-            head={["Tool", "Where to get the file", "What to check"]}
+          <Facts
+            columns={["Tool", "Where to get the file", "What to check"]}
             label="JSON formats"
             rows={[
               [
@@ -134,6 +135,9 @@ export default function Imports() {
               game’s install folder. We make no guarantee about anti-cheat
               enforcement.
             </Callout>
+            <Link href="/echo-scanner">
+              See what the scanner shows and what it needs
+            </Link>
           </div>
           <div id="build-card">
             <h2>
@@ -160,6 +164,8 @@ export default function Imports() {
             <Link href={appRoutes.builds} prefetch={false}>
               Compare builds from your Echoes
             </Link>
+            <br />
+            <Link href="/echo-optimizer">How the Echo optimizer works</Link>
             <p>
               To check one Echo without an import, use the tuning calculator.
             </p>

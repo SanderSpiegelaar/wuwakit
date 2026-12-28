@@ -43,10 +43,15 @@ export const imports = {
 } as const;
 export const pages: readonly SitePage[] = [
   { path: "/", label: "Home" },
+  { path: "/echo-optimizer", label: "Optimizer", header: true },
+  { path: "/echo-scanner", label: "Scanner", header: true },
   tools,
   guides,
   calculator,
   odds,
   cost,
   imports,
+  { path: "/how-it-works", label: "How it works" },
 ];
+
+export const repository = "https://github.com/SanderSpiegelaar/wuwakit";

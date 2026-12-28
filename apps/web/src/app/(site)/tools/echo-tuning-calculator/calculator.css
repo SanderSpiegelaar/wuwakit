@@ -194,7 +194,7 @@
   z-index: -1;
   content: "";
   background:
-    right 15% center / auto 100% no-repeat url("/site/sovereign.webp"),
+    right 15% center / auto 100% no-repeat url("/site/false-sovereign.webp"),
     radial-gradient(ellipse at 75% 55%, var(--color-glow), transparent 40%);
   mask:
     linear-gradient(transparent, black 25% 60%, transparent),

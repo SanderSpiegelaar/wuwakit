@@ -1,32 +1,13 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { calculator, guides, origin, tools } from "../routes";
-import { action, DataTable, PageHero } from "./components";
+import { action, PageHero } from "./components";
+import { StructuredData } from "./product";
 import "./echo.css";
 
 interface Entry {
   label: string;
   path: string;
-}
-export function pageMetadata(
-  { path }: Entry,
-  title: string,
-  description: string
-): Metadata {
-  return {
-    title: { absolute: title },
-    description,
-    alternates: { canonical: path },
-    openGraph: {
-      title,
-      description,
-      url: path,
-      type: "website",
-      siteName: "WuWaKit",
-    },
-    twitter: { card: "summary_large_image", title, description },
-  };
 }
 export function EchoHero({
   page,
@@ -43,6 +24,11 @@ export function EchoHero({
   const trail = [parent, page];
   return (
     <div className="echo-hero" data-art={art}>
+      <StructuredData
+        name={title}
+        path={page.path}
+        type={page === calculator ? "WebApplication" : "WebPage"}
+      />
       <PageHero art={`/site/${art}.webp`} title={title}>
         {page !== guides && page !== tools && (
           <>
@@ -73,38 +59,5 @@ export function CalculatorLink() {
     <Link className={action} href={calculator.path}>
       Open the calculator
     </Link>
-  );
-}
-export function Table({
-  label,
-  head,
-  rows,
-}: {
-  label: string;
-  head: string[];
-  rows: ReactNode[][];
-}) {
-  return (
-    <DataTable label={label}>
-      <thead>
-        <tr>
-          {head.map((name) => (
-            <th key={name} scope="col">
-              {name}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map(([name, ...cells]) => (
-          <tr key={String(name)}>
-            <th scope="row">{name}</th>
-            {cells.map((cell, i) => (
-              <td key={head[i + 1]}>{cell}</td>
-            ))}
-          </tr>
-        ))}
-      </tbody>
-    </DataTable>
   );
 }

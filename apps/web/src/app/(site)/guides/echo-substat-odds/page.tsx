@@ -1,11 +1,12 @@
 import { odds } from "@/app/routes";
 import { DataTable } from "../../components";
-import { CalculatorLink, EchoHero, pageMetadata, Table } from "../../echo";
+import { CalculatorLink, EchoHero } from "../../echo";
+import { Facts, productMetadata } from "../../product";
 import { chance, names, tiers } from "../data";
 import "./odds.css";
-export const metadata = pageMetadata(
-  odds,
-  "Wuthering Waves Echo Substat Odds and Values | WuWaKit",
+export const metadata = productMetadata(
+  odds.path,
+  "Wuthering Waves Echo Substat Odds and Values",
   "Every 5-star Echo substat value in Wuthering Waves with its published chance, how the odds change with each slot, and what is unknown for 4-star Echoes."
 );
 
@@ -129,12 +130,12 @@ export default function Odds() {
               substat from the list, and the rest stay equally likely.
             </p>
           </div>
-          <Table
-            head={["Slot", "Substats left", "Chance of each one"]}
+          <Facts
+            columns={["Slot", "Substats left", "Chance of each one"]}
             label="Chances by slot"
             rows={[
               [
-                1,
+                "1",
                 <span className="pool-size" key="13">
                   <span style={{ width: "13ch" }} />
                   13
@@ -142,7 +143,7 @@ export default function Odds() {
                 "7.7%",
               ],
               [
-                2,
+                "2",
                 <span className="pool-size" key="12">
                   <span style={{ width: "12ch" }} />
                   12
@@ -150,7 +151,7 @@ export default function Odds() {
                 "8.3%",
               ],
               [
-                3,
+                "3",
                 <span className="pool-size" key="11">
                   <span style={{ width: "11ch" }} />
                   11
@@ -158,7 +159,7 @@ export default function Odds() {
                 "9.1%",
               ],
               [
-                4,
+                "4",
                 <span className="pool-size" key="10">
                   <span style={{ width: "10ch" }} />
                   10
@@ -166,7 +167,7 @@ export default function Odds() {
                 "10%",
               ],
               [
-                5,
+                "5",
                 <span className="pool-size" key="9">
                   <span style={{ width: "9ch" }} />9
                 </span>,
@@ -182,8 +183,8 @@ export default function Odds() {
           </p>
           <div>
             <p>Over all five slots of an empty Echo:</p>
-            <Table
-              head={["Result", "Chance"]}
+            <Facts
+              columns={["Result", "Chance"]}
               label="Five slots"
               rows={[
                 [

@@ -1,13 +1,14 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { cost, odds } from "@/app/routes";
-import { CalculatorLink, EchoHero, pageMetadata, Table } from "../../echo";
+import { CalculatorLink, EchoHero } from "../../echo";
+import { Facts, productMetadata } from "../../product";
 
 import { advanced, medium, premium, saveAdvanced, savePremium } from "../data";
 import "./cost.css";
-export const metadata = pageMetadata(
-  cost,
-  "Wuthering Waves Echo EXP and Tuner Cost to +25 | WuWaKit",
+export const metadata = productMetadata(
+  cost.path,
+  "Wuthering Waves Echo EXP and Tuner Cost to +25",
   "A 5-star Echo needs 142,600 Echo EXP, 50 Tuners and 24,260 Shell Credits to reach +25 with 5 substats. See each step and what stopping early saves."
 );
 
@@ -28,16 +29,16 @@ const savings = [
 function Costs({
   label,
   rows,
-  head = steps,
+  columns = steps,
 }: {
   label: string;
-  rows: ReactNode[][];
-  head?: string[];
+  rows: [string, ...ReactNode[]][];
+  columns?: string[];
 }) {
   return (
     <div className="cost-table">
       <p>Scroll to see all costs →</p>
-      <Table head={head} label={label} rows={rows} />
+      <Facts columns={columns} label={label} rows={rows} />
     </div>
   );
 }
@@ -57,8 +58,8 @@ export default function Cost() {
             tune.
           </p>
           <div className="cost-wide">
-            <Table
-              head={steps}
+            <Facts
+              columns={steps}
               label="5-star costs"
               rows={premium.map(([step, slot, exp, tuners, credits]) => [
                 step,
@@ -98,7 +99,7 @@ export default function Cost() {
             rest:
           </p>
           <Costs
-            head={savings}
+            columns={savings}
             label="5-star savings"
             rows={savePremium.map(([level, spent, ...saved]) => [
               level,
@@ -127,7 +128,11 @@ export default function Cost() {
           </p>
           <div className="echo-grid">
             <Costs label="4-star costs" rows={advanced} />
-            <Costs head={savings} label="4-star savings" rows={saveAdvanced} />
+            <Costs
+              columns={savings}
+              label="4-star savings"
+              rows={saveAdvanced}
+            />
           </div>
         </section>
         <section className="echo-grid">

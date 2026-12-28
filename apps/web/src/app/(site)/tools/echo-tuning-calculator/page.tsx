@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { appRoutes, calculator, cost, odds } from "@/app/routes";
 import { percent, sample } from "@/workers/tuning-example";
-import { EchoHero, pageMetadata, Table } from "../../echo";
+import { EchoHero } from "../../echo";
+import { Facts, productMetadata } from "../../product";
 import { Calculator } from "./calculator";
 import "./calculator.css";
-export const metadata = pageMetadata(
-  calculator,
-  "Echo Tuning Calculator: Substat Chances | WuWaKit",
+export const metadata = productMetadata(
+  calculator.path,
+  "Echo Tuning Calculator: Substat Chances",
   "Enter a 5-star Echo and the substats you want. See your chance on the next tune and over all remaining slots, with the Tuners, Echo EXP and Shell Credits."
 );
 
@@ -29,8 +30,8 @@ export default function Tuning() {
               Crit. DMG.
             </p>
           </div>
-          <Table
-            head={["Result", "Next tune", "Both remaining slots"]}
+          <Facts
+            columns={["Result", "Next tune", "Both remaining slots"]}
             label="Example for a +15 Echo"
             rows={[
               [
@@ -104,6 +105,8 @@ export default function Tuning() {
           <Link href={appRoutes.builds} prefetch={false}>
             Compare builds from your Echoes
           </Link>
+          <br />
+          <Link href="/echo-optimizer">How the Echo optimizer works</Link>
         </section>
       </div>
     </>

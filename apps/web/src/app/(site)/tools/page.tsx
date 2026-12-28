@@ -2,12 +2,13 @@ import Image from "next/image";
 import Link from "next/link";
 import { appRoutes, calculator, tools } from "@/app/routes";
 import { Tag } from "../components";
-import { CalculatorLink, EchoHero, pageMetadata } from "../echo";
+import { CalculatorLink, EchoHero } from "../echo";
+import { productMetadata } from "../product";
 import { RollStrip, SampleOdds } from "../sample";
 import "./tools.css";
-export const metadata = pageMetadata(
-  tools,
-  "Wuthering Waves Tools: Echo Tuning Chances | WuWaKit",
+export const metadata = productMetadata(
+  tools.path,
+  "Wuthering Waves Tools: Echo Tuning Chances",
   "See your chance to roll the Echo substats you want, and what the next tune costs, before you spend Tuners. Free, and you do not need an account."
 );
 
@@ -54,19 +55,25 @@ export default function Tools() {
             <Link href={appRoutes.builds} prefetch={false}>
               Compare builds
             </Link>
+            <br />
+            <Link href="/echo-optimizer">How the Echo optimizer works</Link>
           </div>
           <div>
-            {["sovereign", "hurriclaw", "heron", "predator", "traffic"].map(
-              (name) => (
-                <Image
-                  alt=""
-                  height={160}
-                  key={name}
-                  src={`/site/${name}.webp`}
-                  width={160}
-                />
-              )
-            )}
+            {[
+              "false-sovereign",
+              "hurriclaw",
+              "heron",
+              "predator",
+              "traffic",
+            ].map((name) => (
+              <Image
+                alt=""
+                height={160}
+                key={name}
+                src={`/site/${name}.webp`}
+                width={160}
+              />
+            ))}
           </div>
         </section>
       </div>

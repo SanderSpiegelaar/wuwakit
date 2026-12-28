@@ -1,0 +1,112 @@
+.scanner {
+  --world: url("/site/scanner-sky.webp");
+  --portrait:
+    url("/site/electro-drake.webp") right 3% bottom / 60% auto no-repeat;
+  --tablet-size: 64% auto;
+  --mobile-art:
+    url("/site/electro-drake.webp") right 15% bottom / auto 85% no-repeat;
+}
+.scanner .page-hero > div {
+  max-width: min(53%, 32rem);
+}
+.scanner .page-hero .site-callout,
+.scanner .site-callout div {
+  max-width: 100%;
+  font-size: 1rem;
+}
+.overlay-scene {
+  display: flex;
+  gap: 3%;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: 32vw;
+  padding: 2rem 5%;
+  margin-top: 2rem;
+  background:
+    linear-gradient(0deg, var(--color-ground), transparent 35%),
+    url("/site/game.webp") center / cover;
+}
+.overlay-scene > * {
+  width: 32%;
+  padding: 1.5rem;
+  color: var(--color-ink);
+  background: var(--color-ground);
+  border-radius: var(--radius-md);
+}
+.overlay-scene strong,
+.overlay-scene span:not(.site-tag) {
+  display: block;
+  padding: 0.75rem 0;
+}
+.overlay-scene span:not(.site-tag) {
+  border-top: 1px solid var(--color-rule);
+}
+.scanner .overlay-scene div {
+  padding-bottom: 25%;
+  font: 650 var(--text-lead) / 1.2 var(--font-display);
+  background:
+    linear-gradient(var(--color-ground), transparent),
+    url("/site/heron.webp") center bottom / contain no-repeat var(--color-panel);
+}
+.setup {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2rem;
+  margin-top: 2rem;
+  counter-reset: step;
+}
+.setup li {
+  counter-increment: step;
+  border-top: 2px solid var(--color-accent);
+}
+.setup li::before {
+  display: block;
+  font: 650 var(--text-h1) / 1.5 var(--font-display);
+  color: var(--color-accent);
+  content: counter(step);
+}
+.scanner-panel {
+  padding: clamp(1rem, 3vw, 3rem);
+  background: var(--color-panel);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-md);
+}
+.scanner-panel ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 1rem;
+}
+.scanner .scanner-panel li {
+  display: block;
+  padding: 0;
+  border: 0;
+}
+.scanner-panel svg {
+  display: block;
+  margin-bottom: 0.75rem;
+}
+@media (max-width: 62rem) {
+  .overlay-scene > * {
+    width: 45%;
+  }
+}
+@media (max-width: 43.75rem) {
+  .scanner .page-hero > div {
+    max-width: 100%;
+  }
+  .setup {
+    grid-template-columns: 1fr;
+  }
+  .overlay-scene {
+    display: grid;
+    gap: 1rem;
+    padding: 3rem 1rem;
+  }
+  .overlay-scene > * {
+    width: 100%;
+    padding: 1rem;
+  }
+  .scanner .overlay-scene div {
+    padding-bottom: 10rem;
+  }
+}
