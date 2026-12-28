@@ -38,7 +38,6 @@ Checked on December 26, 2026 against the [Convex limits](https://docs.convex.dev
 
 **Do.**
 
-- Today `convex/` holds only `_generated/` and `tsconfig.json`. The root `vitest.config.ts` already has a `convex` project.
 - Add `convex/schema.ts` with `gameVersions` and `gameEntities`, their fields, and their indexes from [Convex tables](../backend/game-data.md#convex-tables). The manifest fields are optional.
 - Add `convex/gameData.ts:activeVersion`, a public query that returns the active row or `null`.
 - Load test modules as [`convex/AGENTS.md`](../../convex/AGENTS.md) says. The glob in the Convex docs matches nothing here.

@@ -1,6 +1,6 @@
 # Solver tickets
 
-Covers `crates/wuwa-formulas`, `crates/wuwa-solver`, and the `crates/wuwa-wasm` bindings: combat math, build and team search, Echo tuning, farming, Convene pity, and the computed part of `AccountDiagnostic`. The guide is [Combat math and optimization](../core/optimizer.md). All three crates exist as scaffolding only. `wuwa-wasm` has one `add` function that the browser worker already calls.
+Covers `crates/wuwa-formulas`, `crates/wuwa-solver`, and the `crates/wuwa-wasm` bindings: combat math, build and team search, Echo tuning, farming, Convene pity, and the computed part of `AccountDiagnostic`. The guide is [Combat math and optimization](../core/optimizer.md).
 
 | ID | Title | Phase | Size (S/M/L) | Needs |
 | --- | --- | --- | --- | --- |

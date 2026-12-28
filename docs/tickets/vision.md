@@ -2,8 +2,6 @@
 
 `crates/wuwa-vision` turns a captured frame into accepted observations: capture, normalization, anchors, icon hashes, OCR, validation, stability, and the fixture suite. It draws no HUD and stores nothing. The desktop area owns both. Guides: [Watch Mode](../desktop/scanner.md), [fixtures](../desktop/fixtures.md), [scanner manifest](../backend/game-data.md#scanner-manifest).
 
-The crate has only a doc comment in `src/lib.rs` and an empty `debug-artifacts` feature. `just verify-vision` and `just verify-win-compile` already exist in the `justfile`.
-
 | ID | Title | Phase | Size (S/M/L) | Needs |
 | --- | --- | --- | --- | --- |
 | VIS-01 | Organize the first recordings | 1 | M | none |
