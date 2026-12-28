@@ -67,7 +67,10 @@ export function batches(rows: ReturnType<typeof entityRows>) {
     if (bytes + overhead > 4 * 1024 * 1024) {
       throw fail("Entity exceeds batch limit");
     }
-    if (group.length === 500 || size + bytes + 1 > 4 * 1024 * 1024) {
+    if (
+      group.length === 500 ||
+      size + bytes + Number(group.length > 0) > 4 * 1024 * 1024
+    ) {
       bodies.push(`${prefix}${group.join(",")}]}`);
       group = [];
       size = overhead;

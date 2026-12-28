@@ -195,6 +195,24 @@ async function mock(fault: string) {
   };
 }
 
+test("an exact-limit first row does not emit an empty batch", () => {
+  const [row] = rows;
+  if (!row) {
+    throw new Error("Missing fixture");
+  }
+  const limit = 4 * 1024 * 1024;
+  const overhead = Buffer.byteLength('{"table":"gameEntities","rows":[]}');
+  const base = Buffer.byteLength(JSON.stringify({ ...row, payloadJson: "" }));
+  const exact = {
+    ...row,
+    payloadJson: "a".repeat(limit - overhead - base),
+  };
+  expect(Buffer.byteLength(JSON.stringify(exact)) + overhead).toBe(limit);
+  const bodies = batches([exact]);
+  expect(bodies).toHaveLength(1);
+  expect(Buffer.byteLength(bodies[0] ?? "")).toBe(limit);
+});
+
 test("an absent icon credit prevents all writes, even for an existing report", async () => {
   const server = await mock("success");
   const original = sources.alt3ri;
