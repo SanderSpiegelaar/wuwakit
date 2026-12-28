@@ -412,6 +412,34 @@ test("the daily job clears receipts after 30 days without a new sync", async () 
   }
 });
 
+test("synced Echo pages omit untrusted fingerprints and storage keeps them", async () => {
+  const t = setup();
+  const { send, user } = await pair(t);
+  const fields = {
+    cost: 4,
+    rarity: 5,
+    level: 25,
+    sonataId: 1,
+    mainStat: { key: "crit_rate", value: 22 },
+    substats: [],
+    fingerprint: "a".repeat(64),
+  } as const;
+  expect((await send("1", echo(a, fields))).status).toBe(200);
+  const [stored] = await t.run((ctx) => ctx.db.query("echoes").collect());
+  expect(stored?.fingerprint).toBe(fields.fingerprint);
+  const [listed] = (await user.query(api.account.listEchoes, page)).page;
+  expect(listed).toEqual({
+    instanceId: a,
+    echoId: 10,
+    cost: 4,
+    rarity: 5,
+    level: 25,
+    sonataId: 1,
+    mainStat: { key: "crit_rate", value: 22 },
+    substats: [],
+  });
+});
+
 test("250 complete Echo inserts and replacements fit transaction limits", async () => {
   const t = convexTest({
     schema,
