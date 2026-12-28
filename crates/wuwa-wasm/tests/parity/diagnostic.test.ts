@@ -229,3 +229,32 @@ test("action goldens cover every Rust field in the planner contract", () => {
   }
   expect([...expected].filter((path) => !actual.has(path))).toEqual([]);
 });
+
+test("cleanup starts fresh after inventory B and retains A when B repeats", () => {
+  initSync({ module: read("../../pkg/wuwakit_wasm_bg.wasm") });
+  const session = new Session(parity_bundle());
+  try {
+    const gear = JSON.parse(read("account.json").toString());
+    session.loadAccount(JSON.stringify(gear), Uint32Array.of(1306, 1204, 1503));
+    function tune(index: number) {
+      const request = {
+        kind: "tune",
+        instanceId: gear.echoes[index].instanceId,
+        costLimit: 12,
+        shortlist: 5,
+      };
+      session.start(JSON.stringify(request));
+      while (!session.step(4096)) {
+        // Finish the current tune.
+      }
+    }
+    tune(1);
+    session.beginCleanup();
+    tune(0);
+    tune(1);
+    const result = session.diagnostic('{"action":"cleanup"}');
+    expect(result.topUnrolledEchoCandidates).toHaveLength(2);
+  } finally {
+    session.free();
+  }
+}, 30_000);

@@ -9,7 +9,7 @@ export async function runFixture(show: (text: string) => void) {
   if (
     saved?.provider !== "Custom" ||
     !provider ||
-    new URL(saved.baseUrl).hostname !== "127.0.0.1"
+    new URL(saved.baseUrl).hostname !== "127.0.0.2"
   ) {
     return;
   }

@@ -21,10 +21,31 @@ const endpoints = {
 
 const loopback = /^127(?:\.\d{1,3}){3}$/u;
 
+const trailingDots = /\.+$/u;
+function canonical(host: string) {
+  return host.toLowerCase().replace(trailingDots, "");
+}
+function backend(hostname: string) {
+  const host = canonical(hostname);
+  const configured = [
+    typeof window === "undefined" ? undefined : window.location.hostname,
+    URL.parse(process.env.NEXT_PUBLIC_CONVEX_URL ?? "")?.hostname,
+    URL.parse(process.env.NEXT_PUBLIC_CONVEX_SITE_URL ?? "")?.hostname,
+  ];
+  return (
+    !host ||
+    configured.some((value) => value && canonical(value) === host) ||
+    ["wuwakit.com", "convex.cloud", "convex.site"].some(
+      (domain) => host === domain || host.endsWith(`.${domain}`)
+    )
+  );
+}
+
 export function destination(provider: Provider, baseUrl: string) {
   const url = URL.parse(provider === "Custom" ? baseUrl : endpoints[provider]);
   if (
     !url ||
+    backend(url.hostname) ||
     url.username ||
     url.password ||
     url.href.includes("?") ||

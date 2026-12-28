@@ -182,6 +182,7 @@ test("foreground work interrupts a Tune and retries it after the cursor is free"
   const foreground = Effect.runPromise(
     client.solve("import", patch, review, registry)
   );
+  expect(registry.get(progress("row"))).toBeNull();
   await foreground;
   resolveStep({ result: { outcome: "noTuningData" }, gaps: [] });
   expect(await first).toEqual(done);

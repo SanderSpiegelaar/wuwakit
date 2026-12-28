@@ -93,14 +93,14 @@ for (const provider of [...providers, "Blocked"] as const) {
       res
         .writeHead(200, { "Content-Type": "text/event-stream" })
         .end(stream(provider));
-    }).listen(0, "127.0.0.1");
+    }).listen(0, "127.0.0.2");
     try {
       await once(server, "listening");
       const address = server.address();
       if (!address || typeof address === "string") {
         throw new Error("Missing port");
       }
-      const base = new URL(`http://127.0.0.1:${address.port}/v1`);
+      const base = new URL(`http://127.0.0.2:${address.port}/v1`);
       const assertPrivate = await watchKey(page, key, [base]);
       await context.routeWebSocket("ws://127.0.0.1:3210/**", () => undefined);
       await page.goto("/provider");

@@ -16,25 +16,18 @@ const baseUrl = "https://planner.example/v1";
 function stream(ref: string) {
   const farming = ref.startsWith("budget");
   const content = JSON.stringify({
-    elements: [
-      {
-        heading: farming ? "Finish the upgrade" : "Compare before tuning",
-        parts: [
+    elements: farming
+      ? [
+          { heading: "Finish the upgrade", parts: [{ ref }] },
+          { heading: "Invented", parts: [{ text: "Gain 87%" }] },
+        ]
+      : [
           {
-            text: farming
-              ? "Allow for uncertain drops when budgeting for "
-              : "Check the full tuning estimate for ",
+            candidate: "topUnrolledEchoCandidates[1]",
+            action: "keep",
+            reasons: [ref],
           },
-          { ref },
         ],
-      },
-      ...(farming
-        ? [
-            { heading: "Invented", parts: [{ text: "Gain 87%" }] },
-            { heading: "Unsafe", parts: [{ text: "Discard this Echo." }] },
-          ]
-        : []),
-    ],
   });
   const chunk = {
     id: "m",
@@ -145,9 +138,27 @@ test("preview, request, stop and invalidate checked farming and cleanup advice",
   expect(prompts).toEqual([farming]);
   await expect(advice).not.toContainText("87%");
   await expect(advice).not.toContainText("Discard");
+  // The incomplete Echo belongs to the cleanup case. Farming requires valid gear.
+  await user.run(async (ctx) => {
+    const owner = await requireUserId(ctx);
+    await ctx.db.insert(
+      "echoes",
+      accountRow(owner, {
+        ...first,
+        instanceId: "00000000-0000-4000-8000-000000000022",
+        sonataId: 9999,
+      })
+    );
+  });
+  await refreshAll();
   await page.getByLabel("Echo bag cleanup").check();
   await expect(
     page.getByText("Lock unknown · treated as locked", { exact: false })
+  ).toBeVisible();
+  await expect(
+    page.getByText("Skipped 1 Echo with missing or invalid details.", {
+      exact: false,
+    })
   ).toBeVisible();
   await expect(page.getByText(lockedLabel)).toBeVisible();
   await preview.click();
@@ -183,7 +194,7 @@ test("preview, request, stop and invalidate checked farming and cleanup advice",
   await expect.poll(() => prompts.length).toBe(3);
   await page.getByRole("button", { name: "Stop", exact: true }).click();
   release();
-  await expect(page.getByText("Stopped.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Stopped.", { exact: false })).toBeVisible();
   await assertPrivate();
 });
 

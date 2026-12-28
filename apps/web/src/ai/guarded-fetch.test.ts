@@ -1,6 +1,7 @@
 import { once } from "node:events";
 import { createServer } from "node:http";
 import { afterEach, expect, test, vi } from "vitest";
+import { saveConfig } from "./config";
 import { guardedFetch } from "./guarded-fetch";
 
 const base = "https://provider.test/v1";
@@ -94,4 +95,41 @@ test("refuses a real redirect without contacting its target", async () => {
   } finally {
     server.close();
   }
+});
+
+test("canonical backend hosts are refused on save and send", async () => {
+  vi.stubGlobal("window", { location: new URL(app) });
+  vi.stubEnv("NEXT_PUBLIC_CONVEX_URL", "https://api.test");
+  vi.stubEnv("NEXT_PUBLIC_CONVEX_SITE_URL", "https://site.test");
+  const setItem = vi.fn();
+  vi.stubGlobal("localStorage", { setItem });
+  const send = vi.fn();
+  vi.stubGlobal("fetch", send);
+  await Promise.all(
+    [
+      "wuwakit.com.",
+      "cdn.WuWaKit.com",
+      "convex.cloud",
+      "a.convex.site.",
+      "abc.convex.cloud.",
+      "APP.test.:9090",
+      "site.test.",
+      "api.test:8888",
+    ].map(async (host) => {
+      const url = new URL(`https://${host}/v1`).href;
+      expect
+        .soft(
+          saveConfig({
+            provider: "Custom",
+            apiKey: "",
+            model: "mock",
+            baseUrl: url,
+          })
+        )
+        .toBe(false);
+      await expect.soft(guardedFetch(url)(url)).rejects.toThrow("refused");
+    })
+  );
+  expect(setItem).not.toHaveBeenCalled();
+  expect(send).not.toHaveBeenCalled();
 });

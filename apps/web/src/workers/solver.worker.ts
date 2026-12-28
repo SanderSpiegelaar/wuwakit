@@ -20,8 +20,52 @@ let session: Session | undefined;
 
 type Search = Extract<SolverRequest, { kind: "search" }>;
 let planner: Input["planner"];
-let tuning: Extract<SolverRequest, { kind: "tune" }> | undefined;
-let nextEcho = 0;
+let cleanup: ReturnType<typeof cleanupBatch> | undefined;
+
+// Keep the entire batch on the queued cursor. Yield between Echoes and Rust steps.
+function cleanupBatch(
+  current: Session,
+  request: Extract<SolverRequest, { kind: "tune" }>,
+  remaining: string[]
+) {
+  current.beginCleanup();
+  const ids = [request.instanceId, ...remaining];
+  let index = 0;
+  let failedEchoes = 0;
+  let started = false;
+  let lastResult: ReturnType<Session["result"]>;
+  return (): Step => {
+    try {
+      if (!started) {
+        current.start(JSON.stringify({ ...request, instanceId: ids[index] }));
+        started = true;
+      }
+      if (!current.step(1024)) {
+        return { progress: index };
+      }
+      lastResult = current.result();
+    } catch (error) {
+      if (!(error && typeof error === "object" && "code" in error)) {
+        throw error;
+      }
+      failedEchoes += 1;
+    }
+    index += 1;
+    started = false;
+    if (index < ids.length) {
+      return { progress: index };
+    }
+    return {
+      result: lastResult ?? { outcome: "noTuningData" },
+      gaps,
+      failedEchoes,
+      diagnostic: lastResult
+        ? current.diagnostic('{"action":"cleanup"}')
+        : undefined,
+    };
+  };
+}
+
 let comparisonRequest: Search | null = null;
 let gaps: Solution["gaps"] = [];
 
@@ -60,23 +104,18 @@ function step(keepBest = false): Step {
   if (!session) {
     throw new Error("Bundle unavailable");
   }
+  if (cleanup) {
+    return cleanup();
+  }
   if (keepBest) {
     session.cancel();
   } else if (!session.step(1024)) {
     return {
-      progress: planner?.action === "cleanup" ? nextEcho : session.progress(),
+      progress: session.progress(),
     };
   }
   const result = session.result();
   if (planner) {
-    if (planner.action === "cleanup" && tuning) {
-      const instanceId = planner.remaining[nextEcho];
-      if (instanceId) {
-        nextEcho += 1;
-        session.start(JSON.stringify({ ...tuning, instanceId }));
-        return { progress: nextEcho };
-      }
-    }
     return {
       result,
       gaps,
@@ -130,9 +169,12 @@ const api = {
       return { result: null, document, gaps };
     }
     planner = batch;
-    tuning = request.kind === "tune" ? request : undefined;
-    nextEcho = 0;
+    cleanup = undefined;
     gaps = session.loadAccount(account, Uint32Array.from(requested));
+    if (batch?.action === "cleanup" && request.kind === "tune") {
+      cleanup = cleanupBatch(session, request, batch.remaining);
+      return cleanup();
+    }
     const json = JSON.stringify(request);
     comparisonRequest = compare && request.kind === "search" ? request : null;
     session.start(json);
