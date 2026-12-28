@@ -121,13 +121,8 @@ async fn query(
     if !response.status().is_success() {
         return Err(Error::Rejected);
     }
-    let reply: Reply = response.json().await.map_err(|e| {
-        if e.is_decode() {
-            Error::InvalidResponse
-        } else {
-            Error::Network
-        }
-    })?;
+    let bytes = response.bytes().await.map_err(|_| Error::Network)?;
+    let reply: Reply = serde_json::from_slice(&bytes).map_err(|_| Error::InvalidResponse)?;
     if reply.code != 0 {
         // Only one tracker saw this combination. It may also mean another failure.
         if reply.code == -1 && reply.message == "请求游戏获取日志异常!" && reply.data.is_empty()

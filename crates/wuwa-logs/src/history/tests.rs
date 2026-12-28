@@ -78,6 +78,15 @@ async fn import(replies: &[(u8, &str)]) -> PoolResults {
             if body.is_empty() {
                 continue;
             }
+            if body == "truncated" {
+                let reply = format!(
+                    "HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{}",
+                    SUCCESS.len(),
+                    &SUCCESS[..SUCCESS.len() / 2]
+                );
+                socket.write_all(reply.as_bytes()).await.unwrap();
+                continue;
+            }
             let status = if body == "redirect" {
                 "307 Temporary Redirect\r\nLocation: http://127.0.0.1:1/other"
             } else {
@@ -156,6 +165,12 @@ async fn unknown_server_is_rejected() {
     let mut convene = bundle(&[1]);
     convene.servers.clear();
     assert_eq!(fetch(&history(), &convene).await, Err(Error::UnknownServer));
+}
+
+#[tokio::test]
+async fn truncated_body_is_a_network_error() {
+    let results = import(&[(1, "truncated")]).await;
+    assert_eq!(results[&1], Err(Error::Network));
 }
 
 #[tokio::test]

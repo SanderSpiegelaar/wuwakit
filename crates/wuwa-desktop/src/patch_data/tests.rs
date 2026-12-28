@@ -202,6 +202,25 @@ async fn prune_only_owned_versions_and_recover_corrupt_active() -> Result<()> {
 }
 
 #[tokio::test]
+async fn foreign_directory_is_not_replaced() -> Result<()> {
+    let local = tempfile::tempdir()?;
+    let root = local.path().join("wuwakit/patches");
+    let foreign = root.join(FIRST);
+    fs::create_dir_all(&foreign)?;
+    fs::write(foreign.join(DATA), BUNDLE)?;
+    let paths = Paths::acquire(local.path())?;
+    let err = serve(&paths, FIRST, BUNDLE, Bundle, FILES)
+        .await
+        .err()
+        .unwrap();
+    assert!(err.to_string().contains("does not own"));
+    assert_eq!(fs::read(foreign.join(DATA))?, BUNDLE);
+    assert_eq!(fs::read_dir(&root)?.count(), 1);
+    assert_eq!(Store::open(&paths).await?.versions().await?, (None, None));
+    Ok(())
+}
+
+#[tokio::test]
 async fn late_manifest_is_fetched_and_keeps_the_rollback_version() -> Result<()> {
     let local = tempfile::tempdir()?;
     install(local.path(), FIRST).await?;
