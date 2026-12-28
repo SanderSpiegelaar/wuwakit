@@ -317,6 +317,37 @@ test.each([
 ])("refuses %s", (_label, input) => {
   expect(() => run(input)).toThrow();
 });
+test("refuses stack frames that do not increase", () => {
+  const windows = content.windows.map((w) =>
+    w.effectId === "augusta-crown"
+      ? {
+          ...w,
+          stacksFrom: [
+            [276, 1],
+            [840, 4],
+            [733, 2],
+          ],
+        }
+      : w
+  );
+  expect(() => run({ ...content, windows })).toThrow("stack frames");
+  const locked = content.windows.map((w) =>
+    w.effectId === "weapon-21010046-def_ignore-heavy" && w.withoutInherentSkill
+      ? {
+          ...w,
+          withoutInherentSkill: {
+            ...w.withoutInherentSkill,
+            stacksFrom: [
+              [733, 1],
+              [733, 2],
+            ],
+          },
+        }
+      : w
+  );
+  expect(() => run({ ...content, windows: locked })).toThrow("stack frames");
+});
+
 test.each([1_306_210_201, 1_306_311_202, 1_306_420_203, 1_306_690_201])(
   "refuses Augusta's stronger row %i",
   (hitId) => {
