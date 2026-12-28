@@ -1,6 +1,9 @@
 set shell := ["sh", "-eu", "-c"]
 set windows-shell := ["powershell.exe", "-NoLogo", "-Command"]
 
+# CI sets this to `mbx`, which caches compiler work.
+cargo := env("CARGO_CMD", "cargo")
+
 # List available recipes when running bare `just`
 default:
     @just --list
@@ -8,8 +11,8 @@ default:
 # Fast Rust lint + test loop
 verify-rust:
     cargo fmt --all --check
-    cargo clippy --locked --workspace --all-targets -- -D warnings
-    cargo nextest run --locked --workspace
+    {{cargo}} clippy --locked --workspace --all-targets -- -D warnings
+    {{cargo}} nextest run --locked --workspace
 
 # Cross-check Windows-only capture & overlay code from macOS
 verify-win-compile:
@@ -35,7 +38,7 @@ verify-e2e: verify-wasm
 # Replay golden stills with overlays. Set OCR_MODEL to include the model-backed tests.
 # Builds the whole workspace so that it reuses the verify-rust build.
 verify-vision $VISION_DEBUG="1":
-    cargo nextest run --locked --workspace -E 'package(wuwakit-vision)' --success-output immediate {{if env("OCR_MODEL", "") != "" { "--run-ignored all" } else { "" }}}
+    {{cargo}} nextest run --locked --workspace -E 'package(wuwakit-vision)' --success-output immediate {{if env("OCR_MODEL", "") != "" { "--run-ignored all" } else { "" }}}
 
 # Lint, typecheck, and test Next.js + Convex
 verify-web: verify-wasm

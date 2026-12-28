@@ -50,6 +50,7 @@ jobs:
         os: [ ubuntu-24.04, windows-2025, macos-15 ]
     runs-on: ${{ matrix.os }}
     env:
+      CARGO_CMD: mbx
       OCR_SHA256: b5f833dfc5d0eb71da397b4efa06ebeee9b431b690a47d6af40d77d8eabc557f
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -59,10 +60,12 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y pkg-config libfontconfig-dev libwayland-dev libx11-xcb-dev libxkbcommon-x11-dev
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      # Caches Cargo's target directory and the incremental state of our own crates.
+      # A pull request restores main's cache.
+      - uses: jdx/mr-boxington-action@fa2438baea736deb5fc7c78eb80d1d1625f34bed # v1.10.2
         with:
-          # A pull request restores main's cache.
-          save-if: ${{ github.event_name != 'pull_request' }}
+          version: 2.6.1
+          save-on-workflow-dispatch: true
       - uses: taiki-e/install-action@fa9a24974447b01f323a039fb99616ba813a2037 # v2.91.10
         with:
           tool: just@1.60.0,cargo-nextest@0.9.154
