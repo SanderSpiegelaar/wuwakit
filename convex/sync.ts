@@ -15,6 +15,7 @@ import {
   otherVersion,
   resonatorError,
   resonatorState,
+  uint,
   uuid,
   weaponError,
   weaponItem,
@@ -45,10 +46,7 @@ function changeError(item: Change): ValidationCode | undefined {
     const n = Number(item.id);
     const valid =
       item.kind === "resonator"
-        ? Number.isInteger(n) &&
-          n >= 0 &&
-          n <= 0xff_ff_ff_ff &&
-          String(n) === item.id
+        ? uint(n, 0xff_ff_ff_ff) && String(n) === item.id
         : uuid.test(item.id);
     return valid ? undefined : "INVALID_FIELD";
   }
