@@ -1,5 +1,4 @@
 use serde_json::{Value, json};
-use uuid::Uuid;
 use wuwakit_schema::{
     GameDataBundle, StatKey, StatRoll,
     ValidationCode::*,
@@ -8,6 +7,10 @@ use wuwakit_schema::{
     import::{ImportSource, plan_import},
     parse_bundle,
 };
+
+mod common;
+
+use common::fresh as ids;
 
 const SAMPLE: &str = include_str!("interchange/tools.json");
 const CHANGED: &str = include_str!("interchange/tools-changed.json");
@@ -38,13 +41,6 @@ fn bundle() -> GameDataBundle {
         b.echo_tables.substats.push(row);
     }
     b
-}
-fn ids() -> impl FnMut() -> Uuid {
-    let mut next = 0;
-    move || {
-        next += 1;
-        Uuid::from_u128(next)
-    }
 }
 fn read(json: &str, b: &GameDataBundle) -> (WosDocument, Vec<String>) {
     let source = import(json, b, ids()).unwrap();

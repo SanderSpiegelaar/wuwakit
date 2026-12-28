@@ -10,18 +10,14 @@ use wuwakit_schema::{
     parse_bundle,
 };
 
+mod common;
+
+use common::fresh;
+
 const SAMPLE: &str = include_str!("interchange/tacet-r2.json");
 
 const DATE: &str = "2026-12-27T16:54:34.276Z";
 const MS: u64 = 1_798_390_474_276;
-
-fn fresh() -> impl FnMut() -> Uuid {
-    let mut next = 0;
-    move || {
-        next += 1;
-        Uuid::from_u128(next)
-    }
-}
 
 // Give each item its backup ID again, so exports compare with the committed files.
 fn ids(file: &str) -> impl FnMut() -> Uuid {
