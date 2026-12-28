@@ -75,7 +75,7 @@ pub struct Manifest {
     pub(crate) rover: HashMap<u32, u32>,
 }
 
-fn check(bytes: &[u8], expected: &str) -> Result<(), String> {
+pub(crate) fn check(bytes: &[u8], expected: &str) -> Result<(), String> {
     if expected.len() != 64
         || !expected.bytes().all(|b| b.is_ascii_hexdigit())
         || Sha256::digest(bytes)
