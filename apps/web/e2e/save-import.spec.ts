@@ -72,8 +72,12 @@ test("account review keeps the chosen ID and unseen fields, then repeats without
     weapons: [{ instanceId: crypto.randomUUID(), weaponId: 2, rank: 2 }],
   };
   const save = await review(page, incoming);
-  await expect(save).toBeDisabled();
-  await page.getByRole("combobox").selectOption(weapon.instanceId);
+  await expect(
+    page.getByRole("button", { name: "Yes, the same one" })
+  ).toBeVisible();
+  await expect(save).toHaveCount(0);
+  await page.getByRole("button", { name: "Yes, the same one" }).click();
+  await page.locator("summary").filter({ hasText: "Updated" }).click();
   await expect(page.getByText("Rank · 1 to 2")).toBeVisible();
   await save.press("Enter");
   await expect(page.getByText("Saved to account.")).toBeVisible();

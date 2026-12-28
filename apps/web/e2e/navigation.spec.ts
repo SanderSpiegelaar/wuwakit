@@ -21,7 +21,14 @@ for (const width of [375, 1280]) {
   test(`navigate by keyboard at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 812 });
     const nav = page.getByRole("navigation", { name: "Main" });
-    const sections = ["Builds", "Echoes", "Squads", "Convene", "Account"];
+    const sections = [
+      "Builds",
+      "Echoes",
+      "Squads",
+      "Convene",
+      "Import my gear",
+      "Account",
+    ];
     for (const [index, name] of sections.entries()) {
       // biome-ignore lint/performance/noAwaitInLoops: Start each keyboard walk on Builds.
       await page.goto("/");

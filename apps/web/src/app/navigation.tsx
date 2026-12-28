@@ -10,6 +10,7 @@ const pages = [
   { href: "/echoes", name: "Echoes" },
   { href: "/app/squads", name: "Squads" },
   { href: "/app/convene", name: "Convene" },
+  { href: "/app/import", name: "Import my gear" },
   { href: "/account", name: "Account" },
 ];
 
@@ -46,7 +47,7 @@ export function Navigation() {
         {pages.map(({ href, name }) => (
           <Link
             aria-current={section === href ? "page" : undefined}
-            className="text-muted-foreground decoration-primary hover:text-foreground aria-[current=page]:text-foreground flex min-h-11 items-center font-medium decoration-2 underline-offset-[9px] hover:underline aria-[current=page]:underline min-[1101px]:last:ml-auto"
+            className="text-muted-foreground decoration-primary hover:text-foreground aria-[current=page]:text-foreground flex min-h-11 items-center font-medium decoration-2 underline-offset-[9px] hover:underline aria-[current=page]:underline min-[1101px]:nth-last-2:ml-auto"
             href={href}
             key={href}
             onClick={() => setOpen(false)}
