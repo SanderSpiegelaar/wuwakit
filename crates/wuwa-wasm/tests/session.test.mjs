@@ -49,6 +49,21 @@ const account = {
   ],
 };
 
+const baseSearch = {
+  kind: "search",
+  resonatorId,
+  scenario: null,
+  stage: null,
+  costLimit: 12,
+  energyRegenFloorPct: null,
+  critRateFloorPct: null,
+  include: [],
+  exclude: [],
+  shortlist: null,
+};
+
+const tune = { kind: "tune", instanceId, costLimit: 12, shortlist: null };
+
 function fixture() {
   const b = JSON.parse(read("../../../tests/golden/bundle/valid.json"));
   const [entities, mainStats] = JSON.parse(
@@ -136,16 +151,8 @@ test("cancel and reuse one snapshot for search, evaluation and advice", () => {
       []
     );
     const search = JSON.stringify({
-      kind: "search",
-      resonatorId,
-      costLimit: 12,
+      ...baseSearch,
       include: [instanceId],
-      exclude: [],
-      scenario: null,
-      stage: null,
-      energyRegenFloorPct: null,
-      critRateFloorPct: null,
-      shortlist: null,
     });
     session.start(search);
     assert.equal(session.step(1), false);
@@ -177,14 +184,7 @@ test("cancel and reuse one snapshot for search, evaluation and advice", () => {
     assert.equal(evaluation.hits[0].hitId, Number.MAX_SAFE_INTEGER);
     assert.equal(evaluation.stageBuffsNotCalculated, true);
     assert.ok(evaluation.score > 0);
-    session.start(
-      JSON.stringify({
-        kind: "tune",
-        instanceId,
-        costLimit: 12,
-        shortlist: null,
-      })
-    );
+    session.start(JSON.stringify(tune));
     assert.equal(session.step(1), false);
     assert.equal(session.step(500), true);
     const advice = session.result();
@@ -217,10 +217,13 @@ test("failed requests report typed errors and leave the session usable", () => {
     );
     session.loadAccount(JSON.stringify(account), [resonatorId]);
     assert.throws(() => session.start("{"), { code: "INVALID_JSON" });
+    assert.throws(() => session.start('{"kind":"typo"}'), {
+      code: "INVALID_FIELD",
+      path: "$",
+    });
     assert.throws(() => session.start('{"kind":"tune"}'), {
       code: "MISSING_FIELD",
     });
-    const tune = { kind: "tune", instanceId, costLimit: 12, shortlist: null };
     assert.throws(
       () => session.start(JSON.stringify({ ...tune, extra: true })),
       { code: "UNKNOWN_FIELD" }
@@ -261,16 +264,8 @@ test("failed requests report typed errors and leave the session usable", () => {
       () =>
         session.start(
           JSON.stringify({
-            kind: "search",
-            resonatorId,
-            scenario: null,
-            stage: null,
-            costLimit: 12,
-            energyRegenFloorPct: null,
-            critRateFloorPct: null,
+            ...baseSearch,
             include: ["00000000-0000-4000-8000-0000000000ff"],
-            exclude: [],
-            shortlist: null,
           })
         ),
       { code: "MISSING_FIELD" }
@@ -414,18 +409,7 @@ test("evaluation accepts a team and rejects impossible builds", () => {
         }),
       { code: "INVALID_FIELD", path: "echoInstanceIds" }
     );
-    const search = {
-      kind: "search",
-      resonatorId: mate,
-      scenario: null,
-      stage: null,
-      costLimit: 12,
-      energyRegenFloorPct: null,
-      critRateFloorPct: null,
-      include: [],
-      exclude: [],
-      shortlist: null,
-    };
+    const search = { ...baseSearch, resonatorId: mate };
     session.start(JSON.stringify(search));
     assert.equal(session.step(1), true);
     assert.deepEqual(session.result(), { outcome: "unsupportedResonator" });

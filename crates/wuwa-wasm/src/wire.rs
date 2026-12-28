@@ -44,6 +44,9 @@ pub fn score(e: ScoreError) -> JsValue {
 pub fn decode<T: DeserializeOwned>(json: &str) -> Result<T, JsValue> {
     serde_json::from_str(json).map_err(|e| {
         let message = e.to_string();
+        let field = message.starts_with("missing field")
+            || message.starts_with("unknown field")
+            || message.starts_with("duplicate field");
         let code = if !e.is_data() {
             InvalidJson
         } else if message.starts_with("missing field") {
@@ -53,7 +56,12 @@ pub fn decode<T: DeserializeOwned>(json: &str) -> Result<T, JsValue> {
         } else {
             InvalidField
         };
-        error(code, message.split('`').nth(1).unwrap_or("$"), &message)
+        let path = if field {
+            message.split('`').nth(1).unwrap_or("$")
+        } else {
+            "$"
+        };
+        error(code, path, &message)
     })
 }
 
@@ -75,9 +83,7 @@ pub fn snapshot_error(issues: Vec<SnapshotGap>) -> JsValue {
         message: "Incomplete account snapshot",
         unknown_fields: &issues,
     };
-    match output(&issue) {
-        Ok(value) | Err(value) => value,
-    }
+    output(&issue).unwrap_or_else(|error| error)
 }
 
 pub fn account(json: &str) -> Result<WosDocument, JsValue> {

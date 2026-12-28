@@ -1,5 +1,5 @@
 import { expose, transfer } from "comlink";
-import init, { Session, validateWos } from "wuwakit-wasm";
+import init, { Session } from "wuwakit-wasm";
 
 import type { Bottleneck } from "../../../../packages/shared-types/src/generated/Bottleneck";
 import type { ConveneState } from "../../../../packages/shared-types/src/generated/ConveneState";
@@ -94,24 +94,9 @@ const api = {
       throw new Error("Bundle unavailable");
     }
     if (request === null) {
-      const document: WosDocument = validateWos(account);
-      const ids = document.resonators.map((item) => item.resonatorId);
-      try {
-        gaps = session.loadAccount(account, Uint32Array.from(ids));
-      } catch (error) {
-        // Rust rejects the snapshot when a requested Resonator is incomplete.
-        if (
-          !(
-            error &&
-            typeof error === "object" &&
-            "unknownFields" in error &&
-            Array.isArray(error.unknownFields)
-          )
-        ) {
-          throw error;
-        }
-        gaps = error.unknownFields;
-      }
+      const [document, found]: [WosDocument, Solution["gaps"]] =
+        session.inspectAccount(account);
+      gaps = found;
       return { result: null, document, gaps };
     }
     gaps = session.loadAccount(account, Uint32Array.from(requested));
