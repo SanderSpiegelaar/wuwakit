@@ -10,6 +10,7 @@ import equipment from "../samples/equipment/4.0.json";
 import rows from "../samples/resonators/rows.json";
 import { normalizeKits } from "./effects";
 import { normalizeEquipmentEffects } from "./equipment";
+import { names } from "./resonator-names-fixture";
 import { normalizeResonators } from "./resonators";
 import type { References } from "./scenarios";
 import { normalizeScenarios } from "./scenarios";
@@ -52,11 +53,6 @@ const echoes = new Map([
       hitsByRarity: { 5: [echoHit(280_013_010, 15.85, "spectro")] },
     },
   ],
-]);
-const names = new Map([
-  ["RoleInfo_1306_Name", "Augusta"],
-  ["RoleInfo_1204_Name", "Mortefi"],
-  ["RoleInfo_1503_Name", "Verina"],
 ]);
 const { resonators } = Effect.runSync(normalizeResonators(rows, names));
 const kits = Effect.runSync(

@@ -1,13 +1,9 @@
 import { Effect } from "effect";
 import { expect, test } from "vitest";
 import rows from "../samples/resonators/rows.json";
+import { names } from "./resonator-names-fixture";
 import { normalizeResonators, ResonatorError } from "./resonators";
 
-const names = new Map([
-  ["RoleInfo_1306_Name", "Augusta"],
-  ["RoleInfo_1204_Name", "Mortefi"],
-  ["RoleInfo_1503_Name", "Verina"],
-]);
 const { resonators, diagnostics } = Effect.runSync(
   normalizeResonators(rows, names)
 );

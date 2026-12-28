@@ -6,13 +6,9 @@ import data from "../samples/effects/rows.json";
 import english from "../samples/effects/texts.json";
 import rows from "../samples/resonators/rows.json";
 import { loadEffects, normalizeKits } from "./effects";
+import { names } from "./resonator-names-fixture";
 import { normalizeResonators } from "./resonators";
 
-const names = new Map([
-  ["RoleInfo_1306_Name", "Augusta"],
-  ["RoleInfo_1204_Name", "Mortefi"],
-  ["RoleInfo_1503_Name", "Verina"],
-]);
 const { resonators } = Effect.runSync(normalizeResonators(rows, names));
 const texts = new Map(Object.entries(english));
 const kits = Effect.runSync(normalizeKits(resonators, data, texts));
