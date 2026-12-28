@@ -9,6 +9,7 @@ import {
 import { useMutation, useQuery } from "convex/react";
 import { ArrowRight, Check } from "lucide-react";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { useState } from "react";
 import { useSyncedRecords } from "@/account";
 import { PersonalView } from "@/app/account";
@@ -139,6 +140,69 @@ function questionContent({
   };
 }
 
+function ChangeList({
+  rows,
+  bundle,
+  title,
+}: {
+  rows: ReturnType<typeof changes>;
+  bundle: GameDataBundle;
+  title: string;
+}) {
+  const [offset, setOffset] = useState(0);
+  const size = 50;
+  if (!rows.length) {
+    return null;
+  }
+  const start = offset < rows.length ? offset : 0;
+  const page = rows.slice(start, start + size);
+  return (
+    <DetailRow title={title} value={rows.length}>
+      {rows.length > size && (
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            disabled={!start}
+            onClick={() => setOffset(start - size)}
+            variant="link"
+          >
+            Previous
+          </Button>
+          <span role="status">
+            {start + 1} to {start + page.length} of {rows.length}
+          </span>
+          <Button
+            disabled={start + size >= rows.length}
+            onClick={() => setOffset(start + size)}
+            variant="link"
+          >
+            Next
+          </Button>
+        </div>
+      )}
+      {title === "Owner unknown"
+        ? page.map(({ item }) => itemName(item, bundle)).join(", ")
+        : page.map(({ kind, id, item, fields, added }) => (
+            <section className="py-2" key={id}>
+              <h3 className="text-foreground font-medium">
+                {title} {kind} · {itemName(item, bundle)}
+              </h3>
+              <ul>
+                {fields
+                  .filter(({ field }) => visible(field))
+                  .map(({ field, before, after }) => (
+                    <li key={field}>
+                      {label(field)} ·{" "}
+                      {!added && <>{display(field, before, bundle)} to </>}
+                      {display(field, after, bundle)}
+                    </li>
+                  ))}
+              </ul>
+            </section>
+          ))}
+    </DetailRow>
+  );
+}
+
 function Changes({
   plan,
   bundle,
@@ -147,43 +211,28 @@ function Changes({
   bundle: GameDataBundle;
 }) {
   const rows = changes(plan);
-  const unknown = rows.filter(
-    ({ item, kind }) => kind !== "resonator" && item?.equippedBy === undefined
-  );
   return (
     <>
       <h2 className="mb-5">Gear changes</h2>
       <div>
-        {["Updated", "New"].map((title) => {
-          const group = rows.filter((row) => row.added === (title === "New"));
-          return group.length ? (
-            <DetailRow key={title} title={title} value={group.length}>
-              {group.map(({ kind, id, item, fields, added }) => (
-                <section className="py-2" key={id}>
-                  <h3 className="text-foreground font-medium">
-                    {title} {kind} · {itemName(item, bundle)}
-                  </h3>
-                  <ul>
-                    {fields
-                      .filter(({ field }) => visible(field))
-                      .map(({ field, before, after }) => (
-                        <li key={field}>
-                          {label(field)} ·{" "}
-                          {!added && <>{display(field, before, bundle)} to </>}
-                          {display(field, after, bundle)}
-                        </li>
-                      ))}
-                  </ul>
-                </section>
-              ))}
-            </DetailRow>
-          ) : null;
-        })}
-        {unknown.length > 0 && (
-          <DetailRow title="Owner unknown" value={unknown.length}>
-            {unknown.map(({ item }) => itemName(item, bundle)).join(", ")}
-          </DetailRow>
-        )}
+        <ChangeList
+          bundle={bundle}
+          rows={rows.filter((row) => !row.added)}
+          title="Updated"
+        />
+        <ChangeList
+          bundle={bundle}
+          rows={rows.filter((row) => row.added)}
+          title="New"
+        />
+        <ChangeList
+          bundle={bundle}
+          rows={rows.filter(
+            ({ item, kind }) =>
+              kind !== "resonator" && item?.equippedBy === undefined
+          )}
+          title="Owner unknown"
+        />
       </div>
     </>
   );
@@ -200,60 +249,96 @@ interface ReviewProps {
   source: ImportSource;
 }
 
+const pairedMessage =
+  "Only your paired desktop can update your account. You can save a separate import in this browser.";
+
+function AccountOption({ select }: { select: () => void }) {
+  const state = useQuery(api.devices.pairingState);
+  if (!state) {
+    return null;
+  }
+  return state.device ? (
+    <p role="status">{pairedMessage}</p>
+  ) : (
+    <Button onClick={select} variant="outline">
+      Review for account
+    </Button>
+  );
+}
+
 export function ImportReview(props: ReviewProps) {
   const { data } = authClient.useSession();
-  if (!(data && process.env.NEXT_PUBLIC_CONVEX_URL)) {
-    return <Review {...props} />;
+  const [account, setAccount] = useState<string>();
+  const [conflict, setConflict] = useState({ count: 0, progress: "" });
+  if (!account) {
+    return (
+      <Review
+        {...props}
+        target={
+          data && process.env.NEXT_PUBLIC_CONVEX_URL ? (
+            <PersonalView>
+              <AccountOption select={() => setAccount(data.session.id)} />
+            </PersonalView>
+          ) : null
+        }
+      />
+    );
+  }
+  if (account !== data?.session.id) {
+    return (
+      <AnswerPanel>
+        <h1>Signed out</h1>
+        <p role="alert">
+          If you started saving, only part of the import may have been saved.
+          Sign in and check your gear before trying again.
+        </p>
+        <Button onClick={props.restart}>Import my gear</Button>
+      </AnswerPanel>
+    );
   }
   return (
-    <PersonalView>
-      <SignedInReview {...props} />
+    <PersonalView key={conflict.count}>
+      <AccountReview
+        {...props}
+        conflict={(progress) =>
+          setConflict({ count: conflict.count + 1, progress })
+        }
+        local={() => {
+          setAccount(undefined);
+          setConflict({ count: 0, progress: "" });
+        }}
+        progress={conflict.progress}
+      />
     </PersonalView>
   );
 }
 
-const pairedMessage =
-  "Only your paired desktop can update your account. You can save a separate import in this browser.";
-
-function SignedInReview(props: ReviewProps) {
-  const state = useQuery(api.devices.pairingState);
-  const [account, setAccount] = useState(false);
-  if (account) {
-    return (
-      <AccountReview
-        {...props}
-        local={() => setAccount(false)}
-        paired={!!state?.device}
-      />
-    );
-  }
-  return (
-    <>
-      {!!state?.device && <p role="status">{pairedMessage}</p>}
-      <Review
-        {...props}
-        switchTarget={
-          state && !state.device ? () => setAccount(true) : undefined
-        }
-      />
-    </>
-  );
-}
-
 function AccountReview({
-  paired,
+  progress,
+  conflict,
   local,
   ...props
-}: ReviewProps & { paired: boolean; local: () => void }) {
+}: ReviewProps &
+  Pick<ServerAccount, "conflict" | "progress"> & { local: () => void }) {
+  const state = useQuery(api.devices.pairingState) ?? null;
   const { records: inventory, loading } = useSyncedRecords();
   const apply = useMutation(api.account.applyImport);
   // A committed part can trigger pagination again. Keep the pending save mounted.
   return (
     <Review
       {...props}
-      paired={paired}
-      server={{ json: loading ? null : JSON.stringify(inventory), apply }}
-      switchTarget={local}
+      paired={!!state?.device}
+      server={{
+        json: loading || !state ? null : JSON.stringify(inventory),
+        apply,
+        progress,
+        conflict,
+      }}
+      target={
+        <Button onClick={local} variant="outline">
+          Review for this browser
+        </Button>
+      }
     />
   );
 }
@@ -432,11 +517,11 @@ function Review({
   ambiguities = [],
   server,
   paired,
-  switchTarget,
+  target,
 }: ReviewProps & {
   server?: ServerAccount;
   paired?: boolean;
-  switchTarget?: () => void;
+  target?: ReactNode;
 }) {
   const review = useReview(source, server);
   const { preview, busy, saving, error, finished } = review;
@@ -457,7 +542,7 @@ function Review({
       </AnswerPanel>
     );
   }
-  const asking = currentQuestion(review, locked || busy);
+  const asking = error ? undefined : currentQuestion(review, locked || busy);
   const summary = (
     <Summary
       blocked={blocked || ambiguities.length > 0}
@@ -469,6 +554,12 @@ function Review({
   const showChanges = !asking && !!preview && (saved || !(busy || error));
   return (
     <PageGrid answer={asking?.panel ?? summary} className="wrap-anywhere">
+      {!!server?.progress && !finished && !retry && (
+        <p role="alert">
+          {server.progress} Your account changed. Check the updated review
+          before saving.
+        </p>
+      )}
       {asking?.choices}
       <ReviewMessages
         ambiguities={ambiguities}
@@ -493,14 +584,10 @@ function Review({
                 Back
               </Button>
             )}
-            {!!switchTarget && (
-              <Button
-                disabled={saving}
-                onClick={switchTarget}
-                variant="outline"
-              >
-                {server ? "Review for this browser" : "Review for account"}
-              </Button>
+            {!!target && (
+              <fieldset className="contents" disabled={saving}>
+                {target}
+              </fieldset>
             )}
             <Button disabled={saving} onClick={review.cancel} variant="link">
               Cancel

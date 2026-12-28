@@ -4,6 +4,7 @@ import { ConvexError } from "convex/values";
 import { Effect } from "effect";
 import { use, useEffect, useId, useRef, useState } from "react";
 import { readLocal, saveLocalAccount, subscribe } from "@/account/local";
+import { failure } from "@/app/app/import/use-conversion";
 import { ActivePatch } from "@/game-data/status";
 import { runtime } from "@/lib/runtime";
 import { Solver } from "@/workers/solver-client";
@@ -22,10 +23,12 @@ interface Preview {
   revision?: string;
 }
 
-type Parts = ReturnType<typeof importParts>;
+type Parts = NonNullable<ReturnType<typeof importParts>>;
 export interface ServerAccount {
   apply: (part: Parts[number]) => Promise<number>;
+  conflict: (progress: string) => void;
   json: string | null;
+  progress: string;
 }
 
 export function useReview(source: ImportSource, server?: ServerAccount) {
@@ -38,6 +41,8 @@ export function useReview(source: ImportSource, server?: ServerAccount) {
   const patch = use(ActivePatch);
   const registry = use(RegistryContext);
   const key = useId();
+  const sending = useRef<AbortController | null>(null);
+  useEffect(() => () => sending.current?.abort(), []);
   const previous = useRef<{ revision?: string } | null>(null);
   const [preview, setPreview] = useState<Preview>();
   const [answers, setAnswers] = useState<ImportAnswer[]>([]);
@@ -111,36 +116,52 @@ export function useReview(source: ImportSource, server?: ServerAccount) {
       const plan = kept.length ? (yield* review(base, kept)).result : base;
       return { account, revision, base, plan, answers: kept, bundle };
     });
-    runtime.runPromise(check, { signal: controller.signal }).then(
-      (next) => {
-        if (controller.signal.aborted) {
-          return;
-        }
-        if (
-          (refresh || json) &&
-          previous.current &&
-          next.revision !== previous.current.revision
-        ) {
-          setNotice(
-            `${json ? "Synced" : "Local"} account changed. Check the updated review before saving.`
-          );
-        }
-        previous.current = { revision: next.revision };
-        setPreview(next);
-        if (next.answers.length !== answers.length) {
-          setAnswers(next.answers);
-        }
-        setBusy(false);
-      },
-      () => {
-        if (!controller.signal.aborted) {
-          setError(
-            "Could not review this import. Check the records and item choices."
-          );
+    runtime
+      .runPromise(
+        check.pipe(
+          Effect.match({
+            onSuccess: (next) => ({ next }),
+            onFailure: (cause) => ({ error: failure(cause) }),
+          })
+        ),
+        { signal: controller.signal }
+      )
+      .then(
+        (outcome) => {
+          if (controller.signal.aborted) {
+            return;
+          }
+          if ("error" in outcome) {
+            setError(outcome.error);
+            setBusy(false);
+            return;
+          }
+          const { next } = outcome;
+          if (
+            (refresh || json) &&
+            previous.current &&
+            next.revision !== previous.current.revision
+          ) {
+            setNotice(
+              `${json ? "Synced" : "Local"} account changed. Check the updated review before saving.`
+            );
+          }
+          previous.current = { revision: next.revision };
+          setPreview(next);
+          if (next.answers.length !== answers.length) {
+            setAnswers(next.answers);
+          }
           setBusy(false);
+        },
+        () => {
+          if (!controller.signal.aborted) {
+            setError(
+              "Could not review this import. Check the records and item choices."
+            );
+            setBusy(false);
+          }
         }
-      }
-    );
+      );
     return () => controller.abort();
   }, [
     answers,
@@ -157,23 +178,40 @@ export function useReview(source: ImportSource, server?: ServerAccount) {
 
   function send(target: ServerAccount, parts: Parts, start: number) {
     setSaving(true);
+    const controller = new AbortController();
+    sending.current = controller;
     runtime.runFork(
       Effect.gen(function* () {
         let saved = start;
         for (const part of parts.slice(start)) {
+          if (controller.signal.aborted) {
+            return;
+          }
           const outcome = yield* Effect.tryPromise({
             try: () => target.apply(part),
-            catch: (cause) =>
-              cause instanceof ConvexError &&
-              cause.data?.code === "DEVICE_PAIRED",
+            catch: (cause) => {
+              const code = cause instanceof ConvexError && cause.data?.code;
+              return {
+                paired: code === "DEVICE_PAIRED",
+                conflict: code === "CONFLICT",
+              };
+            },
           }).pipe(
             Effect.match({
-              onFailure: (paired) => ({ paired }),
+              onFailure: (reason) => reason,
               onSuccess: () => null,
             })
           );
+          if (outcome?.conflict) {
+            target.conflict(`Saved ${saved} of ${parts.length} parts.`);
+            return;
+          }
           if (outcome) {
-            setRetry({ parts, saved, paired: outcome.paired });
+            setRetry({
+              parts,
+              saved,
+              paired: outcome.paired,
+            });
             setSaving(false);
             return;
           }
@@ -196,6 +234,8 @@ export function useReview(source: ImportSource, server?: ServerAccount) {
     }
     const { plan, revision } = preview;
     setSaving(true);
+    const controller = new AbortController();
+    sending.current = controller;
     runtime
       .runPromise(
         Effect.gen(function* () {
@@ -218,10 +258,21 @@ export function useReview(source: ImportSource, server?: ServerAccount) {
         })
       )
       .then(
-        (parts) =>
-          server && parts
-            ? send(server, parts, 0)
-            : finish("Saved in this browser."),
+        (parts) => {
+          if (controller.signal.aborted) {
+            return;
+          }
+          if (!server) {
+            finish("Saved in this browser.");
+          } else if (parts) {
+            send(server, parts, 0);
+          } else {
+            setNotice(
+              "More than 500 gear changes are connected. Nothing was saved. Split these moves into smaller groups and review again."
+            );
+            setSaving(false);
+          }
+        },
         () => {
           setNotice(
             "Could not save. Nothing was written. Review the account and try again."
@@ -231,10 +282,16 @@ export function useReview(source: ImportSource, server?: ServerAccount) {
       );
   }
 
+  const progress = retry
+    ? `Saved ${retry.saved} of ${retry.parts.length} parts.`
+    : server?.progress;
   return {
     preview,
     answers,
-    setAnswers,
+    setAnswers: (next: ImportAnswer[]) => {
+      setBusy(true);
+      setAnswers(next);
+    },
     notice,
     error,
     saving,
@@ -247,8 +304,8 @@ export function useReview(source: ImportSource, server?: ServerAccount) {
     save,
     cancel: () =>
       finish(
-        retry
-          ? `Stopped. Saved ${retry.saved} of ${retry.parts.length} parts.`
+        progress
+          ? `Stopped. ${progress}`
           : "Import cancelled. Nothing was written."
       ),
   };

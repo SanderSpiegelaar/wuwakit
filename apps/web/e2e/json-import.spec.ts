@@ -39,6 +39,8 @@ const markers = {
   provider: "private-provider-marker",
 };
 
+let backendUserId: string;
+
 test.beforeEach(async ({ page, context, baseURL }) => {
   const { user } = await setup(context, baseURL);
   await publishBundle(
@@ -49,6 +51,7 @@ test.beforeEach(async ({ page, context, baseURL }) => {
     "4.0.8-4"
   );
   await user.mutation(api.account.applyImport, {
+    reviewed: [],
     echoes: build.echoes,
     weapons: [
       weapon,
@@ -56,6 +59,9 @@ test.beforeEach(async ({ page, context, baseURL }) => {
     ],
     resonators: build.resonators,
   });
+  backendUserId = await user.run(
+    async (ctx) => (await ctx.db.query("weapons").first())?.userId ?? ""
+  );
   await page.addInitScript((values) => {
     localStorage.setItem("wuwakit_byok_v1", JSON.stringify(values));
     localStorage.setItem("userId", values.userId);
@@ -118,7 +124,7 @@ test("account downloads omit user, token and provider markers", async ({
   const tools = await download(page);
   await page.getByLabel("Export format").selectOption("tacetLab");
   const tacet = await download(page);
-  for (const marker of Object.values(markers)) {
+  for (const marker of [...Object.values(markers), backendUserId]) {
     expect([wos, tools, tacet].join("")).not.toContain(marker);
   }
 });
@@ -212,4 +218,36 @@ test("external conversion errors retain the Rust field path", async ({
   await expect(
     page.getByText("meta.version · Expected Wuthering Tools backup version 11")
   ).toBeVisible();
+});
+
+test("record limits apply before matching and review shows one page at a time", async ({
+  page,
+}) => {
+  const input = page.getByLabel("JSON file");
+  const review = page.getByRole("button", { name: "Review gear" });
+  const data = (count: number) =>
+    file(
+      Buffer.from(
+        JSON.stringify({
+          ...build,
+          echoes: [],
+          resonators: [],
+          weapons: Array.from({ length: count }, () => ({
+            ...weapon,
+            instanceId: crypto.randomUUID(),
+            equippedBy: null,
+          })),
+        })
+      )
+    );
+  await input.setInputFiles(data(4001));
+  await review.click();
+  await expect(page.getByText("Import up to 4,000 records")).toBeVisible();
+  await input.setInputFiles(data(51));
+  await review.click();
+  await page.locator("summary").filter({ hasText: "New" }).click();
+  const rows = page.getByRole("heading", { name: "New weapon" });
+  await expect(rows).toHaveCount(50);
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(rows).toHaveCount(1);
 });

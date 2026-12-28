@@ -13,7 +13,7 @@ export function issues(errors: ValidationError[]) {
   return errors.map(({ path, message }) => `${path} · ${message}`).join("\n");
 }
 
-function failure(error: SolverError | string) {
+export function failure(error: { cause?: unknown } | string) {
   if (typeof error === "string") {
     return error;
   }
