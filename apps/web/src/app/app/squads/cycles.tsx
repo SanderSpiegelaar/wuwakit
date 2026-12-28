@@ -1,3 +1,4 @@
+import { DetailRow } from "@workspace/ui/components/page-grid";
 import { ConvexClient } from "convex/browser";
 import type { FunctionReturnType } from "convex/server";
 import { useEffect, useState } from "react";
@@ -58,7 +59,8 @@ function subscribe(
   };
 }
 
-export function useStages(offset: number) {
+export function useStages(offset: number, hash: string) {
+  const [bundleUrl, setBundleUrl] = useState<string>();
   const [utc, setUtc] = useState(Date.now);
   const [client, setClient] = useState<ConvexClient>();
   const [cycles, setCycles] = useState<Cycle[] | null>(null);
@@ -71,10 +73,23 @@ export function useStages(offset: number) {
     }
     const connection = new ConvexClient(url);
     setClient(connection);
+    const stop = connection.onUpdate(
+      api.gameData.activeVersion,
+      {},
+      (version) => {
+        setBundleUrl(
+          version?.gameDataHash.toLowerCase() === hash
+            ? version.gameDataUrl
+            : undefined
+        );
+      },
+      () => setBundleUrl(undefined)
+    );
     return () => {
+      stop();
       void connection.close();
     };
-  }, []);
+  }, [hash]);
   useEffect(() => {
     if (!client) {
       return;
@@ -131,7 +146,7 @@ export function useStages(offset: number) {
       stages.set(id, { cycle, enemy, label: `${modes[cycle.mode]} · ${key}` });
     }
   }
-  return { stages, loading: cycles === null };
+  return { stages, bundleUrl, loading: cycles === null };
 }
 
 const elements: Element[] = [
@@ -165,21 +180,23 @@ export function StageDetails({ stage }: { stage: Stage }) {
   const { cycle, enemy } = stage;
   const buffs: string[] = JSON.parse(cycle.buffsJson);
   return (
-    <details>
-      <summary>
-        Stage details · Ends{" "}
+    <DetailRow title="Stage details">
+      <p>
+        Ends{" "}
         {new Date(cycle.endsAt).toISOString().slice(0, 16).replace("T", " ")}{" "}
         {cycle.endsBasis === "utc" ? "UTC" : "server time"}
-      </summary>
+      </p>
       <p>Source: Encore · Cycle {cycle.cycleId}</p>
-      <ul>
+      <ul className="my-4 space-y-3">
         <Enemy name="Primary enemy unknown" stats={enemy} />
         {Object.entries(enemy.otherEnemies ?? {}).map(([name, stats]) => (
           <Enemy key={name} name={name} stats={stats} />
         ))}
       </ul>
-      <p>Cycle buffs are shown but not calculated.</p>
+      <p className="text-foreground mb-2 font-medium">
+        Cycle buffs are shown but not calculated.
+      </p>
       {buffs.length ? buffs.map((buff) => <p key={buff}>{buff}</p>) : "Unknown"}
-    </details>
+    </DetailRow>
   );
 }
