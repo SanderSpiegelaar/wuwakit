@@ -4,17 +4,13 @@ use super::{
     media,
 };
 use wuwakit_schema::WeaponObservation;
-use wuwakit_vision::{ocr::Ocr, screens::weapon::read};
+use wuwakit_vision::screens::weapon::read;
 
 #[test]
 fn weapon_panels() -> Result<()> {
-    let Some(model) = std::env::var_os("OCR_MODEL") else {
+    let Some(mut ocr) = super::echo_bag::Reader::load()?.map(|r| r.ocr) else {
         return Ok(());
     };
-    let mut ocr = Ocr::load(
-        Path::new(&model),
-        "b5f833dfc5d0eb71da397b4efa06ebeee9b431b690a47d6af40d77d8eabc557f",
-    )?;
     let mut paths = Vec::new();
     files(
         Path::new("../../fixtures/golden"),

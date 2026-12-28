@@ -4,10 +4,7 @@ use super::{
     media,
 };
 use wuwakit_schema::ResonatorObservation;
-use wuwakit_vision::{
-    ocr::Ocr,
-    screens::{attributes, chain},
-};
+use wuwakit_vision::screens::{attributes, chain};
 
 fn still(name: &str) -> Result<Option<(Frame, Label)>> {
     let dir = Path::new("../../fixtures/golden/3840x2160_16x9_sdr");
@@ -22,13 +19,9 @@ fn still(name: &str) -> Result<Option<(Frame, Label)>> {
 
 #[test]
 fn overview() -> Result<()> {
-    let Some(model) = std::env::var_os("OCR_MODEL") else {
+    let Some(mut ocr) = super::echo_bag::Reader::load()?.map(|r| r.ocr) else {
         return Ok(());
     };
-    let mut ocr = Ocr::load(
-        Path::new(&model),
-        "b5f833dfc5d0eb71da397b4efa06ebeee9b431b690a47d6af40d77d8eabc557f",
-    )?;
     let Some((frame, label)) = still("char_augusta_attributes")? else {
         return Ok(());
     };
