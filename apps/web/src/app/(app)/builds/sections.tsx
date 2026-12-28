@@ -216,16 +216,16 @@ export function DamageTable({
       <p>The table shows how much each attack type contributes.</p>
       {proposed.resonators.length > 0 && (
         <div className="text-foreground mt-3 space-y-1">
-          <p>
-            <span className="text-muted-foreground">New · </span>
-            {totals(bundle, proposed, support)}
-          </p>
           {current ? (
             <p>
               <span className="text-muted-foreground">Now · </span>
               {totals(bundle, current, support)}
             </p>
           ) : null}
+          <p>
+            <span className="text-muted-foreground">New · </span>
+            {totals(bundle, proposed, support)}
+          </p>
         </div>
       )}
       {rows.length === 0 ? (
