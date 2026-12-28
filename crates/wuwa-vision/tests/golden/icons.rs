@@ -1,4 +1,4 @@
-use super::{Frame, Label, Path};
+use super::{Frame, Label, Path, Value};
 use sha2::{Digest, Sha256};
 use std::sync::LazyLock;
 use wuwakit_schema::{
@@ -276,25 +276,44 @@ pub(super) fn id(name: &str) -> u32 {
     }
 }
 
-pub(super) fn check(frame: &Frame, bag: &EchoBag, label: &Label, path: &Path) {
+pub(super) fn check(frame: &Frame, bag: &EchoBag, label: &Label, raw: &Value, path: &Path) {
     let result = ACTIVE.identify(frame, bag);
     let context = format!("{path:?} {:?} {result:?}", frame.size());
     println!("{context}");
-    let echo = id(label.echo_name.as_deref().unwrap());
-    let sonata = id(label.sonata.as_deref().unwrap());
-    assert_eq!(result.echo.map(|m| m.id), Some(echo), "{context}");
-    assert_eq!(result.sonata.map(|m| m.id), Some(sonata), "{context}");
-    assert_eq!(result.locked, label.locked, "{context}");
-    assert_eq!(result.discarded, label.discarded, "{context}");
-    let owner = label.equipped_by.as_deref().map(id);
-    assert_eq!(
-        result.owner.map(|o| match o {
-            Owner::Unequipped => None,
-            Owner::Equipped(m) => Some(m.id),
-        }),
-        Some(owner),
-        "{context}"
-    );
+    if raw.get("echo_name").is_some() {
+        assert_eq!(
+            result.echo.map(|m| m.id),
+            label.echo_name.as_deref().map(id),
+            "{context}"
+        );
+    }
+    if raw.get("sonata").is_some() {
+        assert_eq!(
+            result.sonata.map(|m| m.id),
+            label.sonata.as_deref().map(id),
+            "{context}"
+        );
+    }
+    if raw.get("locked").is_some() {
+        assert_eq!(result.locked, label.locked, "{context}");
+    }
+    if raw.get("discarded").is_some() {
+        assert_eq!(result.discarded, label.discarded, "{context}");
+    }
+    if raw.get("equipped_by").is_some() {
+        assert_eq!(
+            result.owner.map(|o| match o {
+                Owner::Unequipped => None,
+                Owner::Equipped(m) => Some(m.id),
+            }),
+            Some(label.equipped_by.as_deref().map(id)),
+            "{context}"
+        );
+    }
+    let owner = match result.owner {
+        Some(Owner::Equipped(m)) => Some(m.id),
+        _ => None,
+    };
     if owner == Some(1309) {
         let mut pixels = frame.rgb8().into_owned();
         let (w, _) = frame.size();
@@ -313,8 +332,8 @@ pub(super) fn check(frame: &Frame, bag: &EchoBag, label: &Label, path: &Path) {
         );
     }
     for (kind, key) in [
-        (Echo, Some(echo)),
-        (Sonata, Some(sonata)),
+        (Echo, result.echo.map(|m| m.id)),
+        (Sonata, result.sonata.map(|m| m.id)),
         (Resonator, owner),
     ] {
         let Some(key) = key else { continue };

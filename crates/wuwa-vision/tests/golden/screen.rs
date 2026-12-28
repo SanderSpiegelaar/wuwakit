@@ -1,4 +1,4 @@
-use super::{ColorEncoding, Frame, Label, Path, PixelFormat};
+use super::{ColorEncoding, Frame, Label, Path, PixelFormat, Value};
 use wuwakit_vision::screen::{Screen, ScreenState, classify};
 
 fn resized(frame: &Frame, width: usize, height: usize) -> Frame {
@@ -37,7 +37,7 @@ pub(super) fn changed(frame: &Frame, pixels: Vec<u8>) -> super::Result<Frame> {
     )?)
 }
 
-pub(super) fn check(path: &Path, frame: &Frame, label: &Label, original: &Screen) {
+pub(super) fn check(path: &Path, frame: &Frame, label: &Label, raw: &Value, original: &Screen) {
     let expected = format!("{:?}", label.screen);
     let verify = |screen: &Screen, input: &Frame| {
         let size = input.size();
@@ -55,7 +55,7 @@ pub(super) fn check(path: &Path, frame: &Frame, label: &Label, original: &Screen
                 .bag
                 .as_ref()
                 .unwrap_or_else(|| panic!("{path:?} {size:?}"));
-            super::icons::check(input, bag, label, path);
+            super::icons::check(input, bag, label, raw, path);
             if let Some(level) = label.level {
                 let level_width = bag.level.right - bag.level.left;
                 let panel_width = bag.rarity.right - bag.rarity.left;
