@@ -375,27 +375,88 @@ test("uses sent fields only, including typed build and squad values", async () =
   ]);
 });
 
-test("cleanup hides disposal advice and uncited level labels", async () => {
+async function plannerReply(
+  action: "weekly farming plan" | "Echo bag cleanup",
+  items: unknown[],
+  data = complete as AccountDiagnostic
+) {
   const shown: string[] = [];
-  const request = streamAnswer(
-    mock([
-      {
-        heading: "Review",
-        parts: [{ text: "Dis" }, { text: "card this Echo." }],
-      },
-      { heading: "Tune", parts: [{ text: "Take the Echo to +25." }] },
-      reference("topUnrolledEchoCandidates[0].level"),
-    ]),
-    "Echo bag cleanup",
-    complete as AccountDiagnostic,
-    bundle.entities as unknown as GameDataBundle["entities"],
-    (section) => shown.push(section),
-    new AbortController().signal
+  await Effect.runPromise(
+    streamAnswer(
+      mock(items),
+      action,
+      data,
+      bundle.entities as unknown as GameDataBundle["entities"],
+      (section) => shown.push(section),
+      new AbortController().signal
+    )
   );
-  await Effect.runPromise(request);
-  expect(shown).toEqual([
-    expect.stringMatching(hidden),
-    expect.stringMatching(hidden),
-    expect.stringContaining("Echo candidate"),
+  return shown;
+}
+test("farming rejects multipliers and dates while allowing harmless instructions", async () => {
+  const phrases = [
+    "Your DPS will quintuple",
+    "The banner starts next Friday",
+    "Returns tomorrow",
+    "Starts in March",
+    "Unlock the next Forte node",
+    "Raise the Echo to +25",
+  ];
+  const result = await plannerReply(
+    "weekly farming plan",
+    phrases.map((text) => ({ heading: "Plan", parts: [{ text }] }))
+  );
+  expect(result).toEqual([
+    ...phrases.slice(0, 4).map(() => expect.stringMatching(hidden)),
+    ...phrases.slice(4).map((text) => `Plan\n${text}`),
   ]);
+});
+test("cleanup accepts only fixed actions and same-candidate reasons", async () => {
+  const candidate = "topUnrolledEchoCandidates[0]";
+  const result = await plannerReply("Echo bag cleanup", [
+    {
+      candidate,
+      action: "keep",
+      reasons: [`${candidate}.fullTuning.upgradeProbability`],
+    },
+    {
+      candidate,
+      action: "keep",
+      reasons: ["topUnrolledEchoCandidates[1].level"],
+    },
+  ]);
+  expect(result[0]).toContain("Keep");
+  expect(result[1]).toMatch(hidden);
+});
+test("cleanup refuses arbitrary prose even about locked Echoes", async () => {
+  expect(
+    await plannerReply("Echo bag cleanup", [
+      { heading: "Review", parts: [{ text: "Burn the locked Echo for EXP" }] },
+    ]).catch(() => [])
+  ).toEqual([]);
+});
+test("no baseline has no best fit name or reference", async () => {
+  const data = structuredClone(complete) as AccountDiagnostic;
+  const row = data.topUnrolledEchoCandidates?.[0];
+  if (!row) {
+    throw new Error("Missing Echo");
+  }
+  row.fullTuning = {
+    noBaseline: true,
+    estimated: false,
+    expectedEchoExp: 0,
+    expectedTuners: 0,
+    echoExpEstimated: false,
+    shortlistTruncated: false,
+  };
+  const result = await plannerReply(
+    "weekly farming plan",
+    [
+      reference("topUnrolledEchoCandidates[0].level"),
+      reference("topUnrolledEchoCandidates[0].bestFit"),
+    ],
+    data
+  );
+  expect(result[0]).not.toContain("best for");
+  expect(result[1]).toMatch(hidden);
 });

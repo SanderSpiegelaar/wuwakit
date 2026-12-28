@@ -460,6 +460,13 @@ impl Session {
         output(&(doc, gaps))
     }
 
+    /// Inventory tuning and planner batches can share the same loaded snapshot.
+    #[wasm_bindgen(js_name = beginCleanup)]
+    pub fn begin_cleanup(&mut self) {
+        self.results.settings = None;
+        self.results.tuning.clear();
+    }
+
     pub fn start(&mut self, json: &str) -> Result<(), JsValue> {
         self.state = State::Idle;
         let (account, snapshot) = self
@@ -481,10 +488,13 @@ impl Session {
                 shortlist,
             } => {
                 let settings = Some((*cost_limit, *shortlist));
-                if self.results.settings.take() != settings
-                    || self.results.tuning.contains_key(instance_id)
-                {
-                    self.results.tuning.clear();
+                if self.results.settings != settings {
+                    self.begin_cleanup();
+                } else {
+                    self.results.tuning.remove(instance_id);
+                    if self.results.tuning.is_empty() {
+                        self.results.settings = None;
+                    }
                 }
             }
             _ => {}

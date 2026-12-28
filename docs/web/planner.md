@@ -93,7 +93,9 @@ The complete [synthetic diagnostic](../../tests/golden/diagnostic/complete.json)
 
 Require the model to cite supplied values and say when a number is unavailable. It must not invent damage percentages, roll odds, or future dates. If a guide and the player's calculation differ, identify the assumptions behind each. Disable an action when its required inputs are missing, and say which.
 
-**Confirmed.** The model returns structured sections. For a calculated value it returns a reference to a diagnostic field, not the number. The client fills in the value, unit, and the Resonator or squad it belongs to. Replace a section with a notice when a reference does not exist or its text contains a literal percentage, DPS, or probability. Test an invented percentage and a reference to the wrong squad, which must show that squad's own name.
+For Echo cleanup, the model returns only a candidate path, a fixed action (`keep`, `reviewLater` or `tuneNext`) and a possibly empty list of references to that candidate. The client supplies all wording and lock labels.
+
+**Confirmed.** For other actions the model returns structured sections. For a calculated value it returns a reference to a diagnostic field, not the number. The client fills in the value, unit, and the Resonator or squad it belongs to. Replace a section with a notice when a reference does not exist or its text contains a literal percentage, DPS, or probability. Test an invented percentage and a reference to the wrong squad, which must show that squad's own name.
 
 ## Acceptance checks
 

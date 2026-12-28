@@ -59,6 +59,7 @@ export type Solution<R extends SolverRequest | null = SolverRequest | null> =
     ? {
         gaps: UnknownField[];
         diagnostic?: AccountDiagnostic;
+        failedEchoes?: number;
         comparison?: {
           bottlenecks?: Bottleneck[];
           current: BuildSheet | null;
@@ -281,6 +282,7 @@ export function solverClient(connect: (crash: () => void) => Connection) {
     if (interrupt) {
       sequence += 1;
       first.sequence = sequence;
+      first.report(null);
       active?.worker.cancel();
     }
     if (interrupt || queue.size === 1) {

@@ -10,8 +10,8 @@ import { progress, Solver } from "@/workers/solver-client";
 import type { GameDataBundle } from "../../../../../../../packages/shared-types/src/generated/GameDataBundle";
 import type { MaterialBalance } from "../../../../../../../packages/shared-types/src/generated/MaterialBalance";
 import { savedCost } from "../../echo-cost";
-import { missingChance } from "../../echoes/build-chance";
 import { scheduleRequest } from "../farming/use-plan";
+import { candidates } from "./candidates";
 
 export type Action = "farming" | "cleanup";
 const noGaps: ReturnType<typeof useAccount>["gaps"] = [];
@@ -23,6 +23,11 @@ const messages = {
     "No upgrade chances available. Check Echo stats and equipped weapons.",
 };
 
+function skipMessage(count: number) {
+  return count === 1
+    ? "Skipped 1 Echo with missing or invalid details."
+    : `Skipped ${count} Echoes with missing or invalid details.`;
+}
 function prepare(
   bundle: GameDataBundle,
   account: string,
@@ -73,10 +78,14 @@ function prepare(
     return "Add a supported Resonator with levels and Forte details.";
   }
   const ids = new Set(bundle.entities.echoes.map((e) => e.id));
-  const [instanceId, ...remaining] = records.echoes
-    .filter((e) => !missingChance(e, ids))
-    .map((e) => e.instanceId);
+  const {
+    ids: [instanceId, ...remaining],
+    skipped,
+  } = candidates(records.echoes, ids, issues);
   if (!instanceId) {
+    if (skipped) {
+      return skipMessage(skipped);
+    }
     return "Add a five-star Echo with open slots, level, Sonata, cost, main stat and revealed substats.";
   }
   return {
@@ -84,6 +93,7 @@ function prepare(
     requested,
     request: { kind: "tune" as const, instanceId, costLimit, shortlist: 5 },
     planner: { action, remaining },
+    skipped,
   };
 }
 
@@ -126,6 +136,7 @@ export function useDiagnostic(
   const [answer, setAnswer] = useState<
     | {
         input: typeof input;
+        failed: number;
         value: ReturnType<typeof diagnostic> | null;
       }
     | undefined
@@ -135,9 +146,9 @@ export function useDiagnostic(
       return;
     }
     const controller = new AbortController();
-    function finish(value: ReturnType<typeof diagnostic> | null) {
+    function finish(value: ReturnType<typeof diagnostic> | null, failed = 0) {
       if (!controller.signal.aborted) {
-        setAnswer({ input, value });
+        setAnswer({ input, value, failed });
       }
     }
     runtime
@@ -150,7 +161,10 @@ export function useDiagnostic(
       .then(
         (solution) =>
           finish(
-            solution.diagnostic ? diagnostic(action, solution.diagnostic) : null
+            solution.diagnostic
+              ? diagnostic(action, solution.diagnostic)
+              : null,
+            solution.failedEchoes
           ),
         () => finish(null)
       );
@@ -168,8 +182,13 @@ export function useDiagnostic(
           : "Checking your gear…",
     };
   }
+  const skipped = (input?.skipped ?? 0) + (answer?.failed ?? 0);
   if (!result || result.missing.length) {
-    return { message: messages[action] };
+    return { message: skipped ? skipMessage(skipped) : messages[action] };
   }
-  return { data: result.data, cost };
+  return {
+    data: result.data,
+    cost,
+    message: skipped ? skipMessage(skipped) : undefined,
+  };
 }

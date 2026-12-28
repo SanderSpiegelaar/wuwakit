@@ -83,7 +83,7 @@ function Summary({
               +{level}
             </strong>
             <p>
-              {name(bestFit)} ·{" "}
+              {!fullTuning.noBaseline && `${name(bestFit)} · `}
               {fullTuning.noBaseline
                 ? "No comparison build"
                 : `${chanceText(fullTuning.upgradeProbability)} ${fullTuning.estimated ? "estimated" : "exact"} chance`}
@@ -200,7 +200,7 @@ function Planner({ patch, bundle, balances }: Props) {
       )}
       <div className="mt-4 font-medium" role="status">
         {!!outdated && "Outdated advice hidden. Your inputs changed. "}
-        {message ?? answer?.status}
+        {!!message && <p>{message}</p>} {answer?.status}
       </div>
       {!!answer && (
         <section
