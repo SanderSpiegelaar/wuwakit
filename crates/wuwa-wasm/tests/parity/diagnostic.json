@@ -1,0 +1,317 @@
+{
+  "account": {
+    "schemaVersion": 1,
+    "patch": "test",
+    "resonators": [
+      {
+        "resonatorId": 1306,
+        "level": 90,
+        "ascension": 6,
+        "resonanceChain": 0,
+        "forte": {
+          "normal": 9,
+          "skill": 10,
+          "circuit": 10,
+          "liberation": 10,
+          "intro": 10
+        },
+        "inherentSkills": [
+          true,
+          true
+        ],
+        "minorNodes": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "resonatorId": 1204,
+        "level": 90,
+        "ascension": 6,
+        "resonanceChain": 0,
+        "forte": {
+          "normal": 10,
+          "skill": 10,
+          "circuit": 10,
+          "liberation": 10,
+          "intro": 10
+        },
+        "inherentSkills": [
+          true,
+          true
+        ],
+        "minorNodes": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "resonatorId": 1503,
+        "level": 90,
+        "ascension": 6,
+        "resonanceChain": 0,
+        "forte": {
+          "normal": 10,
+          "skill": 10,
+          "circuit": 10,
+          "liberation": 10,
+          "intro": 10
+        },
+        "inherentSkills": [
+          true,
+          true
+        ],
+        "minorNodes": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      }
+    ],
+    "weapons": [
+      {
+        "instanceId": "00000000-0000-4000-8000-000000000001",
+        "weaponId": 21010046,
+        "rank": 1,
+        "level": 90,
+        "ascension": 6,
+        "equippedBy": 1306
+      },
+      {
+        "instanceId": "00000000-0000-4000-8000-000000000002",
+        "weaponId": 21030084,
+        "rank": 1,
+        "level": 90,
+        "ascension": 6,
+        "equippedBy": 1204
+      },
+      {
+        "instanceId": "00000000-0000-4000-8000-000000000003",
+        "weaponId": 21050024,
+        "rank": 1,
+        "level": 90,
+        "ascension": 6,
+        "equippedBy": 1503
+      },
+      {
+        "instanceId": "00000000-0000-4000-8000-000000000006",
+        "weaponId": 21030015,
+        "rank": 1,
+        "level": 90,
+        "ascension": 6,
+        "equippedBy": null
+      }
+    ],
+    "echoes": [
+      {
+        "instanceId": "00000000-0000-4000-8000-000000000004",
+        "echoId": 6000164,
+        "sonataId": 20,
+        "cost": 1,
+        "rarity": 5,
+        "level": 25,
+        "mainStat": {
+          "key": "atk_pct",
+          "value": 18
+        },
+        "equippedBy": null,
+        "substats": [
+          {
+            "key": "crit_rate",
+            "value": 7
+          },
+          {
+            "key": "crit_dmg",
+            "value": 7
+          },
+          {
+            "key": "energy_regen",
+            "value": 7
+          },
+          {
+            "key": "atk_pct",
+            "value": 7
+          }
+        ]
+      },
+      {
+        "instanceId": "00000000-0000-4000-8000-000000000005",
+        "echoId": 6000164,
+        "sonataId": 20,
+        "cost": 1,
+        "rarity": 5,
+        "level": 25,
+        "mainStat": {
+          "key": "atk_pct",
+          "value": 18
+        },
+        "equippedBy": 1204,
+        "substats": [
+          {
+            "key": "hp_flat",
+            "value": 7
+          },
+          {
+            "key": "def_flat",
+            "value": 7
+          }
+        ],
+        "equippedSlot": 1,
+        "locked": true
+      }
+    ]
+  },
+  "card": {
+    "schemaVersion": 1,
+    "patch": "test",
+    "resonators": [
+      {
+        "resonatorId": 1306,
+        "level": 90,
+        "ascension": 6,
+        "resonanceChain": 0,
+        "forte": {
+          "normal": 9,
+          "circuit": 10,
+          "liberation": 10,
+          "intro": 10
+        },
+        "inherentSkills": [
+          true,
+          true
+        ],
+        "minorNodes": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      }
+    ],
+    "weapons": [
+      {
+        "instanceId": "00000000-0000-4000-8000-000000000001",
+        "weaponId": 21010046,
+        "rank": 1,
+        "level": 90,
+        "ascension": 6,
+        "equippedBy": 1306
+      }
+    ],
+    "echoes": []
+  },
+  "jobs": [
+    {
+      "kind": "teamSearch",
+      "squads": [
+        {
+          "scenario": "augusta",
+          "stage": null,
+          "weight": 2,
+          "overrides": [
+            {
+              "resonatorId": 1306,
+              "costLimit": 12,
+              "energyRegenFloorPct": 105,
+              "critRateFloorPct": null,
+              "include": [],
+              "exclude": []
+            }
+          ]
+        },
+        {
+          "scenario": "mortefi",
+          "stage": null,
+          "weight": 1,
+          "overrides": []
+        }
+      ]
+    },
+    {
+      "kind": "schedule",
+      "squads": [
+        {
+          "scenario": "team",
+          "weight": 1,
+          "stage": null
+        }
+      ],
+      "balances": [],
+      "waveplatesPerDay": 240,
+      "days": 7
+    },
+    {
+      "kind": "tune",
+      "instanceId": "00000000-0000-4000-8000-000000000005",
+      "costLimit": 12,
+      "shortlist": null
+    },
+    {
+      "kind": "tune",
+      "instanceId": "00000000-0000-4000-8000-000000000004",
+      "costLimit": 12,
+      "shortlist": null
+    }
+  ],
+  "actions": {
+    "farming": {
+      "action": "farming"
+    },
+    "cleanup": {
+      "action": "cleanup"
+    },
+    "endgame": {
+      "action": "endgame"
+    },
+    "pulls": {
+      "action": "pulls",
+      "coverage": [
+        {
+          "cardPoolType": 1,
+          "lastImportAt": 1000,
+          "lastImportOutcome": "complete",
+          "gapEndsAt": 500
+        }
+      ],
+      "pulls": [
+        {
+          "cardPoolType": 1,
+          "pullHash": "private-hash",
+          "name": "player_id-marker",
+          "resourceId": 12345678,
+          "qualityLevel": 3,
+          "rawServerTime": "private-time",
+          "timeOrdinal": 0,
+          "serverRegion": "token-marker",
+          "pulledAt": 900
+        }
+      ],
+      "banners": []
+    },
+    "card": {
+      "action": "endgame",
+      "resonatorId": 1306
+    }
+  }
+}

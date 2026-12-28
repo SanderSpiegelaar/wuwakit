@@ -1,0 +1,30 @@
+{
+  "conveneState": [
+    {
+      "cardPoolType": 1,
+      "guaranteed": null,
+      "pity": 1,
+      "pityExact": false
+    }
+  ],
+  "coverage": {
+    "poolsWithGaps": [
+      1
+    ],
+    "truncatedFields": [],
+    "unknownFields": [
+      "echoes"
+    ],
+    "unknownMaterials": []
+  },
+  "patch": "test",
+  "roster": {
+    "ownedIds": [
+      1204,
+      1306,
+      1503
+    ],
+    "targetIds": []
+  },
+  "schemaVersion": 1
+}

@@ -1,4 +1,5 @@
 //! Build search over a checked snapshot.
+pub mod diagnostic;
 mod fast;
 pub mod multi;
 pub use fast::FastSearch;

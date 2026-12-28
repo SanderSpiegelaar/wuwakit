@@ -1,4 +1,5 @@
 mod comparison;
+mod diagnostic;
 
 use std::{collections::HashSet, rc::Rc};
 
@@ -27,6 +28,7 @@ pub struct Session {
     bundle: Rc<GameDataBundle>,
     loaded: Option<(Rc<WosDocument>, Rc<SolverSnapshot>)>,
     state: State,
+    results: diagnostic::Results,
 }
 
 enum State {
@@ -57,7 +59,7 @@ enum Plan<'a> {
     Tune(Advice<'a>),
     Teams(Vec<TeamInput<'a>>),
     Bottlenecks(TeamInput<'a>),
-    Farming(serde_json::Value),
+    Farming(Rc<ranking::Plan>),
     Converted(JsValue),
 }
 
@@ -145,10 +147,7 @@ impl Inputs {
             days,
         )
         .map_err(score)?;
-        // JS object keys must be strings, including activity IDs in the run maps.
-        serde_json::to_value(plan)
-            .map(Plan::Farming)
-            .map_err(|e| error(InvalidField, "result", e.to_string()))
+        Ok(Plan::Farming(Rc::new(plan)))
     }
 
     fn prepare(&self) -> Result<Plan<'_>, JsValue> {
@@ -341,7 +340,12 @@ impl Prepared {
                 &MultiSearch::bottlenecks(&input.bundle, &input.snapshot, &team.squad())
                     .map_err(score)?,
             )?),
-            Plan::Farming(plan) => Work::Ready(output(plan)?),
+            Plan::Farming(plan) => {
+                // Activity IDs must be JSON object keys.
+                let value = serde_json::to_value(plan.as_ref())
+                    .map_err(|e| error(InvalidField, "result", e.to_string()))?;
+                Work::Ready(output(&value)?)
+            }
             Plan::Converted(value) => Work::Ready(value.clone()),
             Plan::Evaluate(builds, plan) => Work::Evaluate(builds, plan),
             Plan::Search(id, request, cap) => Work::Search(Box::new(
@@ -389,6 +393,7 @@ impl Session {
             bundle: Rc::new(bundle),
             loaded: None,
             state: State::Idle,
+            results: diagnostic::Results::default(),
         })
     }
 
@@ -418,6 +423,12 @@ impl Session {
             SolverSnapshot::build(&doc, &self.bundle, requested).map_err(snapshot_error)?;
         let gaps = output(&snapshot.unknown_fields)?;
         self.state = State::Idle;
+        // The worker reloads the same document before each row of a tuning batch.
+        if !self.loaded.as_ref().is_some_and(|(previous, old)| {
+            **previous == doc && old.resonators == snapshot.resonators
+        }) {
+            self.results = diagnostic::Results::default();
+        }
         self.loaded = Some((Rc::new(doc), Rc::new(snapshot)));
         Ok(gaps)
     }
@@ -461,7 +472,24 @@ impl Session {
             return Ok(());
         }
         let plan = Prepared::try_new(input, Inputs::prepare)?;
-        self.state = State::Running(Job::try_new(plan, |p| p.start().map(Some))?);
+        let job = Job::try_new(plan, |p| p.start().map(Some))?;
+        match &job.borrow_owner().borrow_owner().request {
+            SolverRequest::Schedule { .. } => self.results.schedule = None,
+            SolverRequest::TeamSearch { .. } => self.results.teams = None,
+            SolverRequest::Tune {
+                cost_limit,
+                shortlist,
+                ..
+            } => {
+                let settings = Some((*cost_limit, *shortlist));
+                if self.results.settings != settings {
+                    self.results.tuning.clear();
+                    self.results.settings = settings;
+                }
+            }
+            _ => {}
+        }
+        self.state = State::Running(job);
         Ok(())
     }
 
@@ -479,7 +507,7 @@ impl Session {
             State::Done(_) => return Ok(true),
             State::Idle => return Err(no_job()),
         };
-        let next = job.with_dependent_mut(|_, cursor| {
+        let next = job.with_dependent_mut(|plan, cursor| {
             let mut work = cursor.take().ok_or_else(no_job)?;
             let budget = budget as usize;
             let ready = match &mut work {
@@ -493,13 +521,35 @@ impl Session {
                 return Ok(None);
             }
             match work {
-                Work::Ready(value) => Ok(value),
-                Work::Teams(search) => output(&search.cancel().map_err(score)?),
+                Work::Ready(value) => {
+                    if let Plan::Farming(farming) = plan.borrow_dependent()
+                        && matches!(plan.borrow_owner().request, SolverRequest::Schedule { .. })
+                    {
+                        self.results.schedule = Some(farming.clone());
+                    }
+                    Ok(value)
+                }
+                Work::Teams(search) => {
+                    let result = search.cancel().map_err(score)?;
+                    let value = output(&result)?;
+                    self.results.teams = Some(result);
+                    Ok(value)
+                }
                 Work::Evaluate(builds, scenario) => {
                     output(&scenario.evaluate(builds).map_err(score)?)
                 }
                 Work::Search(search) => output(&search.cancel().map_err(score)?.best()),
-                Work::Tune(steps) => output(&steps.finish().map_err(score)?),
+                Work::Tune(steps) => {
+                    let mut result = steps.finish().map_err(score)?;
+                    let value = output(&result)?;
+                    if let wuwakit_schema::TuningResult::Advice { fits, .. } = &mut result {
+                        fits.truncate(1);
+                    }
+                    if let SolverRequest::Tune { instance_id, .. } = plan.borrow_owner().request {
+                        self.results.tuning.insert(instance_id, result);
+                    }
+                    Ok(value)
+                }
             }
             .map(Some)
         });
@@ -545,7 +595,9 @@ impl Session {
                 _ => None,
             })
         {
-            self.state = State::Done(output(&result.map_err(score)?)?);
+            let result = result.map_err(score)?;
+            self.state = State::Done(output(&result)?);
+            self.results.teams = Some(result);
         }
         Ok(())
     }

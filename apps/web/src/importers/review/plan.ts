@@ -30,13 +30,42 @@ export function records(document: WosDocument) {
   return items;
 }
 
-export function changes(plan: ImportPlan) {
-  const before = records(plan.before);
-  const after = records(plan.after);
+function changedRows(plan: ImportPlan) {
   const added = plan.matches.flatMap((match) =>
     match.kind === "new" ? [match.row] : []
   );
-  return [...added, ...plan.changed].map(({ kind, id }) => {
+  return [...added, ...plan.changed];
+}
+
+type Part = Pick<WosDocument, "echoes" | "weapons" | "resonators">;
+
+export function importParts(plan: ImportPlan, result: WosDocument) {
+  const ids = new Set(changedRows(plan).map((row) => row.id));
+  const parts: Part[] = [];
+  const items = [
+    ...result.echoes,
+    ...result.weapons,
+    ...result.resonators,
+  ].filter((item) =>
+    ids.has("instanceId" in item ? item.instanceId : item.resonatorId)
+  );
+  // Same total limit across all three tables as convex/account.ts.
+  const limit = 500;
+  for (let start = 0; start < items.length; start += limit) {
+    const part = items.slice(start, start + limit);
+    parts.push({
+      echoes: part.filter((item) => "echoId" in item),
+      weapons: part.filter((item) => "weaponId" in item),
+      resonators: part.filter((item) => "resonatorId" in item),
+    });
+  }
+  return parts;
+}
+
+export function changes(plan: ImportPlan) {
+  const before = records(plan.before);
+  const after = records(plan.after);
+  return changedRows(plan).map(({ kind, id }) => {
     const old = before.get(id);
     const next = after.get(id);
     const fields = new Set([

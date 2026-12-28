@@ -1,0 +1,72 @@
+{
+  "coverage": {
+    "poolsWithGaps": [],
+    "truncatedFields": [],
+    "unknownFields": [
+      "echoes",
+      "echoes.locked"
+    ],
+    "unknownMaterials": []
+  },
+  "patch": "test",
+  "schemaVersion": 1,
+  "topUnrolledEchoCandidates": [
+    {
+      "bestFit": 1204,
+      "fullTuning": {
+        "echoExpEstimated": true,
+        "estimated": false,
+        "expectedEchoExp": 0,
+        "expectedGainPct": 26.51410592751785,
+        "expectedTuners": 10,
+        "noBaseline": false,
+        "shortlistTruncated": false,
+        "upgradeProbability": 1.0
+      },
+      "instanceId": "00000000-0000-4000-8000-000000000004",
+      "level": 25,
+      "nextTune": {
+        "echoExpEstimated": true,
+        "estimated": false,
+        "expectedEchoExp": 0,
+        "expectedGainPct": 26.51410592751785,
+        "expectedTuners": 10,
+        "noBaseline": false,
+        "shortlistTruncated": false,
+        "upgradeProbability": 1.0
+      },
+      "sonata": 20,
+      "verdict": null
+    },
+    {
+      "bestFit": 1503,
+      "fullTuning": {
+        "echoExpEstimated": true,
+        "estimated": true,
+        "expectedEchoExp": 0,
+        "expectedGainPct": 18.61579503814753,
+        "expectedGainPctStandardError": 0.04399069359660181,
+        "expectedTuners": 30,
+        "noBaseline": false,
+        "shortlistTruncated": false,
+        "upgradeProbability": 0.9999999999999062,
+        "upgradeProbabilityStandardError": 3.062904595001564e-9
+      },
+      "instanceId": "00000000-0000-4000-8000-000000000005",
+      "level": 25,
+      "locked": true,
+      "nextTune": {
+        "echoExpEstimated": true,
+        "estimated": false,
+        "expectedEchoExp": 0,
+        "expectedGainPct": 14.955244971333903,
+        "expectedTuners": 10,
+        "noBaseline": false,
+        "shortlistTruncated": false,
+        "upgradeProbability": 0.9999999999999996
+      },
+      "sonata": 20,
+      "verdict": null
+    }
+  ]
+}

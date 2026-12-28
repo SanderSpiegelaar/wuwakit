@@ -1,5 +1,6 @@
 // @effect-diagnostics unstableApiUsage:off
 import { RegistryContext } from "@effect/atom-react";
+import { ConvexError } from "convex/values";
 import { Effect } from "effect";
 import { use, useEffect, useId, useRef, useState } from "react";
 import { readLocal, saveLocalAccount, subscribe } from "@/account/local";
@@ -10,7 +11,7 @@ import type { GameDataBundle } from "../../../../../packages/shared-types/src/ge
 import type { ImportAnswer } from "../../../../../packages/shared-types/src/generated/ImportAnswer";
 import type { ImportPlan } from "../../../../../packages/shared-types/src/generated/ImportPlan";
 import type { ImportSource } from "../../../../../packages/shared-types/src/generated/ImportSource";
-import { applicable } from "./plan";
+import { applicable, importParts } from "./plan";
 
 interface Preview {
   account: string;
@@ -21,7 +22,19 @@ interface Preview {
   revision?: string;
 }
 
-export function useReview(source: ImportSource) {
+type Parts = ReturnType<typeof importParts>;
+export interface ServerAccount {
+  apply: (part: Parts[number]) => Promise<number>;
+  json: string | null;
+}
+
+export function useReview(source: ImportSource, server?: ServerAccount) {
+  const json = server?.json;
+  const [retry, setRetry] = useState<{
+    parts: Parts;
+    saved: number;
+    paired: boolean;
+  } | null>(null);
   const patch = use(ActivePatch);
   const registry = use(RegistryContext);
   const key = useId();
@@ -35,10 +48,16 @@ export function useReview(source: ImportSource) {
   const [saving, setSaving] = useState(false);
   const [finished, finish] = useState("");
 
-  useEffect(() => subscribe(() => setRefresh((n) => n + 1)), []);
+  useEffect(
+    () =>
+      json === undefined
+        ? subscribe(() => setRefresh((n) => n + 1))
+        : undefined,
+    [json]
+  );
 
   useEffect(() => {
-    if (!patch || finished || saving) {
+    if (!patch || finished || saving || retry || json === null) {
       return;
     }
     const controller = new AbortController();
@@ -46,7 +65,7 @@ export function useReview(source: ImportSource) {
     setError("");
     const check = Effect.gen(function* () {
       const solver = yield* Solver;
-      const revision = yield* readLocal;
+      const revision = json ?? (yield* readLocal);
       const bundle = yield* solver.bundle(patch);
       const empty = {
         schemaVersion: bundle.requiredWosSchemaVersion,
@@ -57,6 +76,7 @@ export function useReview(source: ImportSource) {
       // Rust refuses an import into an account from another patch, so move the account along.
       const account = JSON.stringify({
         ...(revision ? JSON.parse(revision) : empty),
+        ...(json && { schemaVersion: bundle.requiredWosSchemaVersion }),
         patch: bundle.patch,
       });
       const { document } = yield* solver.solve(
@@ -97,12 +117,12 @@ export function useReview(source: ImportSource) {
           return;
         }
         if (
-          refresh &&
+          (refresh || json) &&
           previous.current &&
           next.revision !== previous.current.revision
         ) {
           setNotice(
-            "Local account changed. Check the updated review before saving."
+            `${json ? "Synced" : "Local"} account changed. Check the updated review before saving.`
           );
         }
         previous.current = { revision: next.revision };
@@ -122,10 +142,56 @@ export function useReview(source: ImportSource) {
       }
     );
     return () => controller.abort();
-  }, [answers, finished, key, patch, refresh, registry, saving, source]);
+  }, [
+    answers,
+    finished,
+    json,
+    key,
+    patch,
+    refresh,
+    registry,
+    retry,
+    saving,
+    source,
+  ]);
+
+  function send(target: ServerAccount, parts: Parts, start: number) {
+    setSaving(true);
+    runtime.runFork(
+      Effect.gen(function* () {
+        let saved = start;
+        for (const part of parts.slice(start)) {
+          const outcome = yield* Effect.tryPromise({
+            try: () => target.apply(part),
+            catch: (cause) =>
+              cause instanceof ConvexError &&
+              cause.data?.code === "DEVICE_PAIRED",
+          }).pipe(
+            Effect.match({
+              onFailure: (paired) => ({ paired }),
+              onSuccess: () => null,
+            })
+          );
+          if (outcome) {
+            setRetry({ parts, saved, paired: outcome.paired });
+            setSaving(false);
+            return;
+          }
+          saved += 1;
+        }
+        finish("Saved to account.");
+      })
+    );
+  }
 
   function save() {
     if (!(preview && patch) || saving || busy || error) {
+      return;
+    }
+    if (server && retry) {
+      if (!retry.paired) {
+        send(server, retry.parts, retry.saved);
+      }
       return;
     }
     const { plan, revision } = preview;
@@ -144,11 +210,18 @@ export function useReview(source: ImportSource) {
             },
             registry
           );
+          if (server) {
+            return importParts(plan, result);
+          }
           yield* saveLocalAccount(result, revision);
+          return null;
         })
       )
       .then(
-        () => finish("Saved in this browser."),
+        (parts) =>
+          server && parts
+            ? send(server, parts, 0)
+            : finish("Saved in this browser."),
         () => {
           setNotice(
             "Could not save. Nothing was written. Review the account and try again."
@@ -165,9 +238,18 @@ export function useReview(source: ImportSource) {
     notice,
     error,
     saving,
-    busy: busy || !patch,
+    retry,
+    busy:
+      busy ||
+      !patch ||
+      (!!server && !retry && !error && preview?.revision !== json),
     finished,
     save,
-    cancel: () => finish("Import cancelled. Nothing was written."),
+    cancel: () =>
+      finish(
+        retry
+          ? `Stopped. Saved ${retry.saved} of ${retry.parts.length} parts.`
+          : "Import cancelled. Nothing was written."
+      ),
   };
 }

@@ -5,6 +5,7 @@ import * as adapter from "@convex-dev/better-auth/adapter";
 import type { BrowserContext, Page } from "@playwright/test";
 import { makeFunctionReference } from "convex/server";
 import type { Value } from "convex/values";
+import { ConvexError } from "convex/values";
 import { convexTest } from "convex-test";
 import { createServer } from "vite";
 import { api } from "../../../convex/_generated/api";
@@ -66,6 +67,7 @@ export async function setup(context: BrowserContext, baseURL?: string) {
     Promise.all([...subscribers].map((update) => update()));
   const answers: (boolean | undefined)[] = [];
   const frames: string[] = [];
+  const imports = { attempts: 0, failAt: 0 };
   const gate = { opened: Promise.resolve() };
   // Bridge the browser's Convex socket to the real in-memory handlers.
   await context.routeWebSocket("ws://127.0.0.1:3210/**", (socket) => {
@@ -128,7 +130,14 @@ export async function setup(context: BrowserContext, baseURL?: string) {
       args: Record<string, Value>
     ) {
       if (type === "Mutation") {
-        strictEqual(path, "devices:revoke");
+        if (path === "account:applyImport") {
+          imports.attempts += 1;
+          if (imports.attempts === imports.failAt) {
+            throw new ConvexError({ code: "TEST_FAILURE" });
+          }
+        } else {
+          strictEqual(path, "devices:revoke");
+        }
         return user.mutation(makeFunctionReference<"mutation">(path), args);
       }
       if (path === "devices:pair") {
@@ -154,7 +163,28 @@ export async function setup(context: BrowserContext, baseURL?: string) {
           udfPath,
           args: [args],
         } = message;
-        const result = await execute(message.type, udfPath, args);
+        let result: unknown;
+        try {
+          result = await execute(message.type, udfPath, args);
+        } catch (error) {
+          if (
+            udfPath !== "account:applyImport" ||
+            !(error instanceof ConvexError)
+          ) {
+            throw error;
+          }
+          socket.send(
+            JSON.stringify({
+              type: "MutationResponse",
+              requestId,
+              success: false,
+              result: JSON.stringify(error.data),
+              errorData: error.data,
+              logLines: [],
+            })
+          );
+          return;
+        }
         socket.send(
           JSON.stringify({
             type: `${message.type}Response`,
@@ -173,6 +203,7 @@ export async function setup(context: BrowserContext, baseURL?: string) {
     user: current,
     answers,
     frames,
+    imports,
     gate,
     refreshAll,
     async signInAgain() {
