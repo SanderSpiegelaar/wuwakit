@@ -1,10 +1,6 @@
 import { ConfigProvider, Effect, Redacted } from "effect";
-import { activationConfig } from "./env";
+import { activationConfig, isConvexSite } from "./env";
 import { poster, send } from "./publish";
-
-const site = /^https:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)?\.convex\.site\/$/u;
-
-const local = /^http:\/\/(?:127\.0\.0\.1|localhost):\d+\/$/u;
 
 export function batchUpload(post: ReturnType<typeof poster>) {
   return (body: string) => send(() => post("batch", body));
@@ -24,10 +20,7 @@ export async function configuredUpload(
   const { convexSiteUrl, ingestApiSecret } = await Effect.runPromise(
     activationConfig.parse(prod ? ConfigProvider.nested(env, "PROD") : env)
   );
-  if (
-    !site.test(convexSiteUrl.href) &&
-    (prod || !local.test(convexSiteUrl.href))
-  ) {
+  if (!isConvexSite(convexSiteUrl, prod)) {
     throw new Error("Invalid Convex site");
   }
   const post = poster(convexSiteUrl, Redacted.value(ingestApiSecret));
