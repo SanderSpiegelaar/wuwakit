@@ -73,7 +73,7 @@ async function download(page: Page) {
 }
 
 async function save(page: Page) {
-  await page.getByRole("button", { name: "Review JSON" }).press("Enter");
+  await page.getByRole("button", { name: "Review gear" }).press("Enter");
   await page.getByRole("button", { name: "Save in this browser" }).click();
   await expect(page.getByText("Saved in this browser.")).toBeVisible();
 }
@@ -98,6 +98,13 @@ test("a build keeps both copies, slots and owners in an empty browser", async ({
   ).toBeVisible();
   await page.getByLabel("JSON file").setInputFiles(file(Buffer.from(json)));
   await save(page);
+  await expect(page.getByRole("link", { name: "Open Builds" })).toHaveAttribute(
+    "href",
+    "/builds"
+  );
+  await page.getByText("Import another file").click();
+  await page.getByText("Export JSON", { exact: true }).click();
+  await page.getByRole("button", { name: "Imported on this device" }).click();
   expect(JSON.parse(await download(page))).toEqual(JSON.parse(json));
 });
 
@@ -121,11 +128,13 @@ test("invalid files and oversized UTF-8 text leave the pasted account intact", a
 }) => {
   const original = { ...build, echoes: [] };
   const text = page.getByLabel("Paste JSON");
+  await page.getByText("Paste JSON text instead").click();
   await text.fill(JSON.stringify(original));
   await save(page);
-  await text.clear();
+  await page.getByText("Import another file").click();
+  await page.getByText("Paste JSON text instead").click();
   const input = page.getByLabel("JSON file");
-  const review = page.getByRole("button", { name: "Review JSON" });
+  const review = page.getByRole("button", { name: "Review gear" });
   const alert = page.getByRole("alert").filter({ hasText: nonempty });
   await input.setInputFiles(file(Buffer.from("{")));
   await review.click();
@@ -148,6 +157,7 @@ test("invalid files and oversized UTF-8 text leave the pasted account intact", a
   await review.click();
   await expect(alert).toContainText("10 MB");
   await input.setInputFiles([]);
+  await text.fill("x");
   await text.evaluate((field: HTMLTextAreaElement) => {
     field.value = "界".repeat(3_500_000);
   });
@@ -179,7 +189,8 @@ for (const [format, warning] of [
     await page
       .getByLabel("JSON file")
       .setInputFiles(await (await ready).path());
-    await page.getByRole("button", { name: "Review JSON" }).click();
+    await page.getByRole("button", { name: "Review gear" }).click();
+    await page.locator("summary").filter({ hasText: "New" }).click();
     await expect(
       page.getByRole("heading", { name: "New resonator · Mortefi" })
     ).toBeVisible();
@@ -193,8 +204,11 @@ test("external conversion errors retain the Rust field path", async ({
   page,
 }) => {
   await page.getByLabel("Import format").selectOption("wutheringTools");
+  await page.getByText("Paste JSON text instead").click();
   await page.getByLabel("Paste JSON").fill('{"meta":{"version":"99"}}');
-  await page.getByRole("button", { name: "Review JSON" }).click();
+  await page.getByRole("button", { name: "Review gear" }).click();
+  await expect(page.getByText("meta.version", { exact: false })).toBeHidden();
+  await page.getByText("Error details").click();
   await expect(
     page.getByText("meta.version · Expected Wuthering Tools backup version 11")
   ).toBeVisible();

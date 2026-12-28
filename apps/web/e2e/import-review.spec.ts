@@ -60,8 +60,8 @@ async function review(page: Page, records: unknown) {
     })
   );
   await expect(
-    page.getByText("Unsupported fields skipped · rotation")
-  ).toBeVisible();
+    page.locator("details").filter({ hasText: "Fields left out" })
+  ).toContainText("rotation");
 }
 
 function saveButton(page: Page) {
@@ -99,6 +99,9 @@ test("equal copies survive a repeat with fresh IDs", async ({ page }) => {
     ...empty,
     weapons: [copy, { ...copy, instanceId: other }],
   });
+  await page.getByText("Fields left out").click();
+  await expect(page.getByText("rotation")).toBeVisible();
+  await page.locator("summary").filter({ hasText: "New" }).click();
   await expect(
     page.getByRole("heading", { name: "New weapon · Blade" })
   ).toHaveCount(2);
@@ -147,19 +150,26 @@ test("review a match or owner loss and rematch after another tab saves", async (
   await review(page, original);
   await save(page);
   await review(page, { ...empty, weapons: [upgraded] });
-  const choice = page.getByRole("combobox", {
-    name: "Is this the same weapon? Blade · Level 1",
-  });
-  await expect(saveButton(page)).toBeDisabled();
-  await choice.selectOption("new");
+  await expect(
+    page.getByRole("heading", { name: "Is this the same Blade?" })
+  ).toBeVisible();
+  await expect(page.getByText("Yours · 1")).toBeVisible();
+  await expect(page.getByText("Import · 2")).toBeVisible();
+  await expect(saveButton(page)).toHaveCount(0);
+  await page.getByRole("button", { name: "No, another copy" }).click();
+  const updated = page.locator("summary").filter({ hasText: "Updated" });
+  await updated.click();
   await expect(page.getByText("Owner · Spark to Unknown")).toBeVisible();
-  await choice.selectOption(weapon.instanceId);
+  await page.getByRole("button", { name: "Back" }).click();
+  await page.getByRole("button", { name: "Yes, the same one" }).click();
+  await updated.click();
   await expect(page.getByText("Rank · 1 to 2")).toBeVisible();
   const tab = await context.newPage();
   await review(tab, { ...empty, resonators: [{ resonatorId: 1, level: 1 }] });
   await save(tab);
   await expect(page.getByText("Local account changed")).toBeVisible();
-  await expect(choice).toHaveValue(weapon.instanceId);
+  await updated.click();
+  await expect(page.getByText("Rank · 1 to 2")).toBeVisible();
   await save(page);
   expect(JSON.parse(await stored(page))).toMatchObject({
     weapons: [{ ...weapon, rank: 2 }],
@@ -192,4 +202,41 @@ test("cancel and an aborted write preserve the exact stored bytes", async ({
   await saveButton(page).click();
   await expect(page.getByText("Could not save")).toBeVisible();
   expect(await stored(page)).toBe(before);
+});
+
+test("keyboard review asks one question at a time before saving", async ({
+  page,
+}) => {
+  await review(page, original);
+  await save(page);
+  await review(page, {
+    ...empty,
+    weapons: [
+      upgraded,
+      {
+        ...upgraded,
+        instanceId: crypto.randomUUID(),
+        rank: 3,
+        equippedBy: null,
+      },
+    ],
+  });
+  const another = page.getByRole("button", { name: "No, another copy" });
+  await expect(page.getByText("Question 1 of 2")).toBeVisible();
+  await expect(page.getByText("Import · 3")).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByText("Compare all details")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  await expect(another).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("Question 2 of 2")).toBeVisible();
+  await expect(page.getByText("Import · 3")).toBeVisible();
+  await expect(saveButton(page)).toHaveCount(0);
+  await expect(another).toBeEnabled();
+  await another.press("Enter");
+  await expect(saveButton(page)).toBeEnabled();
+  await save(page);
+  expect(JSON.parse(await stored(page)).weapons).toHaveLength(3);
 });

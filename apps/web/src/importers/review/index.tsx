@@ -1,7 +1,14 @@
 "use client";
 
-import { Button } from "@workspace/ui/components/button";
+import { Button, buttonVariants } from "@workspace/ui/components/button";
+import {
+  AnswerPanel,
+  DetailRow,
+  PageGrid,
+} from "@workspace/ui/components/page-grid";
 import { useMutation, useQuery } from "convex/react";
+import { ArrowRight, Check } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { useSyncedRecords } from "@/account";
 import { PersonalView } from "@/app/account";
@@ -9,6 +16,7 @@ import { authClient } from "@/lib/auth-client";
 import { api } from "../../../../../convex/_generated/api";
 import type { GameDataBundle } from "../../../../../packages/shared-types/src/generated/GameDataBundle";
 import type { ImportAnswer } from "../../../../../packages/shared-types/src/generated/ImportAnswer";
+import type { ImportMatch } from "../../../../../packages/shared-types/src/generated/ImportMatch";
 import type { ImportPlan } from "../../../../../packages/shared-types/src/generated/ImportPlan";
 import type { ImportSource } from "../../../../../packages/shared-types/src/generated/ImportSource";
 import { describe, display, itemName, label, visible } from "./display";
@@ -16,60 +24,119 @@ import { changes, records } from "./plan";
 import type { ServerAccount } from "./use-review";
 import { useReview } from "./use-review";
 
-function Questions({
+function questionContent({
   base,
+  match,
   bundle,
-  answers,
   choose,
+  number,
+  total,
+  disabled,
 }: {
-  bundle: GameDataBundle | undefined;
   base: ImportPlan;
-  answers: ImportAnswer[];
-  choose: (answers: ImportAnswer[]) => void;
+  match: Extract<ImportMatch, { kind: "unclear" }>;
+  bundle: GameDataBundle;
+  choose: (answer: ImportAnswer) => void;
+  number: number;
+  total: number;
+  disabled: boolean;
 }) {
+  const row = String(match.row.id);
   const stored = records(base.before);
   const incoming = records(
     base.source.kind === "observations"
       ? base.source.records
       : JSON.parse(base.source.json)
+  ).get(row);
+  const single = match.candidates.length === 1;
+  const yours = stored.get(match.candidates[0] ?? "");
+  const fields = Object.keys(incoming ?? {}).filter(visible);
+  const different = fields.filter(
+    (field) =>
+      JSON.stringify(yours?.[field]) !== JSON.stringify(incoming?.[field])
   );
-  return base.matches.map((match) => {
-    if (match.kind !== "unclear") {
-      return null;
-    }
-    const row = String(match.row.id);
-    const answer = answers.find((item) => item.row === row);
-    return (
-      <label className="block space-y-2" key={row}>
-        <span>
-          Is this the same {match.row.kind}?{" "}
-          {describe(incoming.get(row), bundle)}
-        </span>
-        <select
-          className="bg-background block min-h-11 w-full rounded-md border p-2"
-          onChange={(event) => {
-            const target = event.target.value;
-            const rest = answers.filter((item) => item.row !== row);
-            if (target === "new") {
-              rest.push({ kind: "new", row });
-            } else if (target) {
-              rest.push({ kind: "same", row, target });
-            }
-            choose(rest);
-          }}
-          value={answer?.kind === "same" ? answer.target : (answer?.kind ?? "")}
+  const choiceStyle =
+    "flex w-full items-center justify-between gap-5 border-b py-5 text-left hover:text-primary min-[701px]:py-[26px] [&_svg]:shrink-0 [&_svg]:text-primary";
+  return {
+    panel: (
+      <AnswerPanel key={row}>
+        <p className="text-muted-foreground mb-5">
+          Question {number} of {total}
+        </p>
+        <h1 ref={focus} tabIndex={-1}>
+          Is this the same {itemName(incoming, bundle)}?
+        </h1>
+        {single && different.length > 0 ? (
+          <dl className="grid gap-4">
+            {different.map((field) => (
+              <div
+                className="grid grid-cols-[auto_1fr] gap-x-4 border-t pt-4"
+                key={field}
+              >
+                <dt className="col-span-2 mb-2 font-semibold">
+                  {label(field)}
+                </dt>
+                <dd className="text-muted-foreground col-span-2">
+                  Yours · {display(field, yours?.[field], bundle)}
+                </dd>
+                <dd className="col-span-2">
+                  Import · {display(field, incoming?.[field], bundle)}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        ) : (
+          <p>{describe(incoming, bundle)}</p>
+        )}
+        {single && (
+          <DetailRow className="mt-4 border-t" title="Compare all details">
+            <p>Yours · {describe(yours, bundle)}</p>
+            <p>Import · {describe(incoming, bundle)}</p>
+          </DetailRow>
+        )}
+      </AnswerPanel>
+    ),
+    choices: (
+      <fieldset className="min-w-0" disabled={disabled}>
+        <legend className="sr-only">Choose a match</legend>
+        {match.candidates.map((target, index) => (
+          <button
+            className={choiceStyle}
+            key={target}
+            onClick={() => choose({ kind: "same", row, target })}
+            type="button"
+          >
+            <span>
+              <strong className="display-heading block text-2xl">
+                {single ? "Yes, the same one" : `Match copy ${index + 1}`}
+              </strong>
+              <span className="text-muted-foreground">
+                {single
+                  ? `Update your saved ${match.row.kind}.`
+                  : describe(stored.get(target), bundle)}
+              </span>
+            </span>
+            <ArrowRight aria-hidden size={20} />
+          </button>
+        ))}
+        <button
+          className={choiceStyle}
+          onClick={() => choose({ kind: "new", row })}
+          type="button"
         >
-          <option value="">Choose an item</option>
-          {match.candidates.map((id) => (
-            <option key={id} value={id}>
-              Same item · {describe(stored.get(id), bundle)}
-            </option>
-          ))}
-          <option value="new">New item</option>
-        </select>
-      </label>
-    );
-  });
+          <span>
+            <strong className="display-heading block text-2xl">
+              No, another copy
+            </strong>
+            <span className="text-muted-foreground">
+              Add it separately. Check who has each copy before saving.
+            </span>
+          </span>
+          <ArrowRight aria-hidden size={20} />
+        </button>
+      </fieldset>
+    ),
+  };
 }
 
 function Changes({
@@ -77,36 +144,47 @@ function Changes({
   bundle,
 }: {
   plan: ImportPlan;
-  bundle: GameDataBundle | undefined;
+  bundle: GameDataBundle;
 }) {
   const rows = changes(plan);
-  const unresolved = plan.matches.filter((match) => match.kind === "unclear");
-  let summary =
-    rows.length > 0 ? `Items changing: ${rows.length}` : "No changes.";
-  if (unresolved.length > 0) {
-    summary = `Answer the remaining questions before saving (${unresolved.length}).`;
-  }
+  const unknown = rows.filter(
+    ({ item, kind }) => kind !== "resonator" && item?.equippedBy === undefined
+  );
   return (
     <>
-      <p role="status">{summary}</p>
-      {rows.map(({ kind, id, item, fields, added }) => (
-        <section className="border-t py-3" key={id}>
-          <h3 className="font-medium">
-            {added ? "New" : "Updated"} {kind} · {itemName(item, bundle)}
-          </h3>
-          <ul>
-            {fields
-              .filter(({ field }) => visible(field))
-              .map(({ field, before, after }) => (
-                <li key={field}>
-                  {label(field)} ·{" "}
-                  {!added && <>{display(field, before, bundle)} to </>}
-                  {display(field, after, bundle)}
-                </li>
+      <h2 className="mb-5">Gear changes</h2>
+      <div>
+        {["Updated", "New"].map((title) => {
+          const group = rows.filter((row) => row.added === (title === "New"));
+          return group.length ? (
+            <DetailRow key={title} title={title} value={group.length}>
+              {group.map(({ kind, id, item, fields, added }) => (
+                <section className="py-2" key={id}>
+                  <h3 className="text-foreground font-medium">
+                    {title} {kind} · {itemName(item, bundle)}
+                  </h3>
+                  <ul>
+                    {fields
+                      .filter(({ field }) => visible(field))
+                      .map(({ field, before, after }) => (
+                        <li key={field}>
+                          {label(field)} ·{" "}
+                          {!added && <>{display(field, before, bundle)} to </>}
+                          {display(field, after, bundle)}
+                        </li>
+                      ))}
+                  </ul>
+                </section>
               ))}
-          </ul>
-        </section>
-      ))}
+            </DetailRow>
+          ) : null;
+        })}
+        {unknown.length > 0 && (
+          <DetailRow title="Owner unknown" value={unknown.length}>
+            {unknown.map(({ item }) => itemName(item, bundle)).join(", ")}
+          </DetailRow>
+        )}
+      </div>
     </>
   );
 }
@@ -118,6 +196,7 @@ function focus(node: HTMLElement | null) {
 
 interface ReviewProps {
   ambiguities?: string[];
+  restart: () => void;
   source: ImportSource;
 }
 
@@ -189,8 +268,167 @@ function saveLabel(saving: boolean, retry: boolean, server: boolean) {
   return server ? "Save to account" : "Save in this browser";
 }
 
+type ReviewState = ReturnType<typeof useReview>;
+
+function canSave(plan: ImportPlan | undefined) {
+  return (
+    plan &&
+    (plan.changed.length || plan.matches.some((m) => m.kind === "new")) &&
+    !plan.matches.some((m) => m.kind === "unclear") &&
+    !plan.errors.length
+  );
+}
+
+function changeSummary(plan: ImportPlan, saved: boolean) {
+  const count =
+    plan.changed.length +
+    plan.matches.filter((match) => match.kind === "new").length;
+  return count
+    ? `${count} ${count === 1 ? "item" : "items"} ${saved ? "changed" : "will change"}.`
+    : "No changes.";
+}
+
+function Summary({
+  review,
+  blocked,
+  server,
+  saved,
+}: {
+  review: ReviewState;
+  blocked: boolean;
+  server: boolean;
+  saved: boolean;
+}) {
+  const { preview, busy, saving, error, finished, retry } = review;
+  const plan = preview?.plan;
+  const ready = canSave(plan);
+  return (
+    <AnswerPanel>
+      {!!saved && (
+        <p className="mb-4 flex items-center gap-2">
+          <Check aria-hidden size={20} />
+          {server ? "My account" : "On this device"}
+        </p>
+      )}
+      <h1
+        key={saved ? "saved" : "review"}
+        ref={saved ? undefined : focus}
+        tabIndex={-1}
+      >
+        {saved ? "Import saved" : "Review import"}
+      </h1>
+      {!!saved && (
+        <p ref={focus} role="status" tabIndex={-1}>
+          {finished}
+        </p>
+      )}
+      {busy && !saved && <p role="status">Checking import…</p>}
+      {!!plan && (saved || !(busy || error)) && (
+        <p className="text-muted-foreground" role="status">
+          {changeSummary(plan, saved)}
+        </p>
+      )}
+      {saved ? (
+        <>
+          {!server && (
+            <p className="text-muted-foreground">
+              Choose “Imported on this device” in Builds to see your gear.
+            </p>
+          )}
+          <Link
+            className={buttonVariants({ className: "mt-6 self-start" })}
+            href="/builds"
+          >
+            Open Builds <ArrowRight aria-hidden size={20} />
+          </Link>
+        </>
+      ) : (
+        <>
+          <p className="text-muted-foreground">
+            {server
+              ? "Changes will be saved to your account."
+              : "Gear stays in this browser, separate from your synced gear."}
+          </p>
+          {!!retry && (
+            <p role="alert">
+              Saved {retry.saved} of {retry.parts.length} parts.
+            </p>
+          )}
+          <Button
+            className="mt-6 self-start"
+            disabled={blocked || !ready || busy || saving || !!error}
+            onClick={review.save}
+          >
+            {saveLabel(saving, !!retry, !!server)}
+          </Button>
+        </>
+      )}
+    </AnswerPanel>
+  );
+}
+
+function currentQuestion(review: ReviewState, disabled: boolean) {
+  const { preview } = review;
+  if (!preview || review.finished) {
+    return;
+  }
+  const questions = preview.base.matches.filter(
+    (match) => match.kind === "unclear"
+  );
+  const question = questions.find(
+    (match) => !review.answers.some((answer) => answer.row === match.row.id)
+  );
+  return question
+    ? questionContent({
+        match: question,
+        base: preview.base,
+        bundle: preview.bundle,
+        number: review.answers.length + 1,
+        total: questions.length,
+        disabled,
+        choose: (answer) => review.setAnswers([...review.answers, answer]),
+      })
+    : undefined;
+}
+
+function Unsupported({ plan }: { plan: ImportPlan | undefined }) {
+  if (!plan?.unsupportedFields.length) {
+    return null;
+  }
+  return (
+    <DetailRow title="Fields left out" value={plan.unsupportedFields.length}>
+      {plan.unsupportedFields.join(", ")}
+    </DetailRow>
+  );
+}
+
+function ReviewMessages({
+  review,
+  blocked,
+  ambiguities,
+}: {
+  review: ReviewState;
+  blocked: boolean;
+  ambiguities: string[];
+}) {
+  if (review.finished) {
+    return null;
+  }
+  return (
+    <>
+      {!!review.notice && <p role="status">{review.notice}</p>}
+      {ambiguities.length > 0 && (
+        <p role="alert">Resolve before saving · {ambiguities.join(", ")}</p>
+      )}
+      {!!review.error && <p role="alert">{review.error}</p>}
+      {!!blocked && <p role="alert">{pairedMessage}</p>}
+    </>
+  );
+}
+
 function Review({
   source,
+  restart,
   ambiguities = [],
   server,
   paired,
@@ -202,76 +440,74 @@ function Review({
 }) {
   const review = useReview(source, server);
   const { preview, busy, saving, error, finished } = review;
-  if (finished) {
+  const { retry } = review;
+  const blocked = !!paired || !!retry?.paired;
+  const saved = finished.startsWith("Saved");
+  const locked = saving || !!retry || blocked;
+  if (finished && !saved) {
     return (
-      <p ref={focus} role="status" tabIndex={-1}>
-        {finished}
-      </p>
+      <AnswerPanel>
+        <h1>Import stopped</h1>
+        <p ref={focus} role="status" tabIndex={-1}>
+          {finished}
+        </p>
+        <Button className="mt-6 self-start" onClick={restart}>
+          Import my gear
+        </Button>
+      </AnswerPanel>
     );
   }
-  const { retry } = review;
-  const blocked = paired || retry?.paired;
-  const plan = preview?.plan;
-  const ready =
-    plan &&
-    (plan.changed.length || plan.matches.some((m) => m.kind === "new")) &&
-    !plan.matches.some((m) => m.kind === "unclear") &&
-    !plan.errors.length;
+  const asking = currentQuestion(review, locked || busy);
+  const summary = (
+    <Summary
+      blocked={blocked || ambiguities.length > 0}
+      review={review}
+      saved={saved}
+      server={!!server}
+    />
+  );
+  const showChanges = !asking && !!preview && (saved || !(busy || error));
   return (
-    <section className="space-y-4 wrap-anywhere">
-      <h2 className="text-xl font-semibold">Review import</h2>
-      {!!review.notice && <p role="status">{review.notice}</p>}
-      {ambiguities.length > 0 && (
-        <p role="alert">Resolve before saving · {ambiguities.join(", ")}</p>
-      )}
-      {!!plan && plan.unsupportedFields.length > 0 && (
-        <p>Unsupported fields skipped · {plan.unsupportedFields.join(", ")}</p>
-      )}
-      {!!preview && (
-        <fieldset className="space-y-3" disabled={saving || !!retry || blocked}>
-          <legend className="sr-only">Item matches</legend>
-          <Questions
-            answers={review.answers}
-            base={preview.base}
-            bundle={preview.bundle}
-            choose={review.setAnswers}
-          />
-        </fieldset>
-      )}
-      {!!error && <p role="alert">{error}</p>}
-      {!!busy && <p role="status">Checking import…</p>}
-      {!!plan && !(busy || error) && (
-        <Changes bundle={preview?.bundle} plan={plan} />
-      )}
-      {!!blocked && <p role="alert">{pairedMessage}</p>}
-      {!!retry && (
-        <p role="alert">
-          Saved {retry.saved} of {retry.parts.length} parts.
-        </p>
-      )}
-      <div className="flex flex-wrap gap-2">
-        <Button
-          disabled={
-            blocked ||
-            !ready ||
-            busy ||
-            saving ||
-            !!error ||
-            !!ambiguities.length
-          }
-          onClick={review.save}
-        >
-          {saveLabel(saving, !!retry, !!server)}
-        </Button>
-        {!!switchTarget && (
-          <Button disabled={saving} onClick={switchTarget} variant="outline">
-            {server ? "Review for this browser" : "Review for account"}
+    <PageGrid answer={asking?.panel ?? summary} className="wrap-anywhere">
+      {asking?.choices}
+      <ReviewMessages
+        ambiguities={ambiguities}
+        blocked={blocked}
+        review={review}
+      />
+      {!!showChanges && <Changes bundle={preview.bundle} plan={preview.plan} />}
+      {!!preview && <Unsupported plan={preview.plan} />}
+      <div className="mt-5 flex flex-wrap gap-2">
+        {saved ? (
+          <Button onClick={restart} variant="link">
+            Import another file
           </Button>
+        ) : (
+          <>
+            {review.answers.length > 0 && (
+              <Button
+                disabled={locked || busy}
+                onClick={() => review.setAnswers(review.answers.slice(0, -1))}
+                variant="link"
+              >
+                Back
+              </Button>
+            )}
+            {!!switchTarget && (
+              <Button
+                disabled={saving}
+                onClick={switchTarget}
+                variant="outline"
+              >
+                {server ? "Review for this browser" : "Review for account"}
+              </Button>
+            )}
+            <Button disabled={saving} onClick={review.cancel} variant="link">
+              Cancel
+            </Button>
+          </>
         )}
-        <Button disabled={saving} onClick={review.cancel} variant="outline">
-          Cancel
-        </Button>
       </div>
-    </section>
+    </PageGrid>
   );
 }

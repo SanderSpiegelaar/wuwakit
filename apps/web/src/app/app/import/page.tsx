@@ -1,6 +1,13 @@
 "use client";
 
-import { Button } from "@workspace/ui/components/button";
+import { Button, buttonVariants } from "@workspace/ui/components/button";
+import { inputStyle } from "@workspace/ui/components/input";
+import {
+  AnswerPanel,
+  DetailRow,
+  PageGrid,
+} from "@workspace/ui/components/page-grid";
+import { Select } from "@workspace/ui/components/select";
 import { DateTime, Effect } from "effect";
 import dynamic from "next/dynamic";
 import { use, useState } from "react";
@@ -28,13 +35,13 @@ interface DataProps {
 
 function Format({ name }: { name: string }) {
   return (
-    <label>
+    <label className="grid gap-2">
       {name} format
-      <select name="format">
+      <Select name="format">
         <option value="wos">WuWaKit (WOS)</option>
         <option value="wutheringTools">Wuthering Tools v11</option>
         <option value="tacetLab">Tacet Lab v7</option>
-      </select>
+      </Select>
     </label>
   );
 }
@@ -44,6 +51,25 @@ const limit = 10 * 1024 * 1024;
 function ImportJson({ bundle, patch }: DataProps) {
   const { run, solve, reset, result, error, busy } =
     useConversion<ImportSource>(patch);
+  const [fixture, setFixture] = useState<ImportSource | null>(null);
+  const [filename, setFilename] = useState("");
+  const [pasted, setPasted] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const source = fixture ?? result;
+  if (source) {
+    return (
+      <ImportReview
+        restart={() => {
+          setFixture(null);
+          setFilename("");
+          setPasted(false);
+          setExpanded(false);
+          reset();
+        }}
+        source={source}
+      />
+    );
+  }
   function review(data: FormData) {
     const file = data.get("file");
     const selected = file instanceof File && file.name ? file : undefined;
@@ -89,41 +115,118 @@ function ImportJson({ bundle, patch }: DataProps) {
     );
   }
   return (
-    <>
+    <PageGrid
+      answer={
+        <AnswerPanel>
+          <h1>Import my gear</h1>
+          <p className="text-muted-foreground">
+            Choose a JSON backup from WuWaKit, Wuthering Tools or Tacet Lab.
+            You’ll see what changes before you save.
+          </p>
+        </AnswerPanel>
+      }
+    >
+      {Fixture ? <Fixture onSource={setFixture} /> : null}
       <form
         onChange={reset}
-        onReset={reset}
+        onReset={() => {
+          reset();
+          setFilename("");
+          setPasted(false);
+        }}
         onSubmit={(event) => {
           event.preventDefault();
           review(new FormData(event.currentTarget));
         }}
       >
-        <fieldset className="grid gap-3" disabled={busy}>
-          <legend>Choose a file or paste JSON (up to 10 MB)</legend>
-          <Format name="Import" />
-          <label>
-            JSON file
-            <input accept=".json,application/json" name="file" type="file" />
-          </label>
-          <label>
-            Paste JSON
-            <textarea name="text" spellCheck={false} />
-          </label>
-          <Button type="submit">
-            {busy ? "Checking JSON…" : "Review JSON"}
-          </Button>
-          <Button type="reset" variant="outline">
-            Clear input
-          </Button>
+        <fieldset className="min-w-0" disabled={busy}>
+          <legend className="sr-only">Import JSON</legend>
+          <div className="border-input mb-3 grid min-w-0 content-end justify-items-start gap-4 rounded-2xl border-[1.5px] border-dashed p-6 min-[701px]:min-h-[300px] min-[701px]:p-8">
+            <strong>JSON file up to 10 MB</strong>
+            <label
+              className={buttonVariants({
+                variant: filename || pasted ? "outline" : "default",
+                className:
+                  "relative focus-within:outline-2 focus-within:outline-offset-4",
+              })}
+            >
+              {filename ? "Choose another file" : "Choose a file"}
+              <input
+                accept=".json,application/json"
+                aria-label="JSON file"
+                className="absolute inset-0 size-full cursor-pointer opacity-0"
+                name="file"
+                onChange={(event) =>
+                  setFilename(event.target.files?.[0]?.name ?? "")
+                }
+                type="file"
+              />
+            </label>
+            {!!filename && <p className="min-w-0 wrap-anywhere">{filename}</p>}
+            <p className="text-muted-foreground">
+              WuWaKit reads your file in this browser. Without sign-in, your
+              imported gear stays here on this device.
+            </p>
+          </div>
+          <DetailRow title="Paste JSON text instead">
+            <label>
+              Paste JSON
+              <textarea
+                className={`${inputStyle} mt-2 min-h-36 py-3`}
+                name="text"
+                onChange={(event) => setPasted(!!event.target.value)}
+                spellCheck={false}
+              />
+            </label>
+          </DetailRow>
+          <div className="my-4">
+            <Format name="Import" />
+          </div>
+          {!!error && <JsonError error={error} />}
+          {(!!filename || pasted || !!busy) && (
+            <div className="flex flex-wrap gap-2 pb-5">
+              <Button type="submit">
+                {busy ? "Checking JSON…" : "Review gear"}
+              </Button>
+              <Button type="reset" variant="outline">
+                Clear input
+              </Button>
+            </div>
+          )}
         </fieldset>
       </form>
-      {!!error && (
-        <p className="whitespace-pre-wrap" role="alert">
-          {error}
-        </p>
+      <DetailRow
+        className="border-t"
+        onToggle={(event) => setExpanded(event.currentTarget.open)}
+        title="Export JSON"
+      >
+        {!!expanded && (
+          <AccountView>
+            <ExportJson bundle={bundle} patch={patch} />
+          </AccountView>
+        )}
+      </DetailRow>
+    </PageGrid>
+  );
+}
+
+function JsonError({ error }: { error: string }) {
+  return (
+    <div className="mb-4 wrap-anywhere" role="alert">
+      {error.includes(" · ") ? (
+        <>
+          <p>
+            We couldn’t read this backup. Check the format and make sure the
+            JSON is complete.
+          </p>
+          <DetailRow title="Error details">
+            <p className="whitespace-pre-wrap">{error}</p>
+          </DetailRow>
+        </>
+      ) : (
+        error
       )}
-      {!!result && <ImportReview source={result} />}
-    </>
+    </div>
   );
 }
 
@@ -188,35 +291,34 @@ function ExportJson({ bundle, patch }: DataProps) {
         <fieldset className="grid gap-3" disabled={busy || loading}>
           <label>
             Export scope
-            <select name="owner">
+            <Select name="owner">
               <option value="">Entire account</option>
               {records.resonators.map(({ resonatorId }) => (
                 <option key={resonatorId} value={resonatorId}>
                   {display("resonatorId", resonatorId, bundle)}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <Format name="Export" />
-          <Button type="submit">
+          <Button type="submit" variant="outline">
             {busy ? "Preparing…" : "Prepare export"}
           </Button>
         </fieldset>
       </form>
-      {!!error && (
-        <p className="whitespace-pre-wrap" role="alert">
-          {error}
-        </p>
-      )}
+      {!!error && <JsonError error={error} />}
       {result?.records === records && (
-        <div>
+        <div className="mt-4 grid gap-3 wrap-anywhere">
           {result.warnings.map((warning) => (
             <p key={warning}>{warning}</p>
           ))}
           {!!result.unsupportedFields.length && (
             <p>Not included · {result.unsupportedFields.join(", ")}</p>
           )}
-          <Button onClick={() => download(result.json, result.format)}>
+          <Button
+            onClick={() => download(result.json, result.format)}
+            variant="outline"
+          >
             Download JSON
           </Button>
         </div>
@@ -228,30 +330,17 @@ function ExportJson({ bundle, patch }: DataProps) {
 export default function ImportPage() {
   const patch = use(ActivePatch);
   const bundle = useBundle(patch);
-  const [expanded, setExpanded] = useState(false);
+  if (patch && bundle) {
+    return <ImportJson bundle={bundle} key={patch.hash} patch={patch} />;
+  }
   return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-semibold tracking-tight">Import</h1>
-      {Fixture ? <Fixture /> : null}
-      {patch && bundle ? (
-        <div className="space-y-4" key={patch.hash}>
-          <ImportJson bundle={bundle} patch={patch} />
-          <details onToggle={(event) => setExpanded(event.currentTarget.open)}>
-            <summary>Export JSON</summary>
-            {!!expanded && (
-              <AccountView>
-                <ExportJson bundle={bundle} patch={patch} />
-              </AccountView>
-            )}
-          </details>
-        </div>
-      ) : (
-        <p role="status">
-          {patch === null || bundle === null
-            ? "Load game data to import or export JSON."
-            : "Loading game data…"}
-        </p>
-      )}
-    </div>
+    <AnswerPanel>
+      <h1>Import my gear</h1>
+      <p role="status">
+        {patch === null || bundle === null
+          ? "Load game data to import or export JSON."
+          : "Loading game data…"}
+      </p>
+    </AnswerPanel>
   );
 }
