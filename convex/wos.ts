@@ -242,6 +242,31 @@ export function wosError(input: unknown): Issue {
   return "reason" in result ? result.reason : undefined;
 }
 
+type Assignment = Pick<Infer<typeof echoItem>, "instanceId" | "equippedBy">;
+
+export function overfillsOwner(before: Assignment[], after: Assignment[]) {
+  const previous = new Map(
+    before.map((item) => [item.instanceId, item.equippedBy])
+  );
+  const counts = new Map<number, number>();
+  const gained = new Set<number>();
+  for (const { instanceId, equippedBy: owner } of after) {
+    if (typeof owner !== "number") {
+      continue;
+    }
+    const count = (counts.get(owner) ?? 0) + 1;
+    counts.set(owner, count);
+    if (previous.get(instanceId) !== owner) {
+      gained.add(owner);
+    }
+    // Existing overfilled owners may keep or remove their own Echoes.
+    if (count > 5 && gained.has(owner)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 export function echoSlot(item: Infer<typeof echoItem>) {
   return item.equippedSlot === undefined
     ? undefined

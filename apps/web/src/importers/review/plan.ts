@@ -67,6 +67,36 @@ function positions(items: Item[]) {
   return occupied;
 }
 
+// A slotless claim can depend on any Echo leaving that owner.
+function ownerMoves(items: Item[], before: Map<string | number, Item>) {
+  const moves = new Map<number, Set<Item>>();
+  const slotless = new Set<number>();
+  for (const item of items) {
+    for (const row of [item, before.get(itemId(item))]) {
+      if (!(row && "echoId" in row) || typeof row.equippedBy !== "number") {
+        continue;
+      }
+      const owner = row.equippedBy;
+      if (row.equippedSlot === undefined) {
+        slotless.add(owner);
+      }
+      const related = moves.get(owner) ?? new Set<Item>();
+      moves.set(owner, related.add(item));
+    }
+  }
+  return (row: Item, group: Set<Item>) => {
+    if (
+      "echoId" in row &&
+      typeof row.equippedBy === "number" &&
+      slotless.delete(row.equippedBy)
+    ) {
+      for (const move of moves.get(row.equippedBy) ?? []) {
+        group.add(move);
+      }
+    }
+  };
+}
+
 function* connectedMoves(plan: ImportPlan, result: WosDocument) {
   const ids = new Set(changedRows(plan).map((row) => row.id));
   const saved = [
@@ -82,6 +112,7 @@ function* connectedMoves(plan: ImportPlan, result: WosDocument) {
     ...result.resonators,
   ].filter((item) => ids.has(itemId(item)));
   const byId = new Map(items.map((item) => [itemId(item), item]));
+  const includeOwnerMoves = ownerMoves(items, before);
   // Traverse moves in both directions so the order of the file cannot split a chain.
   const claimed = positions(items);
   const pending = new Set(items);
@@ -91,8 +122,10 @@ function* connectedMoves(plan: ImportPlan, result: WosDocument) {
     for (const item of group) {
       pending.delete(item);
       const old = before.get(itemId(item));
+      includeOwnerMoves(item, group);
       const occupant = occupied.get(position(item));
       if (old) {
+        includeOwnerMoves(old, group);
         reviewed.add(old);
         const replacement = claimed.get(position(old));
         if (replacement) {

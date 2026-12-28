@@ -8,6 +8,7 @@ import { failure } from "@/app/app/import/use-conversion";
 import { ActivePatch } from "@/game-data/status";
 import { runtime } from "@/lib/runtime";
 import { Solver } from "@/workers/solver-client";
+import { overfillsOwner } from "../../../../../convex/wos";
 import type { GameDataBundle } from "../../../../../packages/shared-types/src/generated/GameDataBundle";
 import type { ImportAnswer } from "../../../../../packages/shared-types/src/generated/ImportAnswer";
 import type { ImportPlan } from "../../../../../packages/shared-types/src/generated/ImportPlan";
@@ -115,6 +116,11 @@ export function useReview(source: ImportSource, server?: ServerAccount) {
       const { result: base } = yield* review(seed, []);
       const kept = applicable(base, answers);
       const plan = kept.length ? (yield* review(base, kept)).result : base;
+      if (json && overfillsOwner(plan.before.echoes, plan.after.echoes)) {
+        return yield* Effect.fail(
+          "A Resonator can equip up to five Echoes. Check the owners in your file and import again."
+        );
+      }
       return { account, revision, base, plan, answers: kept, bundle };
     });
     runtime

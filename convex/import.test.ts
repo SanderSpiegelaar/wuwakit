@@ -248,7 +248,7 @@ test("an overfilled owner can keep or lose Echoes but cannot take another", asyn
       echoes.map((item) => ctx.db.insert("echoes", accountRow(userId, item)))
     );
   });
-  const first = echoes[0];
+  const [first] = echoes;
   assert(first);
   const updated = { ...first, locked: true };
   const save = (items: typeof echoes) =>

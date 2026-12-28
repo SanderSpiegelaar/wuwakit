@@ -16,6 +16,7 @@ import {
   checkInventory,
   echoItem,
   echoSlot,
+  overfillsOwner,
   resonatorState,
   uint,
   weaponItem,
@@ -199,6 +200,13 @@ export async function saveImport(
     ...displacedWeapons,
   ];
   checkReviewed(input.reviewed, affected);
+  const displaced = new Set(displacedEchoes);
+  const retained = oldEchoes.filter(
+    (row) => !(ids.has(row.instanceId) || displaced.has(row))
+  );
+  if (overfillsOwner(oldEchoes, [...retained, ...echoes])) {
+    throw new ConvexError({ code: "CONFLICT" });
+  }
   const writes: Promise<void>[] = [];
   for (const row of displacedEchoes) {
     writes.push(
