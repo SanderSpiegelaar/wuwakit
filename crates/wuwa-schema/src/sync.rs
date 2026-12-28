@@ -333,6 +333,9 @@ pub fn validate_diff_json(json: &str) -> Result<DiffRequest, DiffError> {
     check_version(json).map_err(global)?;
     let request: Request = decode(json).map_err(global)?;
     check_batch("changes", request.changes.len()).map_err(global)?;
+    if request.batch_id.len() > 1024 {
+        return Err(global(invalid("batchId", "Batch ID exceeds 1024 bytes")));
+    }
     let mut changes = Vec::with_capacity(request.changes.len());
     for (index, raw) in request.changes.into_iter().enumerate() {
         changes.push(validate_change(raw.get()).map_err(|mut error| {
@@ -381,6 +384,9 @@ pub fn validate_pulls_json(json: &str) -> Result<PullsRequest, PullsError> {
     check_version(json).map_err(global)?;
     let request: Request = decode(json).map_err(global)?;
     check_batch("pulls", request.pulls.len()).map_err(global)?;
+    if request.coverage.len() > 256 {
+        return Err(global(invalid("coverage", "Expected at most 256 pools")));
+    }
     let mut newest: HashMap<u8, usize> = HashMap::new();
     let mut hashes: HashMap<String, usize> = HashMap::new();
     let mut pulls: Vec<ConvenePull> = Vec::with_capacity(request.pulls.len());
@@ -398,6 +404,18 @@ pub fn validate_pulls_json(json: &str) -> Result<PullsRequest, PullsError> {
                 .all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
         {
             return Err(at_pull(invalid("pullHash", "Expected lowercase SHA-256")));
+        }
+        for (key, text) in [
+            ("name", &pull.name),
+            ("rawServerTime", &pull.raw_server_time),
+            ("serverRegion", &pull.server_region),
+        ] {
+            if text.encode_utf16().count() > 1024 {
+                return Err(at_pull(invalid(
+                    key,
+                    "Expected at most 1024 UTF-16 code units",
+                )));
+            }
         }
         check_timestamp("pulledAt", pull.pulled_at).map_err(at_pull)?;
         // The hash identifies one pull. Only an exact repeat may reuse it.
