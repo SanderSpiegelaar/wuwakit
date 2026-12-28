@@ -217,6 +217,17 @@ fn leftovers_of_normal_app_use_do_not_reject_the_file() {
 }
 
 #[test]
+fn incomplete_substats_still_validate_populated_rolls() {
+    let file = edit("inventory", |i| {
+        i["echoes"][0]["echoSubStatsType1"] = json!("HealingBonus");
+        i["echoes"][0]["echoSubStatsValue1"] = json!(10);
+        i["echoes"][0]["echoSubStatsValue2"] = json!(0);
+    });
+    let errors = import(&file, &bundle(), ids()).unwrap_err();
+    assert_eq!(errors[0].code, MainOnlyStat);
+}
+
+#[test]
 fn skipped_inventory_rows_keep_references_and_leave_spares_unknown() {
     for field in ["echo", "echoSet"] {
         let file = edit("inventory", |i| i["echoes"][0][field] = json!("Missing"));

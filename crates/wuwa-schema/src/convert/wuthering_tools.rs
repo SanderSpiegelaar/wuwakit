@@ -14,6 +14,7 @@ use crate::{
     WeaponItem, WosDocument,
     bundle::entities::Entity,
     import::ImportSource,
+    patch::shows,
 };
 use serde::de::DeserializeOwned;
 use serde_json::{Map, Value, json};
@@ -224,6 +225,7 @@ fn echo(
         None => format!("{path}.stat (not chosen)"),
     });
     let mut rolls = vec![];
+    let mut roll_fields = vec![];
     let mut complete = true;
     for i in 1..=5 {
         let k = format!("echoSubStatsType{i}");
@@ -241,10 +243,52 @@ fn echo(
                     loss.push(format!("{path}.{k} position"))
                 }
                 rolls.push(display_roll(key, value));
+                roll_fields.push((k, v));
             }
             _ => {
                 loss.push(format!("{path}.{v} (not chosen, substats unknown)"));
                 complete = false;
+            }
+        }
+    }
+    if !complete {
+        for (i, roll) in rolls.iter().enumerate() {
+            let (k, v) = &roll_fields[i];
+            if roll.key.is_main_only() {
+                return Err(error(
+                    MainOnlyStat,
+                    format!("{path}.{k}"),
+                    "This stat is restricted to main stats",
+                ));
+            }
+            if rolls[..i].iter().any(|r| r.key == roll.key) {
+                return Err(error(
+                    DuplicateSubstat,
+                    format!("{path}.{k}"),
+                    "Duplicate substat type",
+                ));
+            }
+            match bundle
+                .echo_tables
+                .substats
+                .iter()
+                .find(|t| t.rarity_stars == rarity && t.key == roll.key)
+            {
+                None => {
+                    return Err(error(
+                        MissingPatchData,
+                        format!("{path}.{v}"),
+                        "No matching table or row in this patch",
+                    ));
+                }
+                Some(t) if !t.values.iter().any(|&v| shows(roll.key, v, roll.value)) => {
+                    return Err(error(
+                        InvalidStatValue,
+                        format!("{path}.{v}"),
+                        "Value absent from legal tiers",
+                    ));
+                }
+                Some(_) => {}
             }
         }
     }
