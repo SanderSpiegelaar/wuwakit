@@ -5,8 +5,12 @@ import { convexTest } from "convex-test";
 import { components } from "./_generated/api";
 import schema from "./schema";
 
-export function setup() {
-  const t = convexTest(schema, import.meta.glob("./**/*.{ts,js}"));
+export function setup(transactionLimits = false) {
+  const t = convexTest({
+    schema,
+    modules: import.meta.glob("./**/*.{ts,js}"),
+    transactionLimits,
+  });
   register(t);
   return t;
 }

@@ -1,12 +1,9 @@
-import { register } from "@convex-dev/better-auth/test";
 import { getConvexSize } from "convex/values";
-import { convexTest } from "convex-test";
 import { assert, expect, test } from "vitest";
 import type { ConveneCoverage } from "../packages/shared-types/src/generated/ConveneCoverage";
 import type { ConvenePull } from "../packages/shared-types/src/generated/ConvenePull";
 import { api, internal } from "./_generated/api";
 import { hashToken } from "./devices";
-import schema from "./schema";
 import { asUser, setup } from "./test.setup";
 
 const path = "/api/sync/pulls";
@@ -219,12 +216,7 @@ test("rejects unknown fields, sensitive text and invalid entries atomically", as
 });
 
 test("250 pulls and their replay fit the transaction limits", async () => {
-  const t = convexTest({
-    schema,
-    modules: import.meta.glob("./**/*.{ts,js}"),
-    transactionLimits: true,
-  });
-  register(t);
+  const t = setup(true);
   const { send } = await pair(t);
   const pulls = Array.from({ length: 250 }, (_, i) => pull(i));
   const row = complete(300, 0);

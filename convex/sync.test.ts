@@ -1,10 +1,7 @@
-import { register } from "@convex-dev/better-auth/test";
 import { getConvexSize } from "convex/values";
-import { convexTest } from "convex-test";
 import { assert, expect, test, vi } from "vitest";
 import type { DiffRequest } from "../packages/shared-types/src/generated/DiffRequest";
 import { api, internal } from "./_generated/api";
-import schema from "./schema";
 import { asUser, setup } from "./test.setup";
 
 const path = "/api/sync/diff";
@@ -441,12 +438,7 @@ test("synced Echo pages omit untrusted fingerprints and storage keeps them", asy
 });
 
 test("250 complete Echo inserts and replacements fit transaction limits", async () => {
-  const t = convexTest({
-    schema,
-    modules: import.meta.glob("./**/*.{ts,js}"),
-    transactionLimits: true,
-  });
-  register(t);
+  const t = setup(true);
   const { send, user } = await pair(t);
   const changes = Array.from({ length: 250 }, (_, i) =>
     echo(crypto.randomUUID(), {
