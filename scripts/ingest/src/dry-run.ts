@@ -12,11 +12,10 @@ import { assemble, BundleError } from "./bundle";
 import { checkRows, compareBundles, serialize, validate } from "./bundle-check";
 import { cache, loadTables } from "./cache";
 import { iconPlan, resolveIcons } from "./icons";
+import { versionPattern } from "./publish";
 import { fetchPatch } from "./upstream";
 
-const version = Schema.String.check(
-  Schema.isPattern(/^\d+\.\d+\.\d+-[1-9]\d*$/u)
-);
+const version = Schema.String.check(Schema.isPattern(versionPattern));
 const config = Schema.decodeUnknownEffect(
   Schema.Struct({
     version,

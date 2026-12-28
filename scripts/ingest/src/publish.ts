@@ -14,7 +14,7 @@ export class PublishError extends Data.TaggedError("PublishError")<{
 const fail = (message: string) => new PublishError({ message });
 export const sha256 = (bytes: Uint8Array) =>
   createHash("sha256").update(bytes).digest("hex");
-export const versionPattern = /^\d+\.\d+\.\d+-[1-9]\d*$/u;
+export const versionPattern = /^(?=.{1,64}$)\d+\.\d+\.\d+-[1-9]\d*$/u;
 
 const iconRecord = Schema.Struct({
   id: Schema.String,

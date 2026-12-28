@@ -22,6 +22,7 @@ import {
   sha256,
   snapshot,
   storage,
+  versionPattern,
 } from "./publish";
 
 import { scannerFiles } from "./scanner";
@@ -70,6 +71,13 @@ test("committed entity sample round trips and an unsettled source blocks prod", 
   const unsettled = { ...bundle, yields: [{ ...activity, drops }] };
   expect(approved(unsettled, false)).toBe(true);
   expect(approved(unsettled, true)).toBe(false);
+});
+
+test("rejects version strings longer than 64 characters", () => {
+  const limit = `4.0.8-1${"0".repeat(57)}`;
+  expect(limit).toHaveLength(64);
+  expect(versionPattern.test(limit)).toBe(true);
+  expect(versionPattern.test(`${limit}0`)).toBe(false);
 });
 
 test("counts UTF-8 bytes including escaped payloads and the envelope", () => {
