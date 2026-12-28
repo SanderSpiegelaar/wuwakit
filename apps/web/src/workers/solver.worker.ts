@@ -63,7 +63,9 @@ function step(keepBest = false): Step {
   if (keepBest) {
     session.cancel();
   } else if (!session.step(1024)) {
-    return { progress: session.progress() };
+    return {
+      progress: planner?.action === "cleanup" ? nextEcho : session.progress(),
+    };
   }
   const result = session.result();
   if (planner) {
@@ -72,7 +74,7 @@ function step(keepBest = false): Step {
       if (instanceId) {
         nextEcho += 1;
         session.start(JSON.stringify({ ...tuning, instanceId }));
-        return { progress: nextEcho / (planner.remaining.length + 1) };
+        return { progress: nextEcho };
       }
     }
     return {

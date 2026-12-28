@@ -14,11 +14,11 @@ import { appRoutes } from "@/app/routes";
 import type { Patch } from "@/game-data/cache";
 import { ActivePatch } from "@/game-data/status";
 import { useBundle } from "@/game-data/use-bundle";
-import { percent } from "@/workers/tuning-example";
 import { api } from "../../../../../../../convex/_generated/api";
 import type { AccountDiagnostic } from "../../../../../../../packages/shared-types/src/generated/AccountDiagnostic";
 import type { GameDataBundle } from "../../../../../../../packages/shared-types/src/generated/GameDataBundle";
 import type { MaterialBalance } from "../../../../../../../packages/shared-types/src/generated/MaterialBalance";
+import { chanceText } from "../../echoes/build-chance";
 import { Amount, quantity } from "../farming/controls";
 import { step } from "../farming/results";
 import { useAdvice } from "./use-advice";
@@ -86,7 +86,7 @@ function Summary({
               {name(bestFit)} ·{" "}
               {fullTuning.noBaseline
                 ? "No comparison build"
-                : `${percent.format(fullTuning.upgradeProbability)} ${fullTuning.estimated ? "estimated" : "exact"} chance`}
+                : `${chanceText(fullTuning.upgradeProbability)} ${fullTuning.estimated ? "estimated" : "exact"} chance`}
               {fullTuning.shortlistTruncated ? " · Limited search" : ""}
             </p>
             <p className="text-muted-foreground">

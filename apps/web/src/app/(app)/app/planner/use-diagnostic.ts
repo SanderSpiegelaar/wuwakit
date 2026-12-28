@@ -1,12 +1,12 @@
 // @effect-diagnostics unstableApiUsage:off
-import { RegistryContext } from "@effect/atom-react";
+import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import { Effect } from "effect";
 import { use, useEffect, useId, useMemo, useState } from "react";
 import { useAccount } from "@/account";
 import { diagnostic } from "@/ai/diagnostic";
 import type { Patch } from "@/game-data/cache";
 import { runtime } from "@/lib/runtime";
-import { Solver } from "@/workers/solver-client";
+import { progress, Solver } from "@/workers/solver-client";
 import type { GameDataBundle } from "../../../../../../../packages/shared-types/src/generated/GameDataBundle";
 import type { MaterialBalance } from "../../../../../../../packages/shared-types/src/generated/MaterialBalance";
 import { savedCost } from "../../echo-cost";
@@ -97,6 +97,7 @@ export function useDiagnostic(
   const { revision, records, gaps, loading } = useAccount();
   const key = useId();
   const registry = use(RegistryContext);
+  const checked = useAtomValue(progress(key));
   const [cost] = useState(savedCost);
   const account =
     revision ??
@@ -160,7 +161,12 @@ export function useDiagnostic(
     return { message: input };
   }
   if (result === undefined) {
-    return { message: "Checking your gear…" };
+    return {
+      message:
+        input?.planner.action === "cleanup" && checked !== null
+          ? `Checking Echo chances · ${checked} of ${input.planner.remaining.length + 1}. A large bag can take a long time.`
+          : "Checking your gear…",
+    };
   }
   if (!result || result.missing.length) {
     return { message: messages[action] };
