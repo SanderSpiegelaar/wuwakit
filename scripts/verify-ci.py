@@ -84,7 +84,7 @@ def check(name, cwd, *commands, data=None):
 
 
 def ports():
-    for port in (3000, 24678, 13000, 18787):
+    for port in (13000, 18787):
         if sp.run(["lsof", "-nP", f"-iTCP:{port}", "-sTCP:LISTEN"], check=False, stdout=sp.DEVNULL).returncode == 0:
             print(f"verify-e2e FAIL 0s  port {port} is already in use", flush=True)
             failed.append("verify-e2e")

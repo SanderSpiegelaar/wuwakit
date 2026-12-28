@@ -1,5 +1,11 @@
 {
   "$schema": "https://turbo.build/schema.json",
+  "globalDependencies": [
+    "convex/**",
+    "packages/shared-types/**",
+    "packages/ui/**",
+    "tsconfig.base.json"
+  ],
   "tasks": {
     "build": {
       "inputs": [
@@ -13,6 +19,6 @@
       "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/crates/wuwa-wasm/pkg/**"]
     },
     "dev": { "cache": false, "persistent": true },
-    "e2e": { "cache": false, "passThroughEnv": ["WORKERS_PREVIEW"] }
+    "e2e": { "cache": false }
   }
 }

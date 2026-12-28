@@ -1,11 +1,5 @@
-import { createHash, randomUUID } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
-import {
-  initSync,
-  parity_bundle,
-  Session,
-} from "../../../crates/wuwa-wasm/pkg/wuwakit_wasm.js";
 import account from "../../../crates/wuwa-wasm/tests/parity/account.json" with {
   type: "json",
 };
@@ -16,18 +10,11 @@ import requests from "../../../crates/wuwa-wasm/tests/parity/requests.json" with
   type: "json",
 };
 import type { GameDataBundle } from "../../../packages/shared-types/src/generated/GameDataBundle";
-import { setup } from "./account-backend";
+import { publishBundle, setup } from "./account-backend";
 import { expect, test } from "./fixtures";
 import { distinctEchoes } from "./support/echoes";
+import { parity_bundle, Session } from "./wasm";
 
-initSync({
-  module: readFileSync(
-    new URL(
-      "../../../crates/wuwa-wasm/pkg/wuwakit_wasm_bg.wasm",
-      import.meta.url
-    )
-  ),
-});
 const equipped = {
   ...account,
   weapons: account.weapons.map((weapon, i) => ({
@@ -51,22 +38,7 @@ async function open(
   const context = page.context();
   const { user } = await setup(context, baseURL);
   const url = "https://assets.example/build.json";
-  await user.run((ctx) =>
-    ctx.db.insert("gameVersions", {
-      version: "4.0.0-1",
-      isActive: true,
-      releasedAt: 1,
-      gameDataUrl: url,
-      gameDataHash: createHash("sha256").update(body).digest("hex"),
-    })
-  );
-  await page.route(url, (route) =>
-    route.fulfill({
-      body,
-      contentType: "application/json",
-      headers: { "access-control-allow-origin": "*" },
-    })
-  );
+  await publishBundle(user, page, url, body, "4.0.0-1");
   await page.route("**/api/auth/get-session*", (route) =>
     route.fulfill({ body: "null", contentType: "application/json" })
   );

@@ -1,11 +1,10 @@
-import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import type { BrowserContext, Page } from "@playwright/test";
 import { api } from "../../../convex/_generated/api";
 import requests from "../../../crates/wuwa-wasm/tests/parity/requests.json" with {
   type: "json",
 };
-import { setup } from "./account-backend";
+import { publishBundle, setup } from "./account-backend";
 import { expect, test } from "./fixtures";
 
 const instanceId = "01111111-2222-4333-8444-555555555555";
@@ -18,32 +17,17 @@ const local = {
 };
 
 async function signedOut(context: BrowserContext, baseURL?: string) {
-  const { user, refreshAll } = await setup(context, baseURL);
+  const { user, refreshAll, frames } = await setup(context, baseURL);
   const body = await readFile(
     new URL("../../../tests/golden/bundle/valid.json", import.meta.url)
   );
   const url = "https://assets.example/account.json";
-  await user.run((ctx) =>
-    ctx.db.insert("gameVersions", {
-      version: local.patch,
-      isActive: true,
-      releasedAt: 1,
-      gameDataUrl: url,
-      gameDataHash: createHash("sha256").update(body).digest("hex"),
-    })
-  );
-  await context.route(url, (route) =>
-    route.fulfill({
-      body,
-      contentType: "application/json",
-      headers: { "access-control-allow-origin": "*" },
-    })
-  );
+  await publishBundle(user, context, url, body, local.patch);
   const session = "**/api/auth/get-session*";
   await context.route(session, (route) =>
     route.fulfill({ body: "null", contentType: "application/json" })
   );
-  return { user, refreshAll, login: () => context.unroute(session) };
+  return { user, refreshAll, frames, login: () => context.unroute(session) };
 }
 
 function save(page: Page, document: unknown = local) {
@@ -59,7 +43,7 @@ test("a signed-out import survives reload, names missing fields and stays privat
   page,
   baseURL,
 }) => {
-  const { login, user, refreshAll } = await signedOut(context, baseURL);
+  const { login, user, refreshAll, frames } = await signedOut(context, baseURL);
   const uploads: string[] = [];
   context.on("request", (request) => {
     if (
@@ -96,7 +80,26 @@ test("a signed-out import survives reload, names missing fields and stays privat
   await expect(page.getByText("Test Rover")).toBeVisible();
   await expect(page.getByText("No Echoes to show")).toBeVisible();
   await expect(row).toHaveCount(0);
-  expect(uploads).toEqual([]);
+  const control = "03333333-2222-4333-8444-555555555555";
+  await page.evaluate(
+    (id) =>
+      new Promise<void>((resolve) => {
+        const socket = new WebSocket("ws://127.0.0.1:3210/control");
+        socket.onopen = () => {
+          socket.send(JSON.stringify({ type: "Control", id }));
+          socket.close();
+          resolve();
+        };
+      }),
+    control
+  );
+  await expect
+    .poll(() => frames.some((frame) => frame.includes(control)))
+    .toBe(true);
+  expect([
+    ...uploads,
+    ...frames.filter((frame) => frame.includes(instanceId)),
+  ]).toEqual([]);
   await user.mutation(api.account.applyImport, {
     echoes: [{ instanceId, echoId: 101 }],
     weapons: [],

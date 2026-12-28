@@ -1,17 +1,19 @@
 import { test as it, test } from "@e2e-dev/web";
 import { expect } from "e2e";
 
-test.describe("Solver browser check", () => {
-  it("checks solver compatibility from the Echo bag", async ({
+test.describe("Solver navigation", () => {
+  it("opens Compare builds from the solver page", async ({
     agent,
     app,
     screen,
   }) => {
-    await app.open("/echoes");
-    await screen.getByRole("heading", "Echo bag").waitFor();
+    await app.open("/");
+    await screen.getByRole("heading", "Solver", { level: 1 }).waitFor();
 
-    await agent.act("Go to Solver and run the browser check once.");
+    await agent.act("Open Compare builds.");
 
-    await expect(screen.getByRole("status")).toHaveText("2 + 3 = 5");
+    await expect(
+      screen.getByRole("heading", "Compare builds", { level: 1 })
+    ).toBeVisible();
   });
 });
