@@ -1,5 +1,5 @@
 import type { Infer } from "convex/values";
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { literals, validate } from "convex-helpers/validators";
 import type { DiffError } from "../packages/shared-types/src/generated/DiffError";
 import type { DiffResponse } from "../packages/shared-types/src/generated/DiffResponse";
@@ -141,9 +141,33 @@ export function parseDiff(
   return { batchId: input.batchId, changes };
 }
 
-async function applyChange(ctx: MutationCtx, userId: string, item: Change) {
+async function applyChange(
+  ctx: MutationCtx,
+  userId: string,
+  item: Change,
+  index: number
+) {
   const { kind, id } = item;
   const table = kind === "echo" ? "echoes" : "weapons";
+  if (item.op === "upsert" && kind !== "resonator") {
+    const other = kind === "echo" ? "weapons" : "echoes";
+    const taken = await ctx.db
+      .query(other)
+      .withIndex("by_user_instance", (q) =>
+        q.eq("userId", userId).eq("instanceId", id)
+      )
+      .unique();
+    if (taken) {
+      throw new ConvexError({
+        error: {
+          code: "DUPLICATE_INSTANCE_ID",
+          path: `changes[${index}]`,
+          message: "Instance ID already used",
+        },
+        index,
+      });
+    }
+  }
   const previous =
     kind === "resonator"
       ? await ctx.db
@@ -237,9 +261,9 @@ export const applyDiff = internalMutation({
     if (stored) {
       return { batchId, applied: stored.applied };
     }
-    for (const item of changes) {
+    for (const [index, item] of changes.entries()) {
       // biome-ignore lint/performance/noAwaitInLoops: repeated IDs must see earlier changes in the same transaction.
-      await applyChange(ctx, userId, item);
+      await applyChange(ctx, userId, item, index);
     }
     const now = Date.now();
     const applied = changes.map((item) => item.id);

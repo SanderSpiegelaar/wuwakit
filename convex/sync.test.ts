@@ -11,6 +11,8 @@ const path = "/api/sync/diff";
 const page = { paginationOpts: { cursor: null, numItems: 250 } };
 const a = "00000000-0000-4000-8000-000000000001";
 const b = "00000000-0000-4000-8000-000000000002";
+const c = "00000000-0000-4000-8000-000000000003";
+const d = "00000000-0000-4000-8000-000000000004";
 const probe = {
   schemaVersion: 1,
   patch: "any",
@@ -114,8 +116,8 @@ test("a single commit swaps Echo slots and identical weapons without exposing du
       id,
       echo(a, { equippedBy: x, equippedSlot: 1 }),
       echo(b, { equippedBy: y, equippedSlot: 1 }),
-      weapon(a, x),
-      weapon(b, y)
+      weapon(c, x),
+      weapon(d, y)
     );
   const owners = () =>
     t.run(async (ctx) => {
@@ -146,6 +148,51 @@ test("a single commit swaps Echo slots and identical weapons without exposing du
   expect(response.status).toBe(200);
   expect([initial, swapped]).toContainEqual(during);
   expect(await owners()).toEqual(swapped);
+});
+
+test("rejects Echo and weapon instance IDs that collide in a batch or stored rows", async () => {
+  const t = setup();
+  const { send } = await pair(t);
+  const inventory = () =>
+    t.run(async (ctx) => ({
+      echoes: await ctx.db.query("echoes").collect(),
+      weapons: await ctx.db.query("weapons").collect(),
+      batches: await ctx.db.query("syncBatches").collect(),
+    }));
+  const conflict = await send("1", echo(a), weapon(a, 42));
+  expect(conflict.status).toBe(400);
+  expect(await conflict.json()).toEqual({
+    error: {
+      code: "DUPLICATE_INSTANCE_ID",
+      path: "changes[1]",
+      message: "Instance ID already used",
+    },
+    index: 1,
+  });
+  expect(await inventory()).toEqual({ echoes: [], weapons: [], batches: [] });
+
+  expect((await send("2", echo(a))).status).toBe(200);
+  const existing = await send("3", weapon(a, 42));
+  expect(existing.status).toBe(400);
+  expect(await existing.json()).toMatchObject({ index: 0 });
+  expect(await inventory()).toMatchObject({
+    echoes: [{ instanceId: a }],
+    weapons: [],
+    batches: [{ batchId: "2" }],
+  });
+
+  expect((await send("4", weapon(c, 42))).status).toBe(200);
+  const reverse = await send("5", echo(c));
+  expect(reverse.status).toBe(400);
+  expect(await reverse.json()).toMatchObject({
+    error: { path: "changes[0]" },
+    index: 0,
+  });
+  expect(await inventory()).toMatchObject({
+    echoes: [{ instanceId: a }],
+    weapons: [{ instanceId: c }],
+    batches: [{ batchId: "2" }, { batchId: "4" }],
+  });
 });
 
 test("first bad change rejects all writes, then the remaining changes succeed in order", async () => {
