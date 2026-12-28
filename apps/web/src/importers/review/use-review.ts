@@ -20,6 +20,7 @@ interface Preview {
   answers: ImportAnswer[];
   base: ImportPlan;
   bundle: GameDataBundle;
+  hash: string;
   plan: ImportPlan;
   revision?: string;
 }
@@ -35,6 +36,7 @@ export interface ServerAccount {
   conflict: () => void;
   json: string | null;
   report: (progress: SaveProgress) => void;
+  userId: string;
 }
 
 export function useReview(
@@ -59,7 +61,7 @@ export function useReview(
   const [refresh, setRefresh] = useState(0);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [busy, setBusy] = useState(true);
+  const [checking, setChecking] = useState(true);
   const [saving, setSaving] = useState(false);
   const [finished, finish] = useState("");
 
@@ -71,12 +73,21 @@ export function useReview(
     [json]
   );
 
+  const stale = !!patch && !!preview && preview.hash !== patch.hash;
+  const staleRetry = !!retry && stale;
+  const busy = checking || (stale && !error);
+
   useEffect(() => {
+    if (staleRetry) {
+      setRetry(null);
+      setNotice("Game data changed. Check the updated review before saving.");
+      return;
+    }
     if (!patch || finished || saving || retry || json === null) {
       return;
     }
     const controller = new AbortController();
-    setBusy(true);
+    setChecking(true);
     setError("");
     const check = Effect.gen(function* () {
       const solver = yield* Solver;
@@ -101,7 +112,10 @@ export function useReview(
         registry
       );
       const seed: ImportPlan = {
-        source,
+        source:
+          source.kind === "observations"
+            ? { ...source, records: { ...source.records, patch: bundle.patch } }
+            : source,
         before: document,
         after: document,
         matches: [],
@@ -135,7 +149,15 @@ export function useReview(
           "A Resonator can equip up to five Echoes. Check the owners in your file and import again."
         );
       }
-      return { account, revision, base, plan, answers: kept, bundle };
+      return {
+        account,
+        revision,
+        base,
+        plan,
+        answers: kept,
+        bundle,
+        hash: patch.hash,
+      };
     });
     runtime
       .runPromise(
@@ -156,7 +178,7 @@ export function useReview(
           }
           if ("error" in outcome) {
             setError(outcome.error);
-            setBusy(false);
+            setChecking(false);
             return;
           }
           const { next } = outcome;
@@ -174,14 +196,14 @@ export function useReview(
           if (next.answers.length !== answers.length) {
             setAnswers(next.answers);
           }
-          setBusy(false);
+          setChecking(false);
         },
         () => {
           if (!controller.signal.aborted) {
             setError(
               "Could not review this import. Check the records and item choices."
             );
-            setBusy(false);
+            setChecking(false);
           }
         }
       );
@@ -195,6 +217,7 @@ export function useReview(
     refresh,
     registry,
     retry,
+    staleRetry,
     saving,
     source,
   ]);
@@ -317,7 +340,7 @@ export function useReview(
     partial: !!server && !!progress?.saved,
     answers,
     setAnswers: (next: ImportAnswer[]) => {
-      setBusy(true);
+      setChecking(true);
       setAnswers(next);
     },
     notice,

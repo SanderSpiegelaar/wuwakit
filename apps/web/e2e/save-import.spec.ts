@@ -239,11 +239,15 @@ test("a retry after another tab saves reopens the current review and keeps progr
     user,
     page,
     "https://assets.example/new.json",
-    JSON.stringify(bundle, null, 2),
+    JSON.stringify({ ...bundle, patch: "next" }),
     "4.0.8-5"
   );
   await refreshAll();
   await expect(page.getByText("Game data · Patch 4.0.8-5")).toBeVisible();
+  await expect(retry).toHaveCount(0);
+  await expect(save).toBeEnabled();
+  await expect(page.getByText("Saved 1 of 2 parts.")).toBeVisible();
+  await expect(page.getByText("1 item will change.")).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Review for this browser" })
   ).toBeDisabled();
@@ -258,6 +262,19 @@ test("a retry after another tab saves reopens the current review and keeps progr
   await expect(
     page.getByText("Previous account import · Saved 1 of 2 parts.")
   ).toBeVisible();
+  // Another tab completes the outstanding part.
+  const resonators = [{ resonatorId: 1, resonanceChain: 2 }];
+  await user.mutation(api.account.applyImport, {
+    reviewed: [{ resonatorId: 1, resonanceChain: 3 }],
+    echoes: [],
+    weapons: [],
+    resonators,
+  });
+  await review(page, { ...empty, weapons, resonators });
+  await expect(page.getByText("No changes.")).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel("Review fixture")).toBeVisible();
+  await expect(page.getByText("Previous account import")).toHaveCount(0);
 });
 
 test("saving locks the review and warns when another tab signs out", async ({
@@ -366,4 +383,45 @@ test("six slotless Echoes for one owner are explained before any account write",
   ).toBeVisible();
   await expect(save).toBeDisabled();
   expect(imports.attempts).toBe(0);
+});
+
+test("a new account can choose its own destination after a partial save", async ({
+  page,
+  baseURL,
+  context,
+}) => {
+  const { imports } = await start(page, baseURL);
+  imports.failAt = 2;
+  const weapons = Array.from({ length: 500 }, () => ({
+    ...weapon,
+    equippedBy: null,
+    instanceId: crypto.randomUUID(),
+  }));
+  const save = await review(page, {
+    ...empty,
+    weapons,
+    resonators: [{ resonatorId: 1, level: 1 }],
+  });
+  await save.click();
+  await expect(page.getByRole("button", { name: "Retry save" })).toBeEnabled();
+  await page.getByRole("button", { name: "Cancel" }).click();
+  const local = page.getByRole("button", { name: "Review for this browser" });
+  await local.click();
+  await expect(page.getByText("Saved 1 of 2 parts.")).toBeVisible();
+  const tab = await context.newPage();
+  await tab.goto("/account");
+  await tab.getByRole("button", { name: "Sign out" }).click();
+  await expect(tab.getByText("Signed out")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Review for account" })
+  ).toHaveCount(0);
+  await start(page, baseURL);
+  await page.bringToFront();
+  await page.evaluate(() =>
+    document.dispatchEvent(new Event("visibilitychange"))
+  );
+  await page.getByRole("button", { name: "Review for account" }).click();
+  await expect(save).toBeEnabled();
+  await expect(local).toBeEnabled();
+  await expect(page.getByText("Saved 1 of 2 parts.")).toHaveCount(0);
 });

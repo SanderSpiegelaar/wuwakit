@@ -14,7 +14,7 @@ import {
 import { ArrowRight, Check } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSyncedRecords } from "@/account";
 import { PersonalView } from "@/app/account";
 import { authClient } from "@/lib/auth-client";
@@ -333,7 +333,10 @@ export function ImportReview(props: ReviewProps) {
   const { data } = authClient.useSession();
   const [account, setAccount] = useState<string>();
   const [conflicts, setConflicts] = useState(0);
-  const [progress, setProgress] = useState<SaveProgress | undefined>(undefined);
+  const [reported, setProgress] = useState<
+    (SaveProgress & { userId: string }) | undefined
+  >(undefined);
+  const progress = reported?.userId === data?.user.id ? reported : undefined;
   if (!account) {
     return (
       <Review
@@ -382,7 +385,7 @@ export function ImportReview(props: ReviewProps) {
         }}
         progress={progress}
         report={(next) => {
-          setProgress(next);
+          setProgress({ ...next, userId: data.user.id });
           try {
             const key = progressKey(data.user.id);
             if (next.saved === next.total) {
@@ -397,18 +400,22 @@ export function ImportReview(props: ReviewProps) {
             // Storage can be disabled. Keep the live review usable.
           }
         }}
+        userId={data.user.id}
       />
     </PersonalView>
   );
 }
 
 function AccountReview({
+  userId,
   report,
   conflict,
   local,
   ...props
 }: ReviewProps &
-  Pick<ServerAccount, "conflict" | "report"> & { local: () => void }) {
+  Pick<ServerAccount, "userId" | "conflict" | "report"> & {
+    local: () => void;
+  }) {
   const state = useQuery(api.devices.pairingState) ?? null;
   const { records: inventory, loading } = useSyncedRecords();
   const apply = useMutation(api.account.applyImport);
@@ -418,6 +425,7 @@ function AccountReview({
       {...props}
       paired={!!state?.device}
       server={{
+        userId,
         json: loading || !state ? null : JSON.stringify(inventory),
         apply,
         report,
@@ -640,6 +648,28 @@ function Review({
   const review = useReview(source, progress, server);
   const { preview, busy, saving, error, finished } = review;
   const { partial, retry } = review;
+  const userId = server?.userId;
+  const plan = preview?.plan;
+  useEffect(() => {
+    if (
+      userId &&
+      plan &&
+      !busy &&
+      !saving &&
+      !retry &&
+      !error &&
+      !plan.changed.length &&
+      !plan.skipped.length &&
+      !plan.errors.length &&
+      plan.matches.every((match) => match.kind === "matched")
+    ) {
+      try {
+        sessionStorage.removeItem(progressKey(userId));
+      } catch {
+        // Storage can be disabled.
+      }
+    }
+  }, [userId, plan, busy, saving, retry, error]);
   const blocked = !!paired || !!retry?.paired;
   const saved = finished.startsWith("Saved");
   const locked = saving || !!retry || blocked;
