@@ -45,6 +45,7 @@ Never run `find` on `/`, `~`, `/tmp` or `/private/tmp`. These scans took up to n
 - Before a push, run only the targeted tests for your change. CI does the full check once per wave. Run `just verify-ci` on the Mac only when CI is unavailable or the user asks: it uses every core for 2–5 minutes. It checks committed HEAD in disposable clones, so commit edits first. Windows is compile-only. `just verify-ci --linux` adds Ubuntu 24.04 arm64 in Docker.
 - CI runs on GitHub's Linux, Windows and macOS runners, which are free for this public repository. Never add a self-hosted runner: a fork's pull request could run code on it. Put `[skip ci]` in the head commit of intermediate pushes. Start a run on a branch with `gh workflow run ci.yml --ref <branch>`.
 
+- `just check <crate>` — Quick type check with Blaze after each Rust edit, instead of `cargo check`. It does not replace the checks below
 - `just verify-rust` — rustfmt check + workspace Clippy (`-D warnings`) + `cargo nextest run`
 - `just verify-schema` — Regenerate `ts-rs` bindings and check `packages/shared-types` diff
 - `just verify-win-compile` — Cross-check Windows targets from macOS via `cargo xwin check`
