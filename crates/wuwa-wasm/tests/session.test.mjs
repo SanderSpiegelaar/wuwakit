@@ -142,6 +142,33 @@ test("WOS preserves absent and null owners and returns distinct validation codes
   );
 });
 
+test("account preview returns the document and every snapshot gap", () => {
+  const session = new Session(JSON.stringify(fixture()));
+  try {
+    const complete = JSON.stringify(account);
+    assert.deepEqual(session.inspectAccount(complete), [
+      validateWos(complete),
+      [],
+    ]);
+    const partial = JSON.stringify({
+      ...account,
+      resonators: [{ resonatorId }],
+    });
+    const [document, gaps] = session.inspectAccount(partial);
+    assert.deepEqual(document, validateWos(partial));
+    assert.throws(
+      () => session.loadAccount(partial, [resonatorId]),
+      (e) => {
+        assert.deepEqual(gaps, e.unknownFields);
+        return gaps.length > 1;
+      }
+    );
+    assert.throws(() => session.inspectAccount("{"), { code: "INVALID_JSON" });
+  } finally {
+    session.free();
+  }
+});
+
 test("cancel and reuse one snapshot for search, evaluation and advice", () => {
   const b = fixture();
   const session = new Session(JSON.stringify(b));
