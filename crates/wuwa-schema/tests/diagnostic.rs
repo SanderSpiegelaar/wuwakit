@@ -340,7 +340,7 @@ fn multi_team_outcomes_round_trip() {
     squad["currentDps"] = Value::Null;
     squad["dpsGainPct"] = Value::Null;
     for value in [
-        json!({"outcome": "found", "squads": [squad], "loadouts": []}),
+        json!({"outcome": "found", "weightedDps": 1.5, "squads": [squad], "loadouts": []}),
         json!({"outcome": "nothingFoundWithinShortlist",
             "searchLimits": {"exhaustive": false, "shortlistSize": 64}}),
         json!({"outcome": "infeasible", "team": [1306, 1204]}),
