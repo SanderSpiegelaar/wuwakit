@@ -245,17 +245,31 @@ fn exp_mixes<'a>(
             None,
         ));
     }
-    // The owned items are not enough, so use them all.
-    let mut remaining = step.exp;
-    let mut all = Vec::new();
-    for (&item, (_, count)) in items.iter().zip(stock) {
-        all.push((item, count));
-        remaining -= count as u32 * item.exp_per_item;
-    }
-    let need = u64::from(remaining);
+    let have: u64 = stock.iter().map(|(exp, count)| exp * count).sum();
+    let need = u64::from(step.exp) - have;
+    // Least waste over owned and new items together saves credits. Using every owned item first can
+    // save runs. The caller compares the whole step.
+    let bills = |gains: &[u64]| {
+        let new: Vec<_> = stock.iter().zip(gains).map(|(s, &n)| (s.0, n)).collect();
+        let pool: Vec<_> = stock
+            .iter()
+            .zip(gains)
+            .map(|(&(exp, count), gain)| (exp, count.saturating_add(*gain)))
+            .collect();
+        let owned_first = least_waste(&new, need).map(|(waste, counts)| {
+            let counts = counts.iter().zip(&stock).map(|(n, s)| n + s.1).collect();
+            (waste, counts)
+        });
+        let mut found: Vec<_> = least_waste(&pool, step.exp.into())
+            .into_iter()
+            .chain(owned_first)
+            .collect();
+        found.dedup();
+        found
+    };
     let mut options = Vec::new();
-    for &item in &items {
-        let count = u64::from(remaining.div_ceil(item.exp_per_item));
+    for (index, item) in items.iter().enumerate() {
+        let count = need.div_ceil(item.exp_per_item.into());
         let cost = if free(bundle, item.item_id) {
             Some(0)
         } else {
@@ -264,8 +278,10 @@ fn exp_mixes<'a>(
                 .map(|(activity, runs)| price(activity, runs))
                 .min()
         };
+        let mut gains = vec![0; items.len()];
+        gains[index] = count;
         if let Some(cost) = cost {
-            options.push((cost, vec![(item, count)], None));
+            options.extend(bills(&gains).into_iter().map(|b| (cost, b, None)));
         }
     }
     // One run can drop several EXP sizes, so price an activity by their combined EXP.
@@ -274,83 +290,66 @@ fn exp_mixes<'a>(
             .get(&activity.activity_id)
             .copied()
             .unwrap_or_default();
-        let mut entries = Vec::new();
+        let mut rates = Vec::new();
         for item in &items {
-            let Some(drop) = activity.drops.iter().find(|d| d.item_id == item.item_id) else {
-                continue;
+            let drop = activity.drops.iter().find(|d| d.item_id == item.item_id);
+            let (n, d) = match drop {
+                Some(drop) => rate(drop.expected_quantity_per_run, activity.sample_size)?,
+                None => (0, 1),
             };
-            let (n, d) = rate(drop.expected_quantity_per_run, activity.sample_size)?;
-            if n > 0 {
-                let carry = u128::from(done) * (n % d) % d;
-                entries.push((*item, n, d, carry));
-            }
+            rates.push((n, d, u128::from(done) * (n % d) % d));
         }
-        if entries.is_empty() {
+        if rates.iter().all(|(n, ..)| *n == 0) {
             continue;
         }
-        let total = |runs: u64| {
-            entries.iter().fold(0u128, |sum, &(item, n, d, carry)| {
-                let gain = u128::from(runs).saturating_mul(n).saturating_add(carry) / d;
-                sum.saturating_add(gain.saturating_mul(u128::from(item.exp_per_item)))
-            })
+        let gains = |runs: u64| -> Vec<u64> {
+            rates
+                .iter()
+                .map(|&(n, d, carry)| {
+                    let gain = u128::from(runs).saturating_mul(n).saturating_add(carry) / d;
+                    u64::try_from(gain).unwrap_or(u64::MAX)
+                })
+                .collect()
         };
-        let mut high = 1u64;
-        while total(high) < u128::from(need) && high < u64::MAX {
+        let enough = |runs: u64| {
+            let exp = items.iter().zip(gains(runs)).fold(0u128, |sum, (i, gain)| {
+                sum + u128::from(gain) * u128::from(i.exp_per_item)
+            });
+            exp >= need.into()
+        };
+        let (mut low, mut high) = (1, 1u64);
+        while !enough(high) && high < u64::MAX {
             high = high.saturating_mul(2);
         }
-        let (mut low, mut high) = (1, high);
         while low < high {
             let middle = low + (high - low) / 2;
-            if total(middle) >= u128::from(need) {
+            if enough(middle) {
                 high = middle;
             } else {
                 low = middle + 1;
             }
         }
-        let runs = low;
-        let mut stock = Vec::new();
-        let mut gained = Vec::new();
-        for &(item, n, d, carry) in &entries {
-            let gain = u128::from(runs).saturating_mul(n).saturating_add(carry) / d;
-            let gain = u64::try_from(gain).unwrap_or(u64::MAX);
-            if gain > 0 {
-                stock.push((u64::from(item.exp_per_item), gain));
-                gained.push(item);
-            }
-        }
-        let Some((_, counts)) = least_waste(&stock, need) else {
-            continue;
-        };
-        let bill: Vec<_> = gained
-            .into_iter()
-            .zip(counts)
-            .filter(|(_, count)| *count > 0)
-            .collect();
-        let source = Some((activity.activity_id, runs));
-        options.push((price(activity, runs), bill, source));
+        let cost = price(activity, low);
+        let source = Some((activity.activity_id, low));
+        options.extend(bills(&gains(low)).into_iter().map(|b| (cost, b, source)));
     }
+    let mix = |counts: Vec<u64>, source| ExpMix {
+        items: items.iter().copied().zip(counts).collect(),
+        source,
+    };
     if options.is_empty() {
-        let mix = ExpMix {
-            items: all,
-            source: None,
-        };
-        return Ok((vec![mix], Some((kind, remaining))));
+        let all = stock.iter().map(|(_, count)| *count).collect();
+        return Ok((vec![mix(all, None)], Some((kind, need as u32))));
     }
-    options.sort_by_cached_key(|(cost, bill, _)| {
-        let exp: u64 = bill
-            .iter()
-            .map(|(i, n)| n * u64::from(i.exp_per_item))
-            .sum();
-        let mut ids: Vec<_> = bill.iter().map(|(i, _)| i.item_id).collect();
+    options.sort_by_cached_key(|(cost, (waste, counts), _)| {
+        let used = items.iter().zip(counts).filter(|(_, count)| **count > 0);
+        let mut ids: Vec<_> = used.map(|(item, _)| item.item_id).collect();
         ids.sort_unstable();
-        (*cost, exp, ids)
+        (*cost, *waste, ids)
     });
     let mixes = options
         .into_iter()
-        .map(|(_, bill, source)| ExpMix {
-            items: all.iter().copied().chain(bill).collect(),
-            source,
-        })
+        .map(|(_, (_, counts), source)| mix(counts, source))
         .collect();
     Ok((mixes, None))
 }
