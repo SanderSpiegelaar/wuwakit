@@ -674,7 +674,6 @@ impl ResolvedHit<'_> {
                 self.stats.stats[StatKey::CritDmg] += amount_pct * stacks / 100.
             }
             EffectKind::Unsupported { .. } => return Ok(Some(Skip::Unsupported)),
-            EffectKind::CritOverflow { .. } | EffectKind::ExtraHits { .. } => {}
             _ => return Ok(Some(Skip::WrongScope)),
         }
         Ok(None)
