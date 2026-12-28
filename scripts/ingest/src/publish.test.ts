@@ -43,6 +43,7 @@ const [item] = bundle.entities.items;
 if (!item) {
   throw new Error("Missing sample");
 }
+const itemSlug = item.entity.slug;
 const iconKey = `icons/${hash}.webp`;
 const sampleBundle = {
   ...bundle,
@@ -231,7 +232,7 @@ test("an absent icon credit prevents all writes, even for an existing report", a
         sampleBundle,
         [
           {
-            id: item.entity.slug,
+            id: itemSlug,
             assets: [{ key: iconKey, source: "alt3ri" }],
           },
         ],
@@ -487,7 +488,7 @@ function runScanner(
         sampleBundle,
         [
           {
-            id: fault === "unknown entity" ? "missing" : item.entity.slug,
+            id: fault === "unknown entity" ? "missing" : itemSlug,
             assets: [{ key: iconKey, source: "alt3ri" }],
           },
         ],
