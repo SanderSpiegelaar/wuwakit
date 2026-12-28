@@ -4,7 +4,7 @@
 // 2026-12-26: Ported whole-step rounding and the post-stack cap to Rust.
 
 //! Resolve a checked scenario entry against candidate builds. The scenario owns timing.
-use crate::stats::{BuildStats, build_stats};
+use crate::stats::{BuildStats, element_damage_key, resolve};
 use wuwakit_schema::{
     GameDataBundle, SolverEcho, SolverResonator, SolverUnlocks, SolverWeapon, StatKey, StatRoll,
     ValidationCode, ValidationError,
@@ -48,19 +48,9 @@ impl<'a> Build<'a> {
         weapon: &SolverWeapon,
         echoes: &[&SolverEcho],
     ) -> Result<Self, ValidationError> {
-        let stats = build_stats(bundle, state, weapon, echoes)?;
-        let e = &bundle.entities;
-        let kit = e
-            .resonators
-            .iter()
-            .find(|r| r.id == state.resonator_id)
-            .ok_or_else(|| missing("resonator.resonatorId"))?;
         let rank = weapon.rank;
-        let weapon = e
-            .weapons
-            .iter()
-            .find(|w| w.id == weapon.weapon_id)
-            .ok_or_else(|| missing("weapon.weaponId"))?;
+        let (stats, kit, weapon) = resolve(bundle, state, weapon, echoes)?;
+        let e = &bundle.entities;
         let (main_hits, main_effects) = if let Some(main) = echoes.first() {
             let echo = e
                 .echoes
@@ -78,13 +68,8 @@ impl<'a> Build<'a> {
         };
         let mut sets = [&[][..]; 5];
         for (slot, set) in sets.iter_mut().zip(stats.sonatas()) {
-            *slot = &e
-                .sonatas
-                .iter()
-                .find(|s| s.id == set.id)
-                .ok_or_else(|| missing("sonata.id"))?
-                .entity
-                .effects;
+            let sonata = set.sonata;
+            *slot = &sonata.entity.effects;
         }
         Ok(Self {
             state,
@@ -674,7 +659,6 @@ impl ResolvedHit<'_> {
                 self.stats.stats[StatKey::CritDmg] += amount_pct * stacks / 100.
             }
             EffectKind::Unsupported { .. } => return Ok(Some(Skip::Unsupported)),
-            EffectKind::CritOverflow { .. } | EffectKind::ExtraHits { .. } => {}
             _ => return Ok(Some(Skip::WrongScope)),
         }
         Ok(None)
@@ -704,7 +688,7 @@ impl ResolvedHit<'_> {
         enemy: &wuwakit_schema::bundle::combat_constants::Enemy,
     ) -> Result<crate::HitDamage, crate::HitError> {
         use StatKey::*;
-        use wuwakit_schema::bundle::entities::{DamageCategory as Category, Element, ScalingStat};
+        use wuwakit_schema::bundle::entities::{DamageCategory as Category, ScalingStat};
         let HitKind::Damage { category, element } = self.row.kind else {
             return Err(crate::HitError::NotDamage);
         };
@@ -725,14 +709,7 @@ impl ResolvedHit<'_> {
                 return Err(crate::HitError::RequiresMechanic);
             }
         };
-        let elemental_bonus = stats[match element {
-            Element::Glacio => GlacioDmg,
-            Element::Fusion => FusionDmg,
-            Element::Electro => ElectroDmg,
-            Element::Aero => AeroDmg,
-            Element::Spectro => SpectroDmg,
-            Element::Havoc => HavocDmg,
-        }];
+        let elemental_bonus = stats[element_damage_key(element)];
         let multiplier = self.scaling.multiplier_pct / 100. * (1. + self.multiplier_increase);
         crate::hit(&crate::HitInput {
             character_level: self.character_level.into(),

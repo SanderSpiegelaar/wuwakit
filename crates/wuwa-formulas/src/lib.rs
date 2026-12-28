@@ -81,10 +81,6 @@ fn resistance_modifier(base: f64, reduction: f64) -> f64 {
     }
 }
 
-fn base_damage(stat: f64, skill: f64, bonuses: f64, defense: f64, resistance: f64) -> f64 {
-    stat * skill * bonuses * defense * resistance
-}
-
 /// Returns unrounded damage. Only the expected value caps crit rate at 100%.
 pub fn hit(input: &HitInput) -> Result<HitDamage, HitError> {
     let enemy_base_def = input.enemy_base_def.unwrap_or(800.0);
@@ -123,13 +119,7 @@ pub fn hit(input: &HitInput) -> Result<HitDamage, HitError> {
         input.enemy_resistance,
         input.resistance_reduction + input.resistance_ignore,
     );
-    let non_crit = base_damage(
-        input.scaling_stat,
-        input.skill_multiplier,
-        bonuses,
-        defense,
-        resistance,
-    );
+    let non_crit = input.scaling_stat * input.skill_multiplier * bonuses * defense * resistance;
     let crit = non_crit * input.crit_damage;
     let expected = non_crit * (1.0 + input.crit_rate.min(1.0) * (input.crit_damage - 1.0));
     if ![non_crit, crit, expected].into_iter().all(f64::is_finite) {
