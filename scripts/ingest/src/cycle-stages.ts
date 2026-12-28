@@ -208,6 +208,9 @@ export async function whiwa(
   for (const group of page.levels) {
     for (const s of group.stages) {
       const key = String(s.instId);
+      if (result.stages[key]) {
+        throw new Error(`Duplicate stage ${key}`);
+      }
       const lv = levels.get(s.instId);
       const known = lv ? { enemyLevel: S.decodeUnknownSync(level)(lv) } : {};
       const otherEnemies: Record<string, EndgameStage> = {};
