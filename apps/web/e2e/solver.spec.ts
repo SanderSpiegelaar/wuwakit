@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from "node:crypto";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import {
   initSync,
@@ -15,6 +15,7 @@ import requests from "../../../crates/wuwa-wasm/tests/parity/requests.json" with
 };
 import { setup } from "./account-backend";
 import { expect, test } from "./fixtures";
+import { distinctEchoes } from "./support/echoes";
 
 const wasmAsset = /\.wasm(?:\?|$)/u;
 
@@ -88,14 +89,7 @@ test("the worker matches native squad DPS and stays interactive during search", 
     Math.abs(result.teamDps / expected.team.teamDps - 1)
   ).toBeLessThanOrEqual(1e-4);
 
-  const [echo] = account.echoes;
-  if (!echo) {
-    throw new Error("Missing Echo fixture");
-  }
-  const echoes = Array.from({ length: 200 }, () => ({
-    ...echo,
-    instanceId: randomUUID(),
-  }));
+  const echoes = distinctEchoes(200);
   await run(requests.search, echoes);
   const cancel = page.getByRole("button", { name: "Cancel search" });
   // Include event-loop delay and the DOM update, excluding Playwright transport.

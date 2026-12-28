@@ -18,6 +18,7 @@ import requests from "../../../crates/wuwa-wasm/tests/parity/requests.json" with
 import type { GameDataBundle } from "../../../packages/shared-types/src/generated/GameDataBundle";
 import { setup } from "./account-backend";
 import { expect, test } from "./fixtures";
+import { distinctEchoes } from "./support/echoes";
 
 initSync({
   module: readFileSync(
@@ -217,13 +218,9 @@ test("a new floor cancels the old answer and distinguishes shortlist exhaustion"
       }
     };
   });
-  const echoes = Array.from({ length: 24 }, () => ({
-    ...account.echoes[0],
-    instanceId: randomUUID(),
-  }));
   const select = await open(page, baseURL, parity_bundle(), {
     ...equipped,
-    echoes,
+    echoes: distinctEchoes(24),
   });
   await select.selectOption("1306");
   await expect(page.locator("body")).toHaveAttribute("data-held", "yes");
