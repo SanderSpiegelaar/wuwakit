@@ -19,6 +19,12 @@ export function applicable(plan: ImportPlan, answers: ImportAnswer[]) {
   });
 }
 
+export function sourceDocument({ source }: ImportPlan): WosDocument {
+  return source.kind === "observations"
+    ? source.records
+    : JSON.parse(source.json);
+}
+
 export function records(document: WosDocument) {
   const items = new Map<string | number, Record<string, unknown>>();
   for (const item of [...document.echoes, ...document.weapons]) {
@@ -67,10 +73,19 @@ function positions(items: Item[]) {
   return occupied;
 }
 
-// A slotless claim can depend on any Echo leaving that owner.
+// Even an unchanged slotless Echo uses capacity without occupying a numbered slot.
 function ownerMoves(items: Item[], before: Map<string | number, Item>) {
   const moves = new Map<number, Set<Item>>();
   const slotless = new Set<number>();
+  for (const row of before.values()) {
+    if (
+      "echoId" in row &&
+      typeof row.equippedBy === "number" &&
+      row.equippedSlot === undefined
+    ) {
+      slotless.add(row.equippedBy);
+    }
+  }
   for (const item of items) {
     for (const row of [item, before.get(itemId(item))]) {
       if (!(row && "echoId" in row) || typeof row.equippedBy !== "number") {

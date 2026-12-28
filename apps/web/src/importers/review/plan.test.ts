@@ -105,36 +105,91 @@ test("a swap or chain crossing the part boundary stays together with its reviewe
 });
 
 test("a slotless claim stays with every Echo leaving the owner across a part boundary", () => {
+  const lockedEchoes = Array.from({ length: 495 }, () => ({
+    ...echo,
+    instanceId: crypto.randomUUID(),
+    locked: true,
+  }));
   const worn = Array.from({ length: 5 }, (_, i) => ({
     ...echo,
-    instanceId: `old-${i}`,
+    instanceId: crypto.randomUUID(),
     equippedBy: 1,
     equippedSlot: i + 1,
   }));
+  const stored = [...lockedEchoes, ...worn];
+  const next = { ...echo, instanceId: crypto.randomUUID(), equippedBy: 1 };
   const after = {
     ...records,
     echoes: [
-      ...Array.from({ length: 495 }, (_, i) => ({
+      ...lockedEchoes.map((item) => ({ ...item, locked: false })),
+      ...worn.map(({ instanceId }) => ({
         ...echo,
-        instanceId: String(i),
+        instanceId,
+        equippedBy: null,
       })),
-      ...worn.map(({ instanceId }) => ({ ...echo, instanceId })),
-      { ...echo, instanceId: "next", equippedBy: 1 },
+      next,
     ],
   };
+  const changed = stored.map(({ instanceId }) => ({
+    kind: "echo" as const,
+    id: instanceId,
+  }));
   const parts = importParts(
     {
       ...plan,
-      before: { ...records, echoes: worn },
+      source: { kind: "wos", json: JSON.stringify(after) },
+      before: { ...records, echoes: stored },
       after,
-      changed: after.echoes.map(({ instanceId }) => ({
-        kind: "echo",
-        id: instanceId,
-      })),
+      changed,
+      matches: [
+        ...changed.map((row) => ({
+          kind: "matched" as const,
+          row,
+          target: row,
+        })),
+        { kind: "new", row: { kind: "echo", id: next.instanceId } },
+      ],
     },
     after
   );
   expect(parts?.[0]?.echoes).toHaveLength(495);
   expect(parts?.[1]?.echoes).toHaveLength(6);
   expect(parts?.[1]?.reviewed).toEqual(expect.arrayContaining(worn));
+});
+
+test("an unchanged slotless Echo connects moves into and out of different slots", () => {
+  const copy = () => ({ ...echo, instanceId: crypto.randomUUID() });
+  const retained = Array.from({ length: 4 }, () => ({
+    ...copy(),
+    equippedBy: 1,
+  }));
+  const incoming = copy();
+  const departing = { ...copy(), equippedBy: 1, equippedSlot: 1 };
+  const others = Array.from({ length: 499 }, copy);
+  const updated = [
+    ...others.map((item) => ({ ...item, locked: true })),
+    { ...incoming, equippedBy: 1, equippedSlot: 2 },
+    { ...departing, equippedBy: null, equippedSlot: undefined },
+  ];
+  const after = { ...records, echoes: [...retained, ...updated] };
+  const changed = updated.map(({ instanceId }) => ({
+    kind: "echo" as const,
+    id: instanceId,
+  }));
+  const parts = importParts(
+    {
+      ...plan,
+      source: { kind: "wos", json: JSON.stringify(after) },
+      before: {
+        ...records,
+        echoes: [...retained, ...others, incoming, departing],
+      },
+      after,
+      changed,
+      matches: changed.map((row) => ({ kind: "matched", row, target: row })),
+    },
+    after
+  );
+  expect(parts?.[0]?.echoes).toHaveLength(499);
+  expect(parts?.[1]?.reviewed).toEqual([incoming, departing]);
 });

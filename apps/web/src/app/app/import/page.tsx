@@ -15,7 +15,7 @@ import { AccountView, useAccount } from "@/account";
 import type { Patch } from "@/game-data/cache";
 import { ActivePatch } from "@/game-data/status";
 import { useBundle } from "@/game-data/use-bundle";
-import { ImportReview } from "@/importers/review";
+import { ImportReview, PreviousImport } from "@/importers/review";
 import { display } from "@/importers/review/display";
 import type { AccountExport } from "../../../../../../packages/shared-types/src/generated/AccountExport";
 import type { GameDataBundle } from "../../../../../../packages/shared-types/src/generated/GameDataBundle";
@@ -153,6 +153,7 @@ function ImportJson({
       answer={
         <AnswerPanel>
           <h1>Import my gear</h1>
+          <PreviousImport />
           <p className="text-muted-foreground">
             Choose a JSON backup from WuWaKit, Wuthering Tools or Tacet Lab.
             You’ll see what changes before you save.
@@ -382,6 +383,7 @@ export default function ImportPage() {
   return (
     <AnswerPanel>
       <h1>Import my gear</h1>
+      <PreviousImport />
       <p role="status">
         {patch === null || bundle === null
           ? "Load game data to import or export JSON."

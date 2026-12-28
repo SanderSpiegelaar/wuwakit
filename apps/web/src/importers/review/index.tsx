@@ -25,15 +25,9 @@ import type { ImportMatch } from "../../../../../packages/shared-types/src/gener
 import type { ImportPlan } from "../../../../../packages/shared-types/src/generated/ImportPlan";
 import type { ImportSource } from "../../../../../packages/shared-types/src/generated/ImportSource";
 import { describe, display, itemName, label, visible } from "./display";
-import { changes, records } from "./plan";
+import { changes, records, sourceDocument } from "./plan";
 import type { SaveProgress, ServerAccount } from "./use-review";
 import { useReview } from "./use-review";
-
-function sourceRecords({ source }: ImportPlan) {
-  return records(
-    source.kind === "observations" ? source.records : JSON.parse(source.json)
-  );
-}
 
 function questionContent({
   base,
@@ -54,7 +48,7 @@ function questionContent({
 }) {
   const row = String(match.row.id);
   const stored = records(base.before);
-  const incoming = sourceRecords(base).get(row);
+  const incoming = records(sourceDocument(base)).get(row);
   const single = match.candidates.length === 1;
   const yours = stored.get(match.candidates[0] ?? "");
   const fields = Object.keys(incoming ?? {}).filter(visible);
@@ -312,6 +306,29 @@ function AccountOption({ select }: { select: () => void }) {
   );
 }
 
+// Only confirmed counts survive navigation, never the imported gear.
+function progressKey(userId: string) {
+  return `wuwakit:import-progress:${userId}`;
+}
+
+export function PreviousImport() {
+  const { data } = authClient.useSession();
+  if (!data) {
+    return null;
+  }
+  try {
+    const message = sessionStorage.getItem(progressKey(data.user.id));
+    return message ? (
+      <p role="status">
+        Previous account import · {message} Check your gear before importing
+        again.
+      </p>
+    ) : null;
+  } catch {
+    return null;
+  }
+}
+
 export function ImportReview(props: ReviewProps) {
   const { data } = authClient.useSession();
   const [account, setAccount] = useState<string>();
@@ -364,7 +381,22 @@ export function ImportReview(props: ReviewProps) {
           }
         }}
         progress={progress}
-        report={setProgress}
+        report={(next) => {
+          setProgress(next);
+          try {
+            const key = progressKey(data.user.id);
+            if (next.saved === next.total) {
+              sessionStorage.removeItem(key);
+            } else if (next.saved) {
+              sessionStorage.setItem(
+                key,
+                `Saved ${next.saved} of ${next.total} parts.`
+              );
+            }
+          } catch {
+            // Storage can be disabled. Keep the live review usable.
+          }
+        }}
       />
     </PersonalView>
   );
@@ -534,7 +566,7 @@ function Skipped({ preview }: { preview: ReviewState["preview"] }) {
     return null;
   }
   const { plan, bundle } = preview;
-  const incoming = sourceRecords(plan);
+  const incoming = records(sourceDocument(plan));
   return (
     <DetailRow title="Left for later" value={plan.skipped.length}>
       <p>

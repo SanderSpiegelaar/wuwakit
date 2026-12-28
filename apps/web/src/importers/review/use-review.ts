@@ -13,7 +13,7 @@ import type { GameDataBundle } from "../../../../../packages/shared-types/src/ge
 import type { ImportAnswer } from "../../../../../packages/shared-types/src/generated/ImportAnswer";
 import type { ImportPlan } from "../../../../../packages/shared-types/src/generated/ImportPlan";
 import type { ImportSource } from "../../../../../packages/shared-types/src/generated/ImportSource";
-import { applicable, importParts } from "./plan";
+import { applicable, importParts, sourceDocument } from "./plan";
 
 interface Preview {
   account: string;
@@ -125,7 +125,12 @@ export function useReview(
       const { result: base } = yield* review(seed, []);
       const kept = applicable(base, answers);
       const plan = kept.length ? (yield* review(base, kept)).result : base;
-      if (json && overfillsOwner(plan.before.echoes, plan.after.echoes)) {
+      // Rust can clear slotless owners during cleanup, so check the source too.
+      if (
+        json &&
+        (overfillsOwner(plan.before.echoes, sourceDocument(plan).echoes) ||
+          overfillsOwner(plan.before.echoes, plan.after.echoes))
+      ) {
         return yield* Effect.fail(
           "A Resonator can equip up to five Echoes. Check the owners in your file and import again."
         );
@@ -325,9 +330,6 @@ export function useReview(
       (!!server && !retry && !error && preview?.revision !== json),
     finished,
     save,
-    cancel: () =>
-      finish(
-        status ? `Stopped. ${status}` : "Import cancelled. Nothing was written."
-      ),
+    cancel: () => finish(status ? `Stopped. ${status}` : "Import cancelled."),
   };
 }

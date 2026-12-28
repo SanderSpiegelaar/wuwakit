@@ -253,6 +253,11 @@ test("a retry after another tab saves reopens the current review and keeps progr
   await page.getByRole("button", { name: "Cancel" }).click();
   await expect(page.getByText("Stopped. Saved 1 of 2 parts.")).toBeVisible();
   await expect(page.getByText("Nothing was written")).toHaveCount(0);
+  await page.goto("/account");
+  await page.goto("/app/import");
+  await expect(
+    page.getByText("Previous account import · Saved 1 of 2 parts.")
+  ).toBeVisible();
 });
 
 test("saving locks the review and warns when another tab signs out", async ({
