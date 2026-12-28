@@ -39,7 +39,7 @@ pub struct UnknownField {
 #[serde(rename_all = "camelCase")]
 pub struct SolverSnapshot {
     pub resonators: Vec<SolverResonator>,
-    /// Every account record, also when it was not requested or is incomplete.
+    /// Includes incomplete and unrequested Resonators, excluding duplicate IDs.
     pub unlocks: Vec<SolverUnlocks>,
     pub echoes: Vec<SolverEcho>,
     pub weapons: Vec<SolverWeapon>,
