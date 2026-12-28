@@ -62,6 +62,8 @@ const baseSearch = {
   shortlist: null,
 };
 
+const tune = { kind: "tune", instanceId, costLimit: 12, shortlist: null };
+
 function fixture() {
   const b = JSON.parse(read("../../../tests/golden/bundle/valid.json"));
   const [entities, mainStats] = JSON.parse(
@@ -182,14 +184,7 @@ test("cancel and reuse one snapshot for search, evaluation and advice", () => {
     assert.equal(evaluation.hits[0].hitId, Number.MAX_SAFE_INTEGER);
     assert.equal(evaluation.stageBuffsNotCalculated, true);
     assert.ok(evaluation.score > 0);
-    session.start(
-      JSON.stringify({
-        kind: "tune",
-        instanceId,
-        costLimit: 12,
-        shortlist: null,
-      })
-    );
+    session.start(JSON.stringify(tune));
     assert.equal(session.step(1), false);
     assert.equal(session.step(500), true);
     const advice = session.result();
@@ -225,7 +220,6 @@ test("failed requests report typed errors and leave the session usable", () => {
     assert.throws(() => session.start('{"kind":"tune"}'), {
       code: "MISSING_FIELD",
     });
-    const tune = { kind: "tune", instanceId, costLimit: 12, shortlist: null };
     assert.throws(
       () => session.start(JSON.stringify({ ...tune, extra: true })),
       { code: "UNKNOWN_FIELD" }
