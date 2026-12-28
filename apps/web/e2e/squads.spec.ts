@@ -78,6 +78,10 @@ async function open(
           stagesJson: JSON.stringify({
             Floor: {
               enemyLevel: 90,
+              ...(mode === "tower_of_adversity" && {
+                resistances: { electro: 35, fusion: 0, spectro: 10 },
+                enemyBaseDef: 800,
+              }),
               otherEnemies: { Drake: { resistances: { glacio: 0 } } },
             },
           }),
@@ -316,4 +320,27 @@ test("a failed cycle query keeps the stage on a priority edit", async ({
   await expect
     .poll(() => new URL(page.url()).searchParams.get("squads"))
     .toBe(`2@${stage}|1`);
+});
+
+test("a stage search excludes buffs and clears its result when the cycle ends", async ({
+  page,
+  baseURL,
+}) => {
+  await open(page, baseURL, `${path}?squads=1,1306,1204,1503%7C1`);
+  const first = group(page, 1);
+  await first.getByText("Stage and priority").click();
+  const stage = first.getByLabel("Stage", { exact: true });
+  await stage.selectOption({ index: 2 });
+  await expect(
+    page.getByText("Squad 1 needs more enemy details.", { exact: false })
+  ).toBeVisible();
+  await stage.selectOption({ index: 1 });
+  await page.getByRole("button", { name: "Find squad gear" }).click();
+  await expect(
+    page.getByText("Stage buffs are not calculated", { exact: false })
+  ).toBeVisible();
+  await expect(page.getByText("Proposed DPS")).toBeVisible();
+  await page.clock.fastForward(120_000);
+  await expect(page.getByText("No active cycle")).toBeVisible();
+  await expect(page.getByText("Proposed DPS")).toHaveCount(0);
 });

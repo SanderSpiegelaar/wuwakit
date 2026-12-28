@@ -13,91 +13,16 @@ import { progress, Solver } from "@/workers/solver-client";
 import type { GameDataBundle } from "../../../../../../../packages/shared-types/src/generated/GameDataBundle";
 import type { MultiTeamResult } from "../../../../../../../packages/shared-types/src/generated/MultiTeamResult";
 import type { SquadDiagnostic } from "../../../../../../../packages/shared-types/src/generated/SquadDiagnostic";
-import type { SquadRequest } from "../../../../../../../packages/shared-types/src/generated/SquadRequest";
 import { savedCost } from "../../echo-cost";
 import type { Stage } from "./cycles";
-import type { Squad } from "./plan";
+import type { Entry, Squad } from "./plan";
+import { prepareSquads, sameTeam } from "./plan";
 
 const number = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
 const signed = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 2,
   signDisplay: "exceptZero",
 });
-
-function sameTeam(ids: number[], members: number[]) {
-  return (
-    ids.length === members.length && ids.every((id) => members.includes(id))
-  );
-}
-
-interface Entry {
-  index: number;
-  members: number[];
-  request: SquadRequest;
-}
-
-function prepare(
-  bundle: GameDataBundle,
-  squads: Squad[],
-  stages: Map<string, Stage>,
-  costLimit: number
-) {
-  const entries: Entry[] = [];
-  const notes: string[] = [];
-  for (const [index, squad] of squads.entries()) {
-    const { members, weight } = squad;
-    if (!members.length) {
-      continue;
-    }
-    const scenario = bundle.scenarios.find(
-      (s) => s.resonatorIds.length === 3 && sameTeam(s.resonatorIds, members)
-    );
-    if (!scenario) {
-      notes.push(
-        `Squad ${index + 1} isn’t supported yet. You can still plan it.`
-      );
-      continue;
-    }
-    const enemy = stages.get(squad.stage)?.enemy;
-    const missing = bundle.entities.resonators.some(
-      (r) =>
-        members.includes(r.id) && enemy?.resistances?.[r.element] === undefined
-    );
-    if (squad.stage && (!enemy?.enemyLevel || missing)) {
-      notes.push(
-        `Squad ${index + 1} needs more enemy details. Choose another stage or select No stage.`
-      );
-      continue;
-    }
-    const stage =
-      enemy?.enemyLevel && enemy.resistances
-        ? {
-            id: squad.stage,
-            level: enemy.enemyLevel,
-            resistancesPct: enemy.resistances,
-            enemyBaseDef: enemy.enemyBaseDef,
-          }
-        : null;
-    entries.push({
-      index,
-      members,
-      request: {
-        scenario: scenario.id,
-        weight,
-        stage,
-        overrides: members.map((resonatorId) => ({
-          resonatorId,
-          costLimit,
-          energyRegenFloorPct: null,
-          critRateFloorPct: null,
-          include: [],
-          exclude: [],
-        })),
-      },
-    });
-  }
-  return { entries, notes };
-}
 
 function Limits({ size }: { size: number }) {
   return (
@@ -130,7 +55,7 @@ function SquadResult({
       </h3>
       <p className="text-muted-foreground">
         Scenario · {entry.request.scenario}{" "}
-        {!!row.stageBuffsNotCalculated && "· Stage buffs excluded"}
+        {!!row.stageBuffsNotCalculated && "· Stage buffs are not calculated"}
       </p>
       <dl className="[&_dt]:text-muted-foreground flex flex-wrap gap-x-7 gap-y-2 border-y py-4 tabular-nums [&_dd]:text-xl [&_dd]:font-medium">
         <div>
@@ -354,7 +279,12 @@ export function TeamGear({
       }),
     [bundle, records, revision]
   );
-  const { entries, notes } = prepare(bundle, squads, stages, Number(cost));
+  const { entries, notes } = prepareSquads(
+    bundle,
+    squads,
+    stages,
+    Number(cost)
+  );
   const missing = new Set(gaps.map((g) => g.record.id));
   const members = squads.flatMap((s) => s.members);
   const check = members.filter(
