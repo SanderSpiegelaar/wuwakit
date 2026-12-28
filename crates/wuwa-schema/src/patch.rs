@@ -94,7 +94,7 @@ impl Errors {
 }
 
 // Records may carry the float noise that the structural validator accepts.
-fn shows(key: StatKey, exact: f64, observed: f64) -> bool {
+pub(crate) fn shows(key: StatKey, exact: f64, observed: f64) -> bool {
     tenths(displayed(key, exact)) == tenths(observed)
 }
 

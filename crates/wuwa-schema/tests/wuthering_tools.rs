@@ -1,5 +1,4 @@
 use serde_json::{Value, json};
-use uuid::Uuid;
 use wuwakit_schema::{
     GameDataBundle, StatKey, StatRoll,
     ValidationCode::*,
@@ -8,6 +7,10 @@ use wuwakit_schema::{
     import::{ImportSource, plan_import},
     parse_bundle,
 };
+
+mod common;
+
+use common::fresh as ids;
 
 const SAMPLE: &str = include_str!("interchange/tools.json");
 const CHANGED: &str = include_str!("interchange/tools-changed.json");
@@ -38,13 +41,6 @@ fn bundle() -> GameDataBundle {
         b.echo_tables.substats.push(row);
     }
     b
-}
-fn ids() -> impl FnMut() -> Uuid {
-    let mut next = 0;
-    move || {
-        next += 1;
-        Uuid::from_u128(next)
-    }
 }
 fn read(json: &str, b: &GameDataBundle) -> (WosDocument, Vec<String>) {
     let source = import(json, b, ids()).unwrap();
@@ -217,6 +213,17 @@ fn leftovers_of_normal_app_use_do_not_reject_the_file() {
 }
 
 #[test]
+fn incomplete_substats_still_validate_populated_rolls() {
+    let file = edit("inventory", |i| {
+        i["echoes"][0]["echoSubStatsType1"] = json!("HealingBonus");
+        i["echoes"][0]["echoSubStatsValue1"] = json!(10);
+        i["echoes"][0]["echoSubStatsValue2"] = json!(0);
+    });
+    let errors = import(&file, &bundle(), ids()).unwrap_err();
+    assert_eq!(errors[0].code, MainOnlyStat);
+}
+
+#[test]
 fn skipped_inventory_rows_keep_references_and_leave_spares_unknown() {
     for field in ["echo", "echoSet"] {
         let file = edit("inventory", |i| i["echoes"][0][field] = json!("Missing"));
@@ -316,6 +323,20 @@ fn slot_zero_wins_over_stale_main_echo() {
 }
 
 #[test]
+fn empty_main_slot_round_trips_without_disagreement() {
+    let b = bundle();
+    let (mut doc, _) = read(SAMPLE, &b);
+    doc.echoes.clear();
+    let backup = export(&doc, &b).unwrap();
+    let (reimported, report) = read(&backup.json, &b);
+    assert_eq!(reimported.resonators.len(), 1);
+    assert!(
+        !report.iter().any(|s| s.contains("mainEcho disagrees")),
+        "{report:?}"
+    );
+}
+
+#[test]
 fn unsupported_version_precedes_record_decoding_and_each_json_is_bounded() {
     let b = bundle();
     let bad = r#"{"meta":{"version":"12"},"data":{"inventory":"["}}"#;
@@ -357,13 +378,9 @@ fn multiple_claims_and_partial_views_do_not_guess_an_owner() {
     let file = edit("inventory", |i| {
         i.as_object_mut().unwrap().remove("equipped");
     });
-    assert!(
-        read(&file, &b)
-            .0
-            .echoes
-            .iter()
-            .all(|e| e.equipped_by.is_none())
-    );
+    let (doc, _) = read(&file, &b);
+    assert_eq!(doc.echoes.len(), 2);
+    assert!(doc.echoes.iter().all(|e| e.equipped_by.is_none()));
 }
 
 #[test]
