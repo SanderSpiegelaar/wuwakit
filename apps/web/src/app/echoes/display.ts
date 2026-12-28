@@ -43,9 +43,16 @@ const percent = new Intl.NumberFormat("en-US", {
   roundingMode: "trunc",
 });
 
-export function stat({ key, value }: StatRoll) {
+export function statParts({ key, value }: StatRoll) {
   const name = key.replace(suffix, "").replaceAll("_", " ").toUpperCase();
-  return `${name} ${key.endsWith("_flat") ? value : `${percent.format(value)}%`}`;
+  return [
+    name,
+    key.endsWith("_flat") ? value : `${percent.format(value)}%`,
+  ] as const;
+}
+
+export function stat(roll: StatRoll) {
+  return statParts(roll).join(" ");
 }
 
 export function owner(

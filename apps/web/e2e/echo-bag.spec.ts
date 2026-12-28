@@ -33,8 +33,15 @@ test("copied filters reopen on a narrow screen", async ({
   const table = page.getByRole("table");
   await expect(table).toHaveAttribute("aria-rowcount", "3");
   await page.getByText("#1001", { exact: true }).click();
-  await expect(page.locator("tr:focus")).toContainText("#1001");
-  await page.getByRole("banner").click({ position: { x: 2, y: 2 } });
+  await expect(page.getByRole("heading", { name: "#1001" })).toBeFocused();
+  const rate = page.locator("p").filter({ hasText: "CRIT RATE" });
+  await expect(rate).toBeVisible();
+  await expect(rate).toHaveText("CRIT RATE 6%");
+  await page.getByText("Echo details").click();
+  await expect(page.getByText("Locked · Unknown")).toBeVisible();
+  await page.getByRole("button", { name: "Back to Echoes" }).click();
+  await expect(page.locator("tr:focus-within")).toContainText("#1001");
+  await page.getByRole("button", { name: "Filters" }).click();
   const search = page.getByRole("searchbox");
   await search.click();
   await search.pressSequentially("1002");
@@ -76,6 +83,11 @@ test("copied filters reopen on a narrow screen", async ({
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     375
   );
+  await page.getByRole("button", { name: "Filters (7)" }).click();
+  await search.fill("missing");
+  await expect(
+    page.getByRole("heading", { name: "No matching Echoes" })
+  ).toBeVisible();
   await page.getByRole("button", { name: "Clear filters" }).click();
   await expect(table).toHaveAttribute("aria-rowcount", "3");
 });
@@ -100,7 +112,7 @@ test("keyboard focus follows a sorted Echo across virtual windows and survives r
   await page.goto("/echoes?sort=lowest");
   const region = page.getByRole("region", { name: "Echo inventory" });
   await region.press("ArrowDown");
-  const focus = page.locator("tr:focus");
+  const focus = page.locator("tr:focus-within");
   await expect(focus).toContainText("#1000");
   await user.run((ctx) => ctx.db.patch("echoes", first, { level: 25 }));
   await refreshAll();
@@ -129,7 +141,7 @@ test("focus stays in the bag when the last synced Echo disappears", async ({
   );
   await page.goto("/echoes");
   await page.getByRole("region", { name: "Echo inventory" }).press("ArrowDown");
-  await expect(page.locator("tr:focus")).toContainText("#1001");
+  await expect(page.locator("tr:focus-within")).toContainText("#1001");
   await user.run((ctx) => ctx.db.delete("echoes", id));
   await refreshAll();
   await expect(page.locator(":focus")).toContainText("No Echoes to show");
