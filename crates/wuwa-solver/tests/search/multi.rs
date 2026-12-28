@@ -648,14 +648,18 @@ fn legal_current_assignment_survives_greedy_conflicts() {
                 item
             })
             .collect();
-        let result = MultiSearch::new(&b, &s, &teams).unwrap().finish().unwrap();
-        replay(&s, &result);
-        let MultiTeamResult::Found { squads, .. } = result else {
-            unreachable!()
-        };
-        let old: f64 = squads.iter().map(|d| d.current_dps.unwrap()).sum();
-        let new: f64 = squads.iter().map(|d| d.optimal_conflict_free_dps).sum();
-        assert!(new >= old, "{case}: {new} < {old}");
+        // An unknown secondary slot leaves the current build known.
+        for slot in [Some(2), None] {
+            s.echoes[1].slot = slot;
+            let result = MultiSearch::new(&b, &s, &teams).unwrap().finish().unwrap();
+            replay(&s, &result);
+            let MultiTeamResult::Found { squads, .. } = result else {
+                unreachable!()
+            };
+            let old: f64 = squads.iter().map(|d| d.current_dps.unwrap()).sum();
+            let new: f64 = squads.iter().map(|d| d.optimal_conflict_free_dps).sum();
+            assert!(new >= old, "{case} {slot:?}: {new} < {old}");
+        }
     }
 }
 
