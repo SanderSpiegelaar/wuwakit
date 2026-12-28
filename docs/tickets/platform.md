@@ -203,7 +203,7 @@ Scope: the workspace, CI, the two feasibility checks, one end-to-end check per p
 - A signed-out visitor from outside gets the Cloudflare Access login page, and the `workers.dev` address does not answer.
 - The deployed JavaScript names the production Convex URL and no development URL.
 
-**Owner action.** Cloudflare and Convex production accounts, a Cloudflare API token limited to this Worker, `wuwakit.com` as a Cloudflare zone, DNS for `wuwakit.com` and `cdn.wuwakit.com`, three production OAuth apps, and entry of all secrets.
+**Owner action.** Cloudflare and Convex production accounts, a Cloudflare API token limited to this Worker, `wuwakit.com` as a Cloudflare zone, DNS for `wuwakit.com` and `cdn.wuwakit.com`, Discord and Google production OAuth apps, and entry of all secrets.
 
 ## PLAT-10 · Package and sign the Windows app
 
