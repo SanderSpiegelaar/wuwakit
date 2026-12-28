@@ -34,7 +34,7 @@ test("cancel, delete by keyboard and sign back in to an empty account", async ({
   }
   await openDeletion();
   await page.getByRole("link", { name: "Cancel" }).press("Enter");
-  await expect(page).toHaveURL("/devices");
+  await expect(page).toHaveURL("/account");
   expect(await user.query(api.devices.pairingState)).toEqual(before);
   await openDeletion();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(

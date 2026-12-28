@@ -77,7 +77,7 @@ function Confirmation({ onDeleted }: { onDeleted: () => void }) {
         {!pending && (
           <Link
             className={cn(buttonVariants({ variant: "outline" }))}
-            href="/devices"
+            href="/account"
           >
             Cancel
           </Link>
