@@ -68,7 +68,7 @@ The R2 bucket must allow `GET` from the web origin, for this file, the icons, an
 
 ## Scanner manifest
 
-Publish permitted WebP assets, `scanner-manifest.json`, and quantized PP-OCR ONNX weights to the proposed R2 store behind a CDN. The desktop downloads models on first use and caches them for offline recognition.
+Publish permitted WebP assets, `scanner-manifest.json`, and the [pinned English FP32 PP-OCRv5 export](../desktop/ocr.md#files-and-distribution) following the [publication procedure](../../scripts/ingest/PUBLISH.md#scanner-refresh-for-an-already-published-bundle) to the proposed R2 store behind a CDN. The desktop downloads models on first use and caches them for offline recognition.
 
 The manifest holds the game version (the bundle's `patch`, such as `4.0`), an optional template bundle URL with its SHA-256, icon hashes, `hashAlgorithm` with its version, legal roll data, and `models[]` with name, version, URL, and SHA-256. Its type lives in `wuwa-schema`. The scanner reads entity names from the game-data bundle. A Rust binary in `wuwa-vision` creates the hashes and ingestion calls it, so the scanner and the manifest use the same code. The [manifest endpoint](sync.md#http-contract) returns its location. Validate the manifest hash, entity references, and template compatibility before activating a patch. Replaying a release should leave one active version. A missing asset or invalid record should leave the last working patch usable.
 
