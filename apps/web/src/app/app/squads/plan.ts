@@ -20,7 +20,7 @@ export function serialize(squads: Squad[]) {
 export function readPlan(
   raw: string | null,
   owned: Map<number, string>,
-  stages: Map<string, unknown>
+  stages: Map<string, unknown> | undefined
 ) {
   const entries = raw?.split("|", 4) ?? [];
   const available = new Set(owned.keys());
@@ -33,7 +33,7 @@ export function readPlan(
       if (["1", "2", "3"].includes(weight)) {
         squad.weight = Number(weight);
       }
-      if (stages.has(stage)) {
+      if (!stages || stages.has(stage)) {
         squad.stage = stage;
       }
       for (const id of ids) {

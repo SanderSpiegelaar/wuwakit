@@ -144,6 +144,7 @@ function Board({
   stages,
   raw,
   pending,
+  failed,
   save,
 }: {
   owned: Map<number, string>;
@@ -152,10 +153,15 @@ function Board({
   stages: Map<string, Stage>;
   raw: string | null;
   pending: boolean;
+  failed: boolean;
   save: (next: Squad[]) => void;
 }) {
   const [filter, setFilter] = useState("");
-  const { squads, ignored } = readPlan(raw, owned, stages);
+  const { squads, ignored } = readPlan(
+    raw,
+    owned,
+    pending || failed ? undefined : stages
+  );
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } })
   );
@@ -240,7 +246,7 @@ function Board({
                   )}
                   <DetailRow
                     title="Stage and priority"
-                    value={`${stage?.label ?? "No stage"} · ${squad.weight}×`}
+                    value={`${stage?.label ?? (squad.stage ? "Stage unavailable" : "No stage")} · ${squad.weight}×`}
                   >
                     <div className="text-foreground grid grid-cols-[minmax(0,1fr)_6rem] gap-3">
                       <label>
@@ -253,6 +259,11 @@ function Board({
                           value={squad.stage}
                         >
                           <option value="">No stage</option>
+                          {!!squad.stage && !stage && (
+                            <option value={squad.stage}>
+                              Stage unavailable
+                            </option>
+                          )}
                           {Array.from(stages, ([id, item]) => (
                             <option key={id} value={id}>
                               {item.label}
@@ -321,7 +332,12 @@ function Board({
           </Group>
         </div>
         {!!pending && <p role="status">Loading stages…</p>}
-        {!(pending || stages.size) && (
+        {!!failed && (
+          <p role="alert">
+            Could not load stages. You can still plan your squads.
+          </p>
+        )}
+        {!(pending || failed || stages.size) && (
           <p>No active cycle. You can plan without a stage.</p>
         )}
         {serverPicker}
@@ -338,7 +354,12 @@ function Planner({ patch }: { patch: Patch }) {
   const server =
     servers.find((s) => s.serverId === params.server) ?? servers[0];
   const offset = (server?.utcOffsetMinutes ?? 0) * 60_000;
-  const { stages, bundleUrl, loading: pending } = useStages(offset, patch.hash);
+  const {
+    stages,
+    bundleUrl,
+    failed,
+    loading: pending,
+  } = useStages(offset, patch.hash);
   if (bundle === null) {
     return <p role="alert">Game data unavailable. Reload to try again.</p>;
   }
@@ -360,6 +381,7 @@ function Planner({ patch }: { patch: Patch }) {
         <p role="alert">Ignored unknown server.</p>
       )}
       <Board
+        failed={failed}
         icons={icons}
         owned={owned}
         pending={pending}
