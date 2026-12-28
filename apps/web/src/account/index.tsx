@@ -152,7 +152,7 @@ function Records({
   );
 }
 
-function Synced({ children }: { children: ReactNode }) {
+export function useSyncedRecords() {
   const echoes = useAllPages(api.account.listEchoes, {});
   const weapons = useAllPages(api.account.listWeapons, {});
   const resonators = useAllPages(api.account.listResonators, {});
@@ -167,6 +167,11 @@ function Synced({ children }: { children: ReactNode }) {
     }),
     [echoes.results, weapons.results, resonators.results]
   );
+  return { loading, records };
+}
+
+function Synced({ children }: { children: ReactNode }) {
+  const { loading, records } = useSyncedRecords();
   const { solution, invalid, stopped } = useSnapshot(
     loading ? undefined : records
   );

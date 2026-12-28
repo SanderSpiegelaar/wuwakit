@@ -1,12 +1,19 @@
 "use client";
 
 import { Button } from "@workspace/ui/components/button";
+import { useMutation, useQuery } from "convex/react";
+import { useState } from "react";
+import { useSyncedRecords } from "@/account";
+import { PersonalView } from "@/app/account";
+import { authClient } from "@/lib/auth-client";
+import { api } from "../../../../../convex/_generated/api";
 import type { GameDataBundle } from "../../../../../packages/shared-types/src/generated/GameDataBundle";
 import type { ImportAnswer } from "../../../../../packages/shared-types/src/generated/ImportAnswer";
 import type { ImportPlan } from "../../../../../packages/shared-types/src/generated/ImportPlan";
 import type { ImportSource } from "../../../../../packages/shared-types/src/generated/ImportSource";
 import { describe, display, itemName, label, visible } from "./display";
 import { changes, records } from "./plan";
+import type { ServerAccount } from "./use-review";
 import { useReview } from "./use-review";
 
 function Questions({
@@ -109,14 +116,91 @@ function focus(node: HTMLElement | null) {
   node?.focus();
 }
 
-export function ImportReview({
+interface ReviewProps {
+  ambiguities?: string[];
+  source: ImportSource;
+}
+
+export function ImportReview(props: ReviewProps) {
+  const { data } = authClient.useSession();
+  if (!(data && process.env.NEXT_PUBLIC_CONVEX_URL)) {
+    return <Review {...props} />;
+  }
+  return (
+    <PersonalView>
+      <SignedInReview {...props} />
+    </PersonalView>
+  );
+}
+
+const pairedMessage =
+  "Only your paired desktop can update your account. You can save a separate import in this browser.";
+
+function SignedInReview(props: ReviewProps) {
+  const state = useQuery(api.devices.pairingState);
+  const [account, setAccount] = useState(false);
+  if (account) {
+    return (
+      <AccountReview
+        {...props}
+        local={() => setAccount(false)}
+        paired={!!state?.device}
+      />
+    );
+  }
+  return (
+    <>
+      {!!state?.device && <p role="status">{pairedMessage}</p>}
+      <Review
+        {...props}
+        switchTarget={
+          state && !state.device ? () => setAccount(true) : undefined
+        }
+      />
+    </>
+  );
+}
+
+function AccountReview({
+  paired,
+  local,
+  ...props
+}: ReviewProps & { paired: boolean; local: () => void }) {
+  const { records: inventory, loading } = useSyncedRecords();
+  const apply = useMutation(api.account.applyImport);
+  // A committed part can trigger pagination again. Keep the pending save mounted.
+  return (
+    <Review
+      {...props}
+      paired={paired}
+      server={{ json: loading ? null : JSON.stringify(inventory), apply }}
+      switchTarget={local}
+    />
+  );
+}
+
+function saveLabel(saving: boolean, retry: boolean, server: boolean) {
+  if (saving) {
+    return "Saving…";
+  }
+  if (retry) {
+    return "Retry save";
+  }
+  return server ? "Save to account" : "Save in this browser";
+}
+
+function Review({
   source,
   ambiguities = [],
-}: {
-  source: ImportSource;
-  ambiguities?: string[];
+  server,
+  paired,
+  switchTarget,
+}: ReviewProps & {
+  server?: ServerAccount;
+  paired?: boolean;
+  switchTarget?: () => void;
 }) {
-  const review = useReview(source);
+  const review = useReview(source, server);
   const { preview, busy, saving, error, finished } = review;
   if (finished) {
     return (
@@ -125,6 +209,8 @@ export function ImportReview({
       </p>
     );
   }
+  const { retry } = review;
+  const blocked = paired || retry?.paired;
   const plan = preview?.plan;
   const ready =
     plan &&
@@ -142,7 +228,7 @@ export function ImportReview({
         <p>Unsupported fields skipped · {plan.unsupportedFields.join(", ")}</p>
       )}
       {!!preview && (
-        <fieldset className="space-y-3" disabled={saving}>
+        <fieldset className="space-y-3" disabled={saving || !!retry || blocked}>
           <legend className="sr-only">Item matches</legend>
           <Questions
             answers={review.answers}
@@ -157,13 +243,31 @@ export function ImportReview({
       {!!plan && !(busy || error) && (
         <Changes bundle={preview?.bundle} plan={plan} />
       )}
+      {!!blocked && <p role="alert">{pairedMessage}</p>}
+      {!!retry && (
+        <p role="alert">
+          Saved {retry.saved} of {retry.parts.length} parts.
+        </p>
+      )}
       <div className="flex flex-wrap gap-2">
         <Button
-          disabled={!ready || busy || saving || !!error || !!ambiguities.length}
+          disabled={
+            blocked ||
+            !ready ||
+            busy ||
+            saving ||
+            !!error ||
+            !!ambiguities.length
+          }
           onClick={review.save}
         >
-          {saving ? "Saving…" : "Save in this browser"}
+          {saveLabel(saving, !!retry, !!server)}
         </Button>
+        {!!switchTarget && (
+          <Button disabled={saving} onClick={switchTarget} variant="outline">
+            {server ? "Review for this browser" : "Review for account"}
+          </Button>
+        )}
         <Button disabled={saving} onClick={review.cancel} variant="outline">
           Cancel
         </Button>
