@@ -139,6 +139,12 @@ export function iconPlan(entities: Entities, rows: Rows) {
 type Inspect = (
   bytes: Buffer
 ) => Promise<{ width: number; height: number; format: string }>;
+const validIcon = async (path: string, bytes: Buffer, inspect: Inspect) => {
+  const { width, height, format } = await inspect(bytes);
+  if (!(path.endsWith(`.${format}`) && width && height)) {
+    throw new Error("Invalid icon");
+  }
+};
 const download = async (source: Source, path: string, inspect: Inspect) => {
   const pin = patch[source];
   if (!commit.test(pin)) {
@@ -152,7 +158,15 @@ const download = async (source: Source, path: string, inspect: Inspect) => {
     return null;
   });
   if (cached) {
-    return cached.length ? cached : null;
+    if (!cached.length) {
+      return null;
+    }
+    try {
+      await validIcon(path, cached, inspect);
+      return cached;
+    } catch {
+      // Refetch invalid cached positives.
+    }
   }
   const response = await fetch(
     "https://raw.githubusercontent.com/" +
@@ -172,8 +186,8 @@ const download = async (source: Source, path: string, inspect: Inspect) => {
     throw new Error("Empty icon");
   }
   if (bytes) {
-    // Never cache a broken image.
-    await inspect(bytes);
+    // Never cache a broken or wrong-format image.
+    await validIcon(path, bytes, inspect);
   }
   await mkdir(file.slice(0, file.lastIndexOf("/")), { recursive: true });
   // A half-written file would count as cached, and an empty one as a 404.
