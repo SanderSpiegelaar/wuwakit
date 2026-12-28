@@ -283,3 +283,28 @@ test("review errors include the Rust field path and message", async ({
   ).toBeVisible();
   await expect(saveButton(page)).toBeDisabled();
 });
+
+test("page through possible matches to update an existing copy", async ({
+  page,
+}) => {
+  const weapons = Array.from({ length: 51 }, () => ({
+    ...weapon,
+    equippedBy: null,
+    instanceId: crypto.randomUUID(),
+  }));
+  await review(page, { ...empty, weapons });
+  await save(page);
+  await review(page, {
+    ...empty,
+    weapons: [{ ...upgraded, equippedBy: null }],
+  });
+  const matches = page.getByRole("button", { name: "Match copy" });
+  await expect(matches).toHaveCount(50);
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect(matches).toHaveCount(1);
+  await page.getByRole("button", { name: "Match copy 51" }).click();
+  await save(page);
+  const saved = JSON.parse(await stored(page)).weapons;
+  expect(saved).toHaveLength(51);
+  expect(saved).toContainEqual(expect.objectContaining({ rank: 2 }));
+});

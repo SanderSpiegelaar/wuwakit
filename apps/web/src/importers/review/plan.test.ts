@@ -104,18 +104,37 @@ test("a swap or chain crossing the part boundary stays together with its reviewe
   expect(chain(501)).toBeNull();
 });
 
-test("an omitted Echo occupying the claimed slot is still reviewed", () => {
-  const replacement = {
+test("a slotless claim stays with every Echo leaving the owner across a part boundary", () => {
+  const worn = Array.from({ length: 5 }, (_, i) => ({
     ...echo,
-    instanceId: "next",
+    instanceId: `old-${i}`,
     equippedBy: 1,
-    equippedSlot: 2,
+    equippedSlot: i + 1,
+  }));
+  const after = {
+    ...records,
+    echoes: [
+      ...Array.from({ length: 495 }, (_, i) => ({
+        ...echo,
+        instanceId: String(i),
+      })),
+      ...worn.map(({ instanceId }) => ({ ...echo, instanceId })),
+      { ...echo, instanceId: "next", equippedBy: 1 },
+    ],
   };
-  const after = { ...records, echoes: [replacement] };
-  expect(
-    importParts(
-      { ...plan, after, changed: [{ kind: "echo", id: "next" }] },
-      after
-    )?.[0]?.reviewed
-  ).toEqual(plan.before.echoes);
+  const parts = importParts(
+    {
+      ...plan,
+      before: { ...records, echoes: worn },
+      after,
+      changed: after.echoes.map(({ instanceId }) => ({
+        kind: "echo",
+        id: instanceId,
+      })),
+    },
+    after
+  );
+  expect(parts?.[0]?.echoes).toHaveLength(495);
+  expect(parts?.[1]?.echoes).toHaveLength(6);
+  expect(parts?.[1]?.reviewed).toEqual(expect.arrayContaining(worn));
 });

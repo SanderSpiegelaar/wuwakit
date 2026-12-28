@@ -67,7 +67,7 @@ export async function setup(context: BrowserContext, baseURL?: string) {
     Promise.all([...subscribers].map((update) => update()));
   const answers: (boolean | undefined)[] = [];
   const frames: string[] = [];
-  const imports = { attempts: 0, failAt: 0 };
+  const imports = { attempts: 0, failAt: 0, failPairing: false };
   const gate = { opened: Promise.resolve() };
   const cycles: { ready: Promise<void>; fail: boolean } = {
     ready: Promise.resolve(),
@@ -78,6 +78,7 @@ export async function setup(context: BrowserContext, baseURL?: string) {
     const user = current;
     let version = { querySet: 0, identity: 0, ts: "AAAAAAAAAAA=" };
     const cycleIds = new Set<number>();
+    let pairingId: number | undefined;
     const queries = new Map<number, () => Promise<unknown>>();
     function transition(modifications: unknown[], changes = {}) {
       const endVersion = { ...version, ...changes };
@@ -96,16 +97,19 @@ export async function setup(context: BrowserContext, baseURL?: string) {
         ids.map(async (queryId) => {
           if (cycleIds.has(queryId)) {
             await cycles.ready;
-            if (cycles.fail) {
-              return {
-                type: "QueryFailed",
-                queryId,
-                errorMessage: "No stages",
-                errorData: null,
-                logLines: [],
-                journal: null,
-              };
-            }
+          }
+          if (
+            (cycleIds.has(queryId) && cycles.fail) ||
+            (queryId === pairingId && imports.failPairing)
+          ) {
+            return {
+              type: "QueryFailed",
+              queryId,
+              errorMessage: "Query failed",
+              errorData: null,
+              logLines: [],
+              journal: null,
+            };
           }
           return {
             type: "QueryUpdated",
@@ -137,6 +141,9 @@ export async function setup(context: BrowserContext, baseURL?: string) {
           queries.delete(queryId);
           cycleIds.delete(queryId);
           continue;
+        }
+        if (udfPath === "devices:pairingState") {
+          pairingId = queryId;
         }
         if (udfPath === "gameData:activeCycles") {
           cycleIds.add(queryId);

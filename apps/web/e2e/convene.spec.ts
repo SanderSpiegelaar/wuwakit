@@ -159,7 +159,7 @@ test("pool history follows coverage and confirmed banners", async ({
     })
   );
   await refreshAll();
-  await expect(main).toContainText("in progress");
+  await expect(answer).toContainText("Import in progress.");
   await expect(answer).toContainText("At least 0 pulls since the last 5‑star");
   await expect(answer).toContainText("The exact count is unknown.");
   await expect(main.locator("li").nth(40)).toContainText("History gap");
@@ -172,6 +172,7 @@ test("pool history follows coverage and confirmed banners", async ({
   );
   await refreshAll();
   await expect(main).toContainText("failed");
+  await expect(answer).toContainText("Older pulls are missing.");
   await expect(main.locator("li").last()).toContainText("History gap");
   await expect(
     main.locator("summary").filter({ hasText: "Featured guarantee" })
@@ -205,6 +206,8 @@ test("pool history follows coverage and confirmed banners", async ({
   await main.getByText("Pull history").press("Enter");
   await expect(main.getByText("Guardian Sword")).toBeVisible();
   await expect(answer).toContainText("At least 1 pull since the last 5‑star");
+  await expect(answer).toContainText("The exact count is unknown.");
+  await expect(answer).not.toContainText("Older pulls are missing.");
 });
 
 test("an empty import keeps the banner result and import status", async ({

@@ -72,7 +72,7 @@ async function open(
           startsBasis: "server",
           endsBasis: "utc",
           startsAt: active ? server : server + 60_000,
-          endsAt: time + 60_000,
+          endsAt: time + 120_000,
           buffsJson: JSON.stringify(["Floor: Faster attacks"]),
           stagesJson: JSON.stringify({
             Floor: {
@@ -149,11 +149,16 @@ test("drag and keyboard share the same two squads, stage and priority", async ({
 });
 
 test("future cycles leave planning available", async ({ page, baseURL }) => {
+  await page.setViewportSize({ width: 1280, height: 840 });
   await open(page, baseURL, path, false);
   await expect(page.getByText("No active cycle")).toBeVisible();
   await page.getByRole("button", { name: "Add third squad" }).click();
   await page.getByLabel("Move Verina to").selectOption("2");
   await expect(group(page, 3).getByLabel("Move Verina to")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Squad planner" })).toHaveCSS(
+    "position",
+    "static"
+  );
 });
 
 test("the cycle ends while planning and keeps members", async ({
@@ -166,6 +171,9 @@ test("the cycle ends while planning and keeps members", async ({
   await first.getByText("Stage and priority").click();
   await first.getByLabel("Stage").selectOption({ index: 3 });
   await expect(first.getByText("Stage details")).toBeVisible();
+  await first.getByText("Stage details").click();
+  await page.clock.fastForward(60_000);
+  await expect(first.getByText("Floor: Faster attacks")).toBeVisible();
   await page.clock.fastForward(60_000);
   await expect(page.getByText("No active cycle")).toBeVisible();
   await expect(first.getByLabel("Stage")).toHaveValue("");
@@ -228,18 +236,22 @@ test("find and move a Resonator in a large roster", async ({
   page,
   baseURL,
 }) => {
+  const icons: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("assets.example/icons/")) {
+      icons.push(request.url());
+    }
+  });
   await open(page, baseURL, path, true, true);
   const search = page.getByRole("searchbox");
   await search.fill("test 2039");
   await expect(page.getByLabel(moveLabel)).toHaveCount(1);
-  await expect(page.locator('[data-drag="Test 2039"] img')).toHaveAttribute(
-    "src",
-    "https://assets.example/icons/test.svg"
-  );
+  await expect(page.locator('[data-drag="Test 2039"] img')).toHaveCount(0);
+  expect(icons).toEqual([]);
   await search.press("Tab");
   await expect(page.getByLabel("Move Test 2039 to")).toBeFocused();
   await page.keyboard.press("s");
-  await expect(group(page, 1).getByLabel("Move Test 2039 to")).toBeVisible();
+  await expect(group(page, 1).getByLabel("Move Test 2039 to")).toBeFocused();
   await expect(page.getByText("No matching Resonators.")).toBeVisible();
 });
 

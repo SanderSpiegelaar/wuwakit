@@ -1,6 +1,7 @@
 import { assert, expect, test } from "vitest";
 import { api } from "./_generated/api";
-import { IMPORT_LIMIT } from "./account";
+import { accountRow, IMPORT_LIMIT } from "./account";
+import { requireUserId } from "./auth";
 import { asUser, setup } from "./test.setup";
 
 const { applyImport } = api.account;
@@ -209,4 +210,63 @@ test("a stale review cannot replace changed, missing or newly occupied rows", as
   // @ts-expect-error Old clients did not send the reviewed rows.
   await expect(user.mutation(applyImport, legacy)).rejects.toThrow();
   expect(await inventory(t)).toEqual(before);
+});
+
+test("two tabs cannot both claim the fifth Echo, even without slots", async () => {
+  const t = setup();
+  const user = await asUser(t, "a");
+  const next = () => ({
+    instanceId: crypto.randomUUID(),
+    echoId: 10,
+    equippedBy: 1,
+  });
+  const save = (echoes: ReturnType<typeof next>[]) =>
+    user.mutation(applyImport, {
+      reviewed: [],
+      echoes,
+      weapons: [],
+      resonators: [],
+    });
+  await save(Array.from({ length: 4 }, next));
+  await save([next()]);
+  const before = await inventory(t);
+  await expect(save([next()])).rejects.toThrow("CONFLICT");
+  expect(await inventory(t)).toEqual(before);
+});
+
+test("an overfilled owner can keep or lose Echoes but cannot take another", async () => {
+  const t = setup();
+  const user = await asUser(t, "a");
+  const echoes = Array.from({ length: 6 }, () => ({
+    instanceId: crypto.randomUUID(),
+    echoId: 10,
+    equippedBy: 1,
+  }));
+  await user.run(async (ctx) => {
+    const userId = await requireUserId(ctx);
+    await Promise.all(
+      echoes.map((item) => ctx.db.insert("echoes", accountRow(userId, item)))
+    );
+  });
+  const first = echoes[0];
+  assert(first);
+  const updated = { ...first, locked: true };
+  const save = (items: typeof echoes) =>
+    user.mutation(applyImport, {
+      reviewed: [updated],
+      echoes: items,
+      weapons: [],
+      resonators: [],
+    });
+  await user.mutation(applyImport, {
+    reviewed: [first],
+    echoes: [updated],
+    weapons: [],
+    resonators: [],
+  });
+  const moved = { ...updated, equippedBy: 2 };
+  await expect(
+    save([moved, { ...first, instanceId: crypto.randomUUID() }])
+  ).rejects.toThrow("CONFLICT");
+  await expect(save([moved])).resolves.toBe(1);
 });

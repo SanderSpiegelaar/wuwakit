@@ -192,7 +192,7 @@ test("a retry after another tab saves reopens the current review and keeps progr
   page,
   baseURL,
 }) => {
-  const { user, imports } = await start(page, baseURL);
+  const { user, imports, refreshAll } = await start(page, baseURL);
   imports.failAt = 2;
   const weapons = Array.from({ length: 500 }, () => ({
     ...weapon,
@@ -223,6 +223,31 @@ test("a retry after another tab saves reopens the current review and keeps progr
   expect(
     await user.run((ctx) => ctx.db.query("resonators").unique())
   ).toMatchObject({ resonanceChain: 3 });
+  imports.failAt = imports.attempts + 1;
+  await save.click();
+  await expect(retry).toBeEnabled();
+  await expect(page.getByText("Saved 1 of 2 parts.")).toBeVisible();
+  await user.run(async (ctx) => {
+    const old = await ctx.db.query("gameVersions").unique();
+    if (old) {
+      await ctx.db.patch(old._id, { isActive: false });
+    }
+  });
+  await publishBundle(
+    user,
+    page,
+    "https://assets.example/new.json",
+    JSON.stringify(bundle, null, 2),
+    "4.0.8-5"
+  );
+  await refreshAll();
+  await expect(page.getByText("Game data · Patch 4.0.8-5")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Review for this browser" })
+  ).toBeDisabled();
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByText("Stopped. Saved 1 of 2 parts.")).toBeVisible();
+  await expect(page.getByText("Nothing was written")).toHaveCount(0);
 });
 
 test("saving locks the review and warns when another tab signs out", async ({
@@ -295,4 +320,40 @@ test("saving a complete Echo again makes no additional write", async ({
   await expect(page.getByText("No changes.")).toBeVisible();
   await expect(save).toBeDisabled();
   expect(imports.attempts).toBe(1);
+});
+
+test("an unavailable pairing query leaves browser review usable", async ({
+  page,
+  baseURL,
+}) => {
+  const { imports, frames } = await start(page, baseURL);
+  imports.failPairing = true;
+  await loadImport(page, { ...empty, weapons: [weapon] });
+  await expect
+    .poll(() => frames.some((frame) => frame.includes("devices:pairingState")))
+    .toBe(true);
+  await expect(
+    page.getByRole("button", { name: "Review for account" })
+  ).toHaveCount(0);
+  await page.getByRole("button", { name: "Save in this browser" }).click();
+  await expect(page.getByText("Saved in this browser.")).toBeVisible();
+  expect(imports.attempts).toBe(0);
+});
+
+test("six slotless Echoes for one owner are explained before any account write", async ({
+  page,
+  baseURL,
+}) => {
+  const { imports } = await start(page, baseURL);
+  const echoes = Array.from({ length: 6 }, () => ({
+    instanceId: crypto.randomUUID(),
+    echoId: 3,
+    equippedBy: 1,
+  }));
+  const save = await review(page, { ...empty, echoes });
+  await expect(
+    page.getByText("A Resonator can equip up to five Echoes.")
+  ).toBeVisible();
+  await expect(save).toBeDisabled();
+  expect(imports.attempts).toBe(0);
 });

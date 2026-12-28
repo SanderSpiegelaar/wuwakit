@@ -353,6 +353,9 @@ test("the gain and borrowed Echoes reflect the selected loadout", async ({
     .locator("summary")
     .filter({ hasText: "Their build will change." })
     .click();
+  await expect(page.locator("details[open]")).toContainText(
+    "Sonata · Crown of Valor"
+  );
   await page.getByRole("checkbox", { name: "Mark done" }).check();
   await page.reload();
   await page
