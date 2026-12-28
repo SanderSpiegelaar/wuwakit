@@ -52,10 +52,30 @@ test("Echo detail follows the next slot as level data changes", async ({
       })
     );
   });
+  await page.addInitScript(() => {
+    let fail = true;
+    window.Worker = class extends Worker {
+      constructor(url: URL | string, options?: WorkerOptions) {
+        super(url, options);
+        this.addEventListener("message", ({ data }) => {
+          if (fail && data?.value?.nextTune) {
+            fail = false;
+            Object.assign(data, {
+              type: "HANDLER",
+              name: "throw",
+              value: { isError: false, value: "Read failed" },
+            });
+          }
+        });
+      }
+    };
+  });
   await page.goto("/echoes");
   await expect(page.getByText("Game data · Patch 4.0.0-1")).toBeVisible();
   await page.getByRole("region", { name: "Echo inventory" }).press("ArrowDown");
   await page.keyboard.press("Enter");
+  await expect(page.getByText("Tuning chances unavailable.")).toBeVisible();
+  await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByText("Slot 4 is ready to tune.")).toBeVisible();
   await expect(
     page.getByText("10 Premium Tuners and 2,000 Shell Credits")

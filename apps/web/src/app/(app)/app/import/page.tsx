@@ -341,7 +341,7 @@ function ExportJson({ bundle, patch }: DataProps) {
         </fieldset>
       </form>
       {!!error && <JsonError error={error} />}
-      {result?.records === records && (
+      {!loading && result?.records === records && (
         <div className="mt-4 grid gap-3 wrap-anywhere">
           {result.warnings.map((warning) => (
             <p key={warning}>{warning}</p>

@@ -289,15 +289,15 @@ interface ReviewProps {
     destination: "local" | "synced";
     revision: string;
     close: () => void;
-    invalid: (errors: ImportPlan["errors"]) => ReactNode;
+    invalid: (errors: ImportPlan["errors"]) => void;
   };
   progress?: SaveProgress;
   restart: () => void;
   source: ImportSource;
 }
 
-const pairedMessage =
-  "Only your paired desktop can update your account. You can save a separate import in this browser.";
+const desktopOnly = "Only your paired desktop can update your account.";
+const pairedMessage = `${desktopOnly} You can save a separate import in this browser.`;
 
 function AccountOption({ select }: { select: () => void }) {
   const state = useQueryResult({ query: api.devices.pairingState, args: {} });
@@ -613,6 +613,7 @@ function Unsupported({ plan }: { plan: ImportPlan | undefined }) {
 }
 
 function ReviewMessages({
+  details,
   review,
   blocked,
   ambiguities,
@@ -620,7 +621,9 @@ function ReviewMessages({
   review: ReviewState;
   blocked: boolean;
   ambiguities: string[];
+  details: boolean;
 }) {
+  const blockedMessage = details ? desktopOnly : pairedMessage;
   if (review.finished) {
     return null;
   }
@@ -638,7 +641,7 @@ function ReviewMessages({
         <p role="alert">Resolve before saving · {ambiguities.join(", ")}</p>
       )}
       {!!review.error && <p role="alert">{review.error}</p>}
-      {!!blocked && <p role="alert">{pairedMessage}</p>}
+      {!!blocked && <p role="alert">{blockedMessage}</p>}
     </>
   );
 }
@@ -667,9 +670,7 @@ function reviewResult(
       </AnswerPanel>
     );
   }
-  if (details && review.issues.length) {
-    return details.invalid(review.issues);
-  }
+
   if (finished && !saved) {
     return (
       <AnswerPanel>
@@ -722,6 +723,18 @@ function useClearProgress(userId: string | undefined, review: ReviewState) {
   }, [userId, plan, busy, saving, retry, error]);
 }
 
+function useInvalidDetails(
+  details: ReviewProps["details"],
+  issues: ReviewState["issues"]
+) {
+  useEffect(() => {
+    if (details && issues.length) {
+      details.invalid(issues);
+    }
+  }, [details, issues]);
+  return !!details && issues.length > 0;
+}
+
 function Review({
   details,
   source,
@@ -744,6 +757,9 @@ function Review({
   const blocked = !!paired || !!retry?.paired;
   const saved = finished.startsWith("Saved");
   const locked = saving || !!retry || blocked;
+  if (useInvalidDetails(details, review.issues)) {
+    return null;
+  }
   const result = reviewResult(details, review, restart, target);
   if (result) {
     return result;
@@ -773,6 +789,7 @@ function Review({
       <ReviewMessages
         ambiguities={ambiguities}
         blocked={blocked}
+        details={!!details}
         review={review}
       />
       {!!showChanges && <Changes bundle={preview.bundle} plan={preview.plan} />}

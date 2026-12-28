@@ -83,7 +83,9 @@ function useSnapshot(input?: string | Account["records"]) {
   }>();
   useEffect(() => {
     if (attempt > 0) {
-      setSnapshot(undefined);
+      setSnapshot((previous) =>
+        previous?.solution === "stopped" ? undefined : previous
+      );
     }
     if (!patch || input === undefined) {
       return;
@@ -129,6 +131,16 @@ function useSnapshot(input?: string | Account["records"]) {
       ? snapshot.solution
       : undefined;
   return {
+    // A recheck may keep the editor mounted. Always pair records with
+    // the exact JSON that passed validation, including for deletion.
+    local:
+      snapshot &&
+      snapshot.patch === patch &&
+      typeof snapshot.input === "string" &&
+      typeof snapshot.solution === "object" &&
+      snapshot.solution.result === null
+        ? { revision: snapshot.input, ...snapshot.solution }
+        : undefined,
     solution: typeof current === "object" ? current : undefined,
     invalid: current === "invalid",
     stopped: current === "stopped" && (
@@ -264,7 +276,7 @@ function Local({ children }: { children: ReactNode }) {
     };
   }, []);
   const json = stored?.json;
-  const { solution, invalid, stopped } = useSnapshot(json);
+  const { local, invalid, stopped } = useSnapshot(json);
   if (stopped) {
     return stopped;
   }
@@ -303,7 +315,7 @@ function Local({ children }: { children: ReactNode }) {
       </>
     );
   }
-  if (solution?.result !== null) {
+  if (!local) {
     return (
       <Notice
         title={patch === null ? "Game data needed" : "Checking your import"}
@@ -325,13 +337,13 @@ function Local({ children }: { children: ReactNode }) {
     <Records
       account={{
         source: "local",
-        records: solution.document,
-        revision: json,
-        loading: false,
-        gaps: solution.gaps,
+        records: local.document,
+        revision: local.revision,
+        loading: local.revision !== json,
+        gaps: local.gaps,
       }}
     >
-      {!!ImportFixture && <ImportFixture revision={json} />}
+      {!!ImportFixture && <ImportFixture revision={local.revision} />}
       {children}
       <Dialog>
         <DialogTrigger
@@ -355,7 +367,7 @@ function Local({ children }: { children: ReactNode }) {
             Cancel
           </DialogClose>
           <DialogClose
-            onClick={() => remove(json)}
+            onClick={() => remove(local.revision)}
             render={<Button variant="destructive" />}
           >
             Confirm deletion

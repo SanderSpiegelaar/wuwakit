@@ -79,18 +79,15 @@ function chance(n: number) {
 }
 function Results({
   answer,
-  initial,
+  heading,
   retry,
 }: {
   answer: ReturnType<typeof useTuning>["answer"];
-  initial: boolean;
+  heading: string;
   retry: () => void;
 }) {
-  if (!answer) {
-    return null;
-  }
-  if (answer === "loading") {
-    return <p>Loading game data…</p>;
+  if (!answer || answer === "loading") {
+    return <p>Calculating…</p>;
   }
   if (answer === "failed") {
     return (
@@ -111,7 +108,7 @@ function Results({
       <DataTable label="Tuning chances and costs">
         <thead>
           <tr>
-            <th scope="col">{initial ? "Example" : "Result"}</th>
+            <th scope="col">{heading}</th>
             <th scope="col">Next tune</th>
             <th scope="col">All remaining slots</th>
           </tr>
@@ -161,6 +158,12 @@ export function Calculator() {
   useEffect(() => setReady(true), []);
   const [input, setInput] = useState<Request | undefined>(undefined);
   const { answer, busy } = useTuning(input);
+  const heading = input ? "Result" : "Example";
+  const announcement =
+    answer && typeof answer === "object" && "odds" in answer
+      ? `At least one wanted substat: ${percent.format(answer.odds.nextTune.atLeastOne)} next tune, ${percent.format(answer.odds.allRemaining.atLeastOne)} across all remaining slots.`
+      : answer === "failed" && "Game data could not load.";
+  const live = busy ? "Calculating…" : announcement;
   const { current, wanted, level } = input ?? example;
   function error(field: string) {
     return answer &&
@@ -183,7 +186,7 @@ export function Calculator() {
     <section className="tune-board">
       {answer && typeof answer === "object" && "odds" in answer && (
         <div aria-busy={busy} className="tune-summary">
-          <strong>At least one of them</strong>
+          <strong>{busy ? "Calculating…" : "At least one of them"}</strong>
           <span>
             Next tune
             <strong>{percent.format(answer.odds.nextTune.atLeastOne)}</strong>
@@ -217,17 +220,19 @@ export function Calculator() {
                 <ChevronDown aria-hidden size={16} />
                 <select
                   aria-label={`Slot ${i + 1}`}
-                  disabled={level < unlock || i > current.length}
+                  disabled={
+                    !current[i] && (level < unlock || i > current.length)
+                  }
                   onChange={(event) =>
                     changeSlot(i, event.target.value as Stat | "")
                   }
                   value={current[i] ?? ""}
                 >
                   <option value="">
-                    {level < unlock ? "Opens at" : "Open"}
+                    {level < unlock && current[i] ? "Clear" : "Open"}
                   </option>
                   {options.map(([key, label]) => (
-                    <option key={key} value={key}>
+                    <option disabled={level < unlock} key={key} value={key}>
                       {label}
                     </option>
                   ))}
@@ -272,13 +277,11 @@ export function Calculator() {
       </fieldset>
       <div aria-busy={busy} className="tune-answer">
         <span aria-atomic="true" aria-live="polite" className="sr-only">
-          {answer && typeof answer === "object" && "odds" in answer
-            ? `At least one wanted substat: ${percent.format(answer.odds.nextTune.atLeastOne)} next tune, ${percent.format(answer.odds.allRemaining.atLeastOne)} across all remaining slots.`
-            : answer === "failed" && "Game data could not load."}
+          {live}
         </span>
         <Results
           answer={answer}
-          initial={!input}
+          heading={busy ? "Calculating…" : heading}
           retry={() => setInput({ current, wanted, level })}
         />
       </div>

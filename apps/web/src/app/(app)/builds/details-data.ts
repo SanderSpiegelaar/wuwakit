@@ -54,6 +54,32 @@ export function mainStats(
   );
 }
 
+export function editField(
+  bundle: GameDataBundle,
+  echoes: EchoItem[],
+  edits: Edits,
+  key: string,
+  value: string
+) {
+  const next = { ...edits, [key]: value };
+  const item = echoes.find((e) => key === `${e.instanceId}.level`);
+  if (item) {
+    const stat = `${item.instanceId}.mainStat`;
+    if (
+      next[stat] &&
+      !(
+        value &&
+        mainStats(bundle, item, Number(value)).some(
+          (roll) => roll.key === next[stat]
+        )
+      )
+    ) {
+      next[stat] = "";
+    }
+  }
+  return next;
+}
+
 function changed(raw: string | undefined, known?: number) {
   if (!raw || Number(raw) === known) {
     return;

@@ -18,6 +18,7 @@ import type { Edits, Equipment } from "./details-data";
 import {
   detailsDocument,
   echoRows,
+  editField,
   forteKeys,
   fortes,
   mainStats,
@@ -28,6 +29,7 @@ interface Props extends Equipment {
   bundle: GameDataBundle;
   bundleUrl?: string;
   close: () => void;
+  original: string;
 }
 
 const grid = "grid gap-4 sm:grid-cols-2 text-foreground";
@@ -42,6 +44,21 @@ function numbers(values: number[]) {
     .map((n) => ({ label: String(n), value: String(n) }));
 }
 
+function echoStatus(item: Equipment["echoes"][number], edits: Edits) {
+  if (!item.substats) {
+    return "Substats missing";
+  }
+  const fields = ["level", "mainStat", "equippedSlot"] as const;
+  const editable = fields.filter((field) => item[field] === undefined);
+  if (!editable.length) {
+    return;
+  }
+  const missing = editable.filter(
+    (field) => !edits[`${item.instanceId}.${field}`]
+  ).length;
+  return missing ? `${missing} missing` : "Complete";
+}
+
 function reveal(node: HTMLSelectElement | null) {
   const section = node?.closest("details");
   if (section) {
@@ -54,11 +71,13 @@ function focus(node: HTMLElement | null) {
 }
 
 export function Details(props: Props) {
-  const { source, records, revision } = useAccount();
+  const { source, revision } = useAccount();
   const [edits, setEdits] = useState<Edits>({});
   const [review, setReview] = useState<ImportSource>();
-  const [original] = useState(() => revision ?? JSON.stringify(records));
-  const [attempted, attempt] = useState(false);
+  const { original } = props;
+  const [issues, setIssues] = useState<ValidationError[]>([]);
+  const [failures, setFailures] = useState(0);
+  const changed = source === "local" && revision !== original;
   const { bundle, bundleUrl, resonator, weapon, echoes, close } = props;
   const { document, dirty, errors } = detailsDocument(bundle, props, edits);
   const id = resonator.resonatorId;
@@ -69,15 +88,19 @@ export function Details(props: Props) {
   );
 
   function submit() {
-    attempt(true);
-    if (!dirty || Object.keys(errors).length) {
+    if (changed || !dirty) {
       return;
     }
+    if (Object.keys(errors).length) {
+      setFailures((n) => n + 1);
+      return;
+    }
+    setFailures(0);
     setReview({ kind: "wos", json: JSON.stringify(document) });
   }
 
-  function form(issues: ValidationError[] = []) {
-    const messages = attempted ? { ...errors } : {};
+  function form() {
+    const messages = failures ? { ...errors } : {};
     for (const { path, message } of issues) {
       const echo = document.echoes.findIndex((_, i) =>
         path.startsWith(`echoes[${i}].`)
@@ -108,8 +131,9 @@ export function Details(props: Props) {
             name={key}
             onChange={(event) => {
               const { value } = event.currentTarget;
-              setReview(undefined);
-              setEdits({ ...edits, [key]: value });
+              setIssues([]);
+              setFailures(0);
+              setEdits(editField(bundle, echoes, edits, key, value));
             }}
             ref={error ? reveal : undefined}
             value={edits[key] || known?.toString() || ""}
@@ -172,6 +196,7 @@ export function Details(props: Props) {
 
     return (
       <form
+        hidden={!!review}
         onSubmit={(event) => {
           event.preventDefault();
           submit();
@@ -198,8 +223,19 @@ export function Details(props: Props) {
               <p className="text-muted-foreground mt-3">
                 Missing details may prevent a build comparison.
               </p>
+              {!!changed && (
+                <p role="alert">
+                  Gear changed. Open the latest details before editing.
+                </p>
+              )}
               {!!invalid.length && (
-                <p className="mt-4" ref={focus} role="alert" tabIndex={-1}>
+                <p
+                  className="mt-4"
+                  key={failures}
+                  ref={focus}
+                  role="alert"
+                  tabIndex={-1}
+                >
                   Check the highlighted fields.{" "}
                   {invalid.map((key) => messages[key]).join(" ")}
                 </p>
@@ -207,7 +243,7 @@ export function Details(props: Props) {
               <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2">
                 <Button
                   className="max-[701px]:w-full"
-                  disabled={!dirty}
+                  disabled={!dirty || changed}
                   type="submit"
                 >
                   Continue to review <ArrowRight aria-hidden size={20} />
@@ -332,14 +368,8 @@ export function Details(props: Props) {
           )}
           {echoes.map((item, index) => {
             const key = item.instanceId;
-            const fields = ["level", "mainStat", "equippedSlot"] as const;
-            const editable = fields.filter(
-              (fieldName) => item[fieldName] === undefined
-            );
-            const missing = editable.filter(
-              (fieldName) => !edits[`${key}.${fieldName}`]
-            ).length;
-            if (!editable.length) {
+            const summary = echoStatus(item, edits);
+            if (!summary) {
               return null;
             }
             const level = edits[`${key}.level`]
@@ -363,8 +393,13 @@ export function Details(props: Props) {
               <DetailRow
                 key={key}
                 title={`${index + 1}. ${display("echoId", item.echoId, bundle)}`}
-                value={missing ? `${missing} missing` : "Complete"}
+                value={summary}
               >
+                {!item.substats && (
+                  <p className="mb-4">
+                    Substats missing. Fix them in your backup and import again.
+                  </p>
+                )}
                 <p className="mb-4">
                   {display("sonataId", item.sonataId, bundle)} ·{" "}
                   {item.mainStat ? stat(item.mainStat) : "Unknown main stat"} ·{" "}
@@ -401,19 +436,25 @@ export function Details(props: Props) {
       </form>
     );
   }
-  if (review) {
-    return (
-      <ImportReview
-        details={{
-          destination: source,
-          revision: original,
-          close,
-          invalid: form,
-        }}
-        restart={() => setReview(undefined)}
-        source={review}
-      />
-    );
-  }
-  return form();
+  return (
+    <>
+      {form()}
+      {!!review && (
+        <ImportReview
+          details={{
+            destination: source,
+            revision: original,
+            close,
+            invalid: (returned) => {
+              setIssues(returned);
+              setFailures((n) => n + 1);
+              setReview(undefined);
+            },
+          }}
+          restart={() => setReview(undefined)}
+          source={review}
+        />
+      )}
+    </>
+  );
 }

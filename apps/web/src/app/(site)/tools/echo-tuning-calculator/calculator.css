@@ -148,6 +148,10 @@
 .tune-answer .site-tag {
   margin-top: 0.5rem;
 }
+.tune-summary[aria-busy="true"] span strong,
+.tune-answer[aria-busy="true"] tbody td {
+  visibility: hidden;
+}
 .tune-answer tbody tr:first-child td {
   font: 650 clamp(2rem, 3vw, 3rem) var(--font-display);
   color: var(--color-ink);

@@ -1,3 +1,4 @@
+import { Button } from "@workspace/ui/components/button";
 import { DetailRow } from "@workspace/ui/components/page-grid";
 import { Effect } from "effect";
 import Link from "next/link";
@@ -15,7 +16,9 @@ import type { TuningOddsRequest } from "../../../../../../packages/shared-types/
 import { nextTune, unavailable } from "./next-tune";
 
 function useOdds(patch?: Patch | null, request?: TuningOddsRequest) {
+  const [attempt, setAttempt] = useState(0);
   const [answer, setAnswer] = useState<{
+    attempt: number;
     request: TuningOddsRequest;
     plan: TuningOddsPlan | null;
   }>();
@@ -30,16 +33,22 @@ function useOdds(patch?: Patch | null, request?: TuningOddsRequest) {
         { signal: controller.signal }
       )
       .then(
-        (result) => setAnswer({ request, plan: result.nextTune }),
+        (result) => setAnswer({ attempt, request, plan: result.nextTune }),
         () => {
           if (!controller.signal.aborted) {
-            setAnswer({ request, plan: null });
+            setAnswer({ attempt, request, plan: null });
           }
         }
       );
     return () => controller.abort();
-  }, [patch, request]);
-  return answer && answer.request === request ? answer.plan : undefined;
+  }, [patch, request, attempt]);
+  return {
+    plan:
+      answer && answer.request === request && answer.attempt === attempt
+        ? answer.plan
+        : undefined,
+    retry: () => setAttempt((n) => n + 1),
+  };
 }
 
 function cost({ tuners, estimatedExp, estimatedShellCredits }: TuningOddsPlan) {
@@ -60,7 +69,7 @@ export function EchoTuning({ item }: { item: EchoItem }) {
     () => nextTune(item, patch === null ? null : bundle),
     [item, patch, bundle]
   );
-  const plan = useOdds(
+  const { plan, retry } = useOdds(
     patch,
     typeof tune === "object" ? tune?.request : undefined
   );
@@ -71,7 +80,12 @@ export function EchoTuning({ item }: { item: EchoItem }) {
     const message = typeof tune === "string" ? tune : unavailable;
     return (
       <p className="text-muted-foreground mb-5" role="status">
-        {message}
+        {message}{" "}
+        {plan === null && (
+          <Button onClick={retry} variant="link">
+            Try again
+          </Button>
+        )}
       </p>
     );
   }

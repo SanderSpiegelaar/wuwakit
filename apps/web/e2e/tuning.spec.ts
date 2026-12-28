@@ -71,7 +71,12 @@ test("phone results stay put during a calculation and slots unlock in order", as
   const initial = await top();
   await slider.press("End");
   await expect(summary).toHaveAttribute("aria-busy", "true");
-  await expect(summary).toContainText("37.8%");
+  await expect(summary.getByText("Calculating…")).toBeVisible();
+  await expect(summary.getByText("37.8%")).toBeHidden();
+  await expect(
+    page.getByRole("columnheader", { name: "Calculating…" })
+  ).toBeVisible();
+  await expect(page.locator(".tune-answer td").first()).toBeHidden();
   expect(await top()).toBe(initial);
   release();
   await expect(summary).toHaveAttribute("aria-busy", "false");
@@ -83,7 +88,8 @@ test("phone results stay put during a calculation and slots unlock in order", as
   const result = page.getByRole("table", { name: "Tuning chances and costs" });
   await expect(result.getByText("Not possible")).toHaveCount(2);
   await slider.press("Home");
-  await expect(fourth).toBeDisabled();
+  await expect(fourth).toBeEnabled();
+  await expect(fifth).toBeDisabled();
   await expect(
     page
       .getByRole("group", { name: "Substats on this Echo" })
@@ -91,4 +97,10 @@ test("phone results stay put during a calculation and slots unlock in order", as
   ).toContainText("An Echo opens one slot every 5 levels");
   await expect(summary).toHaveCount(0);
   await expect(result).toHaveCount(0);
+  await fourth.selectOption("");
+  await expect(fourth).toBeDisabled();
+  await page.getByLabel("Slot 3", { exact: true }).selectOption("");
+  await page.getByLabel("Slot 2", { exact: true }).selectOption("");
+  await page.getByLabel("Slot 1", { exact: true }).selectOption("");
+  await expect(result).toBeVisible();
 });

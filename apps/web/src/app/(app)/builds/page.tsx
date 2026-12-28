@@ -17,6 +17,7 @@ import { useBundle } from "@/game-data/use-bundle";
 import { api } from "../../../../../../convex/_generated/api";
 import type { GameDataBundle } from "../../../../../../packages/shared-types/src/generated/GameDataBundle";
 import { Details } from "./details";
+import type { Equipment } from "./details-data";
 import { Results } from "./results";
 import { Picture, resonatorName } from "./swaps";
 
@@ -65,9 +66,10 @@ function CheckDetails({
 }: {
   id: number;
   incomplete: boolean;
-  edit: (id: number) => void;
+  edit: () => void;
 }) {
-  const { records, gaps } = useAccount();
+  const { records, gaps, source } = useAccount();
+
   const echoes = records.echoes.filter((e) => e.equippedBy === id);
   const weapon = records.weapons.find((w) => w.equippedBy === id);
   const missingGear =
@@ -77,11 +79,32 @@ function CheckDetails({
         record.id === weapon?.instanceId ||
         echoes.some((e) => e.instanceId === record.id)
     );
-  return incomplete || missingGear ? (
-    <Button className="mt-5 self-start" onClick={() => edit(id)}>
+  if (!(incomplete || missingGear)) {
+    return null;
+  }
+  if (source === "synced") {
+    return <SyncedDetails edit={edit} />;
+  }
+  return <EditButton edit={edit} />;
+}
+function SyncedDetails({ edit }: { edit: () => void }) {
+  const pairing = useQuery(api.devices.pairingState);
+  if (!pairing) {
+    return null;
+  }
+  if (pairing?.device) {
+    return (
+      <p role="status">Only your paired desktop can update your account.</p>
+    );
+  }
+  return <EditButton edit={edit} />;
+}
+function EditButton({ edit }: { edit: () => void }) {
+  return (
+    <Button className="mt-5 self-start" onClick={edit}>
       Check details
     </Button>
-  ) : null;
+  );
 }
 
 function searchMessage(
@@ -116,14 +139,15 @@ function searchMessage(
 }
 
 function Controls({ bundle, patch, bundleUrl }: Data) {
-  const { records, gaps, revision } = useAccount();
+  const { records, gaps, revision, loading } = useAccount();
+  const [editing, edit] = useState<Equipment & { original: string }>();
   const [query, update] = useQueryStates(filters);
   const [cost, setCost] = useState(savedCost);
   const [storageFailed, setStorageFailed] = useState(false);
   const [scenarioId, setScenario] = useState("");
   const [loadout, setLoadout] = useState("all");
   const id = Number(query.resonator);
-  const [editing, edit] = useState<number>();
+
   const owned = records.resonators.find((r) => r.resonatorId === id);
   const defaults = bundle.resonatorDefaults.find((r) => r.resonatorId === id);
   const scenarios = bundle.scenarios.filter((s) => s.resonatorIds.includes(id));
@@ -174,17 +198,22 @@ function Controls({ bundle, patch, bundleUrl }: Data) {
   }, [cost, crit, defaults, echoes, er, id, loadout, scenario, weapon]);
   const selected = bundle.entities.resonators.find((r) => r.id === id);
   const name = resonatorName(bundle, id);
-  if (owned && editing === id) {
+  if (editing && editing.resonator.resonatorId === id) {
     return (
       <Details
+        {...editing}
         bundle={bundle}
         bundleUrl={bundleUrl}
         close={() => edit(undefined)}
-        echoes={echoes}
-        resonator={owned}
-        weapon={weapon}
       />
     );
+  }
+  if (loading) {
+    return <LoadingBuilds />;
+  }
+  const empty = emptyInventory(records);
+  if (empty) {
+    return empty;
   }
   const picker = (
     <label className="relative mb-5 flex min-h-12 max-w-full items-center gap-2.5 self-start rounded-full border-[1.5px] border-current py-1 pr-3.5 pl-1 font-semibold focus-within:outline-3 focus-within:outline-offset-3 min-[701px]:mb-7">
@@ -311,7 +340,20 @@ function Controls({ bundle, patch, bundleUrl }: Data) {
       bundle={bundle}
       bundleUrl={bundleUrl}
       details={
-        owned && <CheckDetails edit={edit} id={id} incomplete={incomplete} />
+        owned && (
+          <CheckDetails
+            edit={() =>
+              edit({
+                resonator: owned,
+                weapon,
+                echoes,
+                original: revision ?? JSON.stringify(records),
+              })
+            }
+            id={id}
+            incomplete={incomplete}
+          />
+        )
       }
       message={searchMessage(
         !!owned,
@@ -330,8 +372,16 @@ function Controls({ bundle, patch, bundleUrl }: Data) {
   );
 }
 
+function LoadingBuilds() {
+  return (
+    <EmptyState standalone title="Loading builds">
+      <p role="status">We’re loading the gear needed for the search.</p>
+    </EmptyState>
+  );
+}
+
 function BuildData({ patch }: { patch: Patch }) {
-  const { loading, records, source } = useAccount();
+  const { source } = useAccount();
   const bundle = useBundle(patch);
   if (bundle === null) {
     return (
@@ -340,26 +390,8 @@ function BuildData({ patch }: { patch: Patch }) {
       </EmptyState>
     );
   }
-  if (!bundle || loading) {
-    return (
-      <EmptyState standalone title="Loading builds">
-        <p role="status">We’re loading the gear needed for the search.</p>
-      </EmptyState>
-    );
-  }
-  if (!(records.weapons.length || records.echoes.length)) {
-    return (
-      <EmptyState standalone title="No gear yet">
-        Add gear to your account to compare builds.
-      </EmptyState>
-    );
-  }
-  if (!records.resonators.length) {
-    return (
-      <EmptyState standalone title="No Resonators yet">
-        We need a Resonator to compare builds.
-      </EmptyState>
-    );
+  if (!bundle) {
+    return <LoadingBuilds />;
   }
   const View = source === "synced" ? SyncedControls : Controls;
   return <View bundle={bundle} patch={patch} />;
@@ -379,4 +411,22 @@ export default function BuildPage() {
       </AccountView>
     </div>
   );
+}
+
+function emptyInventory(records: ReturnType<typeof useAccount>["records"]) {
+  if (!(records.weapons.length || records.echoes.length)) {
+    return (
+      <EmptyState standalone title="No gear yet">
+        Add gear to your account to compare builds.
+      </EmptyState>
+    );
+  }
+  if (!records.resonators.length) {
+    return (
+      <EmptyState standalone title="No Resonators yet">
+        We need a Resonator to compare builds.
+      </EmptyState>
+    );
+  }
+  return null;
 }
