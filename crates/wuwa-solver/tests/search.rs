@@ -3,8 +3,8 @@ mod data;
 
 use uuid::Uuid;
 use wuwakit_schema::{
-    BuildResult, EquipmentOwner, GameDataBundle, SnapshotRecord, SolverEcho, SolverSnapshot, SolverUnlocks,
-    StatKey, UnknownField, ValidationCode,
+    BuildResult, EquipmentOwner, GameDataBundle, SnapshotRecord, SolverEcho, SolverSnapshot,
+    SolverUnlocks, StatKey, UnknownField, ValidationCode,
     bundle::{
         effects::ActiveBuff, entities::Element, resonator_defaults::DefaultScore,
         scenarios::HitReference,
