@@ -67,6 +67,31 @@ fn small(n: usize) -> (GameDataBundle, SolverSnapshot) {
     (b, s)
 }
 
+fn team_result(
+    b: &GameDataBundle,
+    s: &SolverSnapshot,
+    rules: &[(u32, Search<'_>)],
+) -> MultiTeamResult {
+    let second = [(
+        AUGUSTA + 10000,
+        Search {
+            cost_limit: 0,
+            ..Default::default()
+        },
+    )];
+    let teams = [
+        Squad {
+            overrides: rules,
+            ..squad("team-0")
+        },
+        Squad {
+            overrides: &second,
+            ..squad("team-1")
+        },
+    ];
+    MultiSearch::new(b, s, &teams).unwrap().finish().unwrap()
+}
+
 fn squad(scenario: &str) -> Squad<'_> {
     Squad {
         scenario,
@@ -467,24 +492,7 @@ fn excluded_worn_gear_returns_to_the_bag_with_a_signed_loss() {
             ..Default::default()
         },
     )];
-    let second = [(
-        AUGUSTA + 10000,
-        Search {
-            cost_limit: 0,
-            ..Default::default()
-        },
-    )];
-    let teams = [
-        Squad {
-            overrides: &rules,
-            ..squad("team-0")
-        },
-        Squad {
-            overrides: &second,
-            ..squad("team-1")
-        },
-    ];
-    let result = MultiSearch::new(&b, &s, &teams).unwrap().finish().unwrap();
+    let result = team_result(&b, &s, &rules);
     replay(&s, &result);
     let MultiTeamResult::Found { squads, .. } = result else {
         unreachable!()
@@ -529,24 +537,7 @@ fn equal_team_damage_goes_to_the_better_support_build() {
             },
         ),
     ];
-    let second = [(
-        AUGUSTA + 10000,
-        Search {
-            cost_limit: 0,
-            ..Default::default()
-        },
-    )];
-    let teams = [
-        Squad {
-            overrides: &rules,
-            ..squad("team-0")
-        },
-        Squad {
-            overrides: &second,
-            ..squad("team-1")
-        },
-    ];
-    let result = MultiSearch::new(&b, &s, &teams).unwrap().finish().unwrap();
+    let result = team_result(&b, &s, &rules);
     replay(&s, &result);
     let MultiTeamResult::Found { loadouts, .. } = result else {
         unreachable!()
@@ -686,21 +677,7 @@ fn planned_sonatas_survive_a_full_initial_pool() {
         .unwrap()
         .finish()
         .unwrap();
-    let rules = [(
-        AUGUSTA + 10000,
-        Search {
-            cost_limit: 0,
-            ..Default::default()
-        },
-    )];
-    let teams = [
-        squad("team-0"),
-        Squad {
-            overrides: &rules,
-            ..squad("team-1")
-        },
-    ];
-    let result = MultiSearch::new(&b, &s, &teams).unwrap().finish().unwrap();
+    let result = team_result(&b, &s, &[]);
     let MultiTeamResult::Found { squads, .. } = result else {
         panic!("{result:?}")
     };
@@ -720,21 +697,7 @@ fn main_slot_swap_preserves_other_slots_and_resolves_unknown_slots() {
         item.owner = EquipmentOwner::Equipped(AUGUSTA);
         item.slot = slot;
     }
-    let rules = [(
-        AUGUSTA + 10000,
-        Search {
-            cost_limit: 0,
-            ..Default::default()
-        },
-    )];
-    let teams = [
-        squad("team-0"),
-        Squad {
-            overrides: &rules,
-            ..squad("team-1")
-        },
-    ];
-    let result = MultiSearch::new(&b, &s, &teams).unwrap().finish().unwrap();
+    let result = team_result(&b, &s, &[]);
     let MultiTeamResult::Found {
         ref squads,
         ref loadouts,
