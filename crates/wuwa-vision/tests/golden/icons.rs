@@ -184,8 +184,10 @@ pub(super) static ACTIVE: LazyLock<Manifest> = LazyLock::new(|| {
 
 #[test]
 fn bad_update_preserves_last_good_patch() {
-    let mut active = Some(load(None));
-    let json = serde_json::to_string(ACTIVE.data()).unwrap();
+    let baseline = load(None);
+    let expected = baseline.data().clone();
+    let json = serde_json::to_string(&expected).unwrap();
+    let mut active = Some(baseline);
     let bytes = serde_json::to_vec(&*ROWS).unwrap();
     let partial: Vec<_> = ROWS
         .iter()
@@ -230,7 +232,7 @@ fn bad_update_preserves_last_good_patch() {
             digest
         };
         assert!(Manifest::install(&mut active, &input, &digest, &BUNDLE, Some(templates)).is_err());
-        assert_eq!(active.as_ref().unwrap().data(), ACTIVE.data());
+        assert_eq!(active.as_ref().unwrap().data(), &expected);
     }
 }
 
