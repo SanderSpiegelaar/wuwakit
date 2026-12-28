@@ -254,13 +254,9 @@ impl ImportPlan {
                         Some(&id) => ItemMatch::Known(id),
                         None => read.match_item(&free, None),
                     };
-                    let mut new = false;
-                    let id = match found {
-                        ItemMatch::Known(id) => id,
-                        ItemMatch::New => {
-                            new = true;
-                            row
-                        }
+                    let (id, new) = match found {
+                        ItemMatch::Known(id) => (id, false),
+                        ItemMatch::New => (row, true),
                         ItemMatch::Unclear(candidates) => {
                             let Some(choice) = choices.remove(&row) else {
                                 // Even an unanswered observation must be legal on its own.
@@ -269,11 +265,8 @@ impl ImportPlan {
                                 continue;
                             };
                             match choice {
-                                Answer::Same(id) if candidates.contains(&id) => id,
-                                Answer::New(id) => {
-                                    new = true;
-                                    id
-                                }
+                                Answer::Same(id) if candidates.contains(&id) => (id, false),
+                                Answer::New(id) => (id, true),
                                 Answer::Same(_) => return Err(vec![error(&path, "Answer is not a candidate")]),
                             }
                         }
@@ -290,9 +283,11 @@ impl ImportPlan {
                         claimed.insert(id);
                     }
                     let target = SnapshotRecord::$kind(id);
-                    self.matches.push(if stored.iter().any(|old| old.instance_id == id) {
+                    self.matches.push(if new {
+                        ImportMatch::New { row: key }
+                    } else {
                         ImportMatch::Matched { row: key, target }
-                    } else { ImportMatch::New { row: key } });
+                    });
                     for change in changes {
                         $(let change = if keep_omitted && change.instance_id == row {
                             crate::EchoItem { $hint: None, ..change }
