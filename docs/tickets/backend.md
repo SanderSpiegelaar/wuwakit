@@ -253,13 +253,13 @@ Checked on December 26, 2026 against the [Convex limits](https://docs.convex.dev
 
 **Phase** 4 · **Size** M · **Needs** BACK-06, BACK-09
 
-**Goal.** A signed-in player without a desktop can save a reviewed import in one all-or-nothing step.
+**Goal.** A signed-in player without a desktop can save a reviewed import, with each call applied all-or-nothing.
 
 **Do.**
 
 - Add the session mutation `convex/account.ts:applyImport`, following [Saving imports](../web/dashboard.md#browser-imports). It takes complete, merged records for the three kinds and reuses the validators from BACK-05.
 - Refuse when a device is paired. Read `syncTokens` in the same mutation, so a pairing that happens at the same time conflicts instead of mixing two writers.
-- Check the size and all records before writing. Start with 3,000 records in total and set the final number by measuring as in BACK-09. Export the constant so WEB can warn earlier.
+- Check the size and all records before writing. Each call accepts at most `IMPORT_LIMIT` records across all three kinds, measured as in BACK-09. Export the constant so WEB can warn earlier. Each call writes atomically; earlier calls stay saved when a later one fails.
 - Read each of the user's three tables with one indexed query and compare in memory. Write only changed records. That costs one range per change instead of two.
 - Treat every record as an upsert. Never delete an item that the import does not mention.
 - Return separate error codes for a paired device, too many records, and an invalid record with its index.
