@@ -10,6 +10,8 @@
 
 ## Verification
 
+- While editing: `just check <crate>` with `schema`, `formulas`, `solver`, `logs` or `wasm`. It runs [Blaze](https://github.com/indexable-inc/blaze), about 4 times faster than `cargo check`, and falls back to Cargo. It covers library code only, not tests or lints.
+- Do not use `blaze test` or `blaze build`. Blaze 0.20261222.2 cannot build our tests, because they include fixtures from outside the crate.
 - Targeted crate test: `cargo nextest run -p <crate>`
 - WASM build check (when touching `wuwakit-wasm` or shared crates): `wasm-pack build crates/wuwa-wasm --target web --release`
 - Workspace gate (once at end): `just verify-rust` and (if structs changed) `just verify-schema`.

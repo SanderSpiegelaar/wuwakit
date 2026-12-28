@@ -14,8 +14,11 @@ pub const DIAGNOSTIC_SCHEMA_VERSION: u32 = 1;
 
 pub fn validate_diagnostic_json(json: &str) -> Result<AccountDiagnostic, crate::ValidationError> {
     let value: serde_json::Value = crate::sync::decode(json)?;
-    if value.get("coverage").is_some_and(|c| !c.is_object()) {
-        return Err(crate::validation::invalid("coverage", "Expected an object"));
+    // Serde also reads structs from arrays, by position.
+    for (path, part) in [("$", Some(&value)), ("coverage", value.get("coverage"))] {
+        if part.is_some_and(|p| !p.is_object()) {
+            return Err(crate::validation::invalid(path, "Expected an object"));
+        }
     }
     let diagnostic: AccountDiagnostic = crate::sync::decode(json)?;
     if diagnostic.schema_version != DIAGNOSTIC_SCHEMA_VERSION {
