@@ -2,6 +2,7 @@
 
 import { ConvexBetterAuthProvider } from "@convex-dev/better-auth/react";
 import { buttonVariants } from "@workspace/ui/components/button";
+import { cn } from "@workspace/ui/lib/utils";
 import { Authenticated, ConvexReactClient } from "convex/react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -10,24 +11,33 @@ import { Suspense, useEffect, useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import { signInHref } from "@/lib/sign-in-link";
 
-function SignInLinkButton({ href }: { href: string }) {
+function SignInLinkButton({ href, quiet }: { href: string; quiet?: boolean }) {
   return (
-    <Link className={buttonVariants({ variant: "outline" })} href={href}>
+    <Link
+      className={
+        quiet
+          ? "text-muted-foreground hover:text-foreground ml-auto flex min-h-11 items-center font-medium underline"
+          : cn(buttonVariants({ variant: "outline" }))
+      }
+      href={href}
+    >
       Sign in
     </Link>
   );
 }
 
-function SignInLinkTarget({ path }: { path: string }) {
+function SignInLinkTarget({ path, quiet }: { path: string; quiet?: boolean }) {
   const search = useSearchParams().toString();
-  return <SignInLinkButton href={signInHref(path, search)} />;
+  return <SignInLinkButton href={signInHref(path, search)} quiet={quiet} />;
 }
 
-export function SignInLink() {
+export function SignInLink({ quiet }: { quiet?: boolean }) {
   const path = usePathname();
   return (
-    <Suspense fallback={<SignInLinkButton href={signInHref(path)} />}>
-      <SignInLinkTarget path={path} />
+    <Suspense
+      fallback={<SignInLinkButton href={signInHref(path)} quiet={quiet} />}
+    >
+      <SignInLinkTarget path={path} quiet={quiet} />
     </Suspense>
   );
 }

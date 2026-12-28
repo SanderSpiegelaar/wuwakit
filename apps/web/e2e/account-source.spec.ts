@@ -73,7 +73,7 @@ test("a signed-out import survives reload, names missing fields and stays privat
   await expect(row).toBeVisible();
   await expect(page.getByText("False Sovereign")).toBeVisible();
   await expect(row.getByRole("cell").nth(3)).toHaveText("Unknown");
-  await page.getByText("Unknown required fields", { exact: false }).click();
+  await page.getByText("Missing details", { exact: false }).click();
   await expect(page.getByText(`echo ${instanceId} · level`)).toBeVisible();
   await login();
   await page.reload();
@@ -123,7 +123,7 @@ test("an incomplete Resonator names the missing Forte field without a score", as
   await page.goto("/echoes");
   const account = { ...local, echoes: [], resonators: [{ resonatorId: 1306 }] };
   await save(page, account);
-  await page.getByText("Unknown required fields", { exact: false }).click();
+  await page.getByText("Missing details", { exact: false }).click();
   await expect(page.getByText("resonator 1306 · forte.normal")).toBeVisible();
   await page.getByLabel("Solver fixture").setInputFiles({
     name: "snapshot.json",
@@ -149,7 +149,7 @@ test("synced edits refresh the snapshot and sign-out hides private rows", async 
   await login();
   await user.mutation(api.account.applyImport, localRecords());
   await page.goto("/echoes");
-  await page.getByText("Unknown required fields", { exact: false }).click();
+  await page.getByText("Missing details", { exact: false }).click();
   const gap = page.getByText(`echo ${instanceId} · level`);
   await expect(gap).toBeVisible();
   await user.mutation(api.account.applyImport, localRecords(5));

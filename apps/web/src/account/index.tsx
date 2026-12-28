@@ -2,7 +2,7 @@
 
 // @effect-diagnostics unstableApiUsage:off
 import { RegistryContext } from "@effect/atom-react";
-import { Button } from "@workspace/ui/components/button";
+import { Button, buttonVariants } from "@workspace/ui/components/button";
 import {
   Dialog,
   DialogClose,
@@ -11,12 +11,15 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@workspace/ui/components/dialog";
+import { DetailRow } from "@workspace/ui/components/page-grid";
 import type { FunctionReturnType } from "convex/server";
 import { Effect } from "effect";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { createContext, use, useEffect, useId, useMemo, useState } from "react";
 import { PersonalView, SignInLink } from "@/app/account";
+import { EmptyState } from "@/app/empty-state";
 import { ActivePatch } from "@/game-data/status";
 import { authClient } from "@/lib/auth-client";
 import { runtime } from "@/lib/runtime";
@@ -47,6 +50,24 @@ export function useAccount() {
     throw new Error("useAccount requires AccountView");
   }
   return account;
+}
+
+function Notice({
+  title,
+  action,
+  children,
+}: {
+  title: string;
+  action?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <div className="mx-auto max-w-[680px]">
+      <EmptyState action={action} title={title}>
+        {children}
+      </EmptyState>
+    </div>
+  );
 }
 
 function useSnapshot(input?: string | Account["records"]) {
@@ -110,12 +131,18 @@ function useSnapshot(input?: string | Account["records"]) {
     solution: typeof current === "object" ? current : undefined,
     invalid: current === "invalid",
     stopped: current === "stopped" && (
-      <p role="alert">
-        The solver stopped before it could check these records.{" "}
-        <Button onClick={() => setAttempt((n) => n + 1)} variant="outline">
-          Try again
-        </Button>
-      </p>
+      <Notice
+        action={
+          <Button onClick={() => setAttempt((n) => n + 1)} variant="outline">
+            Try again
+          </Button>
+        }
+        title="Gear check interrupted"
+      >
+        <p role="alert">
+          The calculation stopped before we could check your gear.
+        </p>
+      </Notice>
     ),
   };
 }
@@ -130,13 +157,15 @@ function Records({
   const [expanded, setExpanded] = useState(false);
   return (
     <AccountContext value={account}>
+      {children}
       {account.gaps.length > 0 && (
-        <details
-          className="my-3 text-sm wrap-anywhere"
+        <DetailRow
+          className="mt-8 text-[0.9375rem]"
           onToggle={(event) => setExpanded(event.currentTarget.open)}
           open={expanded}
+          title="Missing details"
+          value={account.gaps.length}
         >
-          <summary>Unknown required fields ({account.gaps.length})</summary>
           <ul>
             {!!expanded &&
               account.gaps.map(({ record, path }) => (
@@ -145,9 +174,8 @@ function Records({
                 </li>
               ))}
           </ul>
-        </details>
+        </DetailRow>
       )}
-      {children}
     </AccountContext>
   );
 }
@@ -185,7 +213,13 @@ function Synced({ children }: { children: ReactNode }) {
       }}
     >
       {stopped}
-      {!!invalid && <p role="alert">Could not validate synced records.</p>}
+      {!!invalid && (
+        <Notice title="We couldn’t check your gear">
+          <p role="alert">
+            Some account records couldn’t be read and remain unchanged.
+          </p>
+        </Notice>
+      )}
       {children}
     </Records>
   );
@@ -232,30 +266,50 @@ function Local({ children }: { children: ReactNode }) {
   }
   if (stored === null || invalid) {
     return (
-      <p role="alert">
-        This import is unreadable or needs a newer version of WuWaKit. It has
-        been left untouched.
-      </p>
+      <Notice title="This import couldn’t open">
+        <p role="alert">
+          It is unreadable or needs a newer version of WuWaKit. It has been left
+          untouched.
+        </p>
+      </Notice>
     );
   }
   if (stored === undefined) {
-    return <p role="status">Loading import…</p>;
+    return (
+      <Notice title="Loading your import">
+        <p role="status">We’re reading the gear saved in this browser.</p>
+      </Notice>
+    );
   }
   if (json === undefined) {
     return (
       <>
         {!!ImportFixture && <ImportFixture />}
-        <p>No account imported on this device.</p>
+        <Notice
+          action={
+            <Link className={buttonVariants()} href="/app/import">
+              Import my gear
+            </Link>
+          }
+          title="No gear yet"
+        >
+          No account imported on this device. Import a JSON backup to see your
+          own gear. You don’t need to sign in.
+        </Notice>
       </>
     );
   }
   if (solution?.result !== null) {
     return (
-      <p role="status">
-        {patch === null
-          ? "Load game data to validate this import."
-          : "Checking import…"}
-      </p>
+      <Notice
+        title={patch === null ? "Game data needed" : "Checking your import"}
+      >
+        <p role="status">
+          {patch === null
+            ? "We need game data to check this import."
+            : "We’re checking your gear against the game data."}
+        </p>
+      </Notice>
     );
   }
   function remove(revision: string) {
@@ -274,14 +328,23 @@ function Local({ children }: { children: ReactNode }) {
       }}
     >
       {!!ImportFixture && <ImportFixture revision={json} />}
+      {children}
       <Dialog>
-        <DialogTrigger render={<Button variant="outline" />}>
+        <DialogTrigger
+          render={
+            <Button
+              className="text-muted-foreground mt-6 px-0"
+              size="sm"
+              variant="link"
+            />
+          }
+        >
           Delete import
         </DialogTrigger>
         <DialogContent>
-          <DialogTitle>Delete the imported account?</DialogTitle>
+          <DialogTitle>Delete this import?</DialogTitle>
           <DialogDescription>
-            This removes the import from this device. Your synced account stays
+            This removes the gear from this browser. Your synced gear stays
             unchanged.
           </DialogDescription>
           <DialogClose render={<Button variant="outline" />}>
@@ -300,7 +363,6 @@ function Local({ children }: { children: ReactNode }) {
           Could not delete the import. Check for changes in another tab.
         </p>
       )}
-      {children}
     </Records>
   );
 }
@@ -309,36 +371,39 @@ export function AccountView({ children }: { children: ReactNode }) {
   const { data, isPending } = authClient.useSession();
   const [choice, setChoice] = useState<Source | undefined>(undefined);
   if (isPending) {
-    return <p role="status">Checking session…</p>;
+    return (
+      <Notice title="Checking your sign-in">
+        <p role="status">We’re checking whether you’re signed in.</p>
+      </Notice>
+    );
   }
   const source = choice ?? (data ? "synced" : "local");
   return (
     <>
-      <div className="my-4 flex flex-wrap gap-2">
-        <Button
-          aria-pressed={source === "synced"}
-          onClick={() => setChoice("synced")}
-          variant={source === "synced" ? "default" : "outline"}
-        >
-          My account
-        </Button>
-        <Button
-          aria-pressed={source === "local"}
-          onClick={() => setChoice("local")}
-          variant={source === "local" ? "default" : "outline"}
-        >
-          Imported on this device
-        </Button>
+      <div className="mb-4 flex flex-wrap items-center gap-x-6 text-[0.9375rem]">
+        {(["synced", "local"] as const).map((value) => (
+          <button
+            aria-pressed={source === value}
+            className="text-muted-foreground decoration-primary hover:text-foreground aria-pressed:text-foreground min-h-11 font-medium decoration-2 underline-offset-[9px] aria-pressed:underline"
+            key={value}
+            onClick={() => setChoice(value)}
+            type="button"
+          >
+            {value === "synced" ? "My account" : "Imported on this device"}
+          </button>
+        ))}
+        {!data && source === "local" && <SignInLink quiet />}
       </div>
-      {source === "synced" ? (
+      {source === "local" && <Local>{children}</Local>}
+      {source === "synced" && !!data && (
         <PersonalView>
           <Synced>{children}</Synced>
         </PersonalView>
-      ) : (
-        <>
-          {!data && <SignInLink />}
-          <Local>{children}</Local>
-        </>
+      )}
+      {source === "synced" && !data && (
+        <Notice action={<SignInLink />} title="Sign in to see your gear">
+          You can use gear imported on this device without signing in.
+        </Notice>
       )}
     </>
   );

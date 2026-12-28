@@ -437,7 +437,7 @@ function EchoList() {
   if (!results.length && source === "local") {
     return (
       <EmptyState icon={AudioLines} standalone title="No Echoes in this import">
-        Choose a card or backup that includes Echoes.
+        Choose a backup that includes Echoes.
       </EmptyState>
     );
   }
@@ -476,12 +476,15 @@ function EchoList() {
 
 export default function EchoBag() {
   return (
-    <AccountView>
-      <Suspense fallback={<p role="status">Loading Echoes…</p>}>
-        <NuqsAdapter>
-          <EchoList />
-        </NuqsAdapter>
-      </Suspense>
-    </AccountView>
+    <div className="has-[section_h1]:[&>h1]:hidden">
+      <h1 className="sr-only">Echoes</h1>
+      <AccountView>
+        <Suspense fallback={<p role="status">Loading Echoes…</p>}>
+          <NuqsAdapter>
+            <EchoList />
+          </NuqsAdapter>
+        </Suspense>
+      </AccountView>
+    </div>
   );
 }
