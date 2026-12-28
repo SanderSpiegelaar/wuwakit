@@ -6,7 +6,7 @@ import {
   parity_bundle,
 } from "../../../crates/wuwa-wasm/pkg/wuwakit_wasm.js";
 import type { GameDataBundle } from "../../../packages/shared-types/src/generated/GameDataBundle";
-import { setup } from "./account-backend";
+import { publishBundle, setup } from "./account-backend";
 import { expect, test } from "./fixtures";
 
 initSync({
@@ -112,10 +112,20 @@ test("pool history follows coverage and confirmed banners", async ({
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/app/convene");
   const main = page.getByRole("main");
-  await expect(main).toContainText("5-star cap · 80");
-  await expect(main).toContainText("5-star pity · 6");
-  await expect(main).toContainText("Featured guarantee · unknown");
-  await expect(main).toContainText("20 Dec 2026 00:00:00 GMT · complete");
+  const answer = main.getByRole("region", { name: "Convene history" });
+  await expect(answer).toContainText("6 pulls since the last 5‑star");
+  await expect(main.getByText("Jiyan")).toBeHidden();
+  await main.getByText("Pity limits").press("Enter");
+  await expect(main.getByText("5-star cap · 80")).toBeVisible();
+  await main.getByText("Last import").press("Enter");
+  await main.getByText("Pull history").press("Enter");
+  await expect(
+    main.locator("summary").filter({ hasText: "Featured guarantee" })
+  ).toContainText("Unknown");
+  await expect(main.getByText("complete", { exact: true })).toBeVisible();
+  await expect(
+    main.getByText("20 Dec 2026 00:00:00 GMT", { exact: false })
+  ).toBeVisible();
   expect((await main.locator("li span").allTextContents()).slice(-10)).toEqual(
     names
   );
@@ -139,7 +149,9 @@ test("pool history follows coverage and confirmed banners", async ({
     })
   );
   await refreshAll();
-  await expect(main).toContainText("Featured guarantee · no");
+  await expect(
+    main.locator("summary").filter({ hasText: "Featured guarantee" })
+  ).toContainText("No");
   await user.run((ctx) =>
     ctx.db.patch("conveneCoverage", id, {
       gapEndsAt: time,
@@ -147,8 +159,9 @@ test("pool history follows coverage and confirmed banners", async ({
     })
   );
   await refreshAll();
-  await expect(main).toContainText("GMT · in progress");
-  await expect(main).toContainText("5-star pity · at least 0");
+  await expect(main).toContainText("in progress");
+  await expect(answer).toContainText("At least 0 pulls since the last 5‑star");
+  await expect(answer).toContainText("The exact count is unknown.");
   await expect(main.locator("li").nth(40)).toContainText("History gap");
   await expect(main.locator("li").nth(41)).toContainText("Baizhi");
   await user.run((ctx) =>
@@ -158,10 +171,12 @@ test("pool history follows coverage and confirmed banners", async ({
     })
   );
   await refreshAll();
-  await expect(main).toContainText("GMT · failed");
+  await expect(main).toContainText("failed");
   await expect(main.locator("li").last()).toContainText("History gap");
-  await expect(main).toContainText("Featured guarantee · unknown");
-  const pool = main.getByRole("combobox", { name: "Pool" });
+  await expect(
+    main.locator("summary").filter({ hasText: "Featured guarantee" })
+  ).toContainText("Unknown");
+  const pool = main.getByRole("combobox", { name: "Convene banner" });
   await pool.press("w");
   await expect(main).toContainText("desktop app");
   await expect(main.getByText("Jiyan")).toHaveCount(0);
@@ -187,6 +202,41 @@ test("pool history follows coverage and confirmed banners", async ({
     });
   });
   await refreshAll();
-  await expect(main).toContainText("Guardian Sword");
-  await expect(main).toContainText("5-star pity · at least 1");
+  await main.getByText("Pull history").press("Enter");
+  await expect(main.getByText("Guardian Sword")).toBeVisible();
+  await expect(answer).toContainText("At least 1 pull since the last 5‑star");
+});
+
+test("an empty import keeps the banner result and import status", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  const { user } = await setup(context, baseURL);
+  const bundle: GameDataBundle = JSON.parse(parity_bundle());
+  const [pool] = bundle.convene.pools;
+  if (!pool) {
+    throw new Error("Missing banner fixture");
+  }
+  await publishBundle(
+    user,
+    page,
+    "https://assets.example/empty.json",
+    JSON.stringify(bundle),
+    "4.0.0-1"
+  );
+  await user.run(async (ctx) => {
+    await ctx.db.insert("conveneCoverage", {
+      userId: await requireUserId(ctx),
+      cardPoolType: pool.cardPoolType,
+      lastImportAt: Date.UTC(2026, 11, 20),
+      lastImportOutcome: "complete",
+    });
+  });
+  await page.goto("/app/convene");
+  await expect(page.getByText("No pulls yet")).toBeVisible();
+  await expect(page.getByText("complete", { exact: true })).toBeVisible();
+  await expect(
+    page.locator("summary").filter({ hasText: "Featured guarantee" })
+  ).toContainText("Unknown");
 });
