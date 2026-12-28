@@ -1,11 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
-import {
-  initSync,
-  parity_bundle,
-  Session,
-} from "../../../crates/wuwa-wasm/pkg/wuwakit_wasm.js";
 import account from "../../../crates/wuwa-wasm/tests/parity/account.json" with {
   type: "json",
 };
@@ -19,15 +13,8 @@ import type { GameDataBundle } from "../../../packages/shared-types/src/generate
 import { publishBundle, setup } from "./account-backend";
 import { expect, test } from "./fixtures";
 import { distinctEchoes } from "./support/echoes";
+import { parity_bundle, Session } from "./wasm";
 
-initSync({
-  module: readFileSync(
-    new URL(
-      "../../../crates/wuwa-wasm/pkg/wuwakit_wasm_bg.wasm",
-      import.meta.url
-    )
-  ),
-});
 const equipped = {
   ...account,
   weapons: account.weapons.map((weapon, i) => ({

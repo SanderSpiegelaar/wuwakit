@@ -1,8 +1,3 @@
-import { readFileSync } from "node:fs";
-import {
-  initSync,
-  parity_bundle,
-} from "../../../crates/wuwa-wasm/pkg/wuwakit_wasm.js";
 import account from "../../../crates/wuwa-wasm/tests/parity/account.json" with {
   type: "json",
 };
@@ -15,6 +10,7 @@ import requests from "../../../crates/wuwa-wasm/tests/parity/requests.json" with
 import { publishBundle, setup } from "./account-backend";
 import { expect, test } from "./fixtures";
 import { distinctEchoes } from "./support/echoes";
+import { parity_bundle } from "./wasm";
 
 const wasmAsset = /\.wasm(?:\?|$)/u;
 
@@ -23,14 +19,6 @@ test("the worker matches native squad DPS and stays interactive during search", 
   baseURL,
   page,
 }) => {
-  initSync({
-    module: readFileSync(
-      new URL(
-        "../../../crates/wuwa-wasm/pkg/wuwakit_wasm_bg.wasm",
-        import.meta.url
-      )
-    ),
-  });
   const body = parity_bundle();
   const url = "https://assets.example/parity.json";
   const { user } = await setup(context, baseURL);
