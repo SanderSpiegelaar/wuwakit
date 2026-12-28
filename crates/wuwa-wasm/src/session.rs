@@ -397,6 +397,19 @@ impl Session {
         })
     }
 
+    /// Only the patch bundle is needed. No account or search is required.
+    #[wasm_bindgen(js_name = tuningOdds)]
+    pub fn tuning_odds(&self, json: &str) -> Result<JsValue, JsValue> {
+        output(
+            &wuwakit_solver::tuning::tuning_odds(
+                &decode(json)?,
+                &self.bundle.echo_tables,
+                &self.bundle.upgrade_costs.exp_items,
+            )
+            .map_err(validation)?,
+        )
+    }
+
     /// Calculate one pool from its coverage and stored history, independently of search.
     pub fn pity(&self, json: &str) -> Result<JsValue, JsValue> {
         #[derive(serde::Deserialize)]

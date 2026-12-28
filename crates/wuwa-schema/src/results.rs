@@ -295,3 +295,26 @@ pub enum ScenarioSkill {
     Forte(crate::bundle::entities::Forte),
     Category(crate::bundle::entities::DamageCategory),
 }
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(export)]
+pub struct TuningOdds {
+    pub next_tune: TuningOddsPlan,
+    pub all_remaining: TuningOddsPlan,
+}
+
+/// Probabilities are fractions. Costs assume zero EXP toward the next level.
+/// Shell Credits are null when the bundle has no consistent price for Echo EXP.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(export)]
+pub struct TuningOddsPlan {
+    pub at_least_one: f64,
+    pub all: f64,
+    pub tuners: u32,
+    #[ts(type = "number")]
+    pub estimated_exp: u64,
+    #[ts(type = "number | null")]
+    pub estimated_shell_credits: Option<u64>,
+}

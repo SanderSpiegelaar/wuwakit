@@ -130,3 +130,13 @@ pub enum ExportFormat {
         timestamp_ms: u64,
     },
 }
+
+/// Five-star Echo. Each entry names a substat, regardless of its rolled value.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(export)]
+pub struct TuningOddsRequest {
+    pub level: u8,
+    pub current: Vec<crate::StatKey>,
+    pub wanted: Vec<crate::StatKey>,
+}

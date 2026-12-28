@@ -343,3 +343,127 @@ fn unknown_echo_price_hides_only_the_credits() {
         (8, 0, Some(2000))
     );
 }
+
+fn odds(level: u8, current: &[StatKey], wanted: &[StatKey]) -> Result<TuningOdds, ValidationError> {
+    tuning_odds(
+        &TuningOddsRequest {
+            level,
+            current: current.to_vec(),
+            wanted: wanted.to_vec(),
+        },
+        &tables(),
+        &[TUBE],
+    )
+}
+
+#[test]
+fn fresh_echo_crit_odds() {
+    let result = odds(0, &[], &[CritRate, CritDmg]).unwrap();
+    assert_eq!(result.next_tune.at_least_one, 2. / 13.);
+    assert_eq!(result.next_tune.all, 0.);
+    let full = result.all_remaining;
+    assert!((full.at_least_one - (1. - 8. / 13. * 7. / 12.)).abs() < 1e-12);
+    assert!((full.all - 5. / 13. * 4. / 12.).abs() < 1e-12);
+    assert_eq!(
+        (
+            full.tuners,
+            full.estimated_exp,
+            full.estimated_shell_credits
+        ),
+        (50, 142600, Some(24260))
+    );
+}
+
+#[test]
+fn calculator_example() {
+    let result = odds(15, &[AtkPct, EnergyRegen, BasicDmg], &[CritRate, CritDmg]).unwrap();
+    assert_eq!(
+        result.next_tune,
+        TuningOddsPlan {
+            at_least_one: 2. / 10.,
+            all: 0.,
+            tuners: 10,
+            estimated_exp: 39500,
+            estimated_shell_credits: Some(5950),
+        }
+    );
+    assert_eq!(
+        result.all_remaining,
+        TuningOddsPlan {
+            at_least_one: 17. / 45.,
+            all: 1. / 45.,
+            tuners: 20,
+            estimated_exp: 103000,
+            estimated_shell_credits: Some(14300),
+        }
+    );
+}
+
+#[test]
+fn unlocked_slots_need_no_levelling() {
+    let result = odds(25, &[AtkPct, EnergyRegen, BasicDmg, CritRate], &[CritDmg]).unwrap();
+    assert_eq!(result.next_tune, result.all_remaining);
+    assert_eq!(
+        result.next_tune,
+        TuningOddsPlan {
+            at_least_one: 1. / 9.,
+            all: 1. / 9.,
+            tuners: 10,
+            estimated_exp: 0,
+            estimated_shell_credits: Some(2000),
+        }
+    );
+}
+
+#[test]
+fn calculator_refusals() {
+    for (level, current, wanted, message) in [
+        (0, &[][..], &[][..], "Choose at least one substat you want."),
+        (
+            5,
+            &[CritRate],
+            &[CritRate],
+            "This Echo already has that substat.",
+        ),
+        (
+            20,
+            &[AtkPct, EnergyRegen, BasicDmg, HpFlat],
+            &[CritRate, CritDmg],
+            "Choose no more substats than there are remaining slots.",
+        ),
+        (
+            4,
+            &[AtkPct],
+            &[CritRate],
+            "An Echo opens one slot every 5 levels. Check the level or the substats.",
+        ),
+        (
+            25,
+            &[AtkPct, EnergyRegen, BasicDmg, HpFlat, DefFlat],
+            &[CritRate],
+            "All 5 slots are tuned.",
+        ),
+        (
+            10,
+            &[AtkPct, AtkPct],
+            &[CritRate],
+            "This Echo cannot have the same substat twice.",
+        ),
+        (
+            0,
+            &[],
+            &[CritRate, CritRate],
+            "Choose each wanted substat only once.",
+        ),
+        (26, &[], &[CritRate], "Choose an Echo level from +0 to +25."),
+        (0, &[], &[HealingBonus], "Choose a valid Echo substat."),
+        (
+            5,
+            &[HealingBonus],
+            &[CritRate],
+            "Choose a valid Echo substat.",
+        ),
+    ] {
+        assert_eq!(odds(level, current, wanted).unwrap_err().message, message);
+    }
+}
