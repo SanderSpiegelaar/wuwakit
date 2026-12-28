@@ -148,6 +148,39 @@ test("hides fabricated quantities across parts and in headings", async () => {
   }
 });
 
+test("hides invented quantities written in words and multipliers", async () => {
+  const unsafe = [
+    "Your DPS will increase by ten thousand",
+    "You need sixty more pulls",
+    "The plan needs twenty-five more Waveplates",
+    "You get a hundred more pulls",
+    "This will double your damage",
+    "It will deal twice as much damage",
+    "Sixty pulls remain this week",
+    "Increase your damage by ten",
+  ];
+  const { shown, request } = answer(
+    mock(unsafe.map((text) => ({ heading: "Plan", parts: [{ text }] })))
+  );
+  await Effect.runPromise(request);
+  expect(shown).toEqual(unsafe.map(() => expect.stringMatching(hidden)));
+});
+
+test("keeps ordinary advice without invented quantities", async () => {
+  const safe = [
+    "Level one Echo first",
+    "Choose one of your Resonators",
+    "Do the first step",
+    "Take the 3-piece Echo to +25. Level this Echo to +25 first",
+    "Use the one in your 4-cost slot",
+  ];
+  const { shown, request } = answer(
+    mock(safe.map((text) => ({ heading: "Plan", parts: [{ text }] })))
+  );
+  await Effect.runPromise(request);
+  expect(shown).toEqual(safe.map((text) => `Plan\n${text}`));
+});
+
 test("resolves only known scalar paths in the sent snapshot", async () => {
   const diagnostic = structuredClone(complete) as AccountDiagnostic;
   const squad = diagnostic.squadDiagnostics?.[0];

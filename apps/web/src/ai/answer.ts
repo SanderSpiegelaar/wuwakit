@@ -377,10 +377,13 @@ function references(data: AccountDiagnostic, entities: Entities) {
 // "+25" passes only where the sentence levels an Echo. Listing unsafe wordings missed too many.
 const harmless =
   /\b[1-5]-(?:piece|cost|star)\b|\b(?:raise|level|take|bring|tune|upgrade|enhance)\s+(?:(?:the|this|that|your|an|each)\s+)?(?:[1-5]-(?:piece|cost|star)\s+)?echo(?:es)?\s+to\s+\+25(?=\s*(?:$|[;:!?)\n]|[.,](?!\p{N})|(?:and|before|for|first|if|next|now|on|so|then|when)\b))/giu;
+// "one" is a quantity unless it is one of these ordinary phrases.
+const safeOne =
+  /\b(?:the\s+)?one\s+of\b|\b(?:(?:level(?:\s+up)?|upgrade|raise|tune|take|bring|enhance)\s+one|the\s+one)\b(?!\s*(?:dps|damage per second|chance|probability|percent(?:age)?|per\s+cent)\b)/giu;
 const numericClaim =
   /\p{N}\s*(?:(?:[km]\s*)?dps|damage per second|in\s+\p{N}|chance|probability)\b/iu;
 const claim =
-  /\p{N}|[%‰٪]|\b(?:percent(?:age)?|per\s+cent|(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\w+teen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|half|quarter)[\s-]+(?:dps|(?:in|out of)\s+(?:a\s+)?(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\w+teen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million)|chance|probability|damage per second))\b/iu;
+  /\p{N}|[%‰٪]|\b(?:percent(?:age)?|per\s+cent|zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundreds?|thousands?|millions?|billions?|trillions?|tens?|dozens?|couple|twice|double|triple|quadruple|halve|half|quarter)\b/iu;
 const unsafePath = /(?:^|\.)(?:__proto__|constructor|prototype)(?:\.|$)/u;
 const markup = /[<>]|\]\s*\(|https?:\/\/|www\./iu;
 const notice = "Section hidden because its claims could not be verified.";
@@ -392,11 +395,8 @@ function checked(section: typeof Section.Type, values: Map<string, string>) {
   const text = `${section.heading}\n${prose}`
     .normalize("NFKC")
     .replace(/\p{Cf}/gu, "");
-  if (
-    markup.test(text) ||
-    numericClaim.test(text) ||
-    claim.test(text.replace(harmless, ""))
-  ) {
+  const claimed = text.replace(harmless, "").replace(safeOne, "");
+  if (markup.test(text) || numericClaim.test(text) || claim.test(claimed)) {
     return notice;
   }
   let body = "";
