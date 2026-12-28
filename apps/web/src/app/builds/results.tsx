@@ -24,6 +24,10 @@ import { resonatorName, Swaps } from "./swaps";
 
 type Search = Extract<SolverRequest, { kind: "search" }>;
 const number = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
+const whole = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
+const oneDecimal = new Intl.NumberFormat("en-US", {
+  maximumFractionDigits: 1,
+});
 const percent = new Intl.NumberFormat("en-US", {
   style: "percent",
   maximumFractionDigits: 2,
@@ -248,11 +252,11 @@ function Headline({
   if (gain < 0) {
     return (
       <h1>
-        {gain > -0.01 ? "<0.01" : number.format(-gain)}% less DPS for {name}
+        {gain > -0.1 ? "<0.1" : oneDecimal.format(-gain)}% less DPS for {name}
       </h1>
     );
   }
-  const amount = gain < 0.01 ? "<0.01" : number.format(gain);
+  const amount = gain < 0.1 ? "<0.1" : oneDecimal.format(gain);
   return (
     <h1 className="text-[1.75rem] min-[701px]:text-[2rem]">
       <span
@@ -303,7 +307,7 @@ function Bars({
           <span>
             {value === undefined
               ? "Unknown"
-              : `${number.format(value)} ${support ? "points" : "DPS"}`}
+              : `${(support ? number : whole).format(value)} ${support ? "points" : "DPS"}`}
           </span>
         </div>
       ))}

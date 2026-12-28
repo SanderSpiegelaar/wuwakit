@@ -29,6 +29,10 @@ const equipped = {
 };
 const statsRow = /^Stats/u;
 const format = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
+const whole = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
+const oneDecimal = new Intl.NumberFormat("en-US", {
+  maximumFractionDigits: 1,
+});
 
 async function open(
   page: Page,
@@ -72,7 +76,7 @@ test("keyboard comparison at 375px matches Rust for the Phase 1 roster and resto
     page.locator("summary").filter({ hasText: "Scenario · augusta" })
   ).toBeFocused();
   await expect(
-    page.getByText(`${format.format(expected.search.proposedDps)} DPS`, {
+    page.getByText(`${whole.format(expected.search.proposedDps)} DPS`, {
       exact: true,
     })
   ).toHaveCount(2);
@@ -107,7 +111,7 @@ test("keyboard comparison at 375px matches Rust for the Phase 1 roster and resto
     ).toBeVisible();
     await expect(
       page.locator("section").getByText("New", { exact: true }).locator("..")
-    ).toContainText(`${format.format(result.proposedDps)} DPS`);
+    ).toContainText(`${whole.format(result.proposedDps)} DPS`);
     await page.locator("summary").filter({ hasText: statsRow }).click();
     await expect(
       page.getByRole("row").filter({ hasText: "ATK" }).getByRole("cell").last()
@@ -338,7 +342,7 @@ test("the gain and borrowed Echoes reflect the selected loadout", async ({
   });
   await select.selectOption("1306");
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
-    `${format.format(expected.search.current.dpsGainPct)}% more DPS`
+    `${oneDecimal.format(expected.search.current.dpsGainPct)}% more DPS`
   );
   await expect(
     page.getByRole("heading", { name: "Change 2 Echoes" })
