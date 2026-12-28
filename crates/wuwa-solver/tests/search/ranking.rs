@@ -140,6 +140,7 @@ fn ties_free_missing_yields_and_zero_dps() {
     b.scenarios[0].hits.clear();
     let zero = run(&b, &s, &[], 240);
     assert_eq!(zero.upgrades.current_dps, 0.);
+    assert_eq!(zero.upgrades.unranked.len(), 3);
     assert!(zero.upgrades.unranked.iter().all(|u| u.gain_pct.is_none()));
     assert!(zero.ranking.is_empty() && zero.budget.schedule.is_empty());
     b.upgrade_costs.steps.clear();
