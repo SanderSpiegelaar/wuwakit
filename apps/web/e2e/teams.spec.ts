@@ -75,6 +75,20 @@ test("one trio gets distinct Echoes and a new inventory replaces the moves", asy
   await expect(page.getByText(crit)).toHaveCount(0);
 });
 
+test("the saved Echo cost limit applies to every member", async ({
+  page,
+  baseURL,
+}) => {
+  await page.addInitScript(() =>
+    localStorage.setItem("wuwakit_echo_cost_limit", "0")
+  );
+  await open(page, baseURL, account);
+  await expect(page.getByText("Echo cost limit 0 per Resonator")).toBeVisible();
+  await page.getByRole("button", { name: find }).click();
+  await expect(page.getByText("Proposed DPS")).toBeVisible();
+  await expect(page.getByText(crit)).toHaveCount(0);
+});
+
 test("a change during search hides moves and links to the incomplete member", async ({
   page,
   baseURL,

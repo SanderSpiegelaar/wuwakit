@@ -51,6 +51,14 @@ export function probability(value?: Chance) {
   return plan && !plan.noBaseline ? plan.upgradeProbability : undefined;
 }
 
+// Rounding must not turn a small chance into impossible, or a high one into certain.
+export function chanceText(value: number) {
+  if (value > 0 && value < 0.0005) {
+    return "<0.1%";
+  }
+  return value < 1 && value >= 0.9995 ? ">99.9%" : percent.format(value);
+}
+
 function Plan({ label, plan }: { label: string; plan: FullTuning }) {
   return (
     <div>
@@ -61,7 +69,7 @@ function Plan({ label, plan }: { label: string; plan: FullTuning }) {
             {" "}
             ·{" "}
             <strong className="text-foreground">
-              {percent.format(plan.upgradeProbability)}
+              {chanceText(plan.upgradeProbability)}
             </strong>{" "}
             {plan.estimated ? "estimate" : "exact"}
           </>

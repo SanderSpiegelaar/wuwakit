@@ -3,6 +3,7 @@ import type { EchoItem } from "../../../../../../packages/shared-types/src/gener
 import { catalog } from "./display";
 import type { Filters } from "./filters";
 import { filters, selectEchoes } from "./filters";
+import { unavailable } from "./next-tune";
 
 const empty: Filters = {
   q: "",
@@ -116,4 +117,16 @@ test("tuning sort keeps exact zero above missing results and pending rows remain
   expect(
     selectEchoes(data, { ...empty, tuning: "zero" }, names, results)
   ).toEqual([unknown, complete]);
+});
+
+test("a failed calculation stays listed, so the player can retry it", () => {
+  const failed = new Map([
+    ["a", unavailable],
+    ["b", "Fully tuned"],
+  ]);
+  for (const tuning of ["positive", "zero"] as const) {
+    expect(
+      selectEchoes([complete, worn], { ...empty, tuning }, names, failed)
+    ).toEqual([complete]);
+  }
 });

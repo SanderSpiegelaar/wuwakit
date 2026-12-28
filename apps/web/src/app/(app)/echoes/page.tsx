@@ -99,7 +99,7 @@ function Inventory({
   const { loading } = useAccount();
   const [selected, setSelected] = useState<string>();
   const { chances, cost, updating, setVisible, retry } = useChances(selected);
-  const { controls, matches, clear } = useBag(
+  const { controls, matches, clear, byTuning } = useBag(
     data,
     echoes,
     sonatas,
@@ -176,7 +176,8 @@ function Inventory({
         {remaining > 0 && (
           <p role="status">
             {updating ? "Updating chances" : "Calculating chances"} ·{" "}
-            {remaining} left. Scroll to check more Echoes.
+            {remaining} left.
+            {!byTuning && " Scroll to check more Echoes."}
           </p>
         )}
         {matches.some(
@@ -199,6 +200,7 @@ function Inventory({
       {matches.length ? (
         <Viewport
           bundleUrl={bundleUrl}
+          byTuning={byTuning}
           chances={chances}
           echoes={echoes}
           matches={matches}
@@ -228,6 +230,7 @@ const columns = column.columns([
 ]);
 function Viewport({
   chances,
+  byTuning,
   updating,
   setVisible,
   matches,
@@ -238,6 +241,7 @@ function Viewport({
 }: {
   matches: EchoItem[];
   chances: Chances;
+  byTuning: boolean;
   updating: boolean;
   setVisible: (ids: string[]) => void;
   selected?: string;
@@ -327,8 +331,10 @@ function Viewport({
   });
   const start = virtual.range?.startIndex ?? 0;
   const end = virtual.range?.endIndex ?? -1;
+  // Sorting or filtering by chance needs every match, visible rows first.
   const visibleIds = matches
     .slice(start, end + 1)
+    .concat(byTuning ? matches : [])
     .map((item) => item.instanceId)
     .join(",");
   useLayoutEffect(() => {

@@ -161,5 +161,6 @@ export function useBag(
       </div>
     </div>
   );
-  return { matches, controls, clear };
+  const byTuning = values.sort === "tuning" || values.tuning !== null;
+  return { matches, controls, clear, byTuning };
 }

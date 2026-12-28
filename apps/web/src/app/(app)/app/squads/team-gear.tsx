@@ -14,6 +14,7 @@ import type { GameDataBundle } from "../../../../../../../packages/shared-types/
 import type { MultiTeamResult } from "../../../../../../../packages/shared-types/src/generated/MultiTeamResult";
 import type { SquadDiagnostic } from "../../../../../../../packages/shared-types/src/generated/SquadDiagnostic";
 import type { SquadRequest } from "../../../../../../../packages/shared-types/src/generated/SquadRequest";
+import { savedCost } from "../../echo-cost";
 import type { Stage } from "./cycles";
 import type { Squad } from "./plan";
 
@@ -38,7 +39,8 @@ interface Entry {
 function prepare(
   bundle: GameDataBundle,
   squads: Squad[],
-  stages: Map<string, Stage>
+  stages: Map<string, Stage>,
+  costLimit: number
 ) {
   const entries: Entry[] = [];
   const notes: string[] = [];
@@ -79,7 +81,19 @@ function prepare(
     entries.push({
       index,
       members,
-      request: { scenario: scenario.id, weight, stage, overrides: [] },
+      request: {
+        scenario: scenario.id,
+        weight,
+        stage,
+        overrides: members.map((resonatorId) => ({
+          resonatorId,
+          costLimit,
+          energyRegenFloorPct: null,
+          critRateFloorPct: null,
+          include: [],
+          exclude: [],
+        })),
+      },
     });
   }
   return { entries, notes };
@@ -329,6 +343,7 @@ export function TeamGear({
   stages: Map<string, Stage>;
 }) {
   const { records, gaps, revision, loading } = useAccount();
+  const [cost] = useState(savedCost);
   const account = useMemo(
     () =>
       revision ??
@@ -339,7 +354,7 @@ export function TeamGear({
       }),
     [bundle, records, revision]
   );
-  const { entries, notes } = prepare(bundle, squads, stages);
+  const { entries, notes } = prepare(bundle, squads, stages, Number(cost));
   const missing = new Set(gaps.map((g) => g.record.id));
   const members = squads.flatMap((s) => s.members);
   const check = members.filter(
@@ -388,8 +403,9 @@ export function TeamGear({
       {!!ready && (
         <>
           <p className="text-muted-foreground">
-            Each weapon and Echo goes to one member at most. Damage estimates
-            haven’t been checked against recorded hits.
+            Each weapon and Echo goes to one member at most. Echo cost limit{" "}
+            {cost} per Resonator. Damage estimates haven’t been checked against
+            recorded hits.
           </p>
           {search.running ? (
             <div className="flex flex-wrap items-center gap-3">

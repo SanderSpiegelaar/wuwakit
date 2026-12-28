@@ -5,6 +5,7 @@ import type { StatKey } from "../../../../../../packages/shared-types/src/genera
 import type { Chances } from "./build-chance";
 import { probability } from "./build-chance";
 import type { catalog } from "./display";
+import { unavailable } from "./next-tune";
 
 export const stats = {
   hp_flat: "HP",
@@ -77,7 +78,8 @@ function incomplete(item: EchoItem) {
   );
 }
 function tuningMatch(id: string, filter: Filters["tuning"], chances: Chances) {
-  if (!(filter && chances.has(id))) {
+  // A failed calculation says nothing about the chance, so its row stays.
+  if (!(filter && chances.has(id)) || chances.get(id) === unavailable) {
     return true;
   }
   const chance = probability(chances.get(id));

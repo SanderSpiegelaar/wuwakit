@@ -1,5 +1,10 @@
 import { expect, test } from "vitest";
-import { missingChance, nextVisible, probability } from "./build-chance";
+import {
+  chanceText,
+  missingChance,
+  nextVisible,
+  probability,
+} from "./build-chance";
 
 test("scroll replaces the visible queue, while the open Echo stays first", () => {
   const rows = Array.from({ length: 3000 }, (_, i) => String(i));
@@ -32,4 +37,15 @@ test("missing details and missing baselines never become zero chances", () => {
       fit: { resonatorId: 1204, nextTune: plan, fullTuning: plan },
     })
   ).toBeUndefined();
+});
+
+test("rounding never shows a small chance as 0% or a high one as 100%", () => {
+  expect([0, 0.0001, 0.0005, 0.9994, 0.9999, 1].map(chanceText)).toEqual([
+    "0%",
+    "<0.1%",
+    "0.1%",
+    "99.9%",
+    ">99.9%",
+    "100%",
+  ]);
 });
