@@ -445,7 +445,13 @@ fn a_shortlist_keeps_scored_builds_and_places_required_items() {
             include: &include,
             ..Default::default()
         };
-        assert!(!search(&b, &s, &req).builds.is_empty());
+        let result = search(&b, &s, &req);
+        assert!(
+            result.builds[0]
+                .loadout
+                .echo_instance_ids
+                .contains(&Some(item.instance_id))
+        );
     }
 }
 
