@@ -217,6 +217,10 @@ test("failed requests report typed errors and leave the session usable", () => {
     );
     session.loadAccount(JSON.stringify(account), [resonatorId]);
     assert.throws(() => session.start("{"), { code: "INVALID_JSON" });
+    assert.throws(() => session.start('{"kind":"typo"}'), {
+      code: "INVALID_FIELD",
+      path: "$",
+    });
     assert.throws(() => session.start('{"kind":"tune"}'), {
       code: "MISSING_FIELD",
     });
