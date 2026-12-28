@@ -4,7 +4,7 @@
 // 2026-12-26: Ported whole-step rounding and the post-stack cap to Rust.
 
 //! Resolve a checked scenario entry against candidate builds. The scenario owns timing.
-use crate::stats::{BuildStats, build_stats};
+use crate::stats::{BuildStats, build_stats, element_damage_key};
 use wuwakit_schema::{
     GameDataBundle, SolverEcho, SolverResonator, SolverUnlocks, SolverWeapon, StatKey, StatRoll,
     ValidationCode, ValidationError,
@@ -703,7 +703,7 @@ impl ResolvedHit<'_> {
         enemy: &wuwakit_schema::bundle::combat_constants::Enemy,
     ) -> Result<crate::HitDamage, crate::HitError> {
         use StatKey::*;
-        use wuwakit_schema::bundle::entities::{DamageCategory as Category, Element, ScalingStat};
+        use wuwakit_schema::bundle::entities::{DamageCategory as Category, ScalingStat};
         let HitKind::Damage { category, element } = self.row.kind else {
             return Err(crate::HitError::NotDamage);
         };
@@ -724,14 +724,7 @@ impl ResolvedHit<'_> {
                 return Err(crate::HitError::RequiresMechanic);
             }
         };
-        let elemental_bonus = stats[match element {
-            Element::Glacio => GlacioDmg,
-            Element::Fusion => FusionDmg,
-            Element::Electro => ElectroDmg,
-            Element::Aero => AeroDmg,
-            Element::Spectro => SpectroDmg,
-            Element::Havoc => HavocDmg,
-        }];
+        let elemental_bonus = stats[element_damage_key(element)];
         let multiplier = self.scaling.multiplier_pct / 100. * (1. + self.multiplier_increase);
         crate::hit(&crate::HitInput {
             character_level: self.character_level.into(),

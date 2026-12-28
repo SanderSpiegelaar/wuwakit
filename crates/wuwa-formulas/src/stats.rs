@@ -3,8 +3,20 @@
 use std::ops::{AddAssign, Index, IndexMut, SubAssign};
 use wuwakit_schema::{
     GameDataBundle, SolverEcho, SolverResonator, SolverWeapon, StatKey, StatKey::*, StatRoll,
-    ValidationCode, ValidationError,
+    ValidationCode, ValidationError, bundle::entities::Element,
 };
+
+/// Damage bonus stat matching a hit's element.
+pub fn element_damage_key(element: Element) -> StatKey {
+    match element {
+        Element::Glacio => GlacioDmg,
+        Element::Fusion => FusionDmg,
+        Element::Electro => ElectroDmg,
+        Element::Aero => AeroDmg,
+        Element::Spectro => SpectroDmg,
+        Element::Havoc => HavocDmg,
+    }
+}
 
 /// Flat points or fractions (8.6% is 0.086). Crit DMG and ER include their base multipliers.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
