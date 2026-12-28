@@ -217,7 +217,8 @@ export function solverClient(connect: (crash: () => void) => Connection) {
     }
     const [key, job] = first;
     const { worker } = active;
-    const current = () => queue.get(key)?.sequence === job.sequence;
+    const attempt = job.sequence;
+    const current = () => queue.get(key)?.sequence === attempt;
     try {
       const session = await worker.session();
       if (!current()) {
@@ -255,6 +256,31 @@ export function solverClient(connect: (crash: () => void) => Connection) {
     job.report(null);
     if (running) {
       active?.worker.cancel();
+      void pump();
+    }
+  }
+
+  function enqueue(key: string, job: Job) {
+    const first = queue.values().next().value;
+    queue.set(key, job);
+    // A Tune can be restarted between Rust steps. Never interrupt a search
+    // or import. Keep the original callback and abort handle for the retry.
+    const foreground = job.input.request?.kind !== "tune";
+    const interrupt = foreground && first?.input.request?.kind === "tune";
+    if (foreground) {
+      for (const [id, queued] of Array.from(queue)) {
+        if (queued.input.request?.kind === "tune") {
+          queue.delete(id);
+          queue.set(id, queued);
+        }
+      }
+    }
+    if (interrupt) {
+      sequence += 1;
+      first.sequence = sequence;
+      active?.worker.cancel();
+    }
+    if (interrupt || queue.size === 1) {
       void pump();
     }
   }
@@ -298,10 +324,7 @@ export function solverClient(connect: (crash: () => void) => Connection) {
               : Effect.succeed(value)
           ),
       };
-      queue.set(key, job);
-      if (queue.size === 1) {
-        void pump();
-      }
+      enqueue(key, job);
       return Effect.sync(() => remove(key, job));
     });
   }

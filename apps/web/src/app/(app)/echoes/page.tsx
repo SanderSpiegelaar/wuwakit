@@ -30,9 +30,13 @@ import { useBundle } from "@/game-data/use-bundle";
 import { api } from "../../../../../../convex/_generated/api";
 import type { EchoItem } from "../../../../../../packages/shared-types/src/generated/EchoItem";
 import type { Entity } from "../../../../../../packages/shared-types/src/generated/Entity";
+import type { Chances } from "./build-chance";
+import { BuildChance } from "./build-chance";
 import { useBag } from "./controls";
 import { Bars, EchoDetail, EchoIcon, Legend } from "./details";
 import { catalog, stat, substats } from "./display";
+import { unavailable } from "./next-tune";
+import { useChances } from "./use-chances";
 
 function useCatalog(kind: "echo" | "resonator" | "sonata") {
   const { results } = useAllPages(api.gameData.entitiesByKind, { kind });
@@ -93,13 +97,18 @@ function Inventory({
   resonators?: ReturnType<typeof catalog>;
 }) {
   const { loading } = useAccount();
+  const [selected, setSelected] = useState<string>();
+  const { chances, cost, updating, setVisible, retry } = useChances(selected);
   const { controls, matches, clear } = useBag(
     data,
     echoes,
     sonatas,
-    resonators
+    resonators,
+    chances
   );
-  const [selected, setSelected] = useState<string>();
+  const remaining = matches.filter(
+    (echo) => !chances.has(echo.instanceId)
+  ).length;
   const origin = useRef<{ button: HTMLButtonElement; pageY: number } | null>(
     null
   );
@@ -134,12 +143,14 @@ function Inventory({
         item ? (
           <EchoDetail
             bundleUrl={bundleUrl}
+            chance={chances.get(item.instanceId)}
             close={close}
             echoes={echoes}
             item={item}
             key={item.instanceId}
             resonators={resonators}
             sonatas={sonatas}
+            updating={updating}
           />
         ) : (
           <AnswerPanel>
@@ -154,6 +165,32 @@ function Inventory({
       }
     >
       {controls}
+      <div className="text-muted-foreground mb-4 grid gap-1 text-sm">
+        <p className="text-foreground font-medium">
+          Build chances · Echo cost limit {cost}
+        </p>
+        <p>
+          Only Augusta, Mortefi and Verina in the default scenario. Damage
+          hasn’t been checked against recorded hits.
+        </p>
+        {remaining > 0 && (
+          <p role="status">
+            {updating ? "Updating chances" : "Calculating chances"} ·{" "}
+            {remaining} left. Scroll to check more Echoes.
+          </p>
+        )}
+        {matches.some(
+          (echo) => chances.get(echo.instanceId) === unavailable
+        ) && (
+          <button
+            className="text-primary min-h-11 justify-self-start underline"
+            onClick={retry}
+            type="button"
+          >
+            Retry build chances
+          </button>
+        )}
+      </div>
       {matches.length > 0 && matches.length !== data.length && (
         <p className="mb-2 text-sm" role="status">
           {matches.length} matching {matches.length === 1 ? "Echo" : "Echoes"}
@@ -162,6 +199,7 @@ function Inventory({
       {matches.length ? (
         <Viewport
           bundleUrl={bundleUrl}
+          chances={chances}
           echoes={echoes}
           matches={matches}
           open={(id, button) => {
@@ -169,6 +207,8 @@ function Inventory({
             setSelected(id);
           }}
           selected={selected}
+          setVisible={setVisible}
+          updating={updating}
         />
       ) : (
         <EmptyState action={clear} title="No matching Echoes">
@@ -184,8 +224,12 @@ const columns = column.columns([
   column.accessor("mainStat", { header: "Main stat" }),
   column.accessor("level", { header: "Level" }),
   column.accessor("substats", { header: "Substats" }),
+  column.display({ id: "chance", header: "Chance of a better build" }),
 ]);
 function Viewport({
+  chances,
+  updating,
+  setVisible,
   matches,
   selected,
   echoes,
@@ -193,6 +237,9 @@ function Viewport({
   open,
 }: {
   matches: EchoItem[];
+  chances: Chances;
+  updating: boolean;
+  setVisible: (ids: string[]) => void;
   selected?: string;
   echoes: typeof empty;
   bundleUrl?: string;
@@ -279,6 +326,15 @@ function Viewport({
     }
   });
   const start = virtual.range?.startIndex ?? 0;
+  const end = virtual.range?.endIndex ?? -1;
+  const visibleIds = matches
+    .slice(start, end + 1)
+    .map((item) => item.instanceId)
+    .join(",");
+  useLayoutEffect(() => {
+    setVisible(visibleIds ? visibleIds.split(",") : []);
+    return () => setVisible([]);
+  }, [visibleIds, setVisible]);
   const keys: Record<string, number> = {
     ArrowDown: active < 0 ? start : active + 1,
     ArrowUp: active < 0 ? start : active - 1,
@@ -373,7 +429,7 @@ function Viewport({
                   </td>
                   <td className="text-foreground self-end text-[1.0625rem]">
                     <button
-                      aria-describedby={`stats-${index} level-${index} rolls-${index}`}
+                      aria-describedby={`stats-${index} level-${index} rolls-${index} chance-${index}`}
                       aria-expanded={selected === row.id}
                       className="hover:text-primary text-left font-semibold after:absolute after:inset-0 focus-visible:outline-none"
                       onClick={(event) => open(row.id, event.currentTarget)}
@@ -394,12 +450,27 @@ function Viewport({
                   </td>
                   <td
                     className="col-start-3 row-start-1 row-end-4 min-[701px]:col-start-4 min-[701px]:row-end-3"
-                    id={`rolls-${index}`}
+                    id={`rolls-${index} chance-${index}`}
                   >
                     <span className={item.substats ? "sr-only" : "text-sm"}>
                       {substats(item.substats)}
                     </span>
                     <Bars rolls={item.substats} />
+                  </td>
+                  <td
+                    className="col-span-full mt-1 text-sm min-[701px]:col-start-2"
+                    id={`chance-${index}`}
+                  >
+                    {row.id === selected &&
+                    item.substats?.length !== 5 &&
+                    typeof chances.get(row.id) === "string" ? (
+                      "Chance unavailable"
+                    ) : (
+                      <BuildChance
+                        updating={updating}
+                        value={chances.get(row.id)}
+                      />
+                    )}
                   </td>
                 </tr>
               </Fragment>

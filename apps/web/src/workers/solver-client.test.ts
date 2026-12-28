@@ -170,3 +170,46 @@ test("tuning odds leave a running search on the same step", async () => {
   expect(await first).toEqual(done);
   expect(worker.start).toHaveBeenCalledOnce();
 });
+
+test("foreground work interrupts a Tune and retries it after the cursor is free", async () => {
+  const { client, first, worker, registry, resolveStep } = await fixture();
+  const review = { ...input, request: null };
+  const foreground = Effect.runPromise(
+    client.solve("import", patch, review, registry)
+  );
+  await foreground;
+  resolveStep({ result: { outcome: "noTuningData" }, gaps: [] });
+  expect(await first).toEqual(done);
+  expect(worker.cancel).toHaveBeenCalledOnce();
+  expect(worker.start.mock.calls).toEqual([[input], [review], [input]]);
+});
+
+test("a queued import passes a waiting Tune without cancelling the active build", async () => {
+  const search = {
+    kind: "search" as const,
+    resonatorId: 1306,
+    scenario: null,
+    stage: null,
+    costLimit: 12,
+    energyRegenFloorPct: null,
+    critRateFloorPct: null,
+    include: [],
+    exclude: [],
+    shortlist: 16,
+  };
+  const { client, worker, registry, resolveStep, first } =
+    await fixture(search);
+  const tune = Effect.runPromise(client.solve("bag", patch, input, registry));
+  const review = { ...input, request: null };
+  const inspect = Effect.runPromise(
+    client.solve("review", patch, review, registry)
+  );
+  resolveStep(done);
+  await Promise.all([first, tune, inspect]);
+  expect(worker.cancel).not.toHaveBeenCalled();
+  expect(worker.start.mock.calls).toEqual([
+    [{ ...input, request: search }],
+    [review],
+    [input],
+  ]);
+});

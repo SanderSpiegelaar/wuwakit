@@ -4,10 +4,7 @@ import type { GameDataBundle } from "../../../../../../packages/shared-types/src
 export const unavailable = "Tuning chances unavailable.";
 const crit = ["crit_rate", "crit_dmg"] as const;
 
-export function nextTune(
-  item: EchoItem,
-  bundle: GameDataBundle | null | undefined
-) {
+export function missingTuneData(item: EchoItem) {
   const { rarity, level, substats } = item;
   if (rarity === undefined) {
     return "We need this Echo’s rarity to calculate a chance.";
@@ -24,7 +21,17 @@ export function nextTune(
     return "We need this Echo’s level to calculate a chance.";
   }
   if (!substats) {
-    return "We need the missing substats to calculate a chance.";
+    return "We need the missing substats to compare builds.";
+  }
+}
+export function nextTune(
+  item: EchoItem,
+  bundle: GameDataBundle | null | undefined
+) {
+  const reason = missingTuneData(item);
+  const { level, substats } = item;
+  if (reason !== undefined || level === undefined || !substats) {
+    return reason;
   }
   if (!bundle) {
     return bundle === null ? unavailable : undefined;
