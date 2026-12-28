@@ -300,7 +300,7 @@ test("page through possible matches to update an existing copy", async ({
   });
   const matches = page.getByRole("button", { name: "Match copy" });
   await expect(matches).toHaveCount(50);
-  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
   await expect(matches).toHaveCount(1);
   await page.getByRole("button", { name: "Match copy 51" }).click();
   await save(page);
