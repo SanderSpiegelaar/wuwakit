@@ -345,12 +345,18 @@ impl<'a> MultiSearch<'a> {
         if self.teams.iter().any(|t| t.current.is_none()) {
             return Ok(());
         }
-        // Zero moves keeps every worn item and the main slot. Their owners are distinct.
-        for (member, pick) in self.members.iter().zip(&mut self.picks) {
-            let Some(index) = member.list.iter().position(|c| c.moves == 0) else {
+        // Match the loadout itself. Keeping an Echo with an unknown slot counts as a move.
+        for i in 0..self.members.len() {
+            let current = self.legal_current(i)?;
+            let Some(pick) = current.and_then(|current| {
+                self.members[i]
+                    .list
+                    .iter()
+                    .position(|c| c.loadout == current.loadout)
+            }) else {
                 return Ok(());
             };
-            *pick = index;
+            self.picks[i] = pick;
         }
         self.consider()
     }

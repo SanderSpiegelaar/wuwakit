@@ -10,6 +10,7 @@ import equipment from "../samples/equipment/4.0.json";
 import rows from "../samples/resonators/rows.json";
 import { normalizeKits } from "./effects";
 import { normalizeEquipmentEffects } from "./equipment";
+import { names } from "./resonator-names-fixture";
 import { normalizeResonators } from "./resonators";
 import type { References } from "./scenarios";
 import { normalizeScenarios } from "./scenarios";
@@ -53,11 +54,6 @@ const echoes = new Map([
     },
   ],
 ]);
-const names = new Map([
-  ["RoleInfo_1306_Name", "Augusta"],
-  ["RoleInfo_1204_Name", "Mortefi"],
-  ["RoleInfo_1503_Name", "Verina"],
-]);
 const { resonators } = Effect.runSync(normalizeResonators(rows, names));
 const kits = Effect.runSync(
   normalizeKits(resonators, damage, new Map(Object.entries(english)))
@@ -89,7 +85,6 @@ if (!(scenario && timeline)) {
   throw new Error("Missing scenario");
 }
 
-/** Chain node of an effect, or 0. The totals below are for S0. */
 const all = [...kits.flatMap((r) => r.entity.effects), ...refs.equipment];
 const effect = (id: string) => all.find((e) => e.id === id);
 const s0 = (id: string) => effect(id)?.source.kind !== "resonance_chain";
@@ -110,6 +105,12 @@ function totals(hits = scenario?.hits ?? []) {
       (sums[key] ?? 0) + (row.levels[0]?.multiplierPct ?? Number.NaN) * count;
   };
   for (const { resonatorId, hit, count, activeBuffs } of hits) {
+    if (
+      hit.kind === "main_echo" &&
+      hit.echoId !== echoes.get(resonatorId)?.id
+    ) {
+      throw new Error(`Wrong main Echo ${hit.echoId} for ${resonatorId}`);
+    }
     add(
       resonatorId,
       hit.kind === "main_echo"
@@ -318,6 +319,37 @@ test.each([
 ])("refuses %s", (_label, input) => {
   expect(() => run(input)).toThrow();
 });
+test("refuses stack frames that do not increase", () => {
+  const windows = content.windows.map((w) =>
+    w.effectId === "augusta-crown"
+      ? {
+          ...w,
+          stacksFrom: [
+            [276, 1],
+            [840, 4],
+            [733, 2],
+          ],
+        }
+      : w
+  );
+  expect(() => run({ ...content, windows })).toThrow("stack frames");
+  const locked = content.windows.map((w) =>
+    w.effectId === "weapon-21010046-def_ignore-heavy" && w.withoutInherentSkill
+      ? {
+          ...w,
+          withoutInherentSkill: {
+            ...w.withoutInherentSkill,
+            stacksFrom: [
+              [733, 1],
+              [733, 2],
+            ],
+          },
+        }
+      : w
+  );
+  expect(() => run({ ...content, windows: locked })).toThrow("stack frames");
+});
+
 test.each([1_306_210_201, 1_306_311_202, 1_306_420_203, 1_306_690_201])(
   "refuses Augusta's stronger row %i",
   (hitId) => {

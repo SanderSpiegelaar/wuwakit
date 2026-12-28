@@ -17,16 +17,6 @@ The guides say what to build. The tickets split that work and never override a g
 
 DESK-12 was merged into DESK-11. SOLV-26 is blocked until a source for Tacet Field drop rates exists.
 
-## Ready now
-
-These need no other ticket. Start with the first two.
-
-1. **PLAT-01**, then **PLAT-02**: can the HUD sit over the real game on Windows? This is the largest unknown.
-2. **CORE-01**: 138 other tickets depend on it.
-3. **DESK-01**: check the Convene history request early, because Kuro can change it.
-4. **DATA-01**, **DATA-02**, **SOLV-01**, and **BACK-01**: the other starting points of Phase 1.
-5. **VIS-01** and **DESK-02**: small preparation work.
-
 ## Longest chain per phase
 
 A delay in one of these delays the phase. Other tickets can run beside them.
@@ -51,7 +41,7 @@ Each row blocks the tickets named in it. The tickets describe the steps.
 - [x] Run the overlay check on a Windows PC with the game, about 30 minutes (PLAT-02).
 - [x] Create a Convex dev deployment and its deploy key (BACK-01).
 - [x] Create the Discord and Google sign-in apps (BACK-02).
-- [ ] List the weapon, Sonata, and main-slot Echo of the Augusta, Mortefi, and Verina builds (DATA-09).
+- [x] List the weapon, Sonata, and main-slot Echo of the Augusta, Mortefi, and Verina builds ([DATA-09](data.md)).
 - [x] Approve the rotation, floors, and weights (DATA-10).
 - [ ] Record the listed single hits with the enemy's name and Defense Level (VIS-02).
 - [ ] Create the R2 bucket and connect `cdn.wuwakit.com` (DATA-13).

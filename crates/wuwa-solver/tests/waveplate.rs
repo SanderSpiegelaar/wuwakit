@@ -1,9 +1,9 @@
 use wuwakit_schema::{
-    GameDataBundle, MaterialBalance,
+    GameDataBundle, MaterialBalance, ValidationCode,
     bundle::{
         entities::Forte,
         upgrade_costs::{ExpKind, SynthesisRecipe, UpgradeCost, UpgradeTarget},
-        yields::MaterialYield,
+        yields::{ActivityYield, MaterialYield},
     },
     parse_bundle,
 };
@@ -158,6 +158,140 @@ fn another_owned_exp_item_never_raises_the_cost() {
         assert_eq!(result.cost, Cost::Estimated { waveplates: 0 });
         assert_eq!(result.requirements, [item(2, 3150), item(9, 3)]);
     }
+}
+
+fn exp_fixture(exp: u32, large_fee: u32) -> (GameDataBundle, UpgradeCost) {
+    let (mut b, mut step) = fixture();
+    step.materials.clear();
+    step.shell_credits = 0;
+    step.exp = exp;
+    let size = |item_id, exp_per_item, fee| {
+        let mut i = b.upgrade_costs.exp_items[0].clone();
+        (i.item_id, i.exp_per_item, i.shell_credits_per_item) = (item_id, exp_per_item, Some(fee));
+        i
+    };
+    b.upgrade_costs.exp_items = vec![size(7, 1000, 350), size(9, 3000, large_fee)];
+    (b, step)
+}
+
+fn activity(
+    b: &GameDataBundle,
+    activity_id: u32,
+    waveplates_per_run: u16,
+    drops: &[(u32, f64)],
+) -> ActivityYield {
+    let mut activity = b.yields[0].clone();
+    (activity.activity_id, activity.waveplates_per_run) = (activity_id, waveplates_per_run);
+    activity.drops = drops
+        .iter()
+        .map(|&(item_id, expected_quantity_per_run)| MaterialYield {
+            item_id,
+            expected_quantity_per_run,
+            source: "fixture".into(),
+        })
+        .collect();
+    activity
+}
+
+#[test]
+fn mixed_exp_drops_are_priced_by_their_combined_exp() {
+    let (mut b, step) = exp_fixture(4000, 1050);
+    b.yields = vec![activity(&b, 8, 40, &[(7, 1.), (9, 1.)])];
+    let result = estimate(&b, &step, &[item(2, 10_000)]).unwrap();
+    // One 40-Waveplate run drops both sizes for 4000 EXP.
+    assert_eq!(result.cost, Cost::Estimated { waveplates: 40 });
+    assert_eq!(result.runs, [(8, 1)].into());
+    assert_eq!(result.requirements, [item(2, 1400), item(7, 1), item(9, 1)]);
+}
+
+#[test]
+fn an_exp_mix_is_chosen_by_the_cost_of_the_whole_step() {
+    let (mut b, step) = exp_fixture(4000, 1050);
+    // The other activity also pays the credits.
+    for id in [1, 10] {
+        b.yields = vec![
+            activity(&b, 8, 40, &[(7, 1.), (9, 1.)]),
+            activity(&b, id, 40, &[(9, 2.), (2, 4000.)]),
+        ];
+        let result = estimate(&b, &step, &[]).unwrap();
+        assert_eq!(result.cost, Cost::Estimated { waveplates: 40 });
+        assert_eq!(result.runs, [(id, 1)].into());
+    }
+}
+
+#[test]
+fn an_exp_mix_keeps_the_activity_that_made_it_cheap() {
+    let (mut b, step) = exp_fixture(4000, 1050);
+    b.yields = vec![
+        activity(&b, 8, 40, &[(7, 1.), (9, 1.)]),
+        activity(&b, 10, 30, &[(7, 1.)]),
+        activity(&b, 11, 30, &[(9, 1.)]),
+        activity(&b, 12, 40, &[(9, 2.)]),
+    ];
+    let result = estimate(&b, &step, &[item(2, 10_000)]).unwrap();
+    assert_eq!(result.cost, Cost::Estimated { waveplates: 40 });
+}
+
+#[test]
+fn equal_exp_mixes_use_the_payable_fee() {
+    let (mut b, step) = exp_fixture(3000, 1100);
+    b.yields = vec![activity(&b, 8, 40, &[(7, 3.), (9, 1.)])];
+    let result = estimate(&b, &step, &[item(2, 1050)]).unwrap();
+    assert_eq!(result.cost, Cost::Estimated { waveplates: 40 });
+}
+
+#[test]
+fn farmed_exp_only_uses_the_owned_items_it_needs() {
+    let (mut b, step) = exp_fixture(6000, 1050);
+    b.yields = vec![activity(&b, 8, 40, &[(7, 1.), (9, 1.)])];
+    let balances = [item(2, 2100), item(7, 1), item(9, 1)];
+    let result = estimate(&b, &step, &balances).unwrap();
+    // Two large items are enough. Using the small ones too would cost more credits.
+    assert_eq!(result.cost, Cost::Estimated { waveplates: 40 });
+    assert_eq!(result.requirements, [item(2, 2100), item(9, 2)]);
+}
+
+#[test]
+fn an_unused_activity_with_unsupported_precision_is_ignored() {
+    let (mut b, mut step) = fixture();
+    step.materials = vec![item(7, 1)];
+    b.yields = vec![
+        activity(&b, 8, 40, &[(7, 1.)]),
+        activity(&b, 10, 40, &[(9, 1e-20)]),
+    ];
+    let result = estimate(&b, &step, &[]).unwrap();
+    assert_eq!(result.cost, Cost::Estimated { waveplates: 40 });
+}
+
+#[test]
+fn positive_decimal_yield_keeps_its_material_source() {
+    let (mut b, mut step) = fixture();
+    step.materials = vec![item(7, 1)];
+    b.yields[0].sample_size = 400;
+    b.yields[0].drops = vec![MaterialYield {
+        item_id: 7,
+        expected_quantity_per_run: 0.0038910505836575876,
+        source: "fixture".into(),
+    }];
+    let result = estimate(&b, &step, &[]).unwrap();
+    assert_eq!(result.cost, Cost::Estimated { waveplates: 10_280 });
+    assert_eq!(result.runs, [(8, 257)].into());
+}
+
+#[test]
+fn unsupported_yield_precision_is_reported() {
+    let (mut b, mut step) = fixture();
+    step.materials = vec![item(7, 1)];
+    b.yields[0].sample_size = 400;
+    b.yields[0].drops = vec![MaterialYield {
+        item_id: 7,
+        expected_quantity_per_run: 1e-20,
+        source: "fixture".into(),
+    }];
+    let error = estimate(&b, &step, &[]).unwrap_err();
+    assert_eq!(error.code, ValidationCode::InvalidField);
+    assert_eq!(error.path, "yields");
+    assert_eq!(error.message, "Unsupported yield precision");
 }
 
 #[test]

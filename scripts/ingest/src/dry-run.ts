@@ -9,14 +9,19 @@ import { FetchHttpClient } from "effect/http";
 import type { GameDataBundle } from "../../../packages/shared-types/src/generated/GameDataBundle";
 import patch from "../patch.json";
 import { assemble, BundleError } from "./bundle";
-import { checkRows, compareBundles, serialize, validate } from "./bundle-check";
+import {
+  checkRows,
+  compareBundles,
+  maxBundleBytes,
+  serialize,
+  validate,
+} from "./bundle-check";
 import { cache, loadTables } from "./cache";
 import { iconPlan, resolveIcons } from "./icons";
+import { versionPattern } from "./publish";
 import { fetchPatch } from "./upstream";
 
-const version = Schema.String.check(
-  Schema.isPattern(/^\d+\.\d+\.\d+-[1-9]\d*$/u)
-);
+const version = Schema.String.check(Schema.isPattern(versionPattern));
 const config = Schema.decodeUnknownEffect(
   Schema.Struct({
     version,
@@ -49,6 +54,10 @@ await Effect.gen(function* () {
   );
   yield* Effect.logInfo("Icon resolution ms", performance.now() - start);
   const json = serialize(bundle);
+  const bytes = Buffer.byteLength(json);
+  if (bytes > maxBundleBytes) {
+    return yield* new BundleError({ message: "Bundle exceeds 64 MiB" });
+  }
   yield* checkRows(bundle, json);
   yield* validate(json);
   let changes: Effect.Success<ReturnType<typeof compareBundles>> | null = null;
@@ -63,7 +72,6 @@ await Effect.gen(function* () {
       settings.removedEntities
     );
   }
-  const bytes = Buffer.byteLength(json);
   const gzipBytes = gzipSync(json).length;
   const sections = Object.entries({
     ...bundle.entities,

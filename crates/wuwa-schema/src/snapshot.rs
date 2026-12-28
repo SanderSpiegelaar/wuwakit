@@ -39,7 +39,7 @@ pub struct UnknownField {
 #[serde(rename_all = "camelCase")]
 pub struct SolverSnapshot {
     pub resonators: Vec<SolverResonator>,
-    /// Every account record, also when it was not requested or is incomplete.
+    /// Includes incomplete and unrequested Resonators, excluding duplicate IDs.
     pub unlocks: Vec<SolverUnlocks>,
     pub echoes: Vec<SolverEcho>,
     pub weapons: Vec<SolverWeapon>,
@@ -176,18 +176,17 @@ impl SolverSnapshot {
         let mut issues = Vec::new();
         let mut resonators = Vec::new();
         let repeated = duplicates(requested.iter().copied());
+        let duplicate_accounts = duplicates(account.resonators.iter().map(|r| r.resonator_id));
         for id in requested.iter().copied().collect::<BTreeSet<_>>() {
             let mut fields = Fields {
                 record: SnapshotRecord::Resonator(id),
                 issues: &mut issues,
             };
-            let mut matches = account.resonators.iter().filter(|r| r.resonator_id == id);
-            let state = matches.next();
-            if repeated.contains(&id) || matches.next().is_some() {
+            if repeated.contains(&id) || duplicate_accounts.contains(&id) {
                 fields.report("resonatorId", DuplicateResonator);
                 continue;
             }
-            let Some(r) = state else {
+            let Some(r) = account.resonators.iter().find(|r| r.resonator_id == id) else {
                 fields.report(
                     "resonatorId",
                     if bundle.entities.resonators.iter().any(|r| r.id == id) {
@@ -243,11 +242,10 @@ impl SolverSnapshot {
             });
         }
         let blocked = !issues.is_empty();
-        let repeated = duplicates(account.resonators.iter().map(|r| r.resonator_id));
         let mut unlocks: Vec<_> = account
             .resonators
             .iter()
-            .filter(|r| !repeated.contains(&r.resonator_id))
+            .filter(|r| !duplicate_accounts.contains(&r.resonator_id))
             .map(|r| SolverUnlocks {
                 resonator_id: r.resonator_id,
                 resonance_chain: r.resonance_chain.filter(|&n| n <= 6),

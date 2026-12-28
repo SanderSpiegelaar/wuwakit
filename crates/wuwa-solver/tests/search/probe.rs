@@ -331,7 +331,6 @@ fn required_items_and_rankings() {
     }
     eprintln!("required: found {found} missed {misses} worst {worst:.2}% slowest {slowest:.2}s");
     assert!(misses == 0 && worst <= 0.5);
-    // Ranked lists never lose a build that a shorter list returns.
     for seed in 10..13 {
         let s = bag(&b, 500, seed);
         let lists = [1, 5, 64].map(|top| {
@@ -341,6 +340,13 @@ fn required_items_and_rankings() {
             };
             run(&s, AUGUSTA, &req, LIMIT)
         });
+        assert!(!lists[0].0.builds.is_empty());
+        for i in 1..lists.len() {
+            let longer = &lists[i].0.builds;
+            for build in &lists[i - 1].0.builds {
+                assert!(longer.iter().any(|other| other.loadout == build.loadout));
+            }
+        }
         let mean = |i: usize| {
             let builds: &Vec<_> = &lists[i].0.builds;
             builds.iter().map(|b| b.score).sum::<f64>() / builds.len() as f64

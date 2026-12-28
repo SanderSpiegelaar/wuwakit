@@ -124,7 +124,7 @@ pub(super) fn build(dir: &Path, prefix: &str) -> Result<(), Box<dyn Error>> {
             sha256: template_hash,
         }),
         models: vec![ScannerModel {
-            name: "en_PP-OCRv5_mobile_rec_onnx".into(),
+            name: wuwakit_vision::ocr::OCR_NAME.into(),
             version: "3fafbc3b5dcf93dd72add9f48368be8a3a2cd33b".into(),
             url: format!("{prefix}{MODEL_HASH}/inference.onnx"),
             sha256: MODEL_HASH.into(),

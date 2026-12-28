@@ -337,7 +337,7 @@ WEB-05, WEB-22, and WEB-23 do not depend on the dashboard. Start them early, bec
 - Accept a file or pasted text, run the [WOS converters](../core/account.md#interchange) in the worker, and pass the result to the review.
 - Export the current account or one build in each supported format. List what the target format cannot hold before the download.
 - Set a size limit before parsing. Show Rust validation errors with the path of the bad field.
-- Offer an external format only when CORE has a mapping based on real samples. That question is still Open.
+- Offer an external format only when CORE has a mapping based on real samples. The [interchange guide](../core/interchange-formats.md) records the verified versioned mappings and their limitations.
 
 **Done when.**
 - `e2e/json-import.spec.ts` exports a build, imports it into an empty local account, and gets equal records, including duplicate copies and owners.

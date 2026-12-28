@@ -12,7 +12,10 @@ use std::{
 use wuwakit_schema::{
     GameDataBundle, LatestManifest, ScannerManifest, parse_bundle, parse_manifest,
 };
-use wuwakit_vision::{model_store, ocr::Ocr};
+use wuwakit_vision::{
+    model_store,
+    ocr::{OCR_NAME, Ocr},
+};
 
 const INDEX_LIMIT: usize = 64 * 1024;
 const DATA_LIMIT: usize = 64 * 1024 * 1024;
@@ -21,7 +24,6 @@ const INDEX: &str = "latest.json";
 const DATA: &str = "game-data.json";
 const SCANNER: &str = "scanner-manifest.json";
 const MODEL: &str = "ocr.onnx";
-const OCR_NAME: &str = "en_PP-OCRv5_mobile_rec_onnx";
 
 pub struct Patch {
     pub version: String,
@@ -219,8 +221,13 @@ async fn update(root: &Path, base: &Url, current: Option<&Patch>) -> Result<Opti
     }
     let mut patch = load(stage.to_owned(), &info.version)?;
     let dir = root.join(&info.version);
+    let exists = dir.symlink_metadata().is_ok();
+    ensure!(
+        !exists || owned_patch(&dir)?,
+        "Refusing to replace a patch directory WuWaKit does not own"
+    );
     let stage = staging.keep();
-    if dir.symlink_metadata().is_ok() {
+    if exists {
         // Move the old copy aside. `restore` brings it back if the next step does not happen.
         let mut aside = stage.clone().into_os_string();
         aside.push("-old");
@@ -229,6 +236,26 @@ async fn update(root: &Path, base: &Url, current: Option<&Patch>) -> Result<Opti
     fs::rename(stage, &dir)?;
     patch.dir = dir;
     Ok(Some(patch))
+}
+
+/// A model download that never finished: `.tmp` and six random characters, as `tempfile` names it.
+fn partial(name: &str) -> bool {
+    name.strip_prefix(".tmp")
+        .is_some_and(|id| id.len() == 6 && id.bytes().all(|b| b.is_ascii_alphanumeric()))
+}
+
+/// Whether a folder may be moved aside. A damaged marker still counts, or the patch could never
+/// be repaired. Deleting needs an intact one, see `remove_patch`.
+fn owned_patch(dir: &Path) -> Result<bool> {
+    if !dir.symlink_metadata()?.is_dir() {
+        return Ok(false);
+    }
+    // A cleanup that stopped after the marker left an empty folder.
+    Ok(fs::read_dir(dir)?.next().is_none()
+        || dir
+            .join(OWNER)
+            .symlink_metadata()
+            .is_ok_and(|m| m.is_file()))
 }
 
 fn remove_patch(dir: &Path, version: &str) -> Result<()> {
@@ -242,9 +269,10 @@ fn remove_patch(dir: &Path, version: &str) -> Result<()> {
         let name = entry.file_name();
         ensure!(
             entry.file_type()?.is_file()
-                && ([DATA, SCANNER, MODEL, INDEX, OWNER].iter().any(|n| name == *n)
-                    // A model download that never finished.
-                    || name.to_string_lossy().starts_with(".tmp")),
+                && ([DATA, SCANNER, MODEL, INDEX, OWNER]
+                    .iter()
+                    .any(|n| name == *n)
+                    || name.to_str().is_some_and(partial)),
             "Unrecognized patch contents"
         );
         files.push(name);

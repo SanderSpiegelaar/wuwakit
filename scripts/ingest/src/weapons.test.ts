@@ -114,7 +114,7 @@ test("reports hidden weapons and incomplete ranks without shifting the remaining
     normalizeWeapons({ ...raw, "weapon/weaponconf": config }, texts)
   );
   expect(output.skipped).toEqual([first.ItemId]);
-  expect(output.missingIcons).toEqual([second.ItemId]);
+  expect(output.weapons[0]?.entity.assetKeys).toEqual([]);
   expect(output.incomplete).toEqual([
     { id: second.ItemId, rank: 5, parameterIndex: 0, remaining: ["1"] },
   ]);

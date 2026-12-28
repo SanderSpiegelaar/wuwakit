@@ -187,16 +187,14 @@ impl<'a> Improve<'a> {
             .filter(|e| request.include.contains(&e.instance_id))
             .collect();
         let spent = self.required.iter().map(|e| u32::from(e.cost)).sum::<u32>();
-        self.free = 5_u32
-            .saturating_sub(self.required.len() as u32)
-            .min(u32::from(request.cost_limit).saturating_sub(spent));
+        let budget = u32::from(request.cost_limit).saturating_sub(spent);
+        self.free = 5_u32.saturating_sub(self.required.len() as u32).min(budget);
         // At most about a million layouts per weapon. One free slot tries every Echo.
         let cap = match self.free {
             0 | 1 => usize::MAX,
             2 => 600,
             _ => 100,
         };
-        let budget = u32::from(request.cost_limit).saturating_sub(spent);
         let mut lists = Vec::new();
         for cost in [1, 3, 4].into_iter().filter(|&c| u32::from(c) <= budget) {
             let keys: [fn(&Rated) -> f64; 3] = [|r| r.score, |r| r.floor[0], |r| r.floor[1]];
@@ -451,23 +449,20 @@ impl<'a> Improve<'a> {
             }
         }
         if let Some(&item) = self.required.first() {
-            let mut placed = std::collections::BTreeMap::new();
+            let mut placed = Vec::new();
             for &(shape, slots) in &self.plans {
                 if slots.contains(&item) {
-                    placed.insert((shape, slots.map(|e| e.instance_id)), slots);
+                    placed.push((shape, slots));
                     continue;
                 }
                 for i in 0..5 {
                     let mut other = slots;
                     other[i] = item;
                     other[1..].sort_unstable_by_key(|e| e.instance_id);
-                    placed.insert((shape, other.map(|e| e.instance_id)), other);
+                    placed.push((shape, other));
                 }
             }
-            self.plans = placed
-                .into_iter()
-                .map(|((shape, _), slots)| (shape, slots))
-                .collect();
+            self.plans = placed;
         }
         self.plans
             .retain(|(_, s)| s.iter().map(|e| e.cost).sum::<u8>() <= scorer.request.cost_limit);

@@ -265,7 +265,6 @@ fn crit_overflow_floors_after_all_rate_bonuses_and_caps() {
 #[test]
 fn crit_overflow_counts_a_step_reached_exactly() {
     let (mut b, s, h) = fixture();
-    b.entities.resonators[0].entity.effects.clear();
     let base = single(&b, &s, &h).stats.stats;
     let rate = |value| {
         effect(

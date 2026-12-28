@@ -1,25 +1,12 @@
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
 import { Effect } from "effect";
 import { IDBFactory, IDBObjectStore } from "fake-indexeddb";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import {
-  initSync,
-  Session,
-} from "../../../../crates/wuwa-wasm/pkg/wuwakit_wasm.js";
 import fixture from "../../../../tests/golden/bundle/valid.json";
+import { Session } from "../../e2e/wasm";
 import type { Patch } from "./cache";
 import { readCache } from "./cache";
 import { BundleWorker, loader } from "./load";
-
-initSync({
-  module: readFileSync(
-    new URL(
-      "../../../../crates/wuwa-wasm/pkg/wuwakit_wasm_bg.wasm",
-      import.meta.url
-    )
-  ),
-});
 
 function release(version: string, schema = fixture.requiredWosSchemaVersion) {
   const body = JSON.stringify(

@@ -1,20 +1,16 @@
 use super::{
-    ColorEncoding, Frame, Label, Path, PixelFormat, Result, decode, files,
+    Label, Path, Result, decode, files,
     icons::{ACTIVE, BUNDLE},
     media,
 };
 use wuwakit_schema::WeaponObservation;
-use wuwakit_vision::{ocr::Ocr, screens::weapon::read};
+use wuwakit_vision::screens::weapon::read;
 
 #[test]
 fn weapon_panels() -> Result<()> {
-    let Some(model) = std::env::var_os("OCR_MODEL") else {
+    let Some(mut ocr) = super::echo_bag::Reader::load()?.map(|r| r.ocr) else {
         return Ok(());
     };
-    let mut ocr = Ocr::load(
-        Path::new(&model),
-        "b5f833dfc5d0eb71da397b4efa06ebeee9b431b690a47d6af40d77d8eabc557f",
-    )?;
     let mut paths = Vec::new();
     files(
         Path::new("../../fixtures/golden"),
@@ -52,7 +48,7 @@ fn weapon_panels() -> Result<()> {
             let other =
                 decode(media(&png.with_file_name("weapon_4star_r5_unequipped.png"))?.unwrap())?;
             let other = other.rgb8();
-            let (w, h) = frame.size();
+            let (w, _) = frame.size();
             let rover = decode(media(&png.with_file_name("echo_ocr_flat_vs_pct.png"))?.unwrap())?;
             let rover = rover.rgb8();
             let unknown = WeaponObservation {
@@ -78,15 +74,7 @@ fn weapon_panels() -> Result<()> {
                         pixels[range].fill(0)
                     }
                 }
-                let changed = Frame::new(
-                    w,
-                    h,
-                    w * 3,
-                    PixelFormat::Rgb8,
-                    ColorEncoding::Srgb,
-                    frame.timestamp(),
-                    pixels,
-                )?;
+                let changed = super::screen::changed(&frame, pixels)?;
                 assert_eq!(
                     read(&changed, &mut ocr, &ACTIVE, &BUNDLE)?,
                     expected,

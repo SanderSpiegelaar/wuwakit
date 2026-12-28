@@ -1,5 +1,10 @@
 {
   "$schema": "https://turbo.build/schema.json",
+  "globalDependencies": [
+    "convex/**",
+    "packages/*/src/**",
+    "tsconfig.base.json"
+  ],
   "tasks": {
     "build": {
       "inputs": [

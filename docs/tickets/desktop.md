@@ -2,7 +2,7 @@
 
 These tickets cover `crates/wuwa-desktop` and `crates/wuwa-logs`: the main window, local storage, sync client, Convene import, HUD, and tray. Recognition belongs to VIS, matching rules to CORE, tuning math to SOLV, and packaging to PLAT.
 
-Today `wuwa-desktop` opens one GPUI window with a label, and `wuwa-logs` is empty. Library facts below were checked on 26 December 2026 against `gpui-kit` 1.1.0 (GPUI 0.3.0), `rusqlite` 0.44.0, `keyring` 4.2.0, `tray-icon` 0.29.0, and `global-hotkey` 0.11.0.
+Library facts below were checked on 26 December 2026 against `gpui-kit` 1.1.0 (GPUI 0.3.0), `rusqlite` 0.44.0, `keyring` 4.2.0, `tray-icon` 0.29.0, and `global-hotkey` 0.11.0.
 
 | ID | Title | Phase | Size | Needs |
 | --- | --- | --- | --- | --- |

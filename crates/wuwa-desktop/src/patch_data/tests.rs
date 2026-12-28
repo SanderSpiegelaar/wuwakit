@@ -202,6 +202,54 @@ async fn prune_only_owned_versions_and_recover_corrupt_active() -> Result<()> {
 }
 
 #[tokio::test]
+async fn foreign_directory_is_not_replaced() -> Result<()> {
+    let local = tempfile::tempdir()?;
+    let root = local.path().join("wuwakit/patches");
+    let foreign = root.join(FIRST);
+    fs::create_dir_all(&foreign)?;
+    fs::write(foreign.join(DATA), BUNDLE)?;
+    let paths = Paths::acquire(local.path())?;
+    let err = serve(&paths, FIRST, BUNDLE, Bundle, FILES)
+        .await
+        .err()
+        .unwrap();
+    assert!(err.to_string().contains("does not own"));
+    assert_eq!(fs::read(foreign.join(DATA))?, BUNDLE);
+    assert_eq!(fs::read_dir(&root)?.count(), 1);
+    assert_eq!(Store::open(&paths).await?.versions().await?, (None, None));
+    Ok(())
+}
+
+#[tokio::test]
+async fn a_damaged_marker_does_not_block_a_reinstall() -> Result<()> {
+    let local = tempfile::tempdir()?;
+    install(local.path(), FIRST).await?;
+    let root = local.path().join("wuwakit/patches");
+    fs::write(root.join(FIRST).join(OWNER), "")?;
+    install(local.path(), FIRST).await?;
+    assert_eq!(fs::read(root.join(FIRST).join(OWNER))?, FIRST.as_bytes());
+    Ok(())
+}
+
+#[tokio::test]
+async fn replacing_a_patch_never_deletes_a_file_it_did_not_write() -> Result<()> {
+    let local = tempfile::tempdir()?;
+    install(local.path(), FIRST).await?;
+    let root = local.path().join("wuwakit/patches");
+    fs::write(root.join(FIRST).join(".tmp-personal-notes"), "notes")?;
+    let paths = Paths::acquire(local.path())?;
+    let all = ["/api/manifest/latest", "/data", "/scanner"];
+    let patch = serve(&paths, FIRST, BUNDLE, Scanner, &all).await?;
+    assert!(patch.scanner.is_some());
+    let mut notes = Vec::new();
+    for entry in fs::read_dir(&root)? {
+        notes.extend(fs::read(entry?.path().join(".tmp-personal-notes")));
+    }
+    assert_eq!(notes, [b"notes"]);
+    Ok(())
+}
+
+#[tokio::test]
 async fn late_manifest_is_fetched_and_keeps_the_rollback_version() -> Result<()> {
     let local = tempfile::tempdir()?;
     install(local.path(), FIRST).await?;

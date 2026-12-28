@@ -678,24 +678,20 @@ fn echo_effect_hits_must_exist_at_every_rarity() {
 
 #[test]
 fn effects_reject_unknown_fields() {
-    let mut v: Value = serde_json::from_str(golden!("valid")).unwrap();
+    let raw: Value = serde_json::from_str(golden!("valid")).unwrap();
     for path in [
         "/entities/resonators/0/entity/effects/2/source",
         "/entities/resonators/0/entity/effects/1/activation",
         "/entities/resonators/0/entity/effects/5/effect",
         "/scenarios/0/hits/0/activeBuffs/0",
     ] {
+        let mut v = raw.clone();
         v.pointer_mut(path).unwrap()["unknown"] = json!(1);
         assert_eq!(
             parse_bundle(&v.to_string()),
             Err(Invalid("bundle JSON")),
             "{path}"
         );
-        v.pointer_mut(path)
-            .unwrap()
-            .as_object_mut()
-            .unwrap()
-            .remove("unknown");
     }
 }
 

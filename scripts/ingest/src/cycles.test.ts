@@ -4,7 +4,9 @@ import { expect, test, vi } from "vitest";
 import { batch, wellFormed } from "../../../convex/ingest";
 import samples from "../samples/cycles.json";
 import { batchUpload } from "./batch-upload";
+import { whiwa } from "./cycle-stages";
 import { dungeonPath, refresh } from "./cycles";
+import { poster } from "./publish";
 
 const missingStages = /levels.*0.*stages/u;
 const config = {
@@ -28,13 +30,7 @@ test("trimmed Encore pages produce one valid batch per mode, even when next Towe
       refresh(
         read,
         config,
-        batchUpload(
-          (path, body) =>
-            new Request(`https://example.invalid/api/ingest/${path}`, {
-              method: "POST",
-              body,
-            })
-        )
+        batchUpload(poster(new URL("https://example.invalid"), "mock"))
       )
     );
     expect(results[0]?.errors[0]).toContain("toa/44");
@@ -83,6 +79,44 @@ test("missing field reports its path and leaves the other modes unchanged", asyn
   expect(broken[1]?.rows).toEqual([]);
   expect([broken[0], broken[2]]).toEqual([baseline[0], baseline[2]]);
 });
+test("rejects duplicate Wastes dungeon IDs before reading their monsters", async () => {
+  const reads: string[] = [];
+  const stage = (monster: number, buff: string) => ({
+    instId: 40_300,
+    dungeonDesc: "",
+    buffs: [{ desc: buff }],
+    monsters: [{ id: monster, name: `Monster ${monster}` }],
+  });
+  const page = {
+    season: 25,
+    levels: [
+      { desc: "first", stages: [stage(1, "a")] },
+      { desc: "second", stages: [stage(2, "b")] },
+    ],
+  };
+  const properties = {
+    LifeMax: { Value: 1000 },
+    Def: { Value: 100 },
+    DamageResistanceElement1: { Value: 10 },
+    DamageResistanceElement2: { Value: 10 },
+    DamageResistanceElement3: { Value: 10 },
+    DamageResistanceElement4: { Value: 10 },
+    DamageResistanceElement5: { Value: 10 },
+    DamageResistanceElement6: { Value: 10 },
+  };
+  const readMonster = (path: string) => {
+    reads.push(path);
+    return Promise.resolve({
+      Id: Number(path.split("/")[1]),
+      Properties: properties,
+    });
+  };
+  await expect(
+    whiwa(page, 25, new Map([[40_300, 80]]), readMonster)
+  ).rejects.toThrow("Duplicate stage 40300");
+  expect(reads).toEqual(["monster/1"]);
+});
+
 test("no reset or Matrix dates means no uploads, absent dungeon level stays unknown", async () => {
   const upload = vi.fn(() => Effect.void);
   const results = await Effect.runPromise(

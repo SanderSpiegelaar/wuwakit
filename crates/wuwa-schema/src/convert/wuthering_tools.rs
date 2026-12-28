@@ -252,7 +252,7 @@ fn echo(
     let Some(echo_id) = echo_id else {
         return Ok((id, None));
     };
-    let item = EchoItem {
+    let mut item = EchoItem {
         instance_id,
         echo_id,
         sonata_id,
@@ -260,20 +260,29 @@ fn echo(
         rarity: Some(rarity),
         level: None,
         main_stat: None,
-        substats: complete.then_some(rolls),
+        substats: Some(rolls),
         fingerprint: None,
         equipped_by: None,
         equipped_slot: None,
         locked: None,
         discarded: None,
     };
+    let nested = |mut errors: Vec<crate::ValidationError>| {
+        for e in &mut errors {
+            e.path = format!("{path}.{}", e.path);
+        }
+        errors
+    };
+    if !complete {
+        // The rolls are dropped below, so nothing else would reject an illegal one.
+        let json =
+            serde_json::to_string(&item).map_err(|e| error(InvalidJson, path, e.to_string()))?;
+        crate::validate_echo_json(&json).map_err(nested)?;
+        item.validate_against_patch(bundle).map_err(nested)?;
+        item.substats = None;
+    }
     if sonata_id.is_none() {
-        item.validate_against_patch(bundle).map_err(|mut errors| {
-            for e in &mut errors {
-                e.path = format!("{path}.{}", e.path);
-            }
-            errors
-        })?;
+        item.validate_against_patch(bundle).map_err(nested)?;
         return Ok((id, None));
     }
     Ok((id, Some(item)))
@@ -386,7 +395,10 @@ impl Links {
             let displayed = name
                 .as_deref()
                 .and_then(|n| names.echoes.id(n, &format!("{p}.echo"), loss));
-            if displayed != first.map(|e| e.echo_id) || rank != first.and_then(|e| e.rarity) {
+            let both_absent = name.is_none() && first.is_none();
+            if displayed != first.map(|e| e.echo_id)
+                || (!both_absent && rank != first.and_then(|e| e.rarity))
+            {
                 loss.push(format!("{p} disagrees with slot 0, using slot 0"));
             }
             report(m, &p, loss);

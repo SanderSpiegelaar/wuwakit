@@ -28,11 +28,7 @@ pub fn read(
     }
     let (width, height) = frame.size();
     let rgb = frame.rgb8();
-    let image = Image {
-        width,
-        height,
-        pixels: rgb.as_chunks().0,
-    };
+    let image = Image::from_rgb(width, height, &rgb);
     let Some((left, base, span)) = ribbon(&image) else {
         return Ok(None);
     };

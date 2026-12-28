@@ -84,6 +84,16 @@ fn tune() -> Observation {
     })
 }
 
+fn weapon_read(rank: u8, owner: Option<u32>) -> Observation {
+    Observation::Weapon(WeaponObservation {
+        weapon_id: Some(2),
+        level: Some(1),
+        ascension: Some(0),
+        rank: Some(rank),
+        equipped_by: owner.map(Some),
+    })
+}
+
 impl Inventory<'_> {
     async fn scan(&mut self, time: i64, read: EchoObservation) -> Result<Uuid> {
         let Outcome::Saved(id) = self
@@ -263,25 +273,21 @@ async fn failed_save_preserves_memory_disk_and_queue() -> Result<()> {
 async fn identical_weapons_keep_distinct_owners() -> Result<()> {
     let f = Fixture::new().await?;
     let mut inv = f.open().await?;
-    let read = |owner| {
-        Observation::Weapon(WeaponObservation {
-            weapon_id: Some(2),
-            level: Some(1),
-            ascension: Some(0),
-            rank: Some(1),
-            equipped_by: Some(Some(owner)),
-        })
-    };
-    let Outcome::Saved(a) = inv.observe(WeaponInventory, 1, read(1)).await? else {
+    let Outcome::Saved(a) = inv
+        .observe(WeaponInventory, 1, weapon_read(1, Some(1)))
+        .await?
+    else {
         panic!()
     };
     let b = inv.add_copy(a).await?;
     assert_eq!(
-        inv.observe(WeaponInventory, 2, read(1204)).await?,
+        inv.observe(WeaponInventory, 2, weapon_read(1, Some(1204)))
+            .await?,
         Outcome::Saved(b)
     );
     assert_eq!(
-        inv.observe(WeaponInventory, 3, read(1)).await?,
+        inv.observe(WeaponInventory, 3, weapon_read(1, Some(1)))
+            .await?,
         Outcome::Saved(a)
     );
     let inv = f.open().await?;
@@ -498,28 +504,28 @@ async fn newer_weapon_holder_survives_answers() -> Result<()> {
     for choice in [None, Some(0), Some(1)] {
         let f = Fixture::new().await?;
         let mut inv = f.open().await?;
-        let read = |rank, owner| {
-            Observation::Weapon(WeaponObservation {
-                weapon_id: Some(2),
-                level: Some(1),
-                ascension: Some(0),
-                rank: Some(rank),
-                equipped_by: Some(Some(owner)),
-            })
-        };
-        let Outcome::Saved(a) = inv.observe(WeaponInventory, 1, read(1, 1)).await? else {
+        let Outcome::Saved(a) = inv
+            .observe(WeaponInventory, 1, weapon_read(1, Some(1)))
+            .await?
+        else {
             panic!()
         };
         inv.add_copy(a).await?;
         inv.end_session();
-        let Outcome::Pending(p) = inv.observe(WeaponInventory, 3, read(2, 1204)).await? else {
+        let Outcome::Pending(p) = inv
+            .observe(WeaponInventory, 3, weapon_read(2, Some(1204)))
+            .await?
+        else {
             panic!()
         };
         let same = choice.map(|i| inv.pending()[&p].candidates[i]);
         inv.session
             .seen
             .extend(inv.pending()[&p].candidates.clone());
-        let Outcome::Saved(holder) = inv.observe(WeaponInventory, 4, read(3, 1204)).await? else {
+        let Outcome::Saved(holder) = inv
+            .observe(WeaponInventory, 4, weapon_read(3, Some(1204)))
+            .await?
+        else {
             panic!()
         };
         let mut inv = f.open().await?;
@@ -667,30 +673,27 @@ async fn unknown_owner_does_not_refresh_weapon_placement() -> Result<()> {
     for pending_first in [true, false] {
         let f = Fixture::new().await?;
         let mut inv = f.open().await?;
-        let read = |rank, owner: Option<u32>| {
-            Observation::Weapon(WeaponObservation {
-                weapon_id: Some(2),
-                level: Some(1),
-                ascension: Some(0),
-                rank: Some(rank),
-                equipped_by: owner.map(Some),
-            })
-        };
-        let Outcome::Saved(base) = inv.observe(WeaponInventory, 1, read(1, Some(1))).await? else {
+        let Outcome::Saved(base) = inv
+            .observe(WeaponInventory, 1, weapon_read(1, Some(1)))
+            .await?
+        else {
             panic!()
         };
         inv.end_session();
-        let Outcome::Pending(p) = inv.observe(WeaponInventory, 2, read(2, Some(1204))).await?
+        let Outcome::Pending(p) = inv
+            .observe(WeaponInventory, 2, weapon_read(2, Some(1204)))
+            .await?
         else {
             panic!()
         };
         assert_eq!(
-            inv.observe(WeaponInventory, 3, read(1, Some(1))).await?,
+            inv.observe(WeaponInventory, 3, weapon_read(1, Some(1)))
+                .await?,
             Outcome::Saved(base)
         );
         let time = if pending_first { 4 } else { 1 };
         let Outcome::Saved(holder) = inv
-            .observe(WeaponInventory, time, read(3, Some(1204)))
+            .observe(WeaponInventory, time, weapon_read(3, Some(1204)))
             .await?
         else {
             panic!()
@@ -702,7 +705,8 @@ async fn unknown_owner_does_not_refresh_weapon_placement() -> Result<()> {
             (3, Outcome::Saved(holder), p)
         };
         assert_eq!(
-            inv.observe(WeaponInventory, 5, read(rank, None)).await?,
+            inv.observe(WeaponInventory, 5, weapon_read(rank, None))
+                .await?,
             expected
         );
         f.open().await?.answer(p, None).await?;
@@ -785,20 +789,17 @@ async fn owner_change_after_the_slot_reading_drops_the_slot() -> Result<()> {
 async fn legacy_weapon_match_resolves_without_panicking() -> Result<()> {
     let f = Fixture::new().await?;
     let mut inv = f.open().await?;
-    let read = |rank, owner| {
-        Observation::Weapon(WeaponObservation {
-            weapon_id: Some(2),
-            level: Some(1),
-            ascension: Some(0),
-            rank: Some(rank),
-            equipped_by: Some(Some(owner)),
-        })
-    };
-    let Outcome::Saved(holder) = inv.observe(WeaponInventory, 3, read(1, 1204)).await? else {
+    let Outcome::Saved(holder) = inv
+        .observe(WeaponInventory, 3, weapon_read(1, Some(1204)))
+        .await?
+    else {
         panic!()
     };
     inv.end_session();
-    let Outcome::Pending(p) = inv.observe(WeaponInventory, 2, read(2, 1204)).await? else {
+    let Outcome::Pending(p) = inv
+        .observe(WeaponInventory, 2, weapon_read(2, Some(1204)))
+        .await?
+    else {
         panic!()
     };
     f.db.execute(

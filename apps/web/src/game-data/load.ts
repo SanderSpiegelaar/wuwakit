@@ -8,6 +8,8 @@ import { readCache, save, want } from "./cache";
 type Version = FunctionReturnType<typeof api.gameData.activeVersion>;
 const limit = 64 * 1024 * 1024;
 const publication = /^\d+\.\d+\.\d+-[1-9]\d*$/u;
+const validVersion = (version: string) =>
+  version.length <= 64 && publication.test(version);
 
 interface Candidate {
   bytes: ArrayBuffer;
@@ -63,11 +65,7 @@ const prepare = Effect.fn("gameData.prepare")(function* (
 ) {
   const solver = yield* BundleWorker;
   return yield* Effect.tryPromise(async () => {
-    if (
-      patch.version.length > 64 ||
-      !publication.test(patch.version) ||
-      bytes.byteLength > limit
-    ) {
+    if (!validVersion(patch.version) || bytes.byteLength > limit) {
       throw new Error("Invalid patch");
     }
     const digest = await crypto.subtle.digest("SHA-256", bytes);
@@ -119,20 +117,11 @@ export function loader(
     }
   });
 
-  const update = Effect.fn("gameData.update")(function* (version: Version) {
-    if (!version) {
-      // The query failed or nothing is published. Let a running download finish.
-      if (!active) {
-        changed(undefined);
-      }
-      return;
-    }
-    generation += 1;
-    const id = generation;
-    const patch = {
-      version: version.version,
-      hash: version.gameDataHash.toLowerCase(),
-    };
+  const resolve = Effect.fn("gameData.resolve")(function* (
+    id: number,
+    patch: Patch,
+    url: string
+  ) {
     const storage = yield* Effect.tryPromise(() => want(patch)).pipe(
       Effect.orElseSucceed(() => false)
     );
@@ -159,7 +148,7 @@ export function loader(
       if (id !== generation) {
         throw new Error("Superseded");
       }
-      return download(version.gameDataUrl, signal);
+      return download(url, signal);
     }).pipe(
       Effect.flatMap((bytes) => prepare(patch, bytes)),
       Effect.tapError(() =>
@@ -191,6 +180,29 @@ export function loader(
     } else {
       candidate.worker.terminate();
     }
+  });
+
+  const update = Effect.fn("gameData.update")(function* (version: Version) {
+    if (!version) {
+      // The query failed or nothing is published. Let a running download finish.
+      if (!active) {
+        changed(undefined);
+      }
+      return;
+    }
+    generation += 1;
+    const id = generation;
+    const patch = {
+      version: version.version,
+      hash: version.gameDataHash.toLowerCase(),
+    };
+    if (!validVersion(patch.version)) {
+      if (!active) {
+        changed(undefined);
+      }
+      return;
+    }
+    yield* resolve(id, patch, version.gameDataUrl);
   });
 
   return {

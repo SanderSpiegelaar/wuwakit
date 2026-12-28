@@ -1,4 +1,4 @@
-use super::{ColorEncoding, Frame, Label, Path, PixelFormat};
+use super::{ColorEncoding, Frame, Label, Path, PixelFormat, Value};
 use wuwakit_vision::screen::{Screen, ScreenState, classify};
 
 fn resized(frame: &Frame, width: usize, height: usize) -> Frame {
@@ -24,7 +24,20 @@ fn resized(frame: &Frame, width: usize, height: usize) -> Frame {
     .unwrap()
 }
 
-pub(super) fn check(path: &Path, frame: &Frame, label: &Label, original: &Screen) {
+pub(super) fn changed(frame: &Frame, pixels: Vec<u8>) -> super::Result<Frame> {
+    let (w, h) = frame.size();
+    Ok(Frame::new(
+        w,
+        h,
+        w * 3,
+        PixelFormat::Rgb8,
+        ColorEncoding::Srgb,
+        frame.timestamp(),
+        pixels,
+    )?)
+}
+
+pub(super) fn check(path: &Path, frame: &Frame, label: &Label, raw: &Value, original: &Screen) {
     let expected = format!("{:?}", label.screen);
     let verify = |screen: &Screen, input: &Frame| {
         let size = input.size();
@@ -42,7 +55,7 @@ pub(super) fn check(path: &Path, frame: &Frame, label: &Label, original: &Screen
                 .bag
                 .as_ref()
                 .unwrap_or_else(|| panic!("{path:?} {size:?}"));
-            super::icons::check(input, bag, label, path);
+            super::icons::check(input, bag, label, raw, path);
             if let Some(level) = label.level {
                 let level_width = bag.level.right - bag.level.left;
                 let panel_width = bag.rarity.right - bag.rarity.left;
@@ -94,18 +107,7 @@ fn obscured_and_conflicting_landmarks() -> super::Result<()> {
     assert!(!original.obstructed);
     let bag = original.bag.unwrap();
     let rgb = frame.rgb8();
-    let changed = |pixels| {
-        Frame::new(
-            w,
-            h,
-            w * 3,
-            PixelFormat::Rgb8,
-            ColorEncoding::Srgb,
-            frame.timestamp(),
-            pixels,
-        )
-        .unwrap()
-    };
+    let changed = |pixels| self::changed(&frame, pixels).unwrap();
 
     // Move the real pointer from below the grid onto the name.
     let mut pixels = rgb.to_vec();

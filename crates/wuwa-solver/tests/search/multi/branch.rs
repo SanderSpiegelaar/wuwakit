@@ -9,19 +9,7 @@ fn shared_echo_is_worth_more_on_a_lower_scoring_support() {
     let (mut b, mut s) = small(3);
     let dealer = AUGUSTA + 10000;
     let support = AUGUSTA + 20000;
-    b.scenarios
-        .iter_mut()
-        .find(|t| t.id == "team-1")
-        .unwrap()
-        .resonator_ids
-        .push(support);
-    b.resonator_defaults
-        .iter_mut()
-        .find(|d| d.resonator_id == support)
-        .unwrap()
-        .score = DefaultScore::StatWeights {
-        weights: [(HpFlat, 1.)].into(),
-    };
+    add_support(&mut b, "team-1", support, HpFlat);
     let mut buff = b.entities.resonators[0].entity.effects[1].clone();
     buff.id = "team-atk".into();
     buff.source = EffectSource::Sonata { pieces: 2 };

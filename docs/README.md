@@ -2,7 +2,7 @@
 
 wuwakit helps Wuthering Waves players decide which Echo to tune, how to equip several squads at once, and where to spend their next Waveplates. A native Rust companion observes play. A web dashboard works with synced data or imports. Both use the same solver.
 
-**Status** · Decisions confirmed and work split into [tickets](tickets/README.md). The repository has an empty workspace and the first fixtures. Start with the [two feasibility checks](plan.md#before-game-math).
+**Status** · Decisions confirmed and work split into [tickets](tickets/README.md). See [verification checks](checks.md) and the [owner checklist](tickets/README.md#what-the-owner-has-to-do).
 
 ## Find your task
 

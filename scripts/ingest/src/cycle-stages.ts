@@ -15,7 +15,7 @@ const resist = {
   DamageResistanceElement6: S.Finite,
 };
 const stats = S.Struct({ ...resist, LifeMax: positive, Def: positive });
-function resistances(p: typeof stats.Type, scale: number) {
+export function resistances(p: typeof stats.Type, scale: number) {
   return {
     glacio: p.DamageResistanceElement1 / scale,
     fusion: p.DamageResistanceElement2 / scale,
@@ -208,6 +208,9 @@ export async function whiwa(
   for (const group of page.levels) {
     for (const s of group.stages) {
       const key = String(s.instId);
+      if (result.stages[key]) {
+        throw new Error(`Duplicate stage ${key}`);
+      }
       const lv = levels.get(s.instId);
       const known = lv ? { enemyLevel: S.decodeUnknownSync(level)(lv) } : {};
       const otherEnemies: Record<string, EndgameStage> = {};

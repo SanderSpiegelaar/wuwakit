@@ -247,6 +247,7 @@ fn replay() -> Result<()> {
             continue;
         }
         let label: Label = parse(&path, &bytes)?;
+        let raw: Value = parse(&path, &bytes)?;
         let png = case.with_extension("png");
         assert!(
             png.is_file() || !png.starts_with(&golden),
@@ -278,11 +279,11 @@ fn replay() -> Result<()> {
             pending += 1;
             continue;
         }
-        screen::check(&png, &frame, &label, &recognized);
+        screen::check(&png, &frame, &label, &raw, &recognized);
         #[cfg(not(target_arch = "wasm32"))]
         if let Some(reader) = &mut bag_reader {
             match label.screen {
-                ScreenState::EchoBag => reader.check(&frame, &label, &png)?,
+                ScreenState::EchoBag => reader.check(&frame, &label, &raw, &png)?,
                 ScreenState::EchoUpgrade | ScreenState::EchoTune | ScreenState::TuneResult => {
                     tuning::check(&frame, &label, &png, &mut reader.ocr)?
                 }

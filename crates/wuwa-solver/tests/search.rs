@@ -3,16 +3,33 @@ mod data;
 
 use uuid::Uuid;
 use wuwakit_schema::{
-    BuildResult, EquipmentOwner, GameDataBundle, SnapshotRecord, SolverSnapshot, SolverUnlocks,
-    StatKey, UnknownField, ValidationCode,
+    BuildResult, EquipmentOwner, GameDataBundle, SnapshotRecord, SolverEcho, SolverSnapshot,
+    SolverUnlocks, StatKey, UnknownField, ValidationCode,
     bundle::{
         effects::ActiveBuff, entities::Element, resonator_defaults::DefaultScore,
         scenarios::HitReference,
     },
 };
-use wuwakit_solver::search::{Search, exhaustive};
+use wuwakit_solver::search::{FastSearch, Search, exhaustive};
 
 const AUGUSTA: u32 = 1306;
+
+fn copy(e: &SolverEcho, id: u128) -> SolverEcho {
+    SolverEcho {
+        instance_id: Uuid::from_u128(id),
+        echo_id: e.echo_id,
+        sonata_id: e.sonata_id,
+        cost: e.cost,
+        rarity: e.rarity,
+        level: e.level,
+        main_stat: e.main_stat,
+        second_main_stat: e.second_main_stat,
+        substats: e.substats.clone(),
+        owner: EquipmentOwner::Unequipped,
+        fingerprint: String::new(),
+        slot: None,
+    }
+}
 
 fn fixture() -> (GameDataBundle, SolverSnapshot) {
     let (mut b, mut s) = data::fixture();
@@ -284,6 +301,39 @@ fn only_missing_gear_limits_the_search() {
     };
     assert!(!full(&[]));
     assert!(full(&[item]));
+}
+
+#[test]
+fn worn_main_stays_main_to_save_a_slot_move() {
+    let (mut b, mut s) = fixture();
+    let d = &mut b.resonator_defaults[0];
+    d.required_sonata_id = None;
+    d.energy_regen_floor_pct = 0.;
+    d.crit_rate_floor_pct = 0.;
+    d.score = DefaultScore::StatWeights {
+        weights: [(StatKey::EnergyRegen, 1.)].into(),
+    };
+    let ids = [Uuid::from_u128(1), Uuid::from_u128(2)];
+    let free = copy(&s.echoes[3], 1);
+    let mut worn = copy(&s.echoes[4], 2);
+    worn.owner = EquipmentOwner::Equipped(AUGUSTA);
+    worn.slot = Some(1);
+    s.echoes = vec![free, worn];
+    let request = Search {
+        cost_limit: 2,
+        include: &ids,
+        ..Default::default()
+    };
+    let expected = exhaustive(&b, &s, AUGUSTA, &request).unwrap();
+    assert_eq!(
+        expected.builds[0].loadout.echo_instance_ids[..2],
+        [Some(ids[1]), Some(ids[0])]
+    );
+    let fast = FastSearch::new(&b, &s, AUGUSTA, &request, None)
+        .unwrap()
+        .finish()
+        .unwrap();
+    assert_eq!(fast, expected);
 }
 
 #[path = "search/fast.rs"]

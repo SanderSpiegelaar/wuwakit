@@ -56,6 +56,44 @@ observation!(ResonatorObservation {
     minor_nodes: [bool; 8],
 });
 
+impl EchoItem {
+    pub fn observation(&self) -> EchoObservation {
+        EchoObservation {
+            echo_id: Some(self.echo_id),
+            sonata_id: self.sonata_id,
+            cost: self.cost,
+            rarity: self.rarity,
+            level: self.level,
+            main_stat: self.main_stat,
+            substats: self.substats.clone(),
+            equipped_by: self.equipped_by,
+            equipped_slot: self.equipped_slot,
+            locked: self.locked,
+            discarded: self.discarded,
+        }
+    }
+
+    pub fn into_observation(mut self) -> EchoObservation {
+        let substats = self.substats.take();
+        EchoObservation {
+            substats,
+            ..self.observation()
+        }
+    }
+}
+
+impl WeaponItem {
+    pub fn observation(&self) -> WeaponObservation {
+        WeaponObservation {
+            weapon_id: Some(self.weapon_id),
+            level: self.level,
+            ascension: self.ascension,
+            rank: self.rank,
+            equipped_by: self.equipped_by,
+        }
+    }
+}
+
 type Changes<T> = Result<Vec<T>, Vec<ValidationError>>;
 
 fn catalog_id(

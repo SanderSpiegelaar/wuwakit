@@ -3,11 +3,12 @@
 //! An observed value wins, including explicit null. CORE-11 preserves omissions.
 
 use crate::{
-    EchoObservation, GameDataBundle, ResonatorObservation, SnapshotRecord,
+    GameDataBundle, ResonatorObservation, SnapshotRecord,
     ValidationCode::*,
-    ValidationError, WeaponObservation, WosDocument,
+    ValidationError, WosDocument,
     matching::{Answer, ItemMatch},
     validate_wos_json,
+    validation::invalid as error,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
@@ -67,14 +68,6 @@ pub struct ImportPlan {
     pub errors: Vec<ValidationError>,
 }
 
-fn error(path: &str, message: &str) -> ValidationError {
-    ValidationError {
-        path: path.into(),
-        code: InvalidField,
-        message: message.into(),
-    }
-}
-
 /// Resonators that wear more than five Echoes.
 fn overfilled(echoes: &[crate::EchoItem]) -> Vec<u32> {
     let mut worn = HashMap::new();
@@ -86,7 +79,7 @@ fn overfilled(echoes: &[crate::EchoItem]) -> Vec<u32> {
 }
 
 pub fn export_wos(records: &WosDocument) -> Result<String, Vec<ValidationError>> {
-    let json = serde_json::to_string(records).map_err(|e| vec![error("$", &e.to_string())])?;
+    let json = serde_json::to_string(records).map_err(|e| vec![error("$", e.to_string())])?;
     validate_wos_json(&json)?;
     Ok(json)
 }
@@ -231,7 +224,7 @@ impl ImportPlan {
                         if exact.contains_key(&row) {
                             continue;
                         }
-                        let ItemMatch::Known(id) = ($observe)(item.clone()).match_item(&free, None) else {
+                        let ItemMatch::Known(id) = item.observation().match_item(&free, None) else {
                             continue;
                         };
                         let owner = free.iter().find(|old| old.instance_id == id).and_then(|old| old.equipped_by);
@@ -254,13 +247,9 @@ impl ImportPlan {
                         Some(&id) => ItemMatch::Known(id),
                         None => read.match_item(&free, None),
                     };
-                    let mut new = false;
-                    let id = match found {
-                        ItemMatch::Known(id) => id,
-                        ItemMatch::New => {
-                            new = true;
-                            row
-                        }
+                    let (id, new) = match found {
+                        ItemMatch::Known(id) => (id, false),
+                        ItemMatch::New => (row, true),
                         ItemMatch::Unclear(candidates) => {
                             let Some(choice) = choices.remove(&row) else {
                                 // Even an unanswered observation must be legal on its own.
@@ -269,11 +258,8 @@ impl ImportPlan {
                                 continue;
                             };
                             match choice {
-                                Answer::Same(id) if candidates.contains(&id) => id,
-                                Answer::New(id) => {
-                                    new = true;
-                                    id
-                                }
+                                Answer::Same(id) if candidates.contains(&id) => (id, false),
+                                Answer::New(id) => (id, true),
                                 Answer::Same(_) => return Err(vec![error(&path, "Answer is not a candidate")]),
                             }
                         }
@@ -290,9 +276,11 @@ impl ImportPlan {
                         claimed.insert(id);
                     }
                     let target = SnapshotRecord::$kind(id);
-                    self.matches.push(if stored.iter().any(|old| old.instance_id == id) {
+                    self.matches.push(if new {
+                        ImportMatch::New { row: key }
+                    } else {
                         ImportMatch::Matched { row: key, target }
-                    } else { ImportMatch::New { row: key } });
+                    });
                     for change in changes {
                         $(let change = if keep_omitted && change.instance_id == row {
                             crate::EchoItem { $hint: None, ..change }
@@ -349,29 +337,11 @@ impl ImportPlan {
         items!(
             echoes,
             Echo,
-            |e: crate::EchoItem| EchoObservation {
-                echo_id: Some(e.echo_id),
-                sonata_id: e.sonata_id,
-                rarity: e.rarity,
-                cost: e.cost,
-                level: e.level,
-                main_stat: e.main_stat,
-                substats: e.substats,
-                locked: e.locked,
-                discarded: e.discarded,
-                equipped_by: e.equipped_by,
-                equipped_slot: e.equipped_slot,
-            },
+            crate::EchoItem::into_observation,
             equipped_slot,
             fingerprint
         );
-        items!(weapons, Weapon, |w: crate::WeaponItem| WeaponObservation {
-            weapon_id: Some(w.weapon_id),
-            rank: w.rank,
-            level: w.level,
-            ascension: w.ascension,
-            equipped_by: w.equipped_by,
-        });
+        items!(weapons, Weapon, |w: crate::WeaponItem| w.observation());
         if !choices.is_empty() {
             return Err(vec![error("answers", "Answer has no unclear match")]);
         }

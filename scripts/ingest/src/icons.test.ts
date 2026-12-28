@@ -1,9 +1,12 @@
-import { mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { Effect } from "effect";
 import { expect, test, vi } from "vitest";
 import type { GameDataBundle } from "../../../packages/shared-types/src/generated/GameDataBundle";
 import golden from "../../../tests/golden/bundle/valid.json";
+import patch from "../patch.json";
+import { cache } from "./cache";
 import { resolveIcons, webpPath } from "./icons";
 import { checkedIcons, sha256 } from "./publish";
 import { serveAsset } from "./serve";
@@ -44,6 +47,52 @@ test("maps only game textures and records primary misses before credited fallbac
   expect(get).toHaveBeenCalledTimes(1);
   expect(missing).toEqual([{ id: "echo-1", missing: ["Icon"], assets: [] }]);
   expect(owner.assetKeys).toEqual([]);
+});
+
+test("does not cache a wrong-format response and refetches an invalid cached positive", async () => {
+  const name = `T_${randomUUID()}`;
+  const gamePath = `/Game/Aki/UI/UIResources/Common/Image/${name}.${name}`;
+  const file = `${cache}/${patch.alt3ri}/${webpPath(gamePath)}`;
+  const png = Buffer.from("not a webp");
+  const inspectImage = (data: Buffer) =>
+    Promise.resolve({
+      format: data.equals(png) ? "png" : "webp",
+      width: 76,
+      height: 76,
+    });
+  const owner = { names: { en: "Cache" }, assetKeys: [] as string[] };
+  const plan = [{ id: "echo-cache", owner, paths: { Icon: gamePath } }];
+  const dir = await mkdtemp(`${tmpdir()}/icons-`);
+  let body = png;
+  const fetchMock = vi.fn(() => Promise.resolve(new Response(body)));
+  vi.stubGlobal("fetch", fetchMock);
+  try {
+    await expect(
+      Effect.runPromise(resolveIcons(plan, dir, inspectImage))
+    ).rejects.toThrow("Invalid icon");
+    await expect(readFile(file)).rejects.toMatchObject({ code: "ENOENT" });
+    body = bytes;
+    const result = await Effect.runPromise(
+      resolveIcons(plan, dir, inspectImage)
+    );
+    expect(result).toMatchObject([
+      { id: "echo-cache", missing: [], assets: [{ key, source: "alt3ri" }] },
+    ]);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    await writeFile(file, png);
+    fetchMock.mockClear();
+    const refetched = await Effect.runPromise(
+      resolveIcons(plan, dir, inspectImage)
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(refetched[0]?.assets[0]?.key).toBe(key);
+    const counted = vi.fn(inspectImage);
+    await Effect.runPromise(resolveIcons(plan, dir, counted));
+    expect(counted).toHaveBeenCalledTimes(1);
+  } finally {
+    await rm(file, { force: true });
+    vi.unstubAllGlobals();
+  }
 });
 
 test("serves only verified relative URLs and rejects damaged dist before upload", async () => {

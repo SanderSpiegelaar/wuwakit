@@ -69,7 +69,7 @@ Scope: the workspace, CI, the two feasibility checks, one end-to-end check per p
 **Goal.** An automated browser test shows that the worker loads Rust under Turbopack in both modes.
 
 **Do.**
-- `add`, `solver.worker.ts`, and the "Check solver" button exist. Run them first and fix what fails. If the bundler cannot resolve the `.wasm` file, use the [`public/wasm/` route](../web/dashboard.md#solver-worker).
+- Run `solver.worker.ts` first and fix what fails. If the bundler cannot resolve the `.wasm` file, use the [`public/wasm/` route](../web/dashboard.md#solver-worker).
 - Add Playwright with `apps/web/e2e/solver.spec.ts`. The `.spec.ts` name keeps it out of the Vitest projects, which match `*.test.ts`.
 - Add `@opennextjs/cloudflare` 1.21.2 or newer with `wrangler`, an `open-next.config.ts`, and a `wrangler.jsonc` with `nodejs_compat`. The [adapter](https://opennext.js.org/cloudflare) supports Next.js 16 and Turbopack. Add no cache bindings until a page uses `"use cache"`.
 - Add a `verify-e2e` recipe that builds the WASM package, then runs the test against `next dev` and against `opennextjs-cloudflare preview`, which runs the production build in the Workers runtime.
@@ -77,7 +77,7 @@ Scope: the workspace, CI, the two feasibility checks, one end-to-end check per p
 - Record browser, build mode, and result in `docs/checks.md`.
 
 **Done when.**
-- `just verify-e2e` passes. The test reads `2 + 3 = 5` in both modes and fails on any console error.
+- `just verify-e2e` passes. `apps/web/e2e/solver.spec.ts` checks solver parity and interactivity in both modes and fails on any console error.
 - The run in the Workers runtime requests the `.wasm` file with status 200.
 
 ## PLAT-04 · Run CI on Linux, Windows, and macOS
@@ -203,7 +203,7 @@ Scope: the workspace, CI, the two feasibility checks, one end-to-end check per p
 - A signed-out visitor from outside gets the Cloudflare Access login page, and the `workers.dev` address does not answer.
 - The deployed JavaScript names the production Convex URL and no development URL.
 
-**Owner action.** Cloudflare and Convex production accounts, a Cloudflare API token limited to this Worker, `wuwakit.com` as a Cloudflare zone, DNS for `wuwakit.com` and `cdn.wuwakit.com`, three production OAuth apps, and entry of all secrets.
+**Owner action.** Cloudflare and Convex production accounts, a Cloudflare API token limited to this Worker, `wuwakit.com` as a Cloudflare zone, DNS for `wuwakit.com` and `cdn.wuwakit.com`, Discord and Google production OAuth apps, and entry of all secrets.
 
 ## PLAT-10 · Package and sign the Windows app
 

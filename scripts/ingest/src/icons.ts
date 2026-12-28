@@ -139,6 +139,13 @@ export function iconPlan(entities: Entities, rows: Rows) {
 type Inspect = (
   bytes: Buffer
 ) => Promise<{ width: number; height: number; format: string }>;
+const validIcon = async (path: string, bytes: Buffer, inspect: Inspect) => {
+  const { width, height, format } = await inspect(bytes);
+  if (!(path.endsWith(`.${format}`) && width && height)) {
+    throw new Error("Invalid icon");
+  }
+  return { width, height, format };
+};
 const download = async (source: Source, path: string, inspect: Inspect) => {
   const pin = patch[source];
   if (!commit.test(pin)) {
@@ -152,7 +159,15 @@ const download = async (source: Source, path: string, inspect: Inspect) => {
     return null;
   });
   if (cached) {
-    return cached.length ? cached : null;
+    if (!cached.length) {
+      return null;
+    }
+    try {
+      await validIcon(path, cached, inspect);
+      return cached;
+    } catch {
+      // Refetch invalid cached positives.
+    }
   }
   const response = await fetch(
     "https://raw.githubusercontent.com/" +
@@ -172,8 +187,8 @@ const download = async (source: Source, path: string, inspect: Inspect) => {
     throw new Error("Empty icon");
   }
   if (bytes) {
-    // Never cache a broken image.
-    await inspect(bytes);
+    // Never cache a broken or wrong-format image.
+    await validIcon(path, bytes, inspect);
   }
   await mkdir(file.slice(0, file.lastIndexOf("/")), { recursive: true });
   // A half-written file would count as cached, and an empty one as a 404.
@@ -190,6 +205,13 @@ export const resolveIcons = Effect.fnUntraced(function* (
   credits: Record<string, unknown> = sources
 ) {
   const files = new Map<string, Promise<Icon | null>>();
+  // Inspecting decodes the image, so reuse the result from the download.
+  const inspected = new WeakMap<Buffer, ReturnType<Inspect>>();
+  const once: Inspect = (bytes) => {
+    const result = inspected.get(bytes) ?? inspect(bytes);
+    inspected.set(bytes, result);
+    return result;
+  };
   function load(source: Source, path: string) {
     const credit = credits[source];
     if (typeof credit !== "string" || !credit.trim()) {
@@ -200,14 +222,11 @@ export const resolveIcons = Effect.fnUntraced(function* (
       return existing;
     }
     const pending = (async () => {
-      const data = await get(source, path, inspect);
+      const data = await get(source, path, once);
       if (!data) {
         return null;
       }
-      const { width, height, format } = await inspect(data);
-      if (!(path.endsWith(`.${format}`) && width && height)) {
-        throw new Error("Invalid icon");
-      }
+      const { width, height, format } = await validIcon(path, data, once);
       const key =
         "icons/" +
         createHash("sha256").update(data).digest("hex") +

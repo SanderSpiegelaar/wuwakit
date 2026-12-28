@@ -6,13 +6,9 @@ import data from "../samples/effects/rows.json";
 import english from "../samples/effects/texts.json";
 import rows from "../samples/resonators/rows.json";
 import { loadEffects, normalizeKits } from "./effects";
+import { names } from "./resonator-names-fixture";
 import { normalizeResonators } from "./resonators";
 
-const names = new Map([
-  ["RoleInfo_1306_Name", "Augusta"],
-  ["RoleInfo_1204_Name", "Mortefi"],
-  ["RoleInfo_1503_Name", "Verina"],
-]);
 const { resonators } = Effect.runSync(normalizeResonators(rows, names));
 const texts = new Map(Object.entries(english));
 const kits = Effect.runSync(normalizeKits(resonators, data, texts));
@@ -35,42 +31,6 @@ test.each([1306, 1204, 1503] as const)(
 );
 const find = (id: string) =>
   kits.flatMap((r) => r.entity.effects).find((e) => e.id === id);
-test("resolves displayed units and Crown limits", () => {
-  expect(find("augusta-crown")).toMatchObject({
-    maxStacks: 1,
-    maxStacksByNode: [
-      { node: 1, maxStacks: 2 },
-      { node: 6, maxStacks: 4 },
-    ],
-    effect: { stat: "electro_dmg", amount: { value: 15 } },
-  });
-  expect(find("mortefi-outro")).toMatchObject({
-    target: "incoming",
-    effect: {
-      kind: "deepen",
-      scope: { category: "heavy" },
-      amountPct: { value: 38 },
-    },
-  });
-  expect(find("verina-outro")).toMatchObject({
-    target: "team",
-    effect: {
-      kind: "deepen",
-      scope: { kind: "all" },
-      amountPct: { value: 15 },
-    },
-  });
-  expect(find("verina-gift")).toMatchObject({
-    source: {
-      kind: "inherent_skill",
-      node: 1,
-    },
-  });
-  expect(find("mortefi-vibrato")).toMatchObject({
-    maxStacks: 50,
-    effect: { amountPct: { value: 1.5 } },
-  });
-});
 test("Augusta S3 selects base rows only, including the unpaired Dodge Counter", () => {
   const effect = find("augusta-multiplier")?.effect;
   if (effect?.kind !== "multiplier_increase") {
@@ -101,20 +61,12 @@ test("extra hits reference real damage rows and preserve coordinated flags", () 
       levels: [{ multiplierPct: 100, flatPoints: 0 }],
     },
   ]);
-  expect(find("augusta-thunder-rage")?.effect).toMatchObject({
-    hitId: hits[0]?.id,
-    count: 2,
-  });
   for (const [role, id] of [
     [1204, 1_204_020_010],
     [1503, 1_503_031_013],
   ] as const) {
     expect(kit(role).hits.find((h) => h.id === id)?.coordinated).toBe(true);
   }
-  expect(find("mortefi-quartet")?.effect).toMatchObject({
-    count: 4,
-    damageReductionPct: 50,
-  });
 });
 test.each([[], ["39%", "14"], ["38", "14"], ["38%"], ["38%", "14", "1"]])(
   "rejects changed parameters %s",

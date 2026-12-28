@@ -7,6 +7,14 @@ export const fetchConfig = Config.all({
   githubToken: Config.option(Config.Redacted("GITHUB_TOKEN")),
 });
 
+const site = /^https:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)?\.convex\.site\/$/u;
+const local = /^http:\/\/(?:127\.0\.0\.1|localhost):\d+\/$/u;
+
+export const isLocalOrigin = (url: URL) => local.test(url.href);
+
+export const isConvexSite = (url: URL, prod: boolean) =>
+  site.test(url.href) || (!prod && isLocalOrigin(url));
+
 const activationFields = {
   convexSiteUrl: Config.URL("CONVEX_SITE_URL"),
   ingestApiSecret: secret("INGEST_API_SECRET"),

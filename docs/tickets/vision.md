@@ -2,8 +2,6 @@
 
 `crates/wuwa-vision` turns a captured frame into accepted observations: capture, normalization, anchors, icon hashes, OCR, validation, stability, and the fixture suite. It draws no HUD and stores nothing. The desktop area owns both. Guides: [Watch Mode](../desktop/scanner.md), [fixtures](../desktop/fixtures.md), [scanner manifest](../backend/game-data.md#scanner-manifest).
 
-The crate has only a doc comment in `src/lib.rs` and an empty `debug-artifacts` feature. `just verify-vision` and `just verify-win-compile` already exist in the `justfile`.
-
 | ID | Title | Phase | Size (S/M/L) | Needs |
 | --- | --- | --- | --- | --- |
 | VIS-01 | Organize the first recordings | 1 | M | none |
@@ -61,7 +59,7 @@ These facts affect several tickets.
 - Every frame shows the account's user ID at the bottom right. For Rover, "Equipped by" shows the player's nickname instead of a Resonator name.
 - Long substat labels wrap to a second line, so rows have two heights.
 - The second stat row is the fixed main stat. It is [derived, not scanned](../core/account.md#echo-limits).
-- Upgrade and Tune show the Echo name, level, stats, lock, and discard. They show no Sonata, cost, or owner. The tuning result shows only the new substats.
+- Upgrade and Tune show the Echo name, stats, lock, and discard. Only Upgrade shows the level; Tune relies on earlier session context. They show no Sonata, cost, or owner. The tuning result shows only the new substats.
 - With EXP material selected, Upgrade shows a preview such as `+5 > +10` with future main stats.
 - Forte and Resonance Chain show no name. Only the highlighted portrait in the right-hand list identifies the Resonator.
 - The header of the Attributes screen reads "Overview".
@@ -79,7 +77,7 @@ These facts affect several tickets.
 
 **Done when.**
 - `git status --porcelain fixtures` lists no MKV.
-- Every golden PNG has a label with the same stem. Echo Bag labels name the Sonata, which only four do now, and Forte and Chain labels name the Resonator.
+- Every golden PNG has a label with the same stem. Echo Bag labels name the Sonata, and Forte and Chain labels name the Resonator.
 - A fresh clone with Git LFS gets readable PNGs, and `git lfs ls-files` lists every golden PNG.
 
 **Not included.** Uploading the clips anywhere.

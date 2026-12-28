@@ -1,7 +1,8 @@
 use super::*;
+use wuwakit_formulas::stats::element_damage_key;
 use wuwakit_schema::bundle::{
     effects::EffectKind,
-    entities::{DamageCategory, Element, HitKind, ScalingStat},
+    entities::{DamageCategory, HitKind, ScalingStat},
     scenarios::HitReference,
 };
 
@@ -54,14 +55,7 @@ pub(super) fn used_stats(run: &Run<'_>, default: &ResonatorDefault) -> Vec<StatK
                     ScalingStat::Def => DefFlat,
                     ScalingStat::EnergyRegen => EnergyRegen,
                 });
-                add(match element {
-                    Element::Glacio => GlacioDmg,
-                    Element::Fusion => FusionDmg,
-                    Element::Electro => ElectroDmg,
-                    Element::Aero => AeroDmg,
-                    Element::Spectro => SpectroDmg,
-                    Element::Havoc => HavocDmg,
-                });
+                add(element_damage_key(element));
                 match category {
                     DamageCategory::Basic => add(BasicDmg),
                     DamageCategory::Heavy => add(HeavyDmg),

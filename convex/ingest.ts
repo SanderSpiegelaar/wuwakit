@@ -5,6 +5,7 @@ import type { MutationCtx } from "./_generated/server";
 import { internalMutation } from "./_generated/server";
 import { activeRow } from "./gameData";
 import { bannerRow, cycleRow, entityRow, guideRow, versionRow } from "./schema";
+import { uint } from "./wos";
 
 export const batch = v.union(
   v.object({ table: v.literal("metaGuides"), rows: v.array(guideRow) }),
@@ -78,12 +79,7 @@ export function wellFormed(input: Infer<typeof batch>) {
                 stage,
                 ...Object.values(stage.otherEnemies ?? {}),
               ])
-              .every(
-                ({ enemyLevel = 1 }) =>
-                  Number.isInteger(enemyLevel) &&
-                  enemyLevel >= 0 &&
-                  enemyLevel <= 0xff_ff
-              ) &&
+              .every(({ enemyLevel }) => uint(enemyLevel, 0xff_ff)) &&
             validInterval(row)
           );
         });
@@ -91,12 +87,8 @@ export function wellFormed(input: Infer<typeof batch>) {
         return input.rows.every(
           (row) =>
             validInterval(row) &&
-            Number.isInteger(row.cardPoolType) &&
-            row.cardPoolType >= 0 &&
-            row.cardPoolType <= 255 &&
-            row.featuredIds.every(
-              (id) => Number.isInteger(id) && id >= 0 && id <= 0xff_ff_ff_ff
-            ) &&
+            uint(row.cardPoolType) &&
+            row.featuredIds.every((id) => uint(id, 0xff_ff_ff_ff)) &&
             new URL(row.sourceUrl).protocol === "https:"
         );
       default:

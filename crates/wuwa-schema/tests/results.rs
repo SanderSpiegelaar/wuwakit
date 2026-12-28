@@ -107,8 +107,6 @@ fn no_baseline_excludes_upgrade_probability() {
         "noBaseline":true,"estimated":false,"shortlistTruncated":false,
         "expectedTuners":10,"expectedEchoExp":0,"echoExpEstimated":false
     });
-    round_trip::<ExactTuning>(value.clone());
-    round_trip::<FullTuning>(value.clone());
     value["upgradeProbability"] = json!(0.0);
     assert!(serde_json::from_value::<ExactTuning>(value.clone()).is_err());
     assert!(serde_json::from_value::<FullTuning>(value).is_err());

@@ -2,9 +2,23 @@
 
 use std::ops::{AddAssign, Index, IndexMut, SubAssign};
 use wuwakit_schema::{
-    GameDataBundle, SolverEcho, SolverResonator, SolverWeapon, StatKey, StatKey::*, StatRoll,
-    ValidationCode, ValidationError,
+    GameDataBundle, SolverEcho, SolverResonator, SolverWeapon, StatKey,
+    StatKey::*,
+    StatRoll, ValidationCode, ValidationError,
+    bundle::entities::{Element, Resonator, Sonata, Weapon},
 };
+
+/// Damage bonus stat matching a hit's element.
+pub fn element_damage_key(element: Element) -> StatKey {
+    match element {
+        Element::Glacio => GlacioDmg,
+        Element::Fusion => FusionDmg,
+        Element::Electro => ElectroDmg,
+        Element::Aero => AeroDmg,
+        Element::Spectro => SpectroDmg,
+        Element::Havoc => HavocDmg,
+    }
+}
 
 /// Flat points or fractions (8.6% is 0.086). Crit DMG and ER include their base multipliers.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -50,12 +64,12 @@ impl SubAssign for Stats {
 pub struct SonataCount<'a> {
     pub id: u16,
     pub pieces: u8,
-    thresholds: &'a [u8],
+    pub(crate) sonata: &'a Sonata,
 }
 
 impl SonataCount<'_> {
     pub fn reached(&self, threshold: u8) -> bool {
-        threshold <= self.pieces && self.thresholds.contains(&threshold)
+        threshold <= self.pieces && self.sonata.piece_thresholds.contains(&threshold)
     }
 }
 
@@ -68,7 +82,7 @@ pub struct BuildStats<'a> {
     sets: [Option<SonataCount<'a>>; 5],
 }
 
-impl BuildStats<'_> {
+impl<'a> BuildStats<'a> {
     pub fn atk(&self) -> f64 {
         self.base_atk * (1. + self.stats[AtkPct]) + self.stats[AtkFlat]
     }
@@ -81,7 +95,7 @@ impl BuildStats<'_> {
         self.base_def * (1. + self.stats[DefPct]) + self.stats[DefFlat]
     }
 
-    pub fn sonatas(&self) -> impl Iterator<Item = &SonataCount<'_>> {
+    pub fn sonatas(&self) -> impl Iterator<Item = &SonataCount<'a>> {
         self.sets.iter().flatten()
     }
 }
@@ -102,6 +116,15 @@ pub fn build_stats<'a>(
     weapon: &SolverWeapon,
     echoes: &[&SolverEcho],
 ) -> Result<BuildStats<'a>, ValidationError> {
+    resolve(bundle, resonator, weapon, echoes).map(|(stats, _, _)| stats)
+}
+
+pub(crate) fn resolve<'a>(
+    bundle: &'a GameDataBundle,
+    resonator: &SolverResonator,
+    weapon: &SolverWeapon,
+    echoes: &[&SolverEcho],
+) -> Result<(BuildStats<'a>, &'a Resonator, &'a Weapon), ValidationError> {
     if echoes.len() > 5 {
         return Err(ValidationError {
             code: ValidationCode::InvalidSlot,
@@ -186,17 +209,21 @@ pub fn build_stats<'a>(
             sets[i] = Some(SonataCount {
                 id,
                 pieces: 1,
-                thresholds: &sonata.piece_thresholds,
+                sonata,
             });
         }
     }
-    Ok(BuildStats {
-        stats,
-        // The game cuts each base to a whole number first, see
-        // docs/backend/game-data.md "Base stats".
-        base_atk: base.base_atk_points.floor() + weapon_level.base_atk_points.floor(),
-        base_hp: base.base_hp_points.floor(),
-        base_def: base.base_def_points.floor(),
-        sets,
-    })
+    Ok((
+        BuildStats {
+            stats,
+            // The game cuts each base to a whole number first, see
+            // docs/backend/game-data.md "Base stats".
+            base_atk: base.base_atk_points.floor() + weapon_level.base_atk_points.floor(),
+            base_hp: base.base_hp_points.floor(),
+            base_def: base.base_def_points.floor(),
+            sets,
+        },
+        kit,
+        weapon_data,
+    ))
 }

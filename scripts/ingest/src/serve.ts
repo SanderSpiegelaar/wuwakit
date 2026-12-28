@@ -3,7 +3,7 @@ import cors from "../cors.json";
 import { contentType, sha256 } from "./publish";
 
 const path =
-  /^\/game-data\/(?<version>\d+\.\d+\.\d+-[1-9]\d*)\/(?:(?<bundle>[a-f0-9]{64})\.json|icons\/(?<icon>[a-f0-9]{64})\.(?<format>webp|png)|scanner\/[a-f0-9]{64}\/(?<scanner>panel-hashes\.json|scanner-manifest\.json|inference\.onnx|LICENSE\.txt))$/u;
+  /^\/game-data\/(?<version>\d+\.\d+\.\d+-[1-9]\d*)\/(?:(?<bundle>[a-f0-9]{64})\.json|icons\/(?<icon>[a-f0-9]{64})\.(?<format>webp|png)|scanner\/(?<scannerHash>[a-f0-9]{64})\/(?<scanner>panel-hashes\.json|scanner-manifest\.json|inference\.onnx|LICENSE\.txt))$/u;
 export async function serveAsset(request: Request, root = "dist") {
   const { pathname } = new URL(request.url);
   const match = path.exec(pathname)?.groups;
@@ -25,10 +25,13 @@ export async function serveAsset(request: Request, root = "dist") {
   const bytes = await readFile(`${root}/${match.version}/${name}`).catch(
     () => null
   );
-  if (
-    !bytes ||
-    (!match.scanner && sha256(bytes) !== (match.bundle ?? match.icon))
-  ) {
+  const hash = await (match.scanner === "LICENSE.txt"
+    ? readFile(`${root}/${match.version}/inference.onnx`).then(
+        sha256,
+        () => null
+      )
+    : bytes && sha256(bytes));
+  if (!bytes || hash !== (match.bundle ?? match.icon ?? match.scannerHash)) {
     return new Response(null, { status: 404 });
   }
   const headers = new Headers({

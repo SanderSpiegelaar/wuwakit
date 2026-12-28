@@ -201,7 +201,7 @@ Checked on 26 December 2026 by reading source code. No request was sent to the h
 
 ### Pool rules and servers
 
-Checked on 27 December 2026. The values are in `scripts/ingest/content/convene.json`. Every pool guarantees a 4-star within 10 pulls. The 5-star limit is 80, except 50 for type 5.
+Checked on 27 December 2026. The values are in `scripts/ingest/content/convene.json`. Every confirmed pool guarantees a 4-star within 10 pulls. The 5-star limit is 80, except 50 for the Novice pool (type 5). Type 7 has unknown guarantees and no confirmed caps.
 
 | Type | Pool | 5-star result | Evidence |
 | --- | --- | --- | --- |

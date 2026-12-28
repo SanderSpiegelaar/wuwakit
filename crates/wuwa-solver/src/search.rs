@@ -549,15 +549,20 @@ impl<'a> Scorer<'a> {
         let id = self.state.resonator_id;
         let owner = EquipmentOwner::Equipped(id);
         let equipped = self.equipped;
-        // Count items changing owners, plus a retained Echo moving to main.
+        // Count items changing owners, plus retained Echoes whose slot changes or is unknown.
         let kept = echoes.iter().filter(|e| e.owner == owner).count();
+        let moved_main = echoes
+            .first()
+            .is_some_and(|e| e.owner == owner && e.slot != Some(1));
+        let moved_secondary = echoes
+            .iter()
+            .skip(1)
+            .filter(|e| e.owner == owner && matches!(e.slot, None | Some(1)))
+            .count();
         let moves = equipped + echoes.len() - 2 * kept
             + usize::from(weapon.owner != owner)
-            + usize::from(
-                echoes
-                    .first()
-                    .is_some_and(|e| e.owner == owner && e.slot != Some(1)),
-            );
+            + usize::from(moved_main)
+            + moved_secondary;
         let candidate = Candidate {
             build,
             score,

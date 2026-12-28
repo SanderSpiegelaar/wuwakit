@@ -22,6 +22,7 @@ import {
   sha256,
   snapshot,
   storage,
+  versionPattern,
 } from "./publish";
 
 import { scannerFiles } from "./scanner";
@@ -38,6 +39,22 @@ const bytes = Buffer.from(JSON.stringify(bundle));
 const hash = sha256(bytes);
 const rows = entityRows(bundle, version);
 const release = { icons: [], bytes, hash, version, bodies: batches(rows) };
+const [item] = bundle.entities.items;
+if (!item) {
+  throw new Error("Missing sample");
+}
+const itemSlug = item.entity.slug;
+const iconKey = `icons/${hash}.webp`;
+const sampleBundle = {
+  ...bundle,
+  entities: {
+    items: [{ ...item, entity: { ...item.entity, assetKeys: [iconKey] } }],
+    resonators: [],
+    weapons: [],
+    echoes: [],
+    sonatas: [],
+  },
+};
 
 test("committed entity sample round trips and an unsettled source blocks prod", () => {
   const resonators = [JSON.parse(sample.payloadJson)];
@@ -55,6 +72,13 @@ test("committed entity sample round trips and an unsettled source blocks prod", 
   const unsettled = { ...bundle, yields: [{ ...activity, drops }] };
   expect(approved(unsettled, false)).toBe(true);
   expect(approved(unsettled, true)).toBe(false);
+});
+
+test("rejects version strings longer than 64 characters", () => {
+  const limit = `4.0.8-1${"0".repeat(57)}`;
+  expect(limit).toHaveLength(64);
+  expect(versionPattern.test(limit)).toBe(true);
+  expect(versionPattern.test(`${limit}0`)).toBe(false);
 });
 
 test("counts UTF-8 bytes including escaped payloads and the envelope", () => {
@@ -180,30 +204,38 @@ async function mock(fault: string) {
   };
 }
 
+test("an exact-limit first row does not emit an empty batch", () => {
+  const [row] = rows;
+  if (!row) {
+    throw new Error("Missing fixture");
+  }
+  const limit = 4 * 1024 * 1024;
+  const overhead = Buffer.byteLength('{"table":"gameEntities","rows":[]}');
+  const base = Buffer.byteLength(JSON.stringify({ ...row, payloadJson: "" }));
+  const exact = {
+    ...row,
+    payloadJson: "a".repeat(limit - overhead - base),
+  };
+  expect(Buffer.byteLength(JSON.stringify(exact)) + overhead).toBe(limit);
+  const bodies = batches([exact]);
+  expect(bodies).toHaveLength(1);
+  expect(Buffer.byteLength(bodies[0] ?? "")).toBe(limit);
+});
+
 test("an absent icon credit prevents all writes, even for an existing report", async () => {
   const server = await mock("success");
   const original = sources.alt3ri;
-  const [item] = bundle.entities.items;
-  if (!item) {
-    throw new Error("Missing sample");
-  }
-  const key = `icons/${hash}.webp`;
-  const sampleBundle = {
-    ...bundle,
-    entities: {
-      items: [{ ...item, entity: { ...item.entity, assetKeys: [key] } }],
-      resonators: [],
-      weapons: [],
-      echoes: [],
-      sonatas: [],
-    },
-  };
   try {
     Reflect.deleteProperty(sources, "alt3ri");
     const run = Effect.gen(function* () {
       const icons = yield* checkedIcons(
         sampleBundle,
-        [{ id: item.entity.slug, assets: [{ key, source: "alt3ri" }] }],
+        [
+          {
+            id: itemSlug,
+            assets: [{ key: iconKey, source: "alt3ri" }],
+          },
+        ],
         false,
         "dist"
       );
@@ -325,6 +357,22 @@ test("rejects missing dist, edited report and changed bytes of the same size", a
   await expect(run()).rejects.toThrow("Dist does not match");
 });
 
+test("rejects bundles above 64 MiB but allows exactly 64 MiB", async () => {
+  const limit = 64 * 1024 * 1024;
+  const run = () => Effect.runPromise(snapshot(patch.version, false));
+  const oversized = Buffer.alloc(limit + 1);
+  read
+    .mockResolvedValueOnce(oversized)
+    .mockResolvedValueOnce(Buffer.alloc(0))
+    .mockResolvedValueOnce(Buffer.alloc(0));
+  await expect(run()).rejects.toThrow("64 MiB");
+  read
+    .mockResolvedValueOnce(oversized.subarray(0, limit))
+    .mockResolvedValueOnce(Buffer.alloc(0))
+    .mockResolvedValueOnce(Buffer.alloc(0));
+  await expect(run()).rejects.toThrow("Changed dry-run report");
+});
+
 test.each([
   ["--prod"],
   ["--prod", "--confirm-production=4.0.1-9"],
@@ -399,18 +447,13 @@ function runScanner(
   target: Awaited<ReturnType<typeof mock>>["target"],
   fault = ""
 ) {
-  const [item] = bundle.entities.items;
-  if (!item) {
-    throw new Error("Missing sample");
-  }
-  const key = `icons/${hash}.webp`;
   const manifest = JSON.stringify({
     hashAlgorithm: { name: "dct", version: 1 },
     models: [{ sha256: hash }],
     templateBundle: { sha256: hash },
   });
   const files = new Map([
-    [`dist/${key}`, bytes],
+    [`dist/${iconKey}`, bytes],
     [`dist/${version}/inference.onnx`, Buffer.from("model")],
     ["scripts/ingest/Apache-2.0.txt", Buffer.from("license")],
     [`dist/${version}/LICENSE.txt`, Buffer.from("license")],
@@ -425,7 +468,7 @@ function runScanner(
     ],
   ]);
   if (fault === "missing icon") {
-    files.delete(`dist/${key}`);
+    files.delete(`dist/${iconKey}`);
   }
   read.mockReset().mockImplementation((path: string) => {
     const data = files.get(path);
@@ -442,20 +485,11 @@ function runScanner(
   return Effect.runPromise(
     Effect.gen(function* () {
       yield* checkedIcons(
-        {
-          ...bundle,
-          entities: {
-            items: [{ ...item, entity: { ...item.entity, assetKeys: [key] } }],
-            resonators: [],
-            weapons: [],
-            echoes: [],
-            sonatas: [],
-          },
-        },
+        sampleBundle,
         [
           {
-            id: fault === "unknown entity" ? "missing" : item.entity.slug,
-            assets: [{ key, source: "alt3ri" }],
+            id: fault === "unknown entity" ? "missing" : itemSlug,
+            assets: [{ key: iconKey, source: "alt3ri" }],
           },
         ],
         false,
@@ -500,13 +534,7 @@ test("scanner replay adds four assets and resends every row", async () => {
         ?.toString()
     ).toBe(templates);
     // The rows go out again, because an earlier publication may have stopped halfway.
-    const sent = [
-      ...release.bodies.map((body) => JSON.parse(body).table),
-      "gameVersions",
-      "activate",
-    ];
-    expect(sent).toContain("gameEntities");
-    expect(writes).toEqual([...sent, ...sent]);
+    expect(writes).toEqual([...order, ...order]);
     expect(state.active).toBe(version);
     expect(state.versions).toEqual([
       {

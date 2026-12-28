@@ -294,6 +294,20 @@ fn diagnostic_version_is_checked_independently() {
 }
 
 #[test]
+fn coverage_must_be_an_object() {
+    use wuwakit_schema::{ValidationCode, validate_diagnostic_json};
+    let planner = json!({"waveplatesPerDay": 1, "days": 1, "schedule": []});
+    for value in [
+        json!({"schemaVersion": 1, "patch": "4.0", "coverage": [[], [], [], []]}),
+        // The whole document by position.
+        json!([1, "4.0", {}, [], [], [], [], planner, [], [[], [], [], []]]),
+    ] {
+        let error = validate_diagnostic_json(&value.to_string()).unwrap_err();
+        assert_eq!(error.code, ValidationCode::InvalidField);
+    }
+}
+
+#[test]
 fn cycle_json_allows_missing_enemy_data_but_rejects_unknown_fields() {
     let mut rows: Value = serde_json::from_str(include_str!(
         "../../../tests/golden/diagnostic/endgame-cycles.json"

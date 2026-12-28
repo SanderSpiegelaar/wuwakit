@@ -6,7 +6,8 @@ export interface Patch {
 interface Index {
   current?: Patch;
   previous?: Patch;
-  wanted?: string;
+  // Tabs from before versions were stored write only the hash.
+  wanted?: Patch | string;
 }
 
 // Issue all requests inside the transaction, including reads of the index shared by tabs.
@@ -24,6 +25,11 @@ function transaction<T>(
     };
     open.onsuccess = () => {
       const db = open.result;
+      if (!db.objectStoreNames.contains("bundles")) {
+        db.close();
+        reject(new Error("Cache unavailable"));
+        return;
+      }
       const tx = db.transaction("bundles", mode);
       db.close();
       const store = tx.objectStore("bundles");
@@ -61,7 +67,7 @@ export function want(patch: Patch) {
         // The same bytes can be published again under a new version.
         current: known ? patch : current,
         previous: stored ? current : previous,
-        wanted: patch.hash,
+        wanted: patch,
       },
       "index"
     );
@@ -71,16 +77,20 @@ export function want(patch: Patch) {
 
 export function save(patch: Patch, bytes: ArrayBuffer) {
   return transaction("readwrite", (store, index) => {
-    if (index.wanted !== patch.hash) {
+    const { wanted } = index;
+    const labelled = typeof wanted === "string" ? undefined : wanted;
+    if ((labelled?.hash ?? wanted) !== patch.hash) {
       return () => false;
     }
-    const previous =
-      index.current?.hash === patch.hash ? index.previous : index.current;
+    const stored = index.current?.hash === patch.hash;
+    // The same bytes can be wanted under a newer version. Keep that version.
+    const current = labelled ?? (stored ? index.current : patch);
+    const previous = stored ? index.previous : index.current;
     if (index.previous && index.previous.hash !== previous?.hash) {
       store.delete(index.previous.hash);
     }
     store.put(bytes, patch.hash);
-    store.put({ current: patch, previous, wanted: patch.hash }, "index");
+    store.put({ current, previous, wanted: current }, "index");
     return () => true;
   });
 }
