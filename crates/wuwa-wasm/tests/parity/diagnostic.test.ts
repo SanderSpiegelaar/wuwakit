@@ -19,7 +19,7 @@ test("planner actions match native jobs and forget the previous account", () => 
     const { actions, account, card, jobs } = fixture;
     const run = (action: unknown) => session.diagnostic(JSON.stringify(action));
     const deadline = performance.now() + 20_000;
-    for (const job of jobs) {
+    const [teams, schedule] = jobs.map((job) => {
       session.loadAccount(
         JSON.stringify(account),
         Uint32Array.of(1503, 1204, 1306)
@@ -30,40 +30,30 @@ test("planner actions match native jobs and forget the previous account", () => 
           throw new Error(`Timed out during ${job.kind}`);
         }
       }
-      const result = session.result();
-      if (job.kind === "teamSearch") {
-        expect(run(actions.endgame).squadDiagnostics).toEqual(result.squads);
-      }
-      if (job.kind === "schedule") {
-        expect(run(actions.farming)).toMatchObject({
-          waveplateRoiRanking: result.ranking,
-          budget: result.budget,
-        });
-      }
-    }
+      return session.result();
+    });
+    expect(run(actions.endgame).squadDiagnostics).toEqual(teams.squads);
+    expect(run(actions.farming)).toMatchObject({
+      waveplateRoiRanking: schedule.ranking,
+      budget: schedule.budget,
+    });
     const { coverage, pulls, banners } = actions.pulls;
     expect(run(actions.pulls).conveneState).toEqual([
       session.pity(JSON.stringify({ coverage: coverage[0], pulls, banners })),
     ]);
-    for (const name of [
-      "cleanup",
-      "endgame",
-      "pulls",
-      "farming",
-      "card",
-    ] as const) {
-      if (name === "card") {
-        session.loadAccount(JSON.stringify(card), new Uint32Array());
-        expect(() => run(actions.endgame)).toThrow();
-        expect(() => run(actions.farming)).toThrow();
-      }
-      expect(
-        parity_mismatch(
-          read(`diagnostic/${name}.json`).toString(),
-          JSON.stringify(run(actions[name]))
-        )
-      ).toBeUndefined();
+    function mismatch(name: keyof typeof actions) {
+      return parity_mismatch(
+        read(`diagnostic/${name}.json`).toString(),
+        JSON.stringify(run(actions[name]))
+      );
     }
+    for (const name of ["cleanup", "endgame", "pulls", "farming"] as const) {
+      expect(mismatch(name)).toBeUndefined();
+    }
+    session.loadAccount(JSON.stringify(card), new Uint32Array());
+    expect(() => run(actions.endgame)).toThrow();
+    expect(() => run(actions.farming)).toThrow();
+    expect(mismatch("card")).toBeUndefined();
     for (const key of ["player_id", "token", "rawLog"]) {
       expect(() => run({ ...actions.card, [key]: "private-marker" })).toThrow();
     }
