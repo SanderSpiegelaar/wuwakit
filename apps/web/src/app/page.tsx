@@ -10,6 +10,12 @@ export default function Page() {
       <Link className="mt-3 block underline underline-offset-4" href="/builds">
         Compare builds
       </Link>
+      <Link
+        className="mt-3 block underline underline-offset-4"
+        href="/app/squads"
+      >
+        Plan squads
+      </Link>
     </>
   );
 }

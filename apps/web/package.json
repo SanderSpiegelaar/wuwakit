@@ -16,6 +16,7 @@
     "@ai-sdk/openai": "4.0.144",
     "@ai-sdk/openai-compatible": "3.0.112",
     "@convex-dev/better-auth": "0.13.1",
+    "@dnd-kit/core": "^6.3.1",
     "@effect/atom-react": "4.2.2",
     "@openrouter/ai-sdk-provider": "3.1.0",
     "@tanstack/react-table": "9.3.8",
