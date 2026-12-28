@@ -181,7 +181,8 @@ jobs:
             > "$RUNNER_TEMP/playwright.log" 2>&1 &
           just verify-web
           wait $! || { cat "$RUNNER_TEMP/playwright.log"; exit 1; }
-      - run: just verify-e2e
+      # verify-web built the WASM package. `just verify-e2e` would build it again.
+      - run: bun run --cwd apps/web e2e
 
   # A skipped matrix does not produce the individual OS check names.
   required:

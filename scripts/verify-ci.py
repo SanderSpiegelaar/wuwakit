@@ -99,7 +99,8 @@ def web(src):
         return
     if check("verify-web", src, ["just", "verify-web"]) and ports():
         check("verify-e2e", src, ["bun", "run", "--cwd", "apps/web", "playwright",
-                                  "install", "chromium", "--only-shell"], ["just", "verify-e2e"])
+                                  "install", "chromium", "--only-shell"],
+              ["bun", "run", "--cwd", "apps/web", "e2e"])
 
 
 prepare = "cargo run --locked -p wuwakit-vision --example prepare_ocr"
