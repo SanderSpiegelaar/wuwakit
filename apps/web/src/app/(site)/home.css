@@ -1,0 +1,251 @@
+.home-hero {
+  position: relative;
+  min-height: min(50vw, 45rem);
+  padding-block: clamp(7rem, 11.667vw, 10.5rem) 4rem;
+  margin-top: calc(-1 * var(--header-height));
+  overflow: hidden;
+  isolation: isolate;
+}
+.home-scene,
+.home-scene::before,
+.home-scene::after {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  content: "";
+}
+.home-scene {
+  max-width: 90rem;
+  margin-inline: auto;
+}
+.home-scene::before {
+  background:
+    radial-gradient(ellipse at 70% 50%, var(--color-glow), transparent 62%),
+    center / cover url("/site/night.webp");
+  opacity: 0.55;
+}
+.home-scene::after {
+  z-index: 1;
+  background:
+    linear-gradient(0deg, var(--color-ground), transparent 30%),
+    linear-gradient(90deg, var(--color-ground) 6%, transparent 52%);
+}
+.home-sun {
+  position: absolute;
+  top: 5.83%;
+  left: 46.8%;
+  width: 44.44%;
+  aspect-ratio: 1;
+  background: radial-gradient(var(--color-glow), transparent 68%);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 35%, transparent);
+  border-radius: 50%;
+}
+.home-sun::before,
+.home-sun::after,
+.home-sun div {
+  position: absolute;
+  content: "";
+  border-radius: 50%;
+}
+.home-sun::before {
+  inset: 5.5%;
+  background: repeating-conic-gradient(
+    var(--color-ink) 0deg 0.22deg,
+    transparent 0.22deg 2deg
+  );
+  opacity: 0.65;
+  mask: radial-gradient(closest-side, transparent 97%, black 97%);
+}
+.home-sun::after {
+  inset: 9.5%;
+  border: 1px solid var(--color-accent);
+}
+.home-sun div {
+  inset: 12%;
+  background: linear-gradient(
+    155deg,
+    var(--color-accent),
+    var(--color-glow) 72%
+  );
+  box-shadow: 0 0 5.625rem var(--color-glow);
+}
+.home-scene img {
+  position: absolute;
+  top: -3.33%;
+  left: 43.68%;
+  width: 50.7%;
+  mask: linear-gradient(black 62%, transparent 79%);
+}
+.site .home-hero h1 {
+  font-size: min(6.11vw, 5.5rem);
+  line-height: 1;
+}
+.home-hero span {
+  display: block;
+  color: var(--color-accent);
+}
+.site .home-hero p {
+  max-width: min(43%, 27.5rem);
+  margin-top: 1.5rem;
+  font-size: var(--text-lead);
+}
+.site .home-hero p:last-child {
+  font-size: var(--text-small);
+}
+.home-actions {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 2rem;
+}
+.home-actions .site-action:last-child {
+  color: var(--color-ink);
+  background: var(--color-control);
+  border-color: var(--color-input);
+}
+.home-actions .site-action:last-child:hover {
+  border-color: var(--color-accent);
+}
+.home-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--section-gap);
+  padding-top: 3rem;
+}
+.home-options section {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+}
+.site .home-options p:last-of-type {
+  margin-bottom: 1rem;
+}
+.home-options a {
+  margin-top: auto;
+}
+.home-imports {
+  margin-top: var(--section-gap);
+}
+.home-imports .site-table,
+.home-scanner .site-callout {
+  margin-top: 1.5rem;
+}
+.home-imports :is(th, td):last-child {
+  text-align: right;
+}
+.home-scanner {
+  position: relative;
+  padding-block: var(--section-gap);
+  margin-top: 3rem;
+  isolation: isolate;
+}
+.home-scanner::before {
+  position: absolute;
+  inset: 0 calc(-1 * var(--gutter)) 0 30%;
+  z-index: -1;
+  content: "";
+  background: center / cover url("/site/game.webp");
+  opacity: 0.8;
+  mask:
+    linear-gradient(transparent, black 30% 70%, transparent),
+    linear-gradient(90deg, transparent 25%, black 85%);
+  mask-composite: intersect;
+}
+.home-scanner > div {
+  max-width: min(50%, 37.5rem);
+}
+@media (min-width: 90rem) {
+  .home-scene {
+    mask-image: linear-gradient(90deg, transparent, black 6% 94%, transparent);
+  }
+  .home-scanner::before {
+    mask-image:
+      linear-gradient(transparent, black 30% 70%, transparent),
+      linear-gradient(90deg, transparent 25%, black 80%, transparent);
+  }
+}
+@media (min-width: 27rem) and (max-width: 43.75rem) {
+  .home-scene {
+    mask: linear-gradient(90deg, transparent, black 10% 90%, transparent);
+  }
+}
+@media (max-width: 43.75rem) {
+  .home-hero {
+    padding-block: min(104.62vw, 28rem) 1.5rem;
+  }
+  .home-scene {
+    width: min(100%, 27rem);
+    height: min(144vw, 39rem);
+  }
+  .home-scene::before {
+    background-image:
+      radial-gradient(closest-side, var(--color-glow), transparent),
+      url("/site/night.webp");
+    background-position: center;
+    opacity: 0.5;
+  }
+  .home-scene::after {
+    background: linear-gradient(0deg, var(--color-ground) 24%, transparent 56%);
+  }
+  .home-sun {
+    top: 11.43%;
+    left: 5.13%;
+    width: 89.74%;
+  }
+  .home-scene img {
+    top: 3.93%;
+    left: -7.18%;
+    width: 110.26%;
+    max-width: none;
+    mask: linear-gradient(black 58%, transparent 78%);
+  }
+  .site .home-hero h1 {
+    font-size: min(13.84vw, 3.375rem);
+  }
+  .site .home-hero p {
+    max-width: none;
+    margin-top: 1rem;
+  }
+  .home-actions {
+    display: grid;
+    margin-top: 1.5rem;
+  }
+  .home-options {
+    grid-template-columns: 1fr;
+    padding-top: 1.5rem;
+  }
+  .home-imports thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .home-imports tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.5rem;
+    align-items: center;
+    padding-block: 1rem;
+    border-top: 1px solid var(--color-rule);
+  }
+  .home-imports tr :is(th, td) {
+    padding: 0;
+    border: 0;
+  }
+  .home-imports td:first-of-type {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+  .home-scanner {
+    padding-top: 11.875rem;
+    margin-top: 1.5rem;
+  }
+  .home-scanner::before {
+    inset: 0 -1rem auto;
+    height: 16.25rem;
+    mask: linear-gradient(transparent, black 30% 45%, transparent 96%);
+  }
+  .home-scanner > div {
+    max-width: none;
+  }
+}

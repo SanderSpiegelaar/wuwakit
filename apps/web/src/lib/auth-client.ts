@@ -2,6 +2,7 @@ import { convexClient } from "@convex-dev/better-auth/client/plugins";
 import { createAuthClient } from "better-auth/react";
 import { Effect } from "effect";
 import { useState } from "react";
+import { appRoutes } from "@/app/routes";
 import { runtime } from "./runtime";
 
 export const authClient = createAuthClient({ plugins: [convexClient()] });
@@ -38,8 +39,8 @@ export function useAuthAction() {
           provider,
           callbackURL: returnPath(path),
           errorCallbackURL: path
-            ? `/sign-in?${new URLSearchParams({ returnTo: path })}`
-            : "/sign-in",
+            ? `${appRoutes.signIn}?${new URLSearchParams({ returnTo: path })}`
+            : appRoutes.signIn,
         })
       ),
   };

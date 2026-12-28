@@ -1,4 +1,4 @@
-import { flag, stat } from "@/app/echoes/display";
+import { flag, stat } from "@/app/(app)/echoes/display";
 import type { GameDataBundle } from "../../../../../packages/shared-types/src/generated/GameDataBundle";
 import type { StatRoll } from "../../../../../packages/shared-types/src/generated/StatRoll";
 

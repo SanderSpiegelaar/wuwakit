@@ -1,10 +1,16 @@
 import { expect, test } from "./fixtures";
 
-test("home redirects to Builds and the first tab skips navigation", async ({
-  page,
-}) => {
+test("Home opens Builds", async ({ page }) => {
   await page.goto("/");
-  await expect(page).toHaveURL("/builds");
+  await page.getByRole("main").getByRole("link", { name: "Open app" }).click();
+  await page.waitForURL("/builds");
+  await expect(
+    page.getByRole("heading", { name: "Builds", level: 1 })
+  ).toBeVisible();
+});
+
+test("the first tab skips navigation on Builds", async ({ page }) => {
+  await page.goto("/builds");
   await expect(page.getByRole("button", { name: "My account" })).toBeVisible();
   await page.keyboard.press("Tab");
   await expect(
@@ -31,7 +37,7 @@ for (const width of [375, 1280]) {
     ];
     for (const [index, name] of sections.entries()) {
       // biome-ignore lint/performance/noAwaitInLoops: Start each keyboard walk on Builds.
-      await page.goto("/");
+      await page.goto("/builds");
       await expect(page.getByText("Game data unavailable.")).toBeVisible();
       await page.keyboard.press("Tab");
       if (width === 375) {

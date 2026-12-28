@@ -1,6 +1,5 @@
 "use client";
 
-// @effect-diagnostics unstableApiUsage:off
 import { RegistryContext } from "@effect/atom-react";
 import { Button, buttonVariants } from "@workspace/ui/components/button";
 import {
@@ -18,8 +17,10 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { createContext, use, useEffect, useId, useMemo, useState } from "react";
-import { PersonalView, SignInLink } from "@/app/account";
+import { PersonalView, SignInLink } from "@/app/(app)/account";
 import { EmptyState } from "@/app/empty-state";
+// @effect-diagnostics unstableApiUsage:off
+import { appRoutes } from "@/app/routes";
 import { ActivePatch } from "@/game-data/status";
 import { authClient } from "@/lib/auth-client";
 import { runtime } from "@/lib/runtime";
@@ -290,7 +291,7 @@ function Local({ children }: { children: ReactNode }) {
         {!!ImportFixture && <ImportFixture />}
         <Notice
           action={
-            <Link className={buttonVariants()} href="/app/import">
+            <Link className={buttonVariants()} href={appRoutes.importGear}>
               Import my gear
             </Link>
           }

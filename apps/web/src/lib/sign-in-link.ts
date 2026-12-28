@@ -1,7 +1,8 @@
+import { appRoutes } from "../app/routes";
 export function signInHref(path: string, search = "") {
-  if (path === "/sign-in") {
+  if (path === appRoutes.signIn) {
     return path;
   }
   const target = search ? `${path}?${search}` : path;
-  return `/sign-in?returnTo=${encodeURIComponent(target)}`;
+  return `${appRoutes.signIn}?returnTo=${encodeURIComponent(target)}`;
 }

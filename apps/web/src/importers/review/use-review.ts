@@ -4,7 +4,7 @@ import { ConvexError } from "convex/values";
 import { Effect } from "effect";
 import { use, useEffect, useId, useRef, useState } from "react";
 import { readLocal, saveLocalAccount, subscribe } from "@/account/local";
-import { failure } from "@/app/app/import/use-conversion";
+import { failure } from "@/app/(app)/app/import/use-conversion";
 import { ActivePatch } from "@/game-data/status";
 import { runtime } from "@/lib/runtime";
 import { Solver } from "@/workers/solver-client";

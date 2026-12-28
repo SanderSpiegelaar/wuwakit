@@ -16,7 +16,8 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import { useSyncedRecords } from "@/account";
-import { PersonalView } from "@/app/account";
+import { PersonalView } from "@/app/(app)/account";
+import { appRoutes } from "@/app/routes";
 import { authClient } from "@/lib/auth-client";
 import { api } from "../../../../../convex/_generated/api";
 import type { GameDataBundle } from "../../../../../packages/shared-types/src/generated/GameDataBundle";
@@ -519,7 +520,7 @@ function Summary({
           )}
           <Link
             className={buttonVariants({ className: "mt-6 self-start" })}
-            href="/builds"
+            href={appRoutes.builds}
           >
             Open Builds <ArrowRight aria-hidden size={20} />
           </Link>
