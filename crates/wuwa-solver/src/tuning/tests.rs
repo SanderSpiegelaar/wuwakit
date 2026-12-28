@@ -317,6 +317,44 @@ fn values_without_odds_are_only_for_quality() {
 }
 
 #[test]
+fn roll_quality_leaves_unknown_values_unknown() {
+    let t = tables();
+    assert_eq!(
+        roll_quality(
+            &t,
+            5,
+            StatRoll {
+                key: CritRate,
+                value: 7.3
+            }
+        ),
+        None
+    );
+    assert_eq!(
+        roll_quality(
+            &t,
+            4,
+            StatRoll {
+                key: CritRate,
+                value: 7.5
+            }
+        ),
+        None
+    );
+    assert_eq!(
+        roll_quality(
+            &t,
+            5,
+            StatRoll {
+                key: CritRate,
+                value: 6.3
+            }
+        ),
+        Some((1, 8))
+    );
+}
+
+#[test]
 fn unknown_echo_price_hides_only_the_credits() {
     let t = tables();
     let fresh = echo(0, vec![]);

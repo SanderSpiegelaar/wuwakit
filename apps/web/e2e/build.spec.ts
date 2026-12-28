@@ -9,7 +9,9 @@ import expected from "../../../crates/wuwa-wasm/tests/parity/expected.json" with
 import requests from "../../../crates/wuwa-wasm/tests/parity/requests.json" with {
   type: "json",
 };
+import type { EchoRolls } from "../../../packages/shared-types/src/generated/EchoRolls";
 import type { GameDataBundle } from "../../../packages/shared-types/src/generated/GameDataBundle";
+import { statParts } from "../src/app/(app)/echoes/display";
 import { publishBundle, setup } from "./account-backend";
 import { expect, test } from "./fixtures";
 import { distinctEchoes } from "./support/echoes";
@@ -218,6 +220,66 @@ test("damage table matches Rust for the current and proposed build", async ({
   }
   await expect(section).toContainText(
     `${whole.format(sheet.proposed.resonators[0].dps)} DPS`
+  );
+});
+
+test("roll quality table matches Rust roll places", async ({
+  page,
+  baseURL,
+}) => {
+  const select = await open(page, baseURL);
+  await select.selectOption("1306");
+  await expect(
+    page.getByRole("heading", { name: "Same DPS for Augusta" })
+  ).toBeVisible();
+  const bundle: GameDataBundle = JSON.parse(parity_bundle());
+  const session = new Session(parity_bundle());
+  session.loadAccount(JSON.stringify(equipped), new Uint32Array([1306]));
+  const request = JSON.stringify(requests.search);
+  session.start(request);
+  expect(session.step(1024)).toBe(true);
+  const result = session.result();
+  const sheet = session.comparison(request, JSON.stringify(result.loadout));
+  session.free();
+  await page.locator("summary").filter({ hasText: "Roll quality" }).click();
+  const section = page.locator("details").filter({ hasText: "Roll quality" });
+  let known = 0;
+  let upper = 0;
+  const checks: Promise<void>[] = [];
+  sheet.rolls.forEach((echo: EchoRolls, index: number) => {
+    const echoName =
+      bundle.entities.echoes.find((row) => row.id === echo.echoId)?.entity.names
+        .en || `#${echo.echoId}`;
+    checks.push(
+      expect(section.locator("tbody").nth(index)).toContainText(echoName)
+    );
+    for (const roll of echo.rolls) {
+      const [name, value] = statParts(roll);
+      const label = roll.tier
+        ? `${roll.tier.position} of ${roll.tier.total}`
+        : "Unknown";
+      if (roll.tier) {
+        known += 1;
+        if (roll.tier.position * 2 > roll.tier.total + 1) {
+          upper += 1;
+        }
+      }
+      checks.push(
+        (async () => {
+          const row = section
+            .locator("tbody")
+            .nth(index)
+            .getByRole("row")
+            .filter({ hasText: name });
+          await expect(row).toContainText(String(value));
+          await expect(row).toContainText(label);
+        })()
+      );
+    }
+  });
+  await Promise.all(checks);
+  await expect(section).toContainText(
+    `${upper} of ${known} known ${known === 1 ? "roll is" : "rolls are"} in the upper half of their possible values.`
   );
 });
 

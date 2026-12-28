@@ -211,6 +211,35 @@ pub enum TuningResult {
     NoTuningData {},
 }
 
+/// One substat of a proposed Echo and its place among the legal values.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(export)]
+pub struct EchoRollQuality {
+    pub key: crate::StatKey,
+    pub value: f64,
+    /// Null when the value has no matching legal tier.
+    pub tier: Option<RollTier>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(export)]
+pub struct RollTier {
+    /// One-based position among the legal values.
+    pub position: usize,
+    pub total: usize,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(export)]
+pub struct EchoRolls {
+    pub instance_id: Uuid,
+    pub echo_id: u32,
+    pub rolls: Vec<EchoRollQuality>,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[ts(export)]

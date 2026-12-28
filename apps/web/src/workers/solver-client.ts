@@ -6,6 +6,7 @@ import type { AccountExport } from "../../../../packages/shared-types/src/genera
 import type { Bottleneck } from "../../../../packages/shared-types/src/generated/Bottleneck";
 import type { BuildResult } from "../../../../packages/shared-types/src/generated/BuildResult";
 import type { ConveneState } from "../../../../packages/shared-types/src/generated/ConveneState";
+import type { EchoRolls } from "../../../../packages/shared-types/src/generated/EchoRolls";
 import type { GameDataBundle } from "../../../../packages/shared-types/src/generated/GameDataBundle";
 import type { ImportPlan } from "../../../../packages/shared-types/src/generated/ImportPlan";
 import type { MultiTeamResult } from "../../../../packages/shared-types/src/generated/MultiTeamResult";
@@ -66,6 +67,7 @@ export type Solution<R extends SolverRequest | null = SolverRequest | null> =
           proposed: BuildSheet;
           missing: number[];
           gaps: UnknownField[];
+          rolls: EchoRolls[];
         };
         result: Results[R["kind"]];
       }
