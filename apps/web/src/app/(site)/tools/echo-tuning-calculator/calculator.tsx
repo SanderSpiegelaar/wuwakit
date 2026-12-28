@@ -82,10 +82,13 @@ function Results({
   initial,
   retry,
 }: {
-  answer: ReturnType<typeof useTuning>;
+  answer: ReturnType<typeof useTuning>["answer"];
   initial: boolean;
   retry: () => void;
 }) {
+  if (!answer) {
+    return null;
+  }
   if (answer === "loading") {
     return <p>Loading game data…</p>;
   }
@@ -157,10 +160,11 @@ export function Calculator() {
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
   const [input, setInput] = useState<Request | undefined>(undefined);
-  const answer = useTuning(input);
+  const { answer, busy } = useTuning(input);
   const { current, wanted, level } = input ?? example;
   function error(field: string) {
-    return typeof answer === "object" &&
+    return answer &&
+      typeof answer === "object" &&
       "path" in answer &&
       answer.path === field ? (
       <p role="alert">{answer.message}</p>
@@ -173,12 +177,12 @@ export function Calculator() {
     } else {
       next.splice(index, 1);
     }
-    setInput({ level, wanted, current: next.filter(Boolean) });
+    setInput({ level, wanted, current: next });
   }
   return (
     <section className="tune-board">
-      {typeof answer === "object" && "odds" in answer && (
-        <div className="tune-summary">
+      {answer && typeof answer === "object" && "odds" in answer && (
+        <div aria-busy={busy} className="tune-summary">
           <strong>At least one of them</strong>
           <span>
             Next tune
@@ -213,6 +217,7 @@ export function Calculator() {
                 <ChevronDown aria-hidden size={16} />
                 <select
                   aria-label={`Slot ${i + 1}`}
+                  disabled={level < unlock || i > current.length}
                   onChange={(event) =>
                     changeSlot(i, event.target.value as Stat | "")
                   }
@@ -265,7 +270,12 @@ export function Calculator() {
           {error("wanted")}
         </fieldset>
       </fieldset>
-      <div aria-atomic="true" aria-live="polite" className="tune-answer">
+      <div aria-busy={busy} className="tune-answer">
+        <span aria-atomic="true" aria-live="polite" className="sr-only">
+          {answer && typeof answer === "object" && "odds" in answer
+            ? `At least one wanted substat: ${percent.format(answer.odds.nextTune.atLeastOne)} next tune, ${percent.format(answer.odds.allRemaining.atLeastOne)} across all remaining slots.`
+            : answer === "failed" && "Game data could not load."}
+        </span>
         <Results
           answer={answer}
           initial={!input}

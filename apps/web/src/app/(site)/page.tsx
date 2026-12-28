@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { appRoutes, cost, imports, odds, origin } from "../routes";
-import { action, Callout, DataTable, Tag } from "./components";
+import { action, BackupDetails, Callout, DataTable, Tag } from "./components";
 import { HomeSample } from "./sample";
 import "./home.css";
 
@@ -72,6 +72,7 @@ function Imports() {
         Choose a JSON file or paste its contents. Review what changes before you
         save. You can export your gear again at any time.
       </p>
+      <BackupDetails />
       <DataTable label="Ways to import gear">
         <thead>
           <tr>
@@ -106,6 +107,7 @@ function Imports() {
           </tr>
         </tbody>
       </DataTable>
+      <Callout>We make no guarantee about anti-cheat enforcement.</Callout>
       <Link href={imports.path}>Compare the import options →</Link>
     </section>
   );
@@ -144,7 +146,8 @@ export default function Home() {
           <h2>Plan several squads from one bag</h2>
           <p>
             Split your Resonators into two or three squads. Move them between
-            squads, pick a stage for each one and share your plan with a link.
+            squads and share your plan with a link. The other player sees only
+            Resonators they’ve also imported.
           </p>
           <Link href={appRoutes.squads} prefetch={false}>
             Plan your squads

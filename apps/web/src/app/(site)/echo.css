@@ -28,7 +28,7 @@
   isolation: auto;
 }
 .echo-hero .page-hero img {
-  right: calc(-1 * var(--gutter)) !important;
+  right: calc(50% - 50vw) !important;
   left: auto !important;
   width: min(65vw, 56rem) !important;
   height: auto !important;
@@ -155,7 +155,7 @@
 .echo-body meter::-moz-meter-bar {
   background: var(--color-soft);
 }
-.echo-body tr:last-child meter::-webkit-meter-optimum-value {
+.echo-body :where(tr:last-child) meter::-webkit-meter-optimum-value {
   background: var(--color-accent);
 }
 .echo-body :is(.site-table, section, div) {

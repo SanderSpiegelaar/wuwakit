@@ -24,7 +24,7 @@
 .product .page-hero p {
   max-width: 29rem;
 }
-.product section:not(.page-hero) {
+.product section:not(.page-hero, .site-table) {
   margin-top: var(--section-gap);
 }
 .product .page-hero + section {

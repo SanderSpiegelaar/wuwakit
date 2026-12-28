@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { appRoutes, imports } from "@/app/routes";
-import { action, Callout, Tag } from "../../components";
+import { action, BackupDetails, Callout, Tag } from "../../components";
 import { CalculatorLink, EchoHero } from "../../echo";
 import { Facts, productMetadata } from "../../product";
 import "./import.css";
@@ -53,9 +53,10 @@ export default function Imports() {
               ],
             ]}
           />
+          <Callout>We make no guarantee about anti-cheat enforcement.</Callout>
           <p>
-            You see what changes before you save. Your saved Echoes stay in
-            place even if the backup leaves them out.
+            You see what changes before you save. Echoes missing from the backup
+            stay in your bag, but an import can change who wears them.
           </p>
         </section>
         <section id="json-file">
@@ -63,6 +64,7 @@ export default function Imports() {
           <p>
             Choose a full account backup from the tool where you keep your gear.
           </p>
+          <BackupDetails />
           <Facts
             columns={["Tool", "Where to get the file", "What to check"]}
             label="JSON formats"
@@ -75,12 +77,12 @@ export default function Imports() {
               [
                 "Wuthering Tools v11",
                 "Settings → Backup & Restore → Download .json",
-                "Echo level and main stat value are missing. These Echoes stay out of build results until both are known.",
+                "Add Resonator level, ascension, Resonance Chain, Forte levels, inherent skills and minor nodes. Add weapon level, ascension and rank, plus Echo level and main stat value. Check for incomplete substats.",
               ],
               [
                 "Tacet Lab v7",
                 "Export → Download backup",
-                "The file does not give each Echo’s slot. WuWaKit may be unable to calculate your current build.",
+                "Add Resonator and weapon ascensions, inherent skills, minor nodes and equipped Echo slots. Check Forte levels if the file leaves them out.",
               ],
             ]}
           />
@@ -153,10 +155,13 @@ export default function Imports() {
         </section>
         <section className="echo-grid echo-rule">
           <div>
-            <h2>If your PC is paired</h2>
+            <h2>
+              If your PC is paired <Tag tone="Planned" />
+            </h2>
             <p>
-              Only the paired Windows app can change your synced Echoes, weapons
-              and Resonators. You can save a separate import in this browser.
+              Only the paired Windows app will be able to change your synced
+              Echoes, weapons and Resonators. You can save a separate import in
+              this browser.
             </p>
           </div>
           <div>

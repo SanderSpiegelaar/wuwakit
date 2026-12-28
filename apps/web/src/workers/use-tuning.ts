@@ -5,12 +5,12 @@ import type { openCalculator } from "./tuning";
 import { sample } from "./tuning-example";
 
 type Answer =
-  | { odds: TuningOdds }
-  | { path: string; message: string }
-  | "loading"
-  | "failed";
+  { odds: TuningOdds } | { path: string; message: string } | "failed";
 export function useTuning(request: TuningOddsRequest | undefined) {
-  const [answer, setAnswer] = useState<Answer>({ odds: sample });
+  const [result, setResult] = useState<{
+    request: TuningOddsRequest | undefined;
+    answer: Answer;
+  }>({ request: undefined, answer: { odds: sample } });
 
   const client = useRef<ReturnType<typeof openCalculator> | null>(null);
   useEffect(() => () => client.current?.close(), []);
@@ -19,7 +19,9 @@ export function useTuning(request: TuningOddsRequest | undefined) {
       return;
     }
     let active = true;
-    setAnswer("loading");
+    function setAnswer(next: Answer) {
+      setResult({ request, answer: next });
+    }
     import("./tuning")
       .then(async (module) => {
         if (!active) {
@@ -50,5 +52,14 @@ export function useTuning(request: TuningOddsRequest | undefined) {
       active = false;
     };
   }, [request]);
-  return answer;
+  const busy = request !== result.request;
+  const { answer } = result;
+  if (busy && answer === "failed") {
+    return { busy, answer: "loading" as const };
+  }
+  return {
+    busy,
+    answer:
+      busy && typeof answer === "object" && "message" in answer ? null : answer,
+  };
 }

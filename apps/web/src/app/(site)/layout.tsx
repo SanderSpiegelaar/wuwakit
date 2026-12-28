@@ -1,8 +1,8 @@
-import { Menu } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { appRoutes, origin, pages, repository } from "../routes";
 import { action } from "./components";
+import { MobileMenu } from "./mobile-menu";
 import "./site.css";
 
 export const metadata: Metadata = {
@@ -39,15 +39,7 @@ function Header() {
         {links}
         {open}
       </nav>
-      <details className="site-mobile">
-        <summary aria-label="Menu">
-          <Menu aria-hidden />
-        </summary>
-        <nav aria-label="Main">
-          {links}
-          {open}
-        </nav>
-      </details>
+      <MobileMenu />
     </header>
   );
 }

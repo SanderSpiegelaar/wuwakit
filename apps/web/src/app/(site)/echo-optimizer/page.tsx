@@ -3,7 +3,7 @@ import Link from "next/link";
 import { defaults } from "../../../../../../scripts/ingest/content/defaults.json";
 import { patch } from "../../../../../../scripts/ingest/patch.json";
 import { appRoutes } from "../../routes";
-import { action, PageHero, Tag } from "../components";
+import { action, BackupDetails, PageHero, Tag } from "../components";
 import { Facts, productMetadata, StructuredData } from "../product";
 import "./optimizer.css";
 
@@ -107,7 +107,10 @@ export default function Optimizer() {
         </Link>
       </PageHero>
       <section className="site-width split">
-        <h2>See what changes and what holds you back</h2>
+        <div>
+          <h2>See what changes and what holds you back</h2>
+          <BackupDetails />
+        </div>
         <ul className="lined">
           <li>
             <ChartColumn aria-hidden size={20} />
@@ -137,9 +140,9 @@ export default function Optimizer() {
           <h2>Gear several squads together</h2>
           <div className="pair">
             <div>
-              Split your Resonators into two or three squads. Pick a stage for
-              each one, choose which squad matters more and share your plan with
-              a link.
+              Split your Resonators into two or three squads. Set priorities and
+              share your plan with a link. The other player sees only Resonators
+              they’ve also imported.
               <p>
                 <Link href={appRoutes.squads} prefetch={false}>
                   Plan your squads

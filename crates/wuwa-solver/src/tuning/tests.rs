@@ -416,6 +416,41 @@ fn unlocked_slots_need_no_levelling() {
 }
 
 #[test]
+fn either_crit_in_one_slot() {
+    let result = odds(
+        20,
+        &[AtkPct, EnergyRegen, BasicDmg, HpFlat],
+        &[CritRate, CritDmg],
+    )
+    .unwrap();
+    assert_eq!(result.next_tune, result.all_remaining);
+    assert_eq!(result.next_tune.at_least_one, 2. / 9.);
+    assert_eq!(result.next_tune.all, 0.);
+}
+
+#[test]
+fn fewer_unwanted_types_than_slots() {
+    let wanted = [
+        CritRate,
+        CritDmg,
+        AtkFlat,
+        HpFlat,
+        DefFlat,
+        HpPct,
+        DefPct,
+        SkillDmg,
+        HeavyDmg,
+        LiberationDmg,
+    ];
+    for types in [&wanted[..9], &wanted[..]] {
+        let result = odds(15, &[AtkPct, EnergyRegen, BasicDmg], types).unwrap();
+        assert_eq!(result.next_tune.at_least_one, types.len() as f64 / 10.);
+        assert_eq!(result.all_remaining.at_least_one, 1.);
+        assert_eq!(result.all_remaining.all, 0.);
+    }
+}
+
+#[test]
 fn calculator_refusals() {
     for (level, current, wanted, message) in [
         (0, &[][..], &[][..], "Choose at least one substat you want."),
@@ -424,12 +459,6 @@ fn calculator_refusals() {
             &[CritRate],
             &[CritRate],
             "This Echo already has that substat.",
-        ),
-        (
-            20,
-            &[AtkPct, EnergyRegen, BasicDmg, HpFlat],
-            &[CritRate, CritDmg],
-            "Choose no more substats than there are remaining slots.",
         ),
         (
             4,

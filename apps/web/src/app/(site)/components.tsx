@@ -27,6 +27,16 @@ export function PageHero({
   );
 }
 
+export function BackupDetails() {
+  return (
+    <p>
+      Wuthering Tools and Tacet Lab backups leave out some build details. After
+      importing, open Builds and choose “Check details” to add them before you
+      compare builds.
+    </p>
+  );
+}
+
 export function Callout({ children }: { children: ReactNode }) {
   return (
     <div className="site-callout">
@@ -56,8 +66,9 @@ export function DataTable({
   label: string;
 }) {
   return (
-    <div className="site-table">
+    // biome-ignore lint/a11y/noNoninteractiveTabindex: Keyboard users scroll wide tables with the arrow keys.
+    <section aria-label={label} className="site-table" tabIndex={0}>
       <table aria-label={label}>{children}</table>
-    </div>
+    </section>
   );
 }

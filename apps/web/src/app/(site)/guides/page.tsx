@@ -1,7 +1,7 @@
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { cost, guides, imports, odds } from "@/app/routes";
-import { Tag } from "../components";
+import { Callout, Tag } from "../components";
 import { EchoHero } from "../echo";
 import { Facts, productMetadata } from "../product";
 import { chance, premium, tiers } from "./data";
@@ -88,23 +88,28 @@ export default function Guides() {
               Compare the imports <ArrowRight />
             </Link>
           </div>
-          <Facts
-            columns={["Import", "You play on", "Status"]}
-            label="Imports"
-            rows={[
-              ["JSON file", "Any platform", "Available"],
-              [
-                "Windows scanner",
-                "Windows PC",
-                <Tag key="scanner" tone="Planned" />,
-              ],
-              [
-                "Build card",
-                "Phone or console",
-                <Tag key="card" tone="Planned" />,
-              ],
-            ]}
-          />
+          <div>
+            <Facts
+              columns={["Import", "You play on", "Status"]}
+              label="Imports"
+              rows={[
+                ["JSON file", "Any platform", "Available"],
+                [
+                  "Windows scanner",
+                  "Windows PC",
+                  <Tag key="scanner" tone="Planned" />,
+                ],
+                [
+                  "Build card",
+                  "Phone or console",
+                  <Tag key="card" tone="Planned" />,
+                ],
+              ]}
+            />
+            <Callout>
+              We make no guarantee about anti-cheat enforcement.
+            </Callout>
+          </div>
         </section>
       </div>
     </>

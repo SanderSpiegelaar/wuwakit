@@ -61,8 +61,8 @@ export function HomeSample() {
               ["ATK%", "8.6%"],
               ["Energy Regen", "9.2%"],
               ["Basic Attack", "7.9%"],
-              ["Slot 4", "Open"],
-              ["Slot 5", "Open"],
+              ["Slot 4", "Opens at +20"],
+              ["Slot 5", "Opens at +25"],
             ].map(([stat, value]) => (
               <div key={stat}>
                 <strong>{stat}</strong>
@@ -73,7 +73,7 @@ export function HomeSample() {
           </div>
           <p>
             A taller bar means a higher roll among its published values. A
-            hollow bar is an open slot.
+            hollow bar marks a closed slot.
           </p>
         </div>
         <div className="sample-answer">

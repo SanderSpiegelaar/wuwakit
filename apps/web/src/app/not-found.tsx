@@ -4,6 +4,8 @@ import Link from "next/link";
 import { appRoutes } from "@/app/routes";
 import { EmptyState } from "./empty-state";
 
+export const metadata = { title: "Page not found | WuWaKit" };
+
 export default function NotFound() {
   return (
     <main className="mx-auto max-w-3xl p-6" id="main" tabIndex={-1}>

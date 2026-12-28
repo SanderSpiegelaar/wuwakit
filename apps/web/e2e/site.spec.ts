@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
-import { appRoutes, origin, pages } from "../src/app/routes";
-import { expect, test } from "./fixtures";
+import { appRoutes, calculator, origin, pages } from "../src/app/routes";
+import { expect, test as it, test } from "./fixtures";
 
 const noindex = /noindex/u;
 
@@ -92,5 +92,30 @@ for (const path of Object.values(appRoutes)) {
       "content",
       noindex
     );
+  });
+}
+
+test("missing pages have a descriptive title", async ({ request }) => {
+  const response = await request.get("/no-such-page");
+  expect(response.status()).toBe(404);
+  expect(await response.text()).toContain(
+    "<title>Page not found | WuWaKit</title>"
+  );
+});
+
+for (const javaScriptEnabled of [false, true]) {
+  test.describe(`phone menu with JavaScript ${javaScriptEnabled ? "on" : "off"}`, () => {
+    it.use({ javaScriptEnabled, viewport: { width: 390, height: 844 } });
+    it("closes after following a link", async ({ page }) => {
+      await visit(page, calculator.path);
+      await expect(page.getByRole("slider")).toBeEnabled({
+        enabled: javaScriptEnabled,
+      });
+      const menu = page.locator("header details");
+      await menu.locator("summary").click();
+      await menu.getByRole("link", { name: "Guides" }).click();
+      await expect(page).toHaveURL("/guides");
+      await expect(menu).toHaveJSProperty("open", false);
+    });
   });
 }

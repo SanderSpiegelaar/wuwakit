@@ -43,7 +43,7 @@ function Status() {
           ],
           [
             "Several squads from one bag",
-            "You can plan two or three squads, set priorities, pick stages and share a link. Assigning gear across squads is planned.",
+            "You can plan two or three squads, set priorities and share a link. The other player sees only Resonators they’ve also imported. Assigning gear across squads is planned.",
           ],
           [
             "Windows app",
@@ -369,6 +369,11 @@ export default function HowItWorks() {
                 "WuWaKit, only after you pair the app with your account",
               ],
               ["Screenshots and game logs", "Your PC", "Nobody"],
+              [
+                "Convene link details, including your player ID (planned)",
+                "In memory on your PC during import",
+                "The game’s history server when you import pulls",
+              ],
               [
                 "Your AI key",
                 "This browser",

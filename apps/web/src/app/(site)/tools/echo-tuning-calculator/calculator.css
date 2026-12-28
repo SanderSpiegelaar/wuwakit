@@ -333,3 +333,10 @@
   meter::-webkit-meter-optimum-value {
   background: var(--color-accent);
 }
+
+.tune-slots select:disabled {
+  cursor: not-allowed;
+}
+.tune-slots label:has(select:disabled) {
+  color: var(--color-soft);
+}

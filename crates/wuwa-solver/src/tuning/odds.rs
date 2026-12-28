@@ -82,13 +82,6 @@ pub fn tuning_odds(
         ));
     }
     let k = wanted.len();
-    if k > unlocks.len() - count {
-        return Err(issue(
-            TooManySubstats,
-            "wanted",
-            "Choose no more substats than there are remaining slots.",
-        ));
-    }
     let invalid_stat = |path| issue(MainOnlyStat, path, "Choose a valid Echo substat.");
     let pool = available_rows(tables, 5, current.iter().copied()).map_err(|e| match e {
         InvalidEcho => invalid_stat("current"),
