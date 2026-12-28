@@ -1,9 +1,8 @@
 use std::{
     error::Error as _,
     fs::{self, File},
-    io::Write,
+    io::{Read, Seek, Write},
     path::Path,
-    sync::{Arc, Mutex},
     time::{Duration, SystemTime},
 };
 use tempfile::{TempDir, tempdir};
@@ -111,13 +110,12 @@ fn rejects_unexpected_origins_and_incomplete_parameters() {
 
 #[test]
 fn history_url_never_reaches_logs() {
-    let capture = Arc::new(Mutex::new(Vec::new()));
-    let output = capture.clone();
+    let mut trace = tempfile::tempfile().unwrap();
     let subscriber = tracing_subscriber::fmt()
         .without_time()
         .with_ansi(false)
         .with_max_level(tracing::Level::TRACE)
-        .with_writer(move || Capture(output.clone()))
+        .with_writer(trace.try_clone().unwrap())
         .finish();
     tracing::subscriber::with_default(subscriber, || {
         let dir = game(PLAIN.replace("platform=PC", "token=fake-secret"));
@@ -144,8 +142,9 @@ fn history_url_never_reaches_logs() {
             }
         }
     });
-    let bytes = capture.lock().unwrap();
-    let text = std::str::from_utf8(&bytes).unwrap();
+    trace.rewind().unwrap();
+    let mut text = String::new();
+    trace.read_to_string(&mut text).unwrap();
     assert!(text.contains("capture active") && text.contains("ERROR"));
     for secret in [
         HOST,
@@ -160,15 +159,5 @@ fn history_url_never_reaches_logs() {
         "44444444",
     ] {
         assert!(!text.contains(secret));
-    }
-}
-
-struct Capture(Arc<Mutex<Vec<u8>>>);
-impl Write for Capture {
-    fn write(&mut self, data: &[u8]) -> std::io::Result<usize> {
-        self.0.lock().unwrap().write(data)
-    }
-    fn flush(&mut self) -> std::io::Result<()> {
-        Ok(())
     }
 }
