@@ -12,6 +12,9 @@ use std::collections::{HashMap, HashSet};
 use ts_rs::TS;
 use uuid::Uuid;
 
+// 32 rows matching a full Echo bag take 3.74 MB of candidate UUIDs in JSON.
+const MAX_CANDIDATES: usize = 96_000;
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
 #[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
 #[ts(export)]
@@ -257,6 +260,7 @@ impl ImportPlan {
         }
 
         let mut targets = HashSet::new();
+        let mut candidate_count = 0;
         // Both item kinds use the same CORE-11 API. Direct and exact rows claim their
         // stored copy first, whatever the row order. Each copy matches one row.
         macro_rules! items {
@@ -312,6 +316,10 @@ impl ImportPlan {
                             let Some(choice) = choices.remove(&row) else {
                                 // Even an unanswered observation must be legal on its own.
                                 read.merge(row, &[], bundle).map_err(|e| at(&path, e))?;
+                                candidate_count += candidates.len();
+                                if candidate_count > MAX_CANDIDATES {
+                                    return Err(vec![error(&path, "Too many possible matches. Import fewer items at a time.")]);
+                                }
                                 self.matches.push(ImportMatch::Unclear { row: key, candidates });
                                 continue;
                             };
@@ -420,7 +428,7 @@ impl ImportPlan {
                         } else {
                             item.$slot.is_some()
                         };
-                        if !keep {
+                        if !keep && !protected.contains(&item.instance_id) {
                             item.equipped_by = None;
                             item.$slot = None;
                         }
