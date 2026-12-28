@@ -107,6 +107,28 @@ fn malformed_record_applies_nothing() {
 }
 
 #[test]
+fn unclear_matches_have_a_shared_candidate_limit() {
+    let (patch, mut doc) = fixtures();
+    let mut records = empty(&doc);
+    let mut copy = doc.echoes[1].clone();
+    doc.echoes.clear();
+    for n in 1..=320 {
+        copy.instance_id = Uuid::from_u128(n);
+        doc.echoes.push(copy.clone());
+    }
+    for n in 501..=801 {
+        copy.instance_id = Uuid::from_u128(n);
+        records.echoes.push(copy.clone());
+    }
+    let plan = plan_import(wos(&records), &doc, &patch);
+    assert_eq!(plan.errors.len(), 1);
+    assert_eq!(plan.errors[0].code, ValidationCode::InvalidField);
+    assert_eq!(plan.errors[0].path, "echoes[300]");
+    assert!(plan.matches.is_empty());
+    assert_eq!(plan.after, doc);
+}
+
+#[test]
 fn answers_are_bound_to_candidates_and_account_content() {
     let (patch, doc) = fixtures();
     let mut records = empty(&doc);
@@ -499,6 +521,37 @@ fn deferring_a_weapon_does_not_displace_or_update_its_candidate() {
         plan.review(&[ImportAnswer::Defer { row: Uuid::nil() }], &patch)
             .is_err()
     );
+}
+
+#[test]
+fn confirming_a_worn_echo_keeps_deferred_copies_on_an_overfilled_owner() {
+    let (patch, mut doc) = fixtures();
+    let mut records = empty(&doc);
+    doc.echoes[0].equipped_slot = None;
+    for n in 2..=6 {
+        let mut copy = doc.echoes[0].clone();
+        copy.instance_id = Uuid::from_u128(n);
+        doc.echoes.push(copy);
+    }
+    records.echoes.push(doc.echoes[0].clone());
+    let mut question = doc.echoes[0].clone();
+    let row = Uuid::from_u128(100);
+    question.instance_id = row;
+    question.level = None;
+    question.fingerprint = None;
+    records.echoes.push(question);
+    let mut incoming = doc.echoes[1].clone();
+    incoming.equipped_by = doc.echoes[0].equipped_by;
+    records.echoes.push(incoming);
+
+    let plan = plan_import(wos(&records), &doc, &patch);
+    let reviewed = plan.review(&[ImportAnswer::Defer { row }], &patch).unwrap();
+    assert_eq!(
+        reviewed.skipped,
+        [row, doc.echoes[1].instance_id].map(SnapshotRecord::Echo)
+    );
+    assert!(reviewed.changed.is_empty());
+    assert_eq!(reviewed.after, doc);
 }
 
 #[test]

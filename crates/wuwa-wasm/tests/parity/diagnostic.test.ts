@@ -141,7 +141,25 @@ test("endgame builds use the selected team scenario and stage", () => {
   initSync({ module: read("../../pkg/wuwakit_wasm_bg.wasm") });
   const bundle = JSON.parse(parity_bundle());
   const solo = bundle.scenarios.find((s: { id: string }) => s.id === "augusta");
-  bundle.scenarios.push({ ...solo, id: "alternate", durationSeconds: 5 });
+  bundle.scenarios.push({
+    ...solo,
+    id: "alternate",
+    durationSeconds: 5,
+    resonatorIds: [1306, 1204],
+    hits: [
+      {
+        ...solo.hits[0],
+        activeBuffs: [
+          {
+            effectId: "weapon-21030015-atk_pct",
+            providerResonatorId: 1204,
+            providerWeaponRank: 1,
+            stacks: 1,
+          },
+        ],
+      },
+    ],
+  });
   const session = new Session(JSON.stringify(bundle));
   try {
     const stage = { ...bundle.combatConstants.enemies[0], enemyBaseDef: 500 };
@@ -153,7 +171,7 @@ test("endgame builds use the selected team scenario and stage", () => {
       JSON.stringify({
         kind: "teamSearch",
         squads: [
-          { scenario: "mortefi", weight: 1, overrides: [] },
+          { scenario: "verina", weight: 1, overrides: [] },
           { scenario: "alternate", weight: 2, stage, overrides: [] },
         ],
       })
@@ -166,6 +184,9 @@ test("endgame builds use the selected team scenario and stage", () => {
       (b: { resonatorId: number }) => b.resonatorId === 1306
     );
     expect(build.scenarioId).toBe("alternate");
+    expect(builds).toContainEqual(
+      expect.objectContaining({ resonatorId: 1204, weaponId: 21030084, dps: 0 })
+    );
     expect(build.dps).toBeCloseTo(squadDiagnostics[0].currentDps);
   } finally {
     session.free();
