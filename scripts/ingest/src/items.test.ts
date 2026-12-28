@@ -1,32 +1,28 @@
 import { Effect } from "effect";
 import { expect, test } from "vitest";
 import sample from "../samples/weapons/4.0.json";
-import { normalizeItems, referencedItemIds } from "./items";
+import { normalizeItems, tierRecipes } from "./items";
 
 const texts = new Map(Object.entries(sample.names));
-test("only referenced inputs, outputs, costs and yields become items", () => {
-  const ids = referencedItemIds(
+test("synthesis recipes keep only single-input three-count recipes", () => {
+  expect(
+    tierRecipes([
+      sample.recipe,
+      {
+        ...sample.recipe,
+        ItemId: 7,
+        ConsumeItems: [{ ItemId: 8, Count: 2 }],
+      },
+    ])
+  ).toEqual([
     {
-      "role_level/rolebreach": [],
-      "skill/skilllevel": [],
-      "skillTree/skilltree": [],
-      "weapon/weaponbreach": [],
-      "phantom/phantomquality": [],
-      "role/roleexpitem": [],
-      "weapon/weaponexpitem": [{ Id: 43_020_001, BasicExp: 1000, Cost: 400 }],
-      "phantom/phantomexpitem": [],
-      "compose/synthesisformula": [
-        sample.recipe,
-        {
-          ...sample.recipe,
-          ItemId: 7,
-          ConsumeItems: [{ ItemId: 8, Count: 2 }],
-        },
-      ],
+      inputItemId: 43_020_053,
+      inputCountPerOutput: 3,
+      outputItemId: 43_020_054,
     },
-    [99]
-  );
-  expect(ids).toEqual(new Set([2, 99, 43_020_001, 43_020_053, 43_020_054]));
+  ]);
+});
+test("normalizes Shell Credit with its icon", () => {
   const { items } = Effect.runSync(
     normalizeItems(new Set([2]), sample.items, texts)
   );
