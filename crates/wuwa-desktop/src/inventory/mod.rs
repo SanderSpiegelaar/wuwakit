@@ -311,14 +311,12 @@ impl<'a> Inventory<'a> {
                     .cloned(),
             );
         }
-        let saved = self
-            .commit(
-                changes.into_iter().map(resonator).collect(),
-                [(group, time)].into(),
-                None,
-            )
-            .await?;
-        Ok(saved)
+        self.commit(
+            changes.into_iter().map(resonator).collect(),
+            [(group, time)].into(),
+            None,
+        )
+        .await
     }
 
     pub async fn observe(
