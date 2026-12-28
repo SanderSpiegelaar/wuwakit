@@ -4,6 +4,7 @@ import { Select } from "@workspace/ui/components/select";
 import { useQueryStates } from "nuqs";
 import { useMemo, useState } from "react";
 import type { EchoItem } from "../../../../../../packages/shared-types/src/generated/EchoItem";
+import type { Chances } from "./build-chance";
 import type { catalog } from "./display";
 import { filters, selectEchoes, stats, validSearch } from "./filters";
 
@@ -22,7 +23,8 @@ export function useBag(
   data: EchoItem[],
   echoes: Names,
   sonatas: Names,
-  resonators: Names
+  resonators: Names,
+  chances: Chances
 ) {
   const [values, set] = useQueryStates(filters);
   const [open, setOpen] = useState(false);
@@ -30,8 +32,8 @@ export function useBag(
     ([key, value]) => key !== "sort" && value
   ).length;
   const matches = useMemo(
-    () => selectEchoes(data, values, echoes),
-    [data, values, echoes]
+    () => selectEchoes(data, values, echoes, chances),
+    [data, values, echoes, chances]
   );
   const choices = useMemo(() => {
     const sets = new Set<number>();
@@ -56,7 +58,7 @@ export function useBag(
     };
   }, [data, sonatas, resonators, values.sonata, values.owner]);
   function select(
-    key: "main" | "sub" | "level" | "sonata" | "owner" | "sort",
+    key: "main" | "sub" | "level" | "sonata" | "owner" | "sort" | "tuning",
     label: string,
     children: React.ReactNode
   ) {
@@ -127,11 +129,20 @@ export function useBag(
             </>
           )}
           {select(
+            "tuning",
+            "All remaining slots",
+            <>
+              <option value="positive">Chance above 0%</option>
+              <option value="zero">0% chance</option>
+            </>
+          )}
+          {select(
             "sort",
             "Sort by",
             <>
               <option value="highest">Highest level</option>
               <option value="lowest">Lowest level</option>
+              <option value="tuning">Tuning value · all remaining slots</option>
               <option value="name">Echo name</option>
             </>
           )}

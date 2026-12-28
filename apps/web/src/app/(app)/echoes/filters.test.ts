@@ -12,6 +12,7 @@ const empty: Filters = {
   main: null,
   sub: null,
   unknown: null,
+  tuning: null,
   sort: null,
 };
 const complete: EchoItem = {
@@ -82,4 +83,37 @@ test("malformed query values are ignored", () => {
   expect(filters.q.parse("Nightmare: Crownless")).toBe("Nightmare: Crownless");
   expect(filters.q.parse('{"echoId":10}')).toBeNull();
   expect(filters.q.parse("00000000-0000-4000-8000-000000000001")).toBeNull();
+});
+
+test("tuning sort keeps exact zero above missing results and pending rows remain filterable", () => {
+  const fits = (upgradeProbability: number) => {
+    const plan = {
+      noBaseline: false as const,
+      estimated: false as const,
+      upgradeProbability,
+      expectedGainPct: 0,
+      expectedEchoExp: 0,
+      expectedTuners: 10,
+      shortlistTruncated: true,
+      echoExpEstimated: false,
+    };
+    return {
+      name: "Augusta",
+      fit: { resonatorId: 1306, nextTune: plan, fullTuning: plan },
+    };
+  };
+  const results = new Map([
+    ["a", fits(0)],
+    ["b", fits(0.5)],
+  ]);
+  const data = [unknown, complete, worn];
+  expect(
+    selectEchoes(data, { ...empty, sort: "tuning" }, names, results)
+  ).toEqual([worn, complete, unknown]);
+  expect(
+    selectEchoes(data, { ...empty, tuning: "positive" }, names, results)
+  ).toEqual([unknown, worn]);
+  expect(
+    selectEchoes(data, { ...empty, tuning: "zero" }, names, results)
+  ).toEqual([unknown, complete]);
 });

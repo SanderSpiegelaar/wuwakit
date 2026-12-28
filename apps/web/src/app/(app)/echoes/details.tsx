@@ -4,6 +4,8 @@ import { AudioLines } from "lucide-react";
 import { useLayoutEffect, useRef } from "react";
 import type { EchoItem } from "../../../../../../packages/shared-types/src/generated/EchoItem";
 import { GameIcon } from "../game-icon";
+import type { Chance } from "./build-chance";
+import { BuildChance } from "./build-chance";
 import type { catalog } from "./display";
 import { flag, iconUrl, owner, stat, statParts, substats } from "./display";
 import { EchoTuning } from "./tuning";
@@ -58,6 +60,8 @@ export function Legend() {
 }
 
 export function EchoDetail({
+  chance,
+  updating,
   item,
   echoes,
   sonatas,
@@ -66,6 +70,8 @@ export function EchoDetail({
   close,
 }: {
   item: EchoItem;
+  chance?: Chance;
+  updating: boolean;
   echoes: Names;
   sonatas: Names;
   resonators: Names;
@@ -129,6 +135,14 @@ export function EchoDetail({
         )}
       </div>
       <div className="mt-7">
+        {item.rarity === 5 &&
+          item.level !== undefined &&
+          item.substats &&
+          item.substats.length < 5 && (
+            <div className="text-muted-foreground mb-5 text-sm" role="status">
+              <BuildChance updating={updating} value={chance} />
+            </div>
+          )}
         <EchoTuning item={item} />
         <DetailRow title="Echo details">
           <p>Catalog number · #{item.echoId}</p>

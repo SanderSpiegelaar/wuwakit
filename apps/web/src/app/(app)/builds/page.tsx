@@ -16,6 +16,7 @@ import { ActivePatch } from "@/game-data/status";
 import { useBundle } from "@/game-data/use-bundle";
 import { api } from "../../../../../../convex/_generated/api";
 import type { GameDataBundle } from "../../../../../../packages/shared-types/src/generated/GameDataBundle";
+import { costKey, costs, savedCost } from "../echo-cost";
 import { Details } from "./details";
 import type { Equipment } from "./details-data";
 import { Results } from "./results";
@@ -26,20 +27,6 @@ const filters = {
   er: parseAsString,
   crit: parseAsString,
 };
-const costKey = "wuwakit_echo_cost_limit";
-const costs = Array.from({ length: 13 }, (_, i) => String(i));
-function savedCost() {
-  try {
-    const value = localStorage.getItem(costKey);
-    if (value && costs.includes(value)) {
-      return value;
-    }
-  } catch {
-    // The limit still works for this visit when storage is disabled.
-  }
-  return "12";
-}
-
 interface Data {
   bundle: GameDataBundle;
   bundleUrl?: string;

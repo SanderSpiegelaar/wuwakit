@@ -2,6 +2,8 @@ import type { inferParserType } from "nuqs";
 import { createParser, parseAsStringLiteral } from "nuqs";
 import type { EchoItem } from "../../../../../../packages/shared-types/src/generated/EchoItem";
 import type { StatKey } from "../../../../../../packages/shared-types/src/generated/StatKey";
+import type { Chances } from "./build-chance";
+import { probability } from "./build-chance";
 import type { catalog } from "./display";
 
 export const stats = {
@@ -56,7 +58,8 @@ export const filters = {
   level: numberFilter(25),
   owner: numberFilter(4_294_967_295, true),
   unknown: parseAsStringLiteral(["yes"]),
-  sort: parseAsStringLiteral(["highest", "lowest", "name"]),
+  tuning: parseAsStringLiteral(["positive", "zero"]),
+  sort: parseAsStringLiteral(["highest", "lowest", "name", "tuning"]),
 };
 export type Filters = inferParserType<typeof filters>;
 function incomplete(item: EchoItem) {
@@ -73,15 +76,37 @@ function incomplete(item: EchoItem) {
     item.discarded === undefined
   );
 }
+function tuningMatch(id: string, filter: Filters["tuning"], chances: Chances) {
+  if (!(filter && chances.has(id))) {
+    return true;
+  }
+  const chance = probability(chances.get(id));
+  return (
+    chance !== undefined && (filter === "positive" ? chance > 0 : chance === 0)
+  );
+}
+
+function byChance(chances: Chances) {
+  return (a: EchoItem, b: EchoItem) => {
+    const left = probability(chances.get(a.instanceId)),
+      right = probability(chances.get(b.instanceId));
+    if (left === undefined || right === undefined) {
+      return Number(left === undefined) - Number(right === undefined);
+    }
+    return right - left;
+  };
+}
 export function selectEchoes(
   data: EchoItem[],
   f: Filters,
-  echoes: ReturnType<typeof catalog>
+  echoes: ReturnType<typeof catalog>,
+  chances: Chances = new Map()
 ) {
   const name = (item: EchoItem) => echoes.get(item.echoId)?.names.en ?? "";
   const query = f.q.trim().toLowerCase();
   const matches = data.filter(
     (item) =>
+      tuningMatch(item.instanceId, f.tuning, chances) &&
       (!f.sonata || item.sonataId === Number(f.sonata)) &&
       (!f.level || item.level === Number(f.level)) &&
       (!f.main || item.mainStat?.key === f.main) &&
@@ -93,7 +118,9 @@ export function selectEchoes(
         name(item).toLowerCase().includes(query) ||
         `#${item.echoId}`.includes(query))
   );
-  if (f.sort === "name") {
+  if (f.sort === "tuning") {
+    matches.sort(byChance(chances));
+  } else if (f.sort === "name") {
     matches.sort(
       (a, b) => name(a).localeCompare(name(b)) || a.echoId - b.echoId
     );
