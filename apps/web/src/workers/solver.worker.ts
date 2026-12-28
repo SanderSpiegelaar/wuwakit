@@ -4,6 +4,8 @@ import init, { Session } from "wuwakit-wasm";
 import type { Bottleneck } from "../../../../packages/shared-types/src/generated/Bottleneck";
 import type { ConveneState } from "../../../../packages/shared-types/src/generated/ConveneState";
 import type { SolverRequest } from "../../../../packages/shared-types/src/generated/SolverRequest";
+import type { TuningOdds } from "../../../../packages/shared-types/src/generated/TuningOdds";
+import type { TuningOddsRequest } from "../../../../packages/shared-types/src/generated/TuningOddsRequest";
 import type { WosDocument } from "../../../../packages/shared-types/src/generated/WosDocument";
 import type { Input, Solution, Step } from "./solver-client";
 
@@ -82,6 +84,12 @@ const api = {
     session?.free();
     session = next;
     return transfer(bytes, [bytes]);
+  },
+  tuningOdds(request: TuningOddsRequest): TuningOdds {
+    if (!session) {
+      throw new Error("Bundle unavailable");
+    }
+    return session.tuningOdds(JSON.stringify(request));
   },
   pity(history: string): ConveneState {
     if (!session) {

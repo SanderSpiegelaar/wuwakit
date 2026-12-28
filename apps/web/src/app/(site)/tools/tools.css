@@ -1,0 +1,57 @@
+.echo-body .tool-sample {
+  grid-template-columns: 0.9fr 1fr;
+}
+.tool-sample > div {
+  align-content: center;
+  padding: clamp(1.25rem, 3.3vw, 3rem);
+}
+.tool-sample > div:last-child {
+  background: linear-gradient(
+    195deg,
+    color-mix(in srgb, var(--color-glow) 34%, var(--color-ground)),
+    var(--color-ground) 85%
+  );
+  border-left: 1px solid var(--color-rule);
+}
+.tool-preview {
+  display: flex;
+  gap: 2rem;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 3rem;
+  border-bottom: 1px solid var(--color-rule);
+}
+.tool-preview .echo-rolls {
+  flex: none;
+  gap: 1rem;
+  width: 11rem;
+  height: 4rem;
+}
+.tool-preview p {
+  max-width: 21rem;
+}
+.tool-build {
+  align-items: center;
+}
+.tool-build > div:last-child {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.75rem;
+}
+.tool-build img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  background: linear-gradient(var(--color-panel), var(--color-glow));
+  border-radius: var(--radius-md);
+}
+@media (max-width: 64rem) {
+  .echo-body .tool-sample {
+    grid-template-columns: 1fr;
+  }
+  .tool-preview {
+    flex-wrap: wrap;
+    padding-bottom: 1rem;
+  }
+}

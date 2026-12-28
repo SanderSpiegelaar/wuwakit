@@ -19,4 +19,34 @@ interface SitePage {
   path: `/${string}`;
 }
 
-export const pages: readonly SitePage[] = [{ path: "/", label: "Home" }];
+export const tools = { path: "/tools", label: "Tools", header: true } as const;
+export const calculator = {
+  path: "/tools/echo-tuning-calculator",
+  label: "Echo tuning calculator",
+} as const;
+export const guides = {
+  path: "/guides",
+  label: "Guides",
+  header: true,
+} as const;
+export const odds = {
+  path: "/guides/echo-substat-odds",
+  label: "Echo substat odds and values",
+} as const;
+export const cost = {
+  path: "/guides/echo-tuning-cost",
+  label: "Echo tuning cost to +25",
+} as const;
+export const imports = {
+  path: "/guides/import-echoes",
+  label: "Import your Echoes",
+} as const;
+export const pages: readonly SitePage[] = [
+  { path: "/", label: "Home" },
+  tools,
+  guides,
+  calculator,
+  odds,
+  cost,
+  imports,
+];

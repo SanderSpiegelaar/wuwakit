@@ -1,0 +1,79 @@
+.odds-mobile {
+  display: none;
+}
+.odds-column {
+  display: block;
+  width: 3.25rem;
+  margin: 0 0 0.5rem auto;
+  background: var(--color-soft);
+}
+.odds-guide section > div:first-of-type .odds-column {
+  background: var(--color-accent);
+}
+.odds-desktop th {
+  vertical-align: bottom;
+}
+.odds-guide .site-table thead th {
+  color: var(--color-ink);
+}
+.odds-guide .echo-grid .site-table:last-of-type tbody td:last-child {
+  font-weight: 600;
+}
+@media (max-width: 64rem) {
+  .odds-mobile {
+    display: block;
+  }
+  .odds-desktop {
+    display: none;
+  }
+  .odds-mobile table {
+    table-layout: fixed;
+  }
+  .odds-mobile th {
+    vertical-align: bottom;
+    overflow-wrap: anywhere;
+  }
+  .odds-mobile meter {
+    height: 0.25rem;
+    margin-top: 0.25rem;
+  }
+  .odds-guide section:first-child .echo-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+  }
+}
+.pool-size,
+.five-chance {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: end;
+}
+.pool-size span {
+  height: 1rem;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--color-soft) 0 0.55ch,
+    transparent 0.55ch 1ch
+  );
+}
+.five-chance {
+  font: 650 1.75rem var(--font-display);
+}
+.five-chance meter {
+  width: 9rem;
+  height: 0.375rem;
+  background: var(--color-rule);
+}
+.five-chance meter::-webkit-meter-optimum-value {
+  background: var(--color-accent);
+}
+@media (max-width: 43.75rem) {
+  .pool-size span,
+  .five-chance meter {
+    display: none;
+  }
+  .five-chance {
+    font-size: 1.375rem;
+  }
+}

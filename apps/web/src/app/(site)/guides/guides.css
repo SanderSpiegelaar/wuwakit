@@ -1,0 +1,60 @@
+.guide-list .echo-grid {
+  align-items: center;
+  padding-block: 4rem;
+  margin-top: 0;
+}
+.guide-list .echo-grid + .echo-grid {
+  margin-top: 0;
+  border-top: 1px solid var(--color-rule);
+}
+.guide-list a {
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+.crit-preview {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 0.5rem;
+  font-size: var(--text-small);
+  text-align: center;
+}
+.crit-preview > div {
+  --graph-height: 36rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  height: 11rem;
+}
+.odds-bar {
+  display: block;
+  margin-bottom: 0.5rem;
+  background: var(--color-accent);
+}
+.exp-preview {
+  display: grid;
+  grid-template-columns: 7rem 1fr 5rem;
+  align-items: center;
+  margin-top: 1rem;
+}
+.exp-preview span {
+  text-align: right;
+}
+.exp-preview:last-child meter::-webkit-meter-optimum-value {
+  background: var(--color-accent);
+}
+@media (max-width: 35rem) {
+  .crit-preview {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .crit-preview > div {
+    --graph-height: 16rem;
+    height: 7rem;
+  }
+  .guide-list .echo-grid {
+    padding-block: 2rem;
+  }
+}
+
+.guide-list .site-table :is(th, td) {
+  overflow-wrap: normal;
+}

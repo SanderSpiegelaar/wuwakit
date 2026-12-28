@@ -23,7 +23,7 @@ export class BundleWorker extends Context.Service<
   }
 >()("web/game-data/BundleWorker") {}
 
-async function download(url: string, signal: AbortSignal) {
+function download(url: string, signal: AbortSignal) {
   const source = new URL(url);
   const local =
     process.env.NODE_ENV !== "production" &&
@@ -36,6 +36,10 @@ async function download(url: string, signal: AbortSignal) {
   ) {
     throw new Error("Invalid patch URL");
   }
+  return fetchBundleBytes(url, signal);
+}
+
+export async function fetchBundleBytes(url: string, signal: AbortSignal) {
   const response = await fetch(url, {
     credentials: "omit",
     redirect: "error",

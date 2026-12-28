@@ -1,0 +1,39 @@
+.import-guide .site-table :is(th, td):not(:first-child) {
+  text-align: left;
+}
+.import-guide .site-table th {
+  width: 25%;
+}
+.import-guide section:first-child .site-table :is(td, th):last-child {
+  text-align: right;
+}
+@media (max-width: 43.75rem) {
+  .import-guide .site-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .import-guide .site-table tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    padding-block: 1rem;
+    border-bottom: 1px solid var(--color-rule);
+  }
+  .import-guide .site-table tr :is(td, th) {
+    display: block;
+    grid-column: 1 / -1;
+    width: auto;
+    padding: 0.25rem 0;
+    border: 0;
+  }
+  .import-guide section:first-child .site-table td:last-child {
+    grid-row: 1;
+    grid-column: 2;
+  }
+  .import-guide section:first-child .site-table th {
+    grid-column: 1;
+  }
+}

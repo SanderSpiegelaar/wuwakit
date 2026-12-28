@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { appRoutes, origin } from "../routes";
+import { appRoutes, cost, imports, odds, origin } from "../routes";
 import { action, Callout, DataTable, Tag } from "./components";
+import { HomeSample } from "./sample";
 import "./home.css";
 
 const title = "WuWaKit: Free, Unofficial Wuthering Waves Echo Optimizer";
@@ -105,6 +106,7 @@ function Imports() {
           </tr>
         </tbody>
       </DataTable>
+      <Link href={imports.path}>Compare the import options →</Link>
     </section>
   );
 }
@@ -127,6 +129,7 @@ export default function Home() {
         })}
       </script>
       <Hero />
+      <HomeSample />
       <div className="site-width home-options">
         <section>
           <h2>Find a better build in your own bag</h2>
@@ -161,6 +164,13 @@ export default function Home() {
             press keys or ask for administrator rights.
           </p>
           <Callout>We make no guarantee about anti-cheat enforcement.</Callout>
+        </div>
+      </section>
+      <section className="site-width echo-body">
+        <h2>Before you spend Tuners</h2>
+        <div className="home-guides">
+          <Link href={odds.path}>Substat odds and values</Link>
+          <Link href={cost.path}>The cost to reach +25</Link>
         </div>
       </section>
     </>
