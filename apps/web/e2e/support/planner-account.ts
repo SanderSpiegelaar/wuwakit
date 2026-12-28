@@ -142,3 +142,33 @@ export async function connect(page: Page) {
     id: first.instanceId,
   };
 }
+
+// Synthetic cycle shared by the in-memory and loopback acceptance backends.
+export function testCycle(now: number) {
+  return {
+    mode: "tower_of_adversity" as const,
+    cycleId: "synthetic",
+    startsAt: now - 120_000,
+    endsAt: now + 120_000,
+    startsBasis: "utc" as const,
+    endsBasis: "utc" as const,
+    buffsJson: JSON.stringify(["Test floor · Faster attacks"]),
+    stagesJson: JSON.stringify({
+      "Test floor": {
+        enemyLevel: 90,
+        enemyBaseDef: 800,
+        resistances: { electro: 35, fusion: 0, spectro: 10 },
+      },
+      "Unknown floor": { resistances: { fusion: 0 } },
+    }),
+  };
+}
+
+export async function activateCycle(page: Page) {
+  const secret = process.env.PLANNER_INGEST;
+  ok(secret);
+  await post(page, "/api/ingest/batch", secret, {
+    table: "endgameCycles",
+    rows: [testCycle(Date.now())],
+  });
+}

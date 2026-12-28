@@ -3,6 +3,7 @@ import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import { Effect } from "effect";
 import { use, useEffect, useId, useMemo, useState } from "react";
 import { useAccount } from "@/account";
+import type { PlannerAction } from "@/ai/diagnostic";
 import { diagnostic } from "@/ai/diagnostic";
 import type { Patch } from "@/game-data/cache";
 import { runtime } from "@/lib/runtime";
@@ -12,11 +13,15 @@ import type { MaterialBalance } from "../../../../../../../packages/shared-types
 import { savedCost } from "../../echo-cost";
 import { scheduleRequest } from "../farming/use-plan";
 import { candidates } from "./candidates";
+import type { Selection } from "./endgame";
+import { endgameInput } from "./endgame";
 
-export type Action = "farming" | "cleanup" | "pulls";
+export type Action = PlannerAction;
 const noGaps: ReturnType<typeof useAccount>["gaps"] = [];
-const members = [1306, 1204, 1503];
+export const members = [1306, 1204, 1503];
 const messages = {
+  endgame:
+    "No result for this stage. Check your gear and Echo cost limit, or choose one build.",
   farming:
     "The upgrade ranking or seven-day schedule is unavailable. Check equipped weapons, levels and Forte details. Some upgrades have no known drop rates.",
   cleanup:
@@ -36,7 +41,8 @@ function prepare(
   balances: MaterialBalance[],
   daily: number | undefined,
   costLimit: number,
-  issues: ReturnType<typeof useAccount>["gaps"]
+  issues: ReturnType<typeof useAccount>["gaps"],
+  selection?: Selection
 ) {
   const scenario = bundle.scenarios.find(
     (s) =>
@@ -53,6 +59,12 @@ function prepare(
         ({ record }) => record.kind === "resonator" && record.id === id
       )
   );
+  if (action === "endgame") {
+    if (!selection) {
+      return "Choose an active stage and a supported build.";
+    }
+    return endgameInput(bundle, account, requested, costLimit, selection);
+  }
   if (action === "farming") {
     const missing = scenario.resonatorIds.filter(
       (id) =>
@@ -102,7 +114,8 @@ export function useDiagnostic(
   bundle: GameDataBundle,
   action: Action,
   balances: MaterialBalance[],
-  daily?: number
+  daily?: number,
+  selection?: Selection
 ) {
   const { revision, records, gaps, loading } = useAccount();
   const key = useId();
@@ -117,6 +130,8 @@ export function useDiagnostic(
       ...records,
     });
   const issues = gaps.length ? gaps : noGaps;
+  // Identical cycle refreshes must not invalidate an answer or restart a search.
+  const selected = JSON.stringify(selection);
   const input = useMemo(
     () =>
       loading || action === "pulls"
@@ -129,9 +144,21 @@ export function useDiagnostic(
             balances,
             daily,
             Number(cost),
-            issues
+            issues,
+            selected ? JSON.parse(selected) : undefined
           ),
-    [bundle, account, records, action, balances, daily, cost, issues, loading]
+    [
+      bundle,
+      account,
+      records,
+      action,
+      balances,
+      daily,
+      cost,
+      issues,
+      loading,
+      selected,
+    ]
   );
   const [answer, setAnswer] = useState<
     | {
@@ -162,9 +189,17 @@ export function useDiagnostic(
         (solution) =>
           finish(
             solution.diagnostic
-              ? diagnostic(action, solution.diagnostic)
+              ? diagnostic(
+                  action,
+                  "activeEndgame" in input
+                    ? {
+                        ...solution.diagnostic,
+                        activeEndgame: input.activeEndgame,
+                      }
+                    : solution.diagnostic
+                )
               : null,
-            solution.failedEchoes
+            "failedEchoes" in solution ? solution.failedEchoes : 0
           ),
         () => finish(null)
       );
@@ -185,7 +220,9 @@ export function useDiagnostic(
           : "Checking your gear…",
     };
   }
-  const skipped = (input?.skipped ?? 0) + (answer?.failed ?? 0);
+  const skipped =
+    (input && "skipped" in input ? (input.skipped ?? 0) : 0) +
+    (answer?.failed ?? 0);
   if (!result || result.missing.length) {
     return { message: skipped ? skipMessage(skipped) : messages[action] };
   }

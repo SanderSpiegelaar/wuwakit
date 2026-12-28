@@ -173,13 +173,13 @@ const api = {
       const [document, found]: [WosDocument, Solution["gaps"]] =
         session.inspectAccount(account);
       gaps = found;
-      if (pullHistory) {
+      if (pullHistory || batch?.action === "endgame") {
         session.loadAccount(account, new Uint32Array());
         return {
           result: null,
           document,
           gaps,
-          diagnostic: session.diagnostic(pullHistory),
+          diagnostic: session.diagnostic(pullHistory ?? JSON.stringify(batch)),
         };
       }
       return { result: null, document, gaps };

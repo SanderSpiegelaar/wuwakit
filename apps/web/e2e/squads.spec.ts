@@ -329,7 +329,7 @@ test("a stage search excludes buffs and clears its result when the cycle ends", 
   await open(page, baseURL, `${path}?squads=1,1306,1204,1503%7C1`);
   const first = group(page, 1);
   await first.getByText("Stage and priority").click();
-  const stage = first.getByLabel("Stage", { exact: true });
+  const stage = first.getByRole("combobox", { name: "Stage", exact: true });
   await stage.selectOption({ index: 2 });
   await expect(
     page.getByText("Squad 1 needs more enemy details.", { exact: false })

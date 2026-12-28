@@ -5,7 +5,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { download } from "./support/export-json";
 import { watchKey } from "./support/key-leak";
-import { connect } from "./support/planner-account";
+import { activateCycle, connect } from "./support/planner-account";
 import { completion, stream } from "./support/planner-stream";
 
 const a = new URL("https://a.example/v1");
@@ -147,6 +147,20 @@ test("signed-in planner keeps each key at its provider through sync, export, imp
     })
   );
   await ask("Wait for a confirmed banner for Verina");
+  await activateCycle(page);
+  await page.getByLabel("Endgame advice").check();
+  reply = completion(
+    JSON.stringify({
+      elements: [
+        {
+          cycle: "activeEndgame.towerOfAdversity",
+          subject: "squadDiagnostics[0]",
+          focus: "builds[0]",
+        },
+      ],
+    })
+  );
+  await ask("Conflict-free squad gear");
   reply = stream(cleanup, true);
   await page.getByLabel("Echo bag cleanup").check();
   await start.click();
@@ -165,7 +179,14 @@ test("signed-in planner keeps each key at its provider through sync, export, imp
   await expect(page.getByText("Signed out")).toBeVisible();
   await page.goto("/devices");
   await expect(page.getByText("Sign in to view your account.")).toBeVisible();
-  expect(calls).toEqual([a.origin, b.origin, b.origin, b.origin, b.origin]);
+  expect(calls).toEqual([
+    a.origin,
+    b.origin,
+    b.origin,
+    b.origin,
+    b.origin,
+    b.origin,
+  ]);
   const functions = () => readFile(join(logs, "functions.log"), "utf8");
   // Wait for a new function log after sign-out, including on repeated runs.
   const marker = "/api/manifest/latest";

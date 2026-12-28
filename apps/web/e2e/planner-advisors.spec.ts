@@ -1,4 +1,5 @@
 import { ok } from "node:assert/strict";
+import type { Page } from "@playwright/test";
 import { accountRow } from "../../../convex/account";
 import { requireUserId } from "../../../convex/auth";
 import account from "../../../crates/wuwa-wasm/tests/parity/account.json" with {
@@ -8,7 +9,7 @@ import type { WosDocument } from "../../../packages/shared-types/src/generated/W
 import { publishBundle, setup } from "./account-backend";
 import { expect, test } from "./fixtures";
 import { watchKey } from "./support/key-leak";
-import { plannerBundle } from "./support/planner-account";
+import { plannerBundle, testCycle } from "./support/planner-account";
 import { completion } from "./support/planner-stream";
 
 const baseUrl = "https://planner.example/v1";
@@ -127,4 +128,149 @@ test("pull advice keeps gaps, unknown guarantee and lower-bound pity without a s
       await page.evaluate(() => document.documentElement.scrollWidth)
     ).toBe(width);
   }
+});
+
+async function importGear(page: Page, solo: boolean) {
+  const data = solo
+    ? {
+        ...account,
+        resonators: account.resonators.slice(0, 1),
+        weapons: account.weapons.slice(0, 1),
+      }
+    : account;
+  await page.getByLabel("Import fixture").setInputFiles({
+    name: "account.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(data)),
+  });
+}
+
+async function capture(page: Page, width: number) {
+  await page.setViewportSize({ width, height: 1050 });
+  await page.screenshot({
+    path: test.info().outputPath(`endgame-${width}.png`),
+    fullPage: true,
+    style: 'nextjs-portal, input[type="file"] { display: none }',
+  });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    width
+  );
+}
+
+async function review(page: Page, baseURL: string | undefined, solo: boolean) {
+  const context = page.context();
+  const privateCheck = await watchKey(page, key, [new URL(baseUrl)]);
+  const { user } = await setup(context, baseURL);
+  await publishBundle(
+    user,
+    page,
+    "https://assets.example/endgame.json",
+    plannerBundle(),
+    "4.0.0-1"
+  );
+  const time = Date.UTC(2026, 11, 20, 12);
+  await user.run((ctx) => ctx.db.insert("endgameCycles", testCycle(time)));
+  await page.route("**/api/auth/get-session*", (route) =>
+    route.fulfill({ body: "null", contentType: "application/json" })
+  );
+  await page.addInitScript(
+    (config) => localStorage.setItem("wuwakit_byok_v1", JSON.stringify(config)),
+    { provider: "Custom", model: "mock", baseUrl, apiKey: key }
+  );
+  const requests: string[] = [];
+  await page.route(`${baseUrl}/**`, async (route) => {
+    const req = route.request();
+    requests.push(req.postDataJSON().messages.at(-1).content);
+    const item = {
+      cycle: "activeEndgame.towerOfAdversity",
+      subject: solo ? "builds[0]" : "squadDiagnostics[0]",
+      focus: "builds[0]",
+    };
+    await route.fulfill({
+      contentType: "text/event-stream",
+      body: completion(
+        JSON.stringify({ elements: [item, { ...item, focus: "Gain 9876%" }] })
+      ),
+    });
+  });
+  await page.clock.install({ time });
+  await page.goto("/app/planner");
+  await importGear(page, solo);
+  const radio = page.getByLabel("Endgame advice");
+  await radio.check();
+  const start = page.getByRole("button", { name: "Start", exact: true });
+  await page.getByText("Preview account data").click();
+  const preview = await page.locator("pre").innerText();
+  await page.getByText("Preview account data").click();
+  expect(preview).not.toContain("Unknown floor");
+  const data = JSON.parse(preview);
+  expect(data.builds).toHaveLength(solo ? 1 : 3);
+  expect(data.squadDiagnostics?.[0]?.stageBuffsNotCalculated).toBe(
+    solo ? undefined : true
+  );
+  expect(preview.includes("recommendedSwaps")).toBe(!solo);
+  expect(!!data.squadDiagnostics?.[0]?.recommendedSwaps.length).toBe(!solo);
+  await start.click();
+  const advice = page.getByRole("region", { name: "Provider advice" });
+  await expect(advice).toContainText("Enemy electro resistance 35%");
+  await expect(advice).toContainText(
+    solo ? "Default scenario DPS" : "Conflict-free squad gear"
+  );
+  await expect(advice).toContainText("Section hidden");
+  await expect(advice).not.toContainText("9876");
+  expect(requests).toEqual([preview]);
+  await page.clock.fastForward(60_000);
+  await expect(advice).toContainText("Stage matchup");
+  return { start, advice, privateCheck };
+}
+async function expire(page: Page) {
+  await page.clock.fastForward(60_000);
+  await expect(
+    page.getByText("Unavailable. No active endgame cycle is loaded.")
+  ).toBeVisible();
+  await expect(page.getByLabel("Endgame advice")).toBeDisabled();
+  await expect(
+    page.getByRole("button", { name: "Start", exact: true })
+  ).toBeDisabled();
+  await expect(
+    page.getByRole("region", { name: "Provider advice" })
+  ).toHaveCount(0);
+}
+
+test("endgame explains one imported build without swaps and hides advice on account change", async ({
+  page,
+  baseURL,
+}) => {
+  const { privateCheck } = await review(page, baseURL, true);
+  await importGear(page, false);
+  await expect(
+    page.getByText("Outdated advice hidden", { exact: false })
+  ).toBeVisible();
+  await expire(page);
+  await privateCheck();
+});
+
+test("endgame verifies squad moves and hides advice on stage change and expiry", async ({
+  page,
+  baseURL,
+}) => {
+  const { privateCheck, start, advice } = await review(page, baseURL, false);
+  await capture(page, 1440);
+  await capture(page, 768);
+  await capture(page, 390);
+  await capture(page, 320);
+  await page
+    .getByRole("combobox", { name: "Stage", exact: true })
+    .selectOption({ index: 1 });
+  await expect(
+    page.getByText("Outdated advice hidden", { exact: false })
+  ).toBeVisible();
+  await expect(start).toBeDisabled();
+  await page
+    .getByRole("combobox", { name: "Stage", exact: true })
+    .selectOption({ index: 0 });
+  await start.click();
+  await expect(advice).toContainText("Stage matchup");
+  await expire(page);
+  await privateCheck();
 });

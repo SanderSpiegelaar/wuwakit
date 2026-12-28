@@ -40,7 +40,10 @@ export interface BuildSheet {
 export interface Input<R extends SolverRequest | null = SolverRequest | null> {
   account: string;
   compare?: boolean;
-  planner?: { action: "farming" } | { action: "cleanup"; remaining: string[] };
+  planner?:
+    | { action: "endgame"; resonatorId?: number }
+    | { action: "farming" }
+    | { action: "cleanup"; remaining: string[] };
   pullHistory?: string;
   request: R;
   requested: number[];

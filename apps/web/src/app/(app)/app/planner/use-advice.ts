@@ -1,11 +1,13 @@
 import { Effect } from "effect";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useAccount } from "@/account";
 import { streamAnswer } from "@/ai/answer";
 import { readConfig, subscribe } from "@/ai/config";
 import { providerModel } from "@/ai/provider";
 import { runtime } from "@/lib/runtime";
 import type { AccountDiagnostic } from "../../../../../../../packages/shared-types/src/generated/AccountDiagnostic";
 import type { GameDataBundle } from "../../../../../../../packages/shared-types/src/generated/GameDataBundle";
+import { details } from "../../builds/swaps";
 import type { Action } from "./use-diagnostic";
 
 function settings() {
@@ -24,6 +26,7 @@ function destination() {
 }
 
 const actions = {
+  endgame: "Endgame advice",
   pulls: "Pull advice",
   farming: "weekly farming plan",
   cleanup: "Echo bag cleanup",
@@ -40,6 +43,7 @@ export function useAdvice(
   data: AccountDiagnostic | undefined,
   bundle: GameDataBundle
 ) {
+  const { records } = useAccount();
   const [provider, setProvider] = useState<string | undefined>(undefined);
   const [answer, setAnswer] = useState<Answer | undefined>(undefined);
   const [running, setRunning] = useState(false);
@@ -66,6 +70,14 @@ export function useAdvice(
   }, [data, answer, running, stop]);
   useEffect(() => () => active.current?.abort(), []);
   function start() {
+    if (
+      action === "endgame" &&
+      !Object.values(data?.activeEndgame ?? {}).some(
+        (cycle) => cycle.cycleEndsAt > Date.now()
+      )
+    ) {
+      return;
+    }
     const config = settings();
     if (!(data && config && provider === destination()) || active.current) {
       setProvider(destination());
@@ -102,7 +114,15 @@ export function useAdvice(
             );
           }
         },
-        controller.signal
+        controller.signal,
+        (id) => {
+          const item =
+            records.echoes.find((e) => e.instanceId === id) ??
+            records.weapons.find((w) => w.instanceId === id);
+          return item
+            ? `${details(bundle, item)} · ${id.slice(-8)}`
+            : undefined;
+        }
       );
       runtime
         .runPromise(

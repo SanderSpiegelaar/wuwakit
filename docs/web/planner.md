@@ -99,7 +99,9 @@ For farming, the model selects an upgrade by its `budget.schedule[i]` path and c
 
 For pull advice, the model selects a target path, a pool path and one of `pullNow`, `save`, `wait` or `completeHistory`. The client checks the selected target, roster, history and active confirmed banners before displaying its own wording. Pulling now requires a missing target featured in that pool, exact pity, a known guarantee and no gap. Only synced pools are included. Historical banners and raw pulls stay local to the calculation. Server times require a known region.
 
-Endgame advice remains disabled until an active cycle is available.
+Endgame advice requires an active cycle and an owned supported Resonator. The player chooses a stage and either the supported trio or a single build. The trio uses the squad search and saved Echo cost limit. It needs the enemy level and each member’s elemental resistance. The single-build review uses default-scenario DPS and sends no swaps. Stage buffs are shown but never calculated.
+
+Only the selected stage is sent. The browser converts its cycle end to UTC, checks expiry before sending and hides outdated replies. The model cites the cycle, squad or build, and the build to discuss first. The browser supplies elemental matchups, the entire conflict-free move list, DPS changes, Energy Regen shortfalls and search limits from those records. Unsupported references are hidden.
 
 ## Acceptance checks
 
