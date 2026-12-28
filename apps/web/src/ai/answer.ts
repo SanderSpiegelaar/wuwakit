@@ -68,14 +68,12 @@ function cleanupText(
     }
     reasons.push(value);
   }
-  const lock = echo.locked === false ? "" : " · Locked";
-  const label =
-    echo.locked === false || item.action !== "tuneNext"
-      ? labels[item.action]
-      : labels.reviewLater;
-  return [`Echo candidate ${index + 1} · ${label}${lock}`, ...reasons].join(
-    "\n"
-  );
+  // A lock prevents using the Echo up. Tuning a locked Echo is fine.
+  const lock = echo.locked ? " · Locked" : " · Lock unknown, treated as locked";
+  return [
+    `Echo candidate ${index + 1} · ${labels[item.action]}${echo.locked === false ? "" : lock}`,
+    ...reasons,
+  ].join("\n");
 }
 
 type Action =

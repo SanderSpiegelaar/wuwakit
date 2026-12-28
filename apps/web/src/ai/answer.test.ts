@@ -460,3 +460,24 @@ test("no baseline has no best fit name or reference", async () => {
   expect(result[0]).not.toContain("best for");
   expect(result[1]).toMatch(hidden);
 });
+test("a locked Echo can still be the next one to tune", async () => {
+  const data = structuredClone(complete) as AccountDiagnostic;
+  const [row] = data.topUnrolledEchoCandidates ?? [];
+  if (!row) {
+    throw new Error("Missing Echo");
+  }
+  const item = {
+    candidate: "topUnrolledEchoCandidates[0]",
+    action: "tuneNext",
+    reasons: [],
+  };
+  row.locked = true;
+  expect(await plannerReply("Echo bag cleanup", [item], data)).toEqual([
+    "Echo candidate 1 · Tune next · Locked",
+  ]);
+  // biome-ignore lint/performance/noDelete: An absent field means the lock is unknown.
+  delete row.locked;
+  expect(await plannerReply("Echo bag cleanup", [item], data)).toEqual([
+    "Echo candidate 1 · Tune next · Lock unknown, treated as locked",
+  ]);
+});
