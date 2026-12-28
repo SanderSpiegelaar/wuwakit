@@ -10,6 +10,7 @@ import { useQuery } from "convex/react";
 import Link from "next/link";
 import { use, useState } from "react";
 import { AccountView, useAccount } from "@/account";
+import { step } from "@/ai/upgrade";
 import { appRoutes } from "@/app/routes";
 import type { Patch } from "@/game-data/cache";
 import { ActivePatch } from "@/game-data/status";
@@ -20,7 +21,6 @@ import type { GameDataBundle } from "../../../../../../../packages/shared-types/
 import type { MaterialBalance } from "../../../../../../../packages/shared-types/src/generated/MaterialBalance";
 import { chanceText } from "../../echoes/build-chance";
 import { Amount, quantity } from "../farming/controls";
-import { step } from "../farming/results";
 import { useAdvice } from "./use-advice";
 import type { Action } from "./use-diagnostic";
 import { useDiagnostic } from "./use-diagnostic";

@@ -95,7 +95,7 @@ Require the model to cite supplied values and say when a number is unavailable. 
 
 For Echo cleanup, the model returns only a candidate path, a fixed action (`keep`, `reviewLater` or `tuneNext`) and a possibly empty list of references to that candidate. The client supplies all wording and lock labels.
 
-**Confirmed.** For other actions the model returns structured sections. For a calculated value it returns a reference to a diagnostic field, not the number. The client fills in the value, unit, and the Resonator or squad it belongs to. Replace a section with a notice when a reference does not exist or its text contains a literal percentage, DPS, or probability. Test an invented percentage and a reference to the wrong squad, which must show that squad's own name.
+For farming, the model selects an upgrade by its `budget.schedule[i]` path and cites the same row or its matching ranking as reasons. The browser writes all wording. It hides unsupported references and accepts no model prose.
 
 ## Acceptance checks
 

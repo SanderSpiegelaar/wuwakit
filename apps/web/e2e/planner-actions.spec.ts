@@ -18,8 +18,8 @@ function stream(ref: string) {
   const content = JSON.stringify({
     elements: farming
       ? [
-          { heading: "Finish the upgrade", parts: [{ ref }] },
-          { heading: "Invented", parts: [{ text: "Gain 87%" }] },
+          { upgrade: "budget.schedule[1]", reasons: [ref] },
+          { upgrade: "budget.schedule[7]", reasons: ["Gain 87%"] },
         ]
       : [
           {
@@ -134,7 +134,7 @@ test("preview, request, stop and invalidate checked farming and cleanup advice",
   expect(prompts).toEqual([]);
   await start.click();
   const advice = page.getByRole("region", { name: "Provider advice" });
-  await expect(advice).toContainText("Augusta (80 Waveplates)");
+  await expect(advice).toContainText("80 Waveplates");
   expect(prompts).toEqual([farming]);
   await expect(advice).not.toContainText("87%");
   await expect(advice).not.toContainText("Discard");

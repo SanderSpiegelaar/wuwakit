@@ -1,4 +1,5 @@
 import { DetailRow } from "@workspace/ui/components/page-grid";
+import { step } from "@/ai/upgrade";
 import type { GameDataBundle } from "../../../../../../../packages/shared-types/src/generated/GameDataBundle";
 import type { MaterialBalance } from "../../../../../../../packages/shared-types/src/generated/MaterialBalance";
 import type { UpgradeTarget } from "../../../../../../../packages/shared-types/src/generated/UpgradeTarget";
@@ -10,13 +11,6 @@ const percent = new Intl.NumberFormat("en-US", {
   maximumSignificantDigits: 3,
   signDisplay: "exceptZero",
 });
-const columns = {
-  normal: "Basic Attack",
-  skill: "Resonance Skill",
-  circuit: "Forte Circuit",
-  liberation: "Resonance Liberation",
-  intro: "Intro Skill",
-};
 const domains: Record<string, string> = {
   "145000105": "Sword",
   "145000205": "Pistols",
@@ -25,31 +19,6 @@ const domains: Record<string, string> = {
   "145000505": "Gauntlets",
 };
 
-export function step(action: UpgradeTarget, bundle: GameDataBundle) {
-  switch (action.kind) {
-    case "forte":
-      return `${columns[action.forte]} to level ${action.toLevel}`;
-    case "minor_node":
-      return `Stat node ${action.nodeIndex + 1}`;
-    case "inherent_skill":
-      return `Inherent Skill ${action.skillIndex + 1}`;
-    case "resonator_level":
-      return `Level ${action.toLevel}`;
-    case "resonator_ascension":
-      return `Ascension ${action.toAscension}`;
-    case "weapon_level":
-    case "weapon_ascension": {
-      const weapon =
-        bundle.entities.weapons.find((w) => w.id === action.weaponId)?.entity
-          .names.en ?? "Weapon";
-      return action.kind === "weapon_level"
-        ? `${weapon} to level ${action.toLevel}`
-        : `${weapon} to ascension ${action.toAscension}`;
-    }
-    default:
-      return "Unknown upgrade";
-  }
-}
 function actionName(bundle: GameDataBundle, id: number, action: UpgradeTarget) {
   const name = bundle.entities.resonators.find((r) => r.id === id)?.entity.names
     .en;
