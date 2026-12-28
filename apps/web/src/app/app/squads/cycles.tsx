@@ -27,7 +27,7 @@ function subscribe(
   client: ConvexClient,
   mode: Cycle["mode"],
   now: { utc: number; server: number },
-  publish: (rows: Cycle[]) => void,
+  publish: (rows: Cycle[] | null) => void,
   cursor: string | null = null,
   rows: Cycle[] = []
 ): () => void {
@@ -51,7 +51,10 @@ function subscribe(
         );
       }
     },
-    () => publish([])
+    () => {
+      stopNext?.();
+      publish(null);
+    }
   );
   return () => {
     stopNext?.();
@@ -63,12 +66,16 @@ export function useStages(offset: number, hash: string) {
   const [bundleUrl, setBundleUrl] = useState<string>();
   const [utc, setUtc] = useState(Date.now);
   const [client, setClient] = useState<ConvexClient>();
-  const [cycles, setCycles] = useState<Cycle[] | null>(null);
+  const [result, setResult] = useState<{
+    offset: number;
+    minute: number;
+    cycles: Cycle[];
+    failed: boolean;
+  } | null>(null);
   const minute = utc - (utc % 60_000);
   useEffect(() => {
     const url = process.env.NEXT_PUBLIC_CONVEX_URL;
     if (!url) {
-      setCycles([]);
       return;
     }
     const connection = new ConvexClient(url);
@@ -94,7 +101,7 @@ export function useStages(offset: number, hash: string) {
     if (!client) {
       return;
     }
-    const pages = new Map<Cycle["mode"], Cycle[]>();
+    const pages = new Map<Cycle["mode"], Cycle[] | null>();
     const stops = order.map((mode) =>
       subscribe(
         client,
@@ -102,8 +109,14 @@ export function useStages(offset: number, hash: string) {
         { utc: minute, server: minute + offset },
         (rows) => {
           pages.set(mode, rows);
-          if (pages.size === order.length) {
-            setCycles(order.flatMap((key) => pages.get(key) ?? []));
+          const failed = order.some((key) => pages.get(key) === null);
+          if (failed || pages.size === order.length) {
+            setResult({
+              minute,
+              offset,
+              failed,
+              cycles: order.flatMap((key) => pages.get(key) ?? []),
+            });
           }
         }
       )
@@ -114,9 +127,12 @@ export function useStages(offset: number, hash: string) {
       }
     };
   }, [client, minute, offset]);
+  const current =
+    result?.minute === minute && result.offset === offset ? result : undefined;
+  const cycles = current?.cycles ?? [];
   const next = Math.min(
     minute + 60_000,
-    ...(cycles ?? [])
+    ...cycles
       .map((row) => row.endsAt - (row.endsBasis === "server" ? offset : 0))
       .filter((end) => end > utc)
   );
@@ -131,7 +147,7 @@ export function useStages(offset: number, hash: string) {
   }, [next]);
   const now = { utc, server: utc + offset };
   const stages = new Map<string, Stage>();
-  for (const cycle of cycles ?? []) {
+  for (const cycle of cycles) {
     if (
       now[cycle.startsBasis] < cycle.startsAt ||
       now[cycle.endsBasis] >= cycle.endsAt
@@ -146,7 +162,13 @@ export function useStages(offset: number, hash: string) {
       stages.set(id, { cycle, enemy, label: `${modes[cycle.mode]} · ${key}` });
     }
   }
-  return { stages, bundleUrl, loading: cycles === null };
+  const failed = !process.env.NEXT_PUBLIC_CONVEX_URL || !!current?.failed;
+  return {
+    stages,
+    bundleUrl,
+    failed,
+    loading: current === undefined && !!process.env.NEXT_PUBLIC_CONVEX_URL,
+  };
 }
 
 const elements: Element[] = [

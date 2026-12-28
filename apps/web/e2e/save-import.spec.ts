@@ -63,6 +63,7 @@ test("account review keeps the chosen ID and unseen fields, then repeats without
 }) => {
   const { user, frames, errors } = await start(page, baseURL);
   await user.mutation(api.account.applyImport, {
+    reviewed: [],
     echoes: [],
     weapons: [weapon],
     resonators: [{ resonatorId: 1, level: 1 }],
@@ -88,7 +89,7 @@ test("account review keeps the chosen ID and unseen fields, then repeats without
       .map((frame) => frame.args[0]);
   const upgraded = { ...weapon, rank: 2 };
   expect(writes()).toEqual([
-    { echoes: [], weapons: [upgraded], resonators: [] },
+    { echoes: [], weapons: [upgraded], resonators: [], reviewed: [weapon] },
   ]);
   const inventory = () => user.run((ctx) => ctx.db.query("weapons").collect());
   const before = await inventory();
@@ -185,4 +186,114 @@ test("signed-out review saves only in this browser", async ({
   await expect(page.getByText("No changes.")).toBeVisible();
   expect(imports.attempts).toBe(0);
   expect(errors).toEqual([]);
+});
+
+test("a retry after another tab saves reopens the current review and keeps progress", async ({
+  page,
+  baseURL,
+}) => {
+  const { user, imports } = await start(page, baseURL);
+  imports.failAt = 2;
+  const weapons = Array.from({ length: 500 }, () => ({
+    ...weapon,
+    equippedBy: null,
+    instanceId: crypto.randomUUID(),
+  }));
+  const save = await review(page, {
+    ...empty,
+    weapons,
+    resonators: [{ resonatorId: 1, resonanceChain: 2 }],
+  });
+  await save.click();
+  const retry = page.getByRole("button", { name: "Retry save" });
+  await expect(retry).toBeEnabled();
+  await user.mutation(api.account.applyImport, {
+    reviewed: [],
+    echoes: [],
+    weapons: [],
+    resonators: [{ resonatorId: 1, resonanceChain: 3 }],
+  });
+  await retry.click();
+  await expect(
+    page.getByText("Saved 1 of 2 parts. Your account changed")
+  ).toBeVisible();
+  await expect(retry).toHaveCount(0);
+  await page.locator("summary").filter({ hasText: "Updated" }).click();
+  await expect(page.getByText("Resonance chain · 3 to 2")).toBeVisible();
+  expect(
+    await user.run((ctx) => ctx.db.query("resonators").unique())
+  ).toMatchObject({ resonanceChain: 3 });
+});
+
+test("saving locks the review and warns when another tab signs out", async ({
+  page,
+  baseURL,
+  context,
+}) => {
+  const { gate, imports } = await start(page, baseURL);
+  const tab = await context.newPage();
+  await tab.goto("/account");
+  const save = await review(page, { ...empty, weapons: [weapon] });
+  let release!: () => void;
+  gate.opened = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await save.click();
+  await expect.poll(() => imports.attempts).toBe(1);
+  await expect(
+    page.getByRole("button", { name: "Review for this browser" })
+  ).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Cancel" })).toBeDisabled();
+  await expect(page.getByLabel("JSON file")).toHaveCount(0);
+  await tab.getByRole("button", { name: "Sign out" }).click();
+  await expect(tab.getByText("Signed out")).toBeVisible();
+  await page.bringToFront();
+  await expect(
+    page.getByText("only part of the import may have been saved")
+  ).toBeVisible();
+  release();
+});
+
+test("signed-in local review works without an authenticated Convex connection", async ({
+  page,
+  baseURL,
+}) => {
+  const { imports } = await start(page, baseURL);
+  await page.route("**/api/auth/convex/token", (route) =>
+    route.fulfill({ json: { token: null } })
+  );
+  await loadImport(page, { ...empty, weapons: [weapon] });
+  await page.getByRole("button", { name: "Save in this browser" }).click();
+  await expect(page.getByText("Saved in this browser.")).toBeVisible();
+  expect(imports.attempts).toBe(0);
+});
+
+// biome-ignore lint/suspicious/noSkippedTests: R7 in the base WASM counts a fingerprint as an Echo change.
+test.fixme("saving a complete Echo again makes no additional write", async ({
+  page,
+  baseURL,
+}) => {
+  const { imports } = await start(page, baseURL);
+  const echo = {
+    instanceId: crypto.randomUUID(),
+    echoId: 3,
+    sonataId: 5,
+    cost: 1,
+    rarity: 5,
+    level: 0,
+    mainStat: { key: "atk_pct", value: 1.5 },
+    locked: false,
+    discarded: false,
+    substats: [],
+    equippedBy: null,
+  };
+  await (await review(page, { ...empty, echoes: [echo] })).click();
+  await expect(page.getByText("Saved to account.")).toBeVisible();
+  const save = await review(page, {
+    ...empty,
+    echoes: [{ ...echo, instanceId: crypto.randomUUID() }],
+  });
+  await expect(page.getByText("No changes.")).toBeVisible();
+  await expect(save).toBeDisabled();
+  expect(imports.attempts).toBe(1);
 });

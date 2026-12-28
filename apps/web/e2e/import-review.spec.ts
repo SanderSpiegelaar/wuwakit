@@ -240,3 +240,20 @@ test("keyboard review asks one question at a time before saving", async ({
   await save(page);
   expect(JSON.parse(await stored(page)).weapons).toHaveLength(3);
 });
+
+test("review errors include the Rust field path and message", async ({
+  page,
+}) => {
+  await page.goto("/app/import");
+  await page.getByLabel("Review fixture").fill(
+    JSON.stringify({
+      kind: "observations",
+      records: { ...empty, weapons: [{ ...weapon, rank: 9 }] },
+      unsupportedFields: [],
+    })
+  );
+  await expect(
+    page.getByText("weapons[0].rank · Expected rank 1 to 5")
+  ).toBeVisible();
+  await expect(saveButton(page)).toBeDisabled();
+});

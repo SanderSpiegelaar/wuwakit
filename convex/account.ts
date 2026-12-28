@@ -5,7 +5,7 @@ import {
 import type { Infer, Validator } from "convex/values";
 import { ConvexError, compareValues, v } from "convex/values";
 import { validate } from "convex-helpers/validators";
-import type { Id } from "./_generated/dataModel";
+import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { mutation, query } from "./_generated/server";
 import { requireUserId } from "./auth";
@@ -87,10 +87,42 @@ function records<T extends Item>(
   });
 }
 
+function reviewedEcho(row: Infer<typeof echoItem>) {
+  const { fingerprint: _fingerprint, ...echo } = row;
+  return echo;
+}
+
+function checkReviewed(
+  expected: Item[],
+  affected: (Doc<InventoryTable> | undefined)[]
+) {
+  const reviewed = new Map(
+    expected.map((item) => [
+      "instanceId" in item ? item.instanceId : item.resonatorId,
+      item,
+    ])
+  );
+  for (const row of affected) {
+    if (!row) {
+      continue;
+    }
+    const key = "instanceId" in row ? row.instanceId : row.resonatorId;
+    const item =
+      "echoId" in row ? reviewedEcho(recordOnly(row)) : recordOnly(row);
+    if (compareValues(item, reviewed.get(key)) !== 0) {
+      throw new ConvexError({ code: "CONFLICT" });
+    }
+    reviewed.delete(key);
+  }
+  if (reviewed.size) {
+    throw new ConvexError({ code: "CONFLICT" });
+  }
+}
+
 export async function saveImport(
   ctx: MutationCtx,
   userId: string,
-  input: Record<InventoryTable, unknown[]>
+  input: Record<InventoryTable, unknown[]> & { reviewed: Item[] }
 ) {
   if (await currentDevice(ctx, userId)) {
     throw new ConvexError({ code: "DEVICE_PAIRED" });
@@ -145,36 +177,45 @@ export async function saveImport(
       });
     }
   }
-  // An explicit replacement already describes the final position, including swaps.
-  const writes: Promise<void>[] = [];
-  for (const row of oldEchoes) {
+  // Check exactly the rows the player saw, including implicit displacements.
+  const touched = [...echoes, ...weapons, ...resonators];
+  const displacedEchoes = oldEchoes.filter((row) => {
     const slot = echoSlot(row);
-    if (!ids.has(row.instanceId) && slot !== undefined && slots.has(slot)) {
-      writes.push(
-        ctx.db.patch(row._id, {
-          equippedBy: undefined,
-          equippedSlot: undefined,
-          updatedAt: Date.now(),
-        })
-      );
-    }
-  }
-  for (const row of oldWeapons) {
-    if (
+    return !ids.has(row.instanceId) && slot !== undefined && slots.has(slot);
+  });
+  const displacedWeapons = oldWeapons.filter(
+    (row) =>
       !ids.has(row.instanceId) &&
       typeof row.equippedBy === "number" &&
       owners.has(row.equippedBy)
-    ) {
-      writes.push(
-        ctx.db.patch(row._id, { equippedBy: undefined, updatedAt: Date.now() })
-      );
-    }
+  );
+  const previous = (item: Item) =>
+    "instanceId" in item
+      ? existing.get(item.instanceId)
+      : roster.get(item.resonatorId);
+  const affected = [
+    ...touched.map(previous),
+    ...displacedEchoes,
+    ...displacedWeapons,
+  ];
+  checkReviewed(input.reviewed, affected);
+  const writes: Promise<void>[] = [];
+  for (const row of displacedEchoes) {
+    writes.push(
+      ctx.db.patch(row._id, {
+        equippedBy: undefined,
+        equippedSlot: undefined,
+        updatedAt: Date.now(),
+      })
+    );
   }
-  for (const item of [...echoes, ...weapons, ...resonators]) {
-    const row =
-      "instanceId" in item
-        ? existing.get(item.instanceId)
-        : roster.get(item.resonatorId);
+  for (const row of displacedWeapons) {
+    writes.push(
+      ctx.db.patch(row._id, { equippedBy: undefined, updatedAt: Date.now() })
+    );
+  }
+  for (const item of touched) {
+    const row = previous(item);
     if (!row || compareValues(recordOnly(row), item) !== 0) {
       writes.push(writeItem(ctx, userId, item, row?._id));
     }
@@ -186,6 +227,7 @@ export async function saveImport(
 export const applyImport = mutation({
   // Check each element in the handler so malformed records also get an index.
   args: {
+    reviewed: v.array(v.union(echoItem, weaponItem, resonatorState)),
     echoes: v.array(v.any()),
     weapons: v.array(v.any()),
     resonators: v.array(v.any()),
@@ -287,10 +329,7 @@ export async function echoPage(
     .paginate(paginationOpts);
   return {
     ...result,
-    page: result.page.map((row) => {
-      const { fingerprint: _fingerprint, ...echo } = recordOnly(row);
-      return echo;
-    }),
+    page: result.page.map((row) => reviewedEcho(recordOnly(row))),
   };
 }
 

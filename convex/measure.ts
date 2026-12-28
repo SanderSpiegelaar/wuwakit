@@ -239,7 +239,12 @@ export const step = internalMutation({
         { length: IMPORT_LIMIT },
         (_, n) => change(n, n === 0 || n >= 250).record
       );
+      const { page: reviewed } = await echoPage(ctx, userId, {
+        cursor: null,
+        numItems: IMPORT_LIMIT,
+      });
       count = await saveImport(ctx, userId, {
+        reviewed,
         echoes,
         weapons: [],
         resonators: [],

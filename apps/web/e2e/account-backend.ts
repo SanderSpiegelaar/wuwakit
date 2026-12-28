@@ -69,10 +69,15 @@ export async function setup(context: BrowserContext, baseURL?: string) {
   const frames: string[] = [];
   const imports = { attempts: 0, failAt: 0 };
   const gate = { opened: Promise.resolve() };
+  const cycles: { ready: Promise<void>; fail: boolean } = {
+    ready: Promise.resolve(),
+    fail: false,
+  };
   // Bridge the browser's Convex socket to the real in-memory handlers.
   await context.routeWebSocket("ws://127.0.0.1:3210/**", (socket) => {
     const user = current;
     let version = { querySet: 0, identity: 0, ts: "AAAAAAAAAAA=" };
+    const cycleIds = new Set<number>();
     const queries = new Map<number, () => Promise<unknown>>();
     function transition(modifications: unknown[], changes = {}) {
       const endVersion = { ...version, ...changes };
@@ -88,13 +93,28 @@ export async function setup(context: BrowserContext, baseURL?: string) {
     }
     async function refresh(changes = {}, ids = [...queries.keys()]) {
       const updates = await Promise.all(
-        ids.map(async (queryId) => ({
-          type: "QueryUpdated",
-          queryId,
-          value: await queries.get(queryId)?.(),
-          logLines: [],
-          journal: null,
-        }))
+        ids.map(async (queryId) => {
+          if (cycleIds.has(queryId)) {
+            await cycles.ready;
+            if (cycles.fail) {
+              return {
+                type: "QueryFailed",
+                queryId,
+                errorMessage: "No stages",
+                errorData: null,
+                logLines: [],
+                journal: null,
+              };
+            }
+          }
+          return {
+            type: "QueryUpdated",
+            queryId,
+            value: await queries.get(queryId)?.(),
+            logLines: [],
+            journal: null,
+          };
+        })
       );
       transition(updates, changes);
     }
@@ -115,7 +135,11 @@ export async function setup(context: BrowserContext, baseURL?: string) {
         const { queryId, udfPath } = change;
         if (change.type === "Remove") {
           queries.delete(queryId);
+          cycleIds.delete(queryId);
           continue;
+        }
+        if (udfPath === "gameData:activeCycles") {
+          cycleIds.add(queryId);
         }
         const [args] = change.args;
         const query = makeFunctionReference<"query">(udfPath);
@@ -132,6 +156,7 @@ export async function setup(context: BrowserContext, baseURL?: string) {
       if (type === "Mutation") {
         if (path === "account:applyImport") {
           imports.attempts += 1;
+          await gate.opened;
           if (imports.attempts === imports.failAt) {
             throw new ConvexError({ code: "TEST_FAILURE" });
           }
@@ -202,6 +227,7 @@ export async function setup(context: BrowserContext, baseURL?: string) {
   return {
     user: current,
     answers,
+    cycles,
     frames,
     imports,
     gate,

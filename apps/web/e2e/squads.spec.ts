@@ -22,9 +22,11 @@ async function open(
   baseURL?: string,
   url = path,
   active = true,
-  large = false
+  large = false,
+  stageQuery?: { ready: Promise<void>; fail: boolean }
 ) {
-  const { user } = await setup(page.context(), baseURL);
+  const { user, cycles } = await setup(page.context(), baseURL);
+  Object.assign(cycles, stageQuery);
   const bundle: GameDataBundle = JSON.parse(parity_bundle());
   const imported = structuredClone(account);
   if (large) {
@@ -239,4 +241,45 @@ test("find and move a Resonator in a large roster", async ({
   await page.keyboard.press("s");
   await expect(group(page, 1).getByLabel("Move Test 2039 to")).toBeVisible();
   await expect(page.getByText("No matching Resonators.")).toBeVisible();
+});
+
+test("editing a link before stages load preserves the shared stage", async ({
+  page,
+  baseURL,
+}) => {
+  const stage = "tower_of_adversity/7/Floor";
+  let release!: () => void;
+  const ready = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await open(page, baseURL, `${path}?squads=1@${stage}%7C1`, true, false, {
+    ready,
+    fail: false,
+  });
+  await expect(page.getByText("Loading stages…")).toBeVisible();
+  await page.getByLabel("Move Augusta to").press("s");
+  await expect
+    .poll(() => new URL(page.url()).searchParams.get("squads"))
+    .toBe(`1,1306@${stage}|1`);
+  release();
+  await group(page, 1).getByText("Stage and priority").click();
+  await expect(group(page, 1).getByLabel("Stage")).toHaveValue(stage);
+});
+
+test("a failed cycle query keeps the stage on a priority edit", async ({
+  page,
+  baseURL,
+}) => {
+  const stage = "tower_of_adversity/7/Floor";
+  await open(page, baseURL, `${path}?squads=1@${stage}%7C1`, true, false, {
+    ready: Promise.resolve(),
+    fail: true,
+  });
+  await expect(page.getByText("Could not load stages")).toBeVisible();
+  await expect(page.getByText("No active cycle")).toHaveCount(0);
+  await group(page, 1).getByText("Stage and priority").click();
+  await group(page, 1).getByLabel("Priority").selectOption("2");
+  await expect
+    .poll(() => new URL(page.url()).searchParams.get("squads"))
+    .toBe(`2@${stage}|1`);
 });

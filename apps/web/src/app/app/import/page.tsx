@@ -50,6 +50,67 @@ function Format({ name }: { name: string }) {
 
 const limit = 10 * 1024 * 1024;
 
+// Count the input containers before asking Rust to match individual records.
+function recordCount(json: string, format: ImportFormat) {
+  try {
+    const input = JSON.parse(json);
+    if (format === "wutheringTools") {
+      const inventory = JSON.parse(input.data.inventory);
+      const { characters } = JSON.parse(input.data.character);
+      return (
+        (inventory.echoes?.length ?? 0) +
+        Object.values(characters).reduce<number>(
+          (count, character) =>
+            count +
+            (character &&
+            typeof character === "object" &&
+            "weapon" in character &&
+            character.weapon
+              ? 2
+              : 1),
+          0
+        )
+      );
+    }
+    const roster = format === "tacetLab" ? input.characters : input.resonators;
+    return [input.echoes, input.weapons, roster].reduce(
+      (count, rows) => count + (Array.isArray(rows) ? rows.length : 0),
+      0
+    );
+  } catch {
+    // Let Rust report the malformed JSON with its original field path.
+    return 0;
+  }
+}
+
+const readImport = Effect.fnUntraced(function* (
+  selected: File | undefined,
+  text: string,
+  format: ImportFormat
+) {
+  if (selected && text) {
+    return yield* Effect.fail("Choose a file or paste JSON, one at a time.");
+  }
+  if (!(selected || text)) {
+    return yield* Effect.fail("Choose a file or paste JSON.");
+  }
+  if ((selected ?? new Blob([text])).size > limit) {
+    return yield* Effect.fail("JSON must be 10 MB or smaller.");
+  }
+  const json = selected
+    ? yield* Effect.tryPromise({
+        try: () => selected.text(),
+        catch: () => "Could not read the file.",
+      })
+    : text;
+  if (recordCount(json, format) > 4000) {
+    return yield* Effect.fail(
+      "Import up to 4,000 records at a time. Split this backup into smaller files."
+    );
+  }
+  return json;
+});
+
 function ImportJson({ bundle, patch }: DataProps) {
   const { run, solve, reset, result, error, busy } =
     useConversion<ImportSource>(patch);
@@ -79,23 +140,7 @@ function ImportJson({ bundle, patch }: DataProps) {
     const format = data.get("format") as ImportFormat;
     run(
       Effect.gen(function* () {
-        if (selected && text) {
-          return yield* Effect.fail(
-            "Choose a file or paste JSON, one at a time."
-          );
-        }
-        if (!(selected || text)) {
-          return yield* Effect.fail("Choose a file or paste JSON.");
-        }
-        if ((selected ?? new Blob([text])).size > limit) {
-          return yield* Effect.fail("JSON must be 10 MB or smaller.");
-        }
-        const json = selected
-          ? yield* Effect.tryPromise({
-              try: () => selected.text(),
-              catch: () => "Could not read the file.",
-            })
-          : text;
+        const json = yield* readImport(selected, text, format);
         const account = JSON.stringify({
           schemaVersion: bundle.requiredWosSchemaVersion,
           patch: bundle.patch,

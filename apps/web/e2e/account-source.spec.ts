@@ -103,6 +103,7 @@ test("a signed-out import survives reload, names missing fields and stays privat
     ...frames.filter((frame) => frame.includes(instanceId)),
   ]).toEqual([]);
   await user.mutation(api.account.applyImport, {
+    reviewed: [],
     echoes: [{ instanceId, echoId: 101 }],
     weapons: [],
     resonators: [],
@@ -147,12 +148,18 @@ test("synced edits refresh the snapshot and sign-out hides private rows", async 
 }) => {
   const { login, user, refreshAll } = await signedOut(context, baseURL);
   await login();
-  await user.mutation(api.account.applyImport, localRecords());
+  await user.mutation(api.account.applyImport, {
+    ...localRecords(),
+    reviewed: [],
+  });
   await page.goto("/echoes");
   await page.getByText("Missing details", { exact: false }).click();
   const gap = page.getByText(`echo ${instanceId} · level`);
   await expect(gap).toBeVisible();
-  await user.mutation(api.account.applyImport, localRecords(5));
+  await user.mutation(api.account.applyImport, {
+    ...localRecords(5),
+    reviewed: localRecords().echoes,
+  });
   await refreshAll();
   await expect(page.getByText(`echo ${instanceId} · cost`)).toBeVisible();
   await expect(gap).toHaveCount(0);
