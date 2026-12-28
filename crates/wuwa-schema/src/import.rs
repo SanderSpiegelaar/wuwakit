@@ -3,11 +3,8 @@
 //! An observed value wins, including explicit null. CORE-11 preserves omissions.
 
 use crate::{
-    GameDataBundle, ResonatorObservation, SnapshotRecord,
-    ValidationCode::*,
-    ValidationError, WosDocument,
-    matching::{Answer, ItemMatch},
-    validate_wos_json,
+    EchoItem, GameDataBundle, ResonatorObservation, SnapshotRecord, ValidationCode::*,
+    ValidationError, WosDocument, matching::ItemMatch, validate_wos_json,
     validation::invalid as error,
 };
 use serde::{Deserialize, Serialize};
@@ -35,6 +32,7 @@ pub enum ImportSource {
 pub enum ImportAnswer {
     Same { row: Uuid, target: Uuid },
     New { row: Uuid },
+    Defer { row: Uuid },
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
@@ -64,8 +62,60 @@ pub struct ImportPlan {
     pub matches: Vec<ImportMatch>,
     // Look up these IDs in before and after, including displaced items.
     pub changed: Vec<SnapshotRecord>,
+    // Source rows deferred by the player or blocked by a deferred match.
+    #[serde(default)]
+    pub skipped: Vec<SnapshotRecord>,
     pub unsupported_fields: Vec<String>,
     pub errors: Vec<ValidationError>,
+}
+
+struct Pending<T> {
+    row: Uuid,
+    id: Uuid,
+    new: bool,
+    claims: bool,
+    changes: Vec<T>,
+}
+
+// A claim without a slot can displace any worn Echo if the owner runs out of space.
+fn blocked_by_capacity(
+    stored: &[EchoItem],
+    pending: &[Pending<EchoItem>],
+    protected: &HashSet<Uuid>,
+) -> Vec<Uuid> {
+    let mut owners: HashMap<_, _> = stored
+        .iter()
+        .filter_map(|e| Some((e.instance_id, e.equipped_by.flatten()?)))
+        .collect();
+    let mut incoming = Vec::new();
+    let mut displaced = HashSet::new();
+    for item in pending.iter().filter(|item| !protected.contains(&item.id)) {
+        for echo in &item.changes {
+            if echo.instance_id != item.id {
+                displaced.insert(echo.instance_id);
+            } else if let Some(owner) = echo.equipped_by.flatten() {
+                if owners.insert(item.id, owner) != Some(owner) {
+                    incoming.push((item.id, owner));
+                }
+            } else {
+                owners.remove(&item.id);
+            }
+        }
+    }
+    for item in pending.iter().filter(|item| item.claims) {
+        displaced.remove(&item.id);
+    }
+    let at_risk: HashSet<_> = protected.iter().filter_map(|id| owners.get(id)).collect();
+    let mut counts = HashMap::new();
+    for (id, owner) in &owners {
+        if at_risk.contains(owner) && !displaced.contains(id) {
+            *counts.entry(*owner).or_insert(0) += 1;
+        }
+    }
+    incoming
+        .into_iter()
+        .filter_map(|(id, owner)| counts.get(&owner).is_some_and(|&n| n > 5).then_some(id))
+        .collect()
 }
 
 /// Resonators that wear more than five Echoes.
@@ -95,6 +145,7 @@ pub fn plan_import(
         after: current.clone(),
         matches: vec![],
         changed: vec![],
+        skipped: vec![],
         unsupported_fields: vec![],
         errors: vec![],
     };
@@ -114,6 +165,7 @@ pub fn plan_import(
         plan.errors = errors;
         plan.after.clone_from(current);
         plan.changed.clear();
+        plan.skipped.clear();
         plan.matches.clear();
     }
     plan
@@ -130,6 +182,7 @@ impl ImportPlan {
         plan.after.clone_from(&self.before);
         plan.matches.clear();
         plan.changed.clear();
+        plan.skipped.clear();
         plan.preview(answers, bundle)?;
         Ok(plan)
     }
@@ -171,11 +224,10 @@ impl ImportPlan {
     ) -> Result<(), Vec<ValidationError>> {
         let mut choices = HashMap::new();
         for answer in answers {
-            let (row, choice) = match *answer {
-                ImportAnswer::Same { row, target } => (row, Answer::Same(target)),
-                ImportAnswer::New { row } => (row, Answer::New(row)),
-            };
-            if choices.insert(row, choice).is_some() {
+            let (ImportAnswer::Same { row, .. }
+            | ImportAnswer::New { row }
+            | ImportAnswer::Defer { row }) = *answer;
+            if choices.insert(row, answer).is_some() {
                 return Err(vec![error("answers", "Duplicate answer")]);
             }
         }
@@ -187,7 +239,11 @@ impl ImportPlan {
                 records.clone()
             }
         };
-        if records.patch != bundle.patch || self.before.patch != bundle.patch {
+        // WOS exports carry the patch they came from. Each merge checks the selected catalog.
+        if self.before.patch != bundle.patch
+            || (matches!(self.source, ImportSource::Observations { .. })
+                && records.patch != bundle.patch)
+        {
             return Err(vec![error(
                 "patch",
                 "Account and import must use the selected patch",
@@ -204,7 +260,7 @@ impl ImportPlan {
         // Both item kinds use the same CORE-11 API. Direct and exact rows claim their
         // stored copy first, whatever the row order. Each copy matches one row.
         macro_rules! items {
-            ($field:ident, $kind:ident, $observe:expr $(, $slot:ident, $hint:ident)?) => {{
+            ($field:ident, $kind:ident, $observe:expr $(, $slot:ident, $hint:ident, $capacity:ident)?) => {{
                 let stored = &self.before.$field;
                 let output = &mut self.after.$field;
                 let mut displaced = Vec::new();
@@ -234,6 +290,8 @@ impl ImportPlan {
                         }
                     }
                 }
+                let mut pending = Vec::new();
+                let mut protected = HashSet::new();
                 for (i, item) in records.$field.into_iter().enumerate() {
                     let path = format!("{}[{i}]", stringify!($field));
                     let row = item.instance_id;
@@ -257,10 +315,16 @@ impl ImportPlan {
                                 self.matches.push(ImportMatch::Unclear { row: key, candidates });
                                 continue;
                             };
-                            match choice {
-                                Answer::Same(id) if candidates.contains(&id) => (id, false),
-                                Answer::New(id) => (id, true),
-                                Answer::Same(_) => return Err(vec![error(&path, "Answer is not a candidate")]),
+                            match *choice {
+                                ImportAnswer::Same {target, ..} if candidates.contains(&target) => (target, false),
+                                ImportAnswer::New { .. } => (row, true),
+                                ImportAnswer::Same { .. } => return Err(vec![error(&path, "Answer is not a candidate")]),
+                                ImportAnswer::Defer { .. } => {
+                                    read.merge(row, &[], bundle).map_err(|e| at(&path, e))?;
+                                    self.skipped.push(key);
+                                    protected.extend(candidates);
+                                    continue;
+                                }
                             }
                         }
                         ItemMatch::Wait => return Err(vec![error(&path, "Missing item identity")]),
@@ -272,6 +336,44 @@ impl ImportPlan {
                     if !targets.insert(id) {
                         return Err(vec![error(&path, "Two rows target the same item")]);
                     }
+                    $(let changes = {
+                        let mut changes = changes;
+                        if keep_omitted && let Some(echo) = changes.iter_mut().find(|e| e.instance_id == row) {
+                            echo.$hint = None;
+                        }
+                        changes
+                    };)?
+                    pending.push(Pending { row, id, new, claims, changes });
+                }
+                // A move into a protected slot also has to keep its old slot, transitively.
+                if !protected.is_empty() {
+                    let mut dependents: HashMap<Uuid, Vec<Uuid>> = HashMap::new();
+                    for item in &pending {
+                        for change in &item.changes {
+                            if change.instance_id != item.id {
+                                dependents.entry(change.instance_id).or_default().push(item.id);
+                            }
+                        }
+                    }
+                    let mut blocked: Vec<_> = protected.iter().copied().collect();
+                    while !blocked.is_empty() {
+                        while let Some(id) = blocked.pop() {
+                            for next in dependents.remove(&id).unwrap_or_default() {
+                                if protected.insert(next) {
+                                    blocked.push(next);
+                                }
+                            }
+                        }
+                        $(blocked = $capacity(stored, &pending, &protected);
+                        protected.extend(&blocked);)?
+                    }
+                }
+                for Pending { row, id, new, claims, changes } in pending {
+                    let key = SnapshotRecord::$kind(row);
+                    if protected.contains(&id) {
+                        self.skipped.push(key);
+                        continue;
+                    }
                     if claims {
                         claimed.insert(id);
                     }
@@ -282,9 +384,6 @@ impl ImportPlan {
                         ImportMatch::Matched { row: key, target }
                     });
                     for change in changes {
-                        $(let change = if keep_omitted && change.instance_id == row {
-                            crate::EchoItem { $hint: None, ..change }
-                        } else { change };)?
                         if change.instance_id != id {
                             displaced.push(change);
                         } else if let Some(old) = output.iter_mut().find(|old| old.instance_id == id) {
@@ -328,7 +427,10 @@ impl ImportPlan {
                     }
                 })?
                 for (old, new) in stored.iter().zip(output) {
+                    // A fingerprint is derived locally and may be absent from stored rows.
+                    $(let derived = std::mem::replace(&mut new.$hint, old.$hint.clone());)?
                     if old != new {
+                        $(new.$hint = derived;)?
                         self.changed.push(SnapshotRecord::$kind(new.instance_id));
                     }
                 }
@@ -339,7 +441,8 @@ impl ImportPlan {
             Echo,
             crate::EchoItem::into_observation,
             equipped_slot,
-            fingerprint
+            fingerprint,
+            blocked_by_capacity
         );
         items!(weapons, Weapon, |w: crate::WeaponItem| w.observation());
         if !choices.is_empty() {

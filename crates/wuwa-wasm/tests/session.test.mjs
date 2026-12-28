@@ -535,6 +535,25 @@ for (const format of [
         () => convert(session, { kind: "applyImport", plan, answers: [] }),
         (errors) => errors[0].path === "answers"
       );
+      const answers = unclear.map(({ row }) => ({
+        kind: "defer",
+        row: row.id,
+      }));
+      const reviewed = convert(session, {
+        kind: "reviewImport",
+        plan,
+        answers,
+      });
+      assert.deepEqual(
+        reviewed.skipped,
+        unclear.map(({ row }) => row)
+      );
+      const saved = convert(session, {
+        kind: "applyImport",
+        plan: reviewed,
+        answers,
+      });
+      assert.deepEqual(saved.weapons, current.weapons);
     } finally {
       session.free();
     }

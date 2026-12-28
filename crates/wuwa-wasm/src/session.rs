@@ -34,7 +34,7 @@ pub struct Session {
 enum State {
     Idle,
     Running(Job),
-    Done(JsValue),
+    Done(JsValue, Option<diagnostic::Teams>),
 }
 
 struct Inputs {
@@ -418,16 +418,18 @@ impl Session {
     /// Returns the gaps for skipped items. Only requested Resonators require complete records.
     #[wasm_bindgen(js_name = loadAccount)]
     pub fn load_account(&mut self, json: &str, requested: &[u32]) -> Result<JsValue, JsValue> {
+        self.state = State::Idle;
+        let loaded = self.loaded.take();
+        let results = std::mem::take(&mut self.results);
         let doc = account(json)?;
         let snapshot =
             SolverSnapshot::build(&doc, &self.bundle, requested).map_err(snapshot_error)?;
         let gaps = output(&snapshot.unknown_fields)?;
-        self.state = State::Idle;
         // The worker reloads the same document before each row of a tuning batch.
-        if !self.loaded.as_ref().is_some_and(|(previous, old)| {
+        if loaded.as_ref().is_some_and(|(previous, old)| {
             **previous == doc && old.resonators == snapshot.resonators
         }) {
-            self.results = diagnostic::Results::default();
+            self.results = results;
         }
         self.loaded = Some((Rc::new(doc), Rc::new(snapshot)));
         Ok(gaps)
@@ -446,6 +448,7 @@ impl Session {
     }
 
     pub fn start(&mut self, json: &str) -> Result<(), JsValue> {
+        self.state = State::Idle;
         let (account, snapshot) = self
             .loaded
             .clone()
@@ -454,8 +457,25 @@ impl Session {
             bundle: self.bundle.clone(),
             snapshot,
             account,
-            request: decode(json)?,
+            request: decode(json).inspect_err(|_| self.results = diagnostic::Results::default())?,
         };
+        match &input.request {
+            SolverRequest::Schedule { .. } => self.results.schedule = None,
+            SolverRequest::TeamSearch { .. } => self.results.teams = None,
+            SolverRequest::Tune {
+                instance_id,
+                cost_limit,
+                shortlist,
+            } => {
+                let settings = Some((*cost_limit, *shortlist));
+                if self.results.settings.take() != settings
+                    || self.results.tuning.contains_key(instance_id)
+                {
+                    self.results.tuning.clear();
+                }
+            }
+            _ => {}
+        }
         if let SolverRequest::Search { resonator_id, .. } = &input.request
             && input
                 .snapshot
@@ -468,27 +488,11 @@ impl Session {
                 .iter()
                 .any(|d| d.resonator_id == *resonator_id)
         {
-            self.state = State::Done(output(&BuildResult::UnsupportedResonator {})?);
+            self.state = State::Done(output(&BuildResult::UnsupportedResonator {})?, None);
             return Ok(());
         }
         let plan = Prepared::try_new(input, Inputs::prepare)?;
         let job = Job::try_new(plan, |p| p.start().map(Some))?;
-        match &job.borrow_owner().borrow_owner().request {
-            SolverRequest::Schedule { .. } => self.results.schedule = None,
-            SolverRequest::TeamSearch { .. } => self.results.teams = None,
-            SolverRequest::Tune {
-                cost_limit,
-                shortlist,
-                ..
-            } => {
-                let settings = Some((*cost_limit, *shortlist));
-                if self.results.settings != settings {
-                    self.results.tuning.clear();
-                    self.results.settings = settings;
-                }
-            }
-            _ => {}
-        }
         self.state = State::Running(job);
         Ok(())
     }
@@ -504,7 +508,7 @@ impl Session {
         }
         let job = match &mut self.state {
             State::Running(job) => job,
-            State::Done(_) => return Ok(true),
+            State::Done(..) => return Ok(true),
             State::Idle => return Err(no_job()),
         };
         let next = job.with_dependent_mut(|plan, cursor| {
@@ -532,7 +536,8 @@ impl Session {
                 Work::Teams(search) => {
                     let result = search.cancel().map_err(score)?;
                     let value = output(&result)?;
-                    self.results.teams = Some(result);
+                    self.results.teams =
+                        diagnostic::Teams::found(&plan.borrow_owner().request, result);
                     Ok(value)
                 }
                 Work::Evaluate(builds, scenario) => {
@@ -545,7 +550,13 @@ impl Session {
                     if let wuwakit_schema::TuningResult::Advice { fits, .. } = &mut result {
                         fits.truncate(1);
                     }
-                    if let SolverRequest::Tune { instance_id, .. } = plan.borrow_owner().request {
+                    if let SolverRequest::Tune {
+                        instance_id,
+                        cost_limit,
+                        shortlist,
+                    } = plan.borrow_owner().request
+                    {
+                        self.results.settings = Some((cost_limit, shortlist));
                         self.results.tuning.insert(instance_id, result);
                     }
                     Ok(value)
@@ -556,7 +567,7 @@ impl Session {
         match next {
             Ok(None) => Ok(false),
             Ok(Some(value)) => {
-                self.state = State::Done(value);
+                self.state = State::Done(value, None);
                 Ok(true)
             }
             Err(e) => {
@@ -579,9 +590,15 @@ impl Session {
         })
     }
 
-    pub fn result(&self) -> Result<JsValue, JsValue> {
-        match &self.state {
-            State::Done(value) => Ok(value.clone()),
+    pub fn result(&mut self) -> Result<JsValue, JsValue> {
+        match &mut self.state {
+            State::Done(value, pending) => {
+                // Only "keep best" reads the result after cancelling a search.
+                if let Some(teams) = pending.take() {
+                    self.results.teams = Some(teams);
+                }
+                Ok(value.clone())
+            }
             State::Running(_) => Err(error(InvalidField, "result", "Request still running")),
             State::Idle => Err(no_job()),
         }
@@ -596,8 +613,10 @@ impl Session {
             })
         {
             let result = result.map_err(score)?;
-            self.state = State::Done(output(&result)?);
-            self.results.teams = Some(result);
+            self.state = State::Done(
+                output(&result)?,
+                diagnostic::Teams::found(&job.borrow_owner().borrow_owner().request, result),
+            );
         }
         Ok(())
     }

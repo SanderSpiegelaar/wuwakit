@@ -2,16 +2,42 @@ use super::*;
 use std::collections::BTreeMap;
 use uuid::Uuid;
 use wuwakit_schema::{
-    AccountDiagnostic, ConfirmedBanner, ConveneCoverage, ConvenePull, MultiTeamResult, TuningResult,
+    AccountDiagnostic, ConfirmedBanner, ConveneCoverage, ConvenePull, MultiTeamResult,
+    SquadDiagnostic, TuningResult,
 };
 use wuwakit_solver::search::diagnostic::{Action, diagnostic};
 
 #[derive(Default)]
 pub(super) struct Results {
-    pub teams: Option<MultiTeamResult>,
+    pub teams: Option<Teams>,
     pub schedule: Option<Rc<ranking::Plan>>,
     pub tuning: BTreeMap<Uuid, TuningResult>,
     pub settings: Option<(u8, Option<u32>)>,
+}
+
+pub(super) struct Teams {
+    squads: Vec<SquadDiagnostic>,
+    requests: Vec<WeightedSquad>,
+}
+
+impl Teams {
+    pub(super) fn found(request: &SolverRequest, result: MultiTeamResult) -> Option<Self> {
+        let SolverRequest::TeamSearch { squads: inputs } = request else {
+            return None;
+        };
+        let MultiTeamResult::Found { squads, .. } = result else {
+            return None;
+        };
+        let requests = inputs
+            .iter()
+            .map(|input| WeightedSquad {
+                scenario: input.scenario.clone(),
+                stage: input.stage.clone(),
+                weight: input.weight,
+            })
+            .collect();
+        Some(Self { squads, requests })
+    }
 }
 
 #[derive(serde::Deserialize)]
@@ -49,7 +75,7 @@ impl Results {
                     .ok_or_else(|| error(MissingField, "budget", "Run a schedule first"))?,
             ),
             Request::Cleanup {} => {
-                if self.tuning.is_empty() && !snapshot.echoes.is_empty() {
+                if self.settings.is_none() && !snapshot.echoes.is_empty() {
                     return Err(error(
                         MissingField,
                         "topUnrolledEchoCandidates",
@@ -62,14 +88,14 @@ impl Results {
                 resonator_id: Some(id),
             } => Action::Card(*id),
             Request::Endgame { resonator_id: None } => {
-                let Some(MultiTeamResult::Found { squads, .. }) = &self.teams else {
+                let Some(Teams { squads, requests }) = &self.teams else {
                     return Err(error(
                         MissingField,
                         "squadDiagnostics",
                         "Run a team search or select a build",
                     ));
                 };
-                Action::Endgame(squads)
+                Action::Endgame { squads, requests }
             }
             Request::Pulls {
                 coverage,

@@ -54,7 +54,11 @@ test("cancel retains the best conflict-free team assignment so far", () => {
     expect(session.step(30)).toBe(false);
     expect(session.progress()).toBeGreaterThan(0);
     session.cancel();
+    const endgame = () =>
+      session.diagnostic(JSON.stringify({ action: "endgame" }));
+    expect(endgame).toThrow();
     const best = session.result();
+    expect(endgame().squadDiagnostics).toEqual(best.squads);
     expect(best.outcome).toBe("found");
     expect(best.squads).toHaveLength(2);
     for (const squad of best.squads) {

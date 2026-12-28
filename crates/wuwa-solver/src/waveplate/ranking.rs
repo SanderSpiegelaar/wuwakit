@@ -313,6 +313,7 @@ pub fn plan(
         },
         activities: vec![],
         unavailable: vec![],
+        scheduled_assumed_zero: BTreeSet::new(),
     };
     schedule(bundle, snapshot, &mut teams, owned, choice, &mut result)?;
     Ok(result)
@@ -653,6 +654,7 @@ impl Calendar {
         loop {
             let price = estimate_owned(bundle, step, &self.owned, &self.previous)
                 .map_err(ScoreError::Invalid)?;
+            result.scheduled_assumed_zero.extend(&price.assumed_zero);
             if matches!(price.cost, Cost::NotRankable { .. }) {
                 result.unavailable.push((owner, step.target, price));
                 return Ok(None);

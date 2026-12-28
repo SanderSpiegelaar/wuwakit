@@ -369,3 +369,172 @@ fn overfilled_export_keeps_only_confirmed_slots() {
         .unwrap();
     assert_eq!(after.echoes, records.echoes);
 }
+
+#[test]
+fn a_derived_fingerprint_alone_does_not_change_a_saved_echo() {
+    let (patch, mut doc) = fixtures();
+    let mut records = empty(&doc);
+    records.echoes.push(doc.echoes[0].clone());
+    doc.echoes[0].fingerprint = None;
+    for source in [
+        wos(&records),
+        ImportSource::Observations {
+            records,
+            unsupported_fields: vec![],
+        },
+    ] {
+        let plan = plan_import(source, &doc, &patch);
+        assert!(plan.changed.is_empty());
+        assert_eq!(plan.apply(&doc, &[], &patch).unwrap(), doc);
+    }
+}
+
+#[test]
+fn older_exports_use_the_selected_catalog_and_still_require_the_supported_schema() {
+    let (mut patch, mut doc) = fixtures();
+    patch.patch = "4.0".into();
+    doc.patch = "4.0".into();
+    let mut older = doc.clone();
+    older.patch = "3.9".into();
+    let initial = empty(&doc);
+    let plan = plan_import(wos(&older), &initial, &patch);
+    assert_eq!(plan.apply(&initial, &[], &patch).unwrap(), doc);
+
+    older.echoes[0].echo_id = 99999;
+    older.echoes[0].fingerprint = None;
+    let invalid = plan_import(wos(&older), &initial, &patch);
+    assert_eq!(invalid.errors[0].code, ValidationCode::UnknownPatchId);
+    assert_eq!(invalid.errors[0].path, "echoes[0].echoId");
+    older.schema_version += 1;
+    let newer = plan_import(
+        ImportSource::Wos {
+            json: to_string(&older).unwrap(),
+        },
+        &initial,
+        &patch,
+    );
+    assert_eq!(
+        newer.errors[0].code,
+        ValidationCode::UnsupportedSchemaVersion
+    );
+}
+
+#[test]
+fn deferring_an_echo_protects_its_slot_and_dependent_moves_in_either_order() {
+    let (patch, mut doc) = fixtures();
+    let mut records = empty(&doc);
+    let mut question = doc.echoes[0].clone();
+    let row = Uuid::from_u128(100);
+    question.instance_id = row;
+    question.level = None;
+    question.fingerprint = None;
+    question.equipped_by = Some(None);
+    question.equipped_slot = None;
+    records.echoes.push(question);
+    for slot in 2..=3 {
+        let mut saved = doc.echoes[1].clone();
+        saved.instance_id = Uuid::from_u128(200 + u128::from(slot));
+        saved.equipped_by = Some(Some(1204));
+        saved.equipped_slot = Some(slot);
+        doc.echoes.push(saved.clone());
+        saved.equipped_slot = Some(slot - 1);
+        records.echoes.push(saved);
+    }
+    let mut independent = doc.echoes[1].clone();
+    independent.locked = Some(true);
+    records.echoes.push(independent.clone());
+    let mut expected = doc.clone();
+    expected.echoes[1] = independent;
+    let answers = [ImportAnswer::Defer { row }];
+    for _ in 0..2 {
+        let plan = plan_import(wos(&records), &doc, &patch);
+        let reviewed = wire(&plan.review(&answers, &patch).unwrap());
+        let mut skipped = reviewed.skipped.clone();
+        skipped.sort();
+        assert_eq!(
+            skipped,
+            [100, 202, 203].map(|n| SnapshotRecord::Echo(Uuid::from_u128(n)))
+        );
+        assert_eq!(
+            reviewed.changed,
+            [SnapshotRecord::Echo(doc.echoes[1].instance_id)]
+        );
+        let saved = reviewed.apply(&doc, &answers, &patch).unwrap();
+        assert_eq!(saved, expected);
+        let again = plan_import(wos(&records), &saved, &patch);
+        assert!(again.matches.iter().any(
+            |m| matches!(m, ImportMatch::Unclear {row: SnapshotRecord::Echo(id), ..} if *id == row)
+        ));
+        records.echoes.reverse();
+    }
+}
+
+#[test]
+fn deferring_a_weapon_does_not_displace_or_update_its_candidate() {
+    let (patch, doc) = fixtures();
+    let mut records = empty(&doc);
+    let mut question = doc.weapons[0].clone();
+    let row = Uuid::from_u128(100);
+    question.instance_id = row;
+    question.rank = Some(2);
+    question.equipped_by = None;
+    records.weapons.push(question);
+    let mut replacement = doc.weapons[0].clone();
+    let other = Uuid::from_u128(101);
+    replacement.instance_id = other;
+    records.weapons.push(replacement);
+    let plan = plan_import(wos(&records), &doc, &patch);
+    let answers = [
+        ImportAnswer::Defer { row },
+        ImportAnswer::New { row: other },
+    ];
+    let reviewed = plan.review(&answers, &patch).unwrap();
+    assert_eq!(
+        reviewed.skipped,
+        [SnapshotRecord::Weapon(row), SnapshotRecord::Weapon(other)]
+    );
+    assert!(reviewed.matches.is_empty());
+    assert_eq!(reviewed.apply(&doc, &answers, &patch).unwrap(), doc);
+    assert!(
+        plan.review(&[ImportAnswer::Defer { row: Uuid::nil() }], &patch)
+            .is_err()
+    );
+}
+
+#[test]
+fn slotless_claim_cannot_overfill_a_resonator_and_remove_a_deferred_echo() {
+    let (patch, mut doc) = fixtures();
+    let mut records = empty(&doc);
+    for slot in 2..=5 {
+        let mut saved = doc.echoes[1].clone();
+        saved.instance_id = Uuid::from_u128(200 + u128::from(slot));
+        saved.equipped_by = Some(Some(1204));
+        saved.equipped_slot = Some(slot);
+        doc.echoes.push(saved);
+    }
+    let mut question = doc.echoes[0].clone();
+    let row = Uuid::from_u128(100);
+    question.instance_id = row;
+    question.level = None;
+    question.fingerprint = None;
+    question.equipped_by = Some(None);
+    question.equipped_slot = None;
+    records.echoes.push(question);
+    let mut incoming = doc.echoes[1].clone();
+    incoming.equipped_by = Some(Some(1204));
+    records.echoes.push(incoming);
+    let plan = plan_import(wos(&records), &doc, &patch);
+    let reviewed = plan.review(&[ImportAnswer::Defer { row }], &patch).unwrap();
+    assert_eq!(reviewed.skipped.len(), 2);
+    assert_eq!(reviewed.after, doc);
+
+    let mut leaving = doc.echoes[2].clone();
+    leaving.equipped_by = Some(None);
+    leaving.equipped_slot = None;
+    records.echoes.push(leaving);
+    let plan = plan_import(wos(&records), &doc, &patch);
+    let reviewed = plan.review(&[ImportAnswer::Defer { row }], &patch).unwrap();
+    assert_eq!(reviewed.skipped, [SnapshotRecord::Echo(row)]);
+    assert_eq!(reviewed.after.echoes[1].equipped_by, Some(Some(1204)));
+    assert_eq!(reviewed.after.echoes[0], doc.echoes[0]);
+}

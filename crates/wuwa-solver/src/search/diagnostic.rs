@@ -4,13 +4,16 @@ use std::collections::{BTreeMap, BTreeSet};
 use wuwakit_schema::{
     AccountDiagnostic, ConfirmedBanner, ConveneCoverage, ConvenePull, DIAGNOSTIC_SCHEMA_VERSION,
     DiagnosticBuild, DiagnosticCoverage, DiagnosticRoster, EchoCandidate, ExactTuning, FullTuning,
-    SquadDiagnostic, StatRoll, TuningResult, WosDocument, waveplate::Plan,
+    SquadDiagnostic, StatRoll, TuningResult, WeightedSquad, WosDocument, waveplate::Plan,
 };
 
 pub enum Action<'a> {
     Farming(&'a Plan),
     Cleanup(&'a BTreeMap<Uuid, TuningResult>),
-    Endgame(&'a [SquadDiagnostic]),
+    Endgame {
+        squads: &'a [SquadDiagnostic],
+        requests: &'a [WeightedSquad],
+    },
     Card(u32),
     Pulls {
         coverage: &'a [ConveneCoverage],
@@ -53,31 +56,29 @@ pub fn diagnostic(
         relevant_meta_guides: None,
     };
     let gaps = &mut result.coverage;
-    let owned: BTreeSet<_> = account.resonators.iter().map(|r| r.resonator_id).collect();
+    let mut fields = diagnostics(snapshot);
     let card_snapshot = match action {
         Action::Card(id) if !snapshot.resonators.iter().any(|r| r.resonator_id == id) => {
-            SolverSnapshot::build(account, bundle, &[id]).ok()
+            match SolverSnapshot::build(account, bundle, &[id]) {
+                Ok(card) => Some(card),
+                Err(issues) => {
+                    fields.extend(
+                        issues
+                            .into_iter()
+                            .filter(|f| f.record == SnapshotRecord::Resonator(id)),
+                    );
+                    None
+                }
+            }
         }
         _ => None,
     };
     let snapshot = card_snapshot.as_ref().unwrap_or(snapshot);
-    let mut fields = diagnostics(snapshot);
-    // A card can be loaded with no requested (fully scorable) Resonators.
-    if owned.len() != snapshot.resonators.len()
-        && let Err(issues) =
-            SolverSnapshot::build(account, bundle, &owned.iter().copied().collect::<Vec<_>>())
-    {
-        fields.extend(
-            issues
-                .into_iter()
-                .filter(|f| matches!(f.record, SnapshotRecord::Resonator(_))),
-        );
-    }
     for field in &fields {
         let prefix = match field.record {
-            SnapshotRecord::Resonator(id) => format!("resonators[{id}]"),
-            SnapshotRecord::Weapon(_) => "weapons".into(),
-            SnapshotRecord::Echo(_) => "echoes".into(),
+            SnapshotRecord::Resonator(_) => continue,
+            SnapshotRecord::Weapon(_) => "weapons",
+            SnapshotRecord::Echo(_) => "echoes",
         };
         gaps.unknown_fields.push(format!("{prefix}.{}", field.path));
     }
@@ -92,6 +93,7 @@ pub fn diagnostic(
                 .map(|u| &u.estimate)
                 .chain(plan.unavailable.iter().map(|(_, _, e)| e))
                 .flat_map(|e| e.assumed_zero.iter().copied())
+                .chain(plan.scheduled_assumed_zero.iter().copied())
                 .collect::<BTreeSet<_>>()
                 .into_iter()
                 .collect();
@@ -176,17 +178,37 @@ pub fn diagnostic(
             );
             result.top_unrolled_echo_candidates = Some(candidates);
         }
-        Action::Endgame(squads) => {
+        Action::Endgame { squads, requests } => {
             result.squad_diagnostics = Some(squads.to_vec());
-            let ids: BTreeSet<_> = squads.iter().flat_map(|s| s.team.iter().copied()).collect();
-            result.builds = Some(
-                ids.into_iter()
-                    .map(|id| build(bundle, account, snapshot, id, &fields))
-                    .collect::<Result<_, _>>()?,
-            );
+            // Team search orders squads by weight, independently of request order.
+            let mut builds = Vec::new();
+            for request in requests {
+                let scenario = bundle
+                    .scenarios
+                    .iter()
+                    .find(|s| s.id == request.scenario)
+                    .ok_or_else(|| invalid("squads.scenario", ValidationCode::InvalidField))?;
+                let search = Search {
+                    scenario: Some(&scenario.id),
+                    stage: request.stage.as_ref(),
+                    ..Search::default()
+                };
+                for &id in &scenario.resonator_ids {
+                    builds.push(build(bundle, account, snapshot, id, &fields, &search)?);
+                }
+            }
+            builds.sort_by_key(|row| row.resonator_id);
+            result.builds = Some(builds);
         }
         Action::Card(id) => {
-            result.builds = Some(vec![build(bundle, account, snapshot, id, &fields)?]);
+            result.builds = Some(vec![build(
+                bundle,
+                account,
+                snapshot,
+                id,
+                &fields,
+                &Search::default(),
+            )?]);
         }
         Action::Pulls {
             coverage,
@@ -224,7 +246,13 @@ pub fn diagnostic(
             let mut states = pools.into_values().collect();
             limit(&mut states, 24, "conveneState", &mut gaps.truncated_fields);
             result.convene_state = Some(states);
-            let mut owned_ids = owned.into_iter().collect();
+            let mut owned_ids = account
+                .resonators
+                .iter()
+                .map(|r| r.resonator_id)
+                .collect::<BTreeSet<_>>()
+                .into_iter()
+                .collect();
             limit(
                 &mut owned_ids,
                 128,
@@ -237,6 +265,9 @@ pub fn diagnostic(
             });
         }
     }
+    // Keep section gaps ahead of individual build fields when coverage is capped.
+    gaps.unknown_fields.sort();
+    gaps.unknown_fields.dedup();
     if let Some(builds) = &result.builds {
         for row in builds {
             gaps.unknown_fields.extend(
@@ -246,8 +277,6 @@ pub fn diagnostic(
             );
         }
     }
-    gaps.unknown_fields.sort();
-    gaps.unknown_fields.dedup();
     limit(
         &mut gaps.unknown_fields,
         48,
@@ -263,6 +292,7 @@ fn build(
     snapshot: &SolverSnapshot,
     id: u32,
     fields: &[UnknownField],
+    search: &Search<'_>,
 ) -> Result<DiagnosticBuild, ScoreError> {
     let r = account
         .resonators
@@ -310,9 +340,9 @@ fn build(
             .map(|s| (s.id, s.pieces))
             .collect();
         let stats = if let Ok(default) = resonator_default(bundle, id) {
-            let run = Run::new(bundle, snapshot, id, &Search::default())?;
+            let run = Run::new(bundle, snapshot, id, search)?;
             let (stats, dps) = run.scorer.baseline.expect("current build was resolved");
-            row.scenario_id = Some(default.scenario_id.clone());
+            row.scenario_id = Some(search.scenario.unwrap_or(&default.scenario_id).to_owned());
             row.dps = Some(dps);
             stats
         } else {
@@ -329,10 +359,36 @@ fn build(
             .into();
     } else {
         row.unknown_fields.push("finalStats".into());
+        if row.main_echo_id.is_none() {
+            row.unknown_fields.push("mainEchoId".into());
+        }
+        let worn: Vec<_> = account
+            .echoes
+            .iter()
+            .filter(|e| e.equipped_by == Some(Some(id)))
+            .collect();
+        if worn.is_empty()
+            || worn.len() > 5
+            || (worn.len() < 5 && account.echoes.iter().any(|e| e.equipped_by.is_none()))
+            || worn
+                .iter()
+                .any(|e| e.sonata_id.is_none() || e.validate_against_patch(bundle).is_err())
+        {
+            row.unknown_fields.push("sonatas".into());
+        } else {
+            for (set, _) in worn
+                .iter()
+                .filter_map(|e| Some((e.sonata_id?, e.echo_id)))
+                .collect::<BTreeSet<_>>()
+            {
+                *row.sonatas.entry(set).or_default() += 1;
+            }
+        }
     }
     if row.dps.is_none() {
         row.unknown_fields.push("dps".into());
     }
     row.unknown_fields.sort();
+    row.unknown_fields.dedup();
     Ok(row)
 }
