@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import account from "../../../crates/wuwa-wasm/tests/parity/account.json" with {
   type: "json",
 };
+import type { GameDataBundle } from "../../../packages/shared-types/src/generated/GameDataBundle";
 import { publishBundle, setup } from "./account-backend";
 import { expect, test } from "./fixtures";
 import { parity_bundle } from "./wasm";
@@ -16,13 +17,48 @@ const modes = [
   "doubled_pawns_matrix",
 ] as const;
 
-async function open(page: Page, baseURL?: string, url = path, active = true) {
+async function open(
+  page: Page,
+  baseURL?: string,
+  url = path,
+  active = true,
+  large = false
+) {
   const { user } = await setup(page.context(), baseURL);
+  const bundle: GameDataBundle = JSON.parse(parity_bundle());
+  const imported = structuredClone(account);
+  if (large) {
+    const [first] = bundle.entities.resonators;
+    const [record] = imported.resonators;
+    if (!(first && record)) {
+      throw new Error("Missing Resonator fixture");
+    }
+    for (let id = 2000; id < 2040; id += 1) {
+      bundle.entities.resonators.push({
+        ...first,
+        id,
+        entity: {
+          ...first.entity,
+          effects: [],
+          slug: `test-${id}`,
+          names: { en: `Test ${id}` },
+          assetKeys: ["icons/test.svg"],
+        },
+      });
+      imported.resonators.push({ ...record, resonatorId: id });
+    }
+    await page.route("https://assets.example/icons/test.svg", (route) =>
+      route.fulfill({
+        contentType: "image/svg+xml",
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="44" height="44"><circle cx="22" cy="22" r="10" fill="white"/></svg>',
+      })
+    );
+  }
   await publishBundle(
     user,
     page,
     "https://assets.example/squads.json",
-    parity_bundle(),
+    JSON.stringify(bundle),
     "4.0.0-1"
   );
   await user.run(async (ctx) => {
@@ -54,7 +90,7 @@ async function open(page: Page, baseURL?: string, url = path, active = true) {
   await page.getByLabel("Import fixture").setInputFiles({
     name: "account.json",
     mimeType: "application/json",
-    buffer: Buffer.from(JSON.stringify(account)),
+    buffer: Buffer.from(JSON.stringify(imported)),
   });
   await expect(page.getByLabel("Move Augusta to")).toBeVisible();
 }
@@ -70,15 +106,17 @@ test("drag and keyboard share the same two squads, stage and priority", async ({
   await open(page, baseURL);
   const first = group(page, 1);
   const second = group(page, 2);
-  const stage = first.getByLabel("Stage");
+  await first.getByText("Stage and priority").click();
+  await second.getByText("Stage and priority").click();
+  const stage = first.getByRole("combobox", { name: "Stage", exact: true });
   await expect(stage.locator("option")).toHaveText([
     "No stage",
     "Tower of Adversity · Floor",
     "Whimpering Wastes · Floor",
     "Doubled Pawns Matrix · Floor",
   ]);
-  await page.getByText("Augusta", { exact: true }).dragTo(first, { steps: 8 });
-  await page.getByText("Mortefi", { exact: true }).dragTo(second, { steps: 8 });
+  await page.locator('[data-drag="Augusta"]').dragTo(first, { steps: 8 });
+  await page.locator('[data-drag="Mortefi"]').dragTo(second, { steps: 8 });
   await stage.selectOption({ index: 1 });
   await second.getByLabel("Priority").selectOption("2");
   await expect(first.getByText("Augusta", { exact: true })).toBeVisible();
@@ -91,12 +129,15 @@ test("drag and keyboard share the same two squads, stage and priority", async ({
   await page.getByLabel("Move Augusta to").press("s");
   await page.getByLabel("Move Mortefi to").press("s");
   await first.getByLabel("Move Mortefi to").press("s");
+  await first.getByText("Stage and priority").press("Enter");
+  await second.getByText("Stage and priority").press("Enter");
   await stage.press("t");
   await second.getByLabel("Priority").press("2");
   await expect(page).toHaveURL(shared);
   await page.goto(shared);
   await expect(first.getByLabel("Move Augusta to")).toBeVisible();
   await expect(second.getByLabel("Move Mortefi to")).toBeVisible();
+  await second.getByText("Stage and priority").click();
   await expect(second.getByLabel("Priority")).toHaveValue("2");
   await first.getByText("Stage details").click();
   await expect(first).toContainText("Drake · Level unknown");
@@ -120,6 +161,7 @@ test("the cycle ends while planning and keeps members", async ({
   await open(page, baseURL);
   const first = group(page, 1);
   await page.getByLabel("Move Augusta to").press("s");
+  await first.getByText("Stage and priority").click();
   await first.getByLabel("Stage").selectOption({ index: 3 });
   await expect(first.getByText("Stage details")).toBeVisible();
   await page.clock.fastForward(60_000);
@@ -138,6 +180,7 @@ test("a broken link drops invalid entries and retains valid members only once", 
     `${path}?squads=99,1306,0,999999,oops@missing%7C2,1306,1204%7C%FF`
   );
   await expect(page.getByText("Ignored invalid")).toBeVisible();
+  await group(page, 1).getByText("Stage and priority").click();
   await expect(group(page, 1).getByLabel("Priority")).toHaveValue("1");
   await expect(group(page, 1).getByLabel("Stage")).toHaveValue("");
   await expect(group(page, 1).getByLabel("Move Augusta to")).toBeVisible();
@@ -149,9 +192,10 @@ const touchTest = test.extend({
   hasTouch: true,
   viewport: { width: 375, height: 812 },
 });
-touchTest("drag a name into a squad by touch", async ({ page, baseURL }) => {
+touchTest("drag an icon into a squad by touch", async ({ page, baseURL }) => {
   await open(page, baseURL);
-  const from = await page.getByText("Augusta", { exact: true }).boundingBox();
+  await page.locator('[data-drag="Augusta"]').scrollIntoViewIfNeeded();
+  const from = await page.locator('[data-drag="Augusta"]').boundingBox();
   const to = await group(page, 1).boundingBox();
   if (!(from && to)) {
     throw new Error("Missing drag target");
@@ -170,10 +214,29 @@ touchTest("drag a name into a squad by touch", async ({ page, baseURL }) => {
     type: "touchMove",
     touchPoints: [{ x: to.x + 30, y: to.y + to.height / 2 }],
   });
-  await expect(group(page, 1)).toHaveClass("outline");
+  await expect(group(page, 1)).toContainClass("outline-primary");
   await session.send("Input.dispatchTouchEvent", {
     type: "touchEnd",
     touchPoints: [],
   });
   await expect(group(page, 1).getByLabel("Move Augusta to")).toBeVisible();
+});
+
+test("find and move a Resonator in a large roster", async ({
+  page,
+  baseURL,
+}) => {
+  await open(page, baseURL, path, true, true);
+  const search = page.getByRole("searchbox");
+  await search.fill("test 2039");
+  await expect(page.getByLabel(moveLabel)).toHaveCount(1);
+  await expect(page.locator('[data-drag="Test 2039"] img')).toHaveAttribute(
+    "src",
+    "https://assets.example/icons/test.svg"
+  );
+  await search.press("Tab");
+  await expect(page.getByLabel("Move Test 2039 to")).toBeFocused();
+  await page.keyboard.press("s");
+  await expect(group(page, 1).getByLabel("Move Test 2039 to")).toBeVisible();
+  await expect(page.getByText("No matching Resonators.")).toBeVisible();
 });

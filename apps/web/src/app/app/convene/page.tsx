@@ -1,9 +1,16 @@
 "use client";
 
 import { Button } from "@workspace/ui/components/button";
+import {
+  AnswerPanel,
+  DetailRow,
+  PageGrid,
+} from "@workspace/ui/components/page-grid";
+import { Select } from "@workspace/ui/components/select";
 import { useQuery } from "convex/react";
 import { Effect } from "effect";
 import { Fragment, use, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { useAllPages } from "@/account/pages";
 import { PersonalView } from "@/app/account";
 import type { Patch } from "@/game-data/cache";
@@ -18,10 +25,12 @@ import type { ConveneState } from "../../../../../../packages/shared-types/src/g
 import type { Pool } from "../../../../../../packages/shared-types/src/generated/Pool";
 
 function Pity({
+  target,
   history,
   patch,
   pool,
 }: {
+  target: HTMLDivElement;
   history: string;
   patch: Patch;
   pool: Pool;
@@ -48,19 +57,51 @@ function Pity({
     return () => controller.abort();
   }, [history, patch]);
   if (answer?.history !== history) {
-    return <p role="status">Calculating pity…</p>;
+    return createPortal(<p role="status">Calculating pity…</p>, target);
   }
   if (!answer.state) {
-    return <p role="alert">Could not calculate pity or guarantee.</p>;
+    return createPortal(
+      <p role="alert">Could not calculate pity or guarantee.</p>,
+      target
+    );
   }
   const { pity, pityExact, guaranteed } = answer.state;
-  const guarantee = guaranteed ? "yes" : "no";
-  const label = guaranteed === null ? "unknown" : guarantee;
+  const guarantee = guaranteed ? "Yes" : "No";
+  const explanation = guaranteed
+    ? "The next 5-star is guaranteed to be featured."
+    : "The next 5-star is not guaranteed to be featured.";
   return (
-    <div className="font-medium" role="status">
-      <p>5-star pity · {pityExact ? pity : `at least ${pity}`}</p>
-      {pool.guarantee !== "none" && <p>Featured guarantee · {label}</p>}
-    </div>
+    <>
+      {createPortal(
+        <div role="status">
+          <p className="display-heading text-[1.75rem] min-[701px]:text-[2rem]">
+            {!pityExact && "At least "}
+            <span className="mb-3.5 -ml-1 block text-[5.75rem] leading-[0.9] tracking-[-0.04em] [font-stretch:108%] min-[701px]:mb-5 min-[701px]:text-[8rem] min-[1101px]:text-[9.25rem]">
+              {pity}
+            </span>{" "}
+            {pity === 1 ? "pull" : "pulls"} since the last 5‑star
+          </p>
+          {!pityExact && (
+            <p className="border-input mt-8 rounded-sm border-[1.5px] border-dashed px-3.5 py-2 text-[0.9375rem] font-medium">
+              Older pulls are missing. The exact count is unknown.
+            </p>
+          )}
+        </div>,
+        target
+      )}
+      {pool.guarantee !== "none" && (
+        <DetailRow
+          title="Featured guarantee"
+          value={guaranteed === null ? "Unknown" : guarantee}
+        >
+          {guaranteed === null ? (
+            "We can’t tell from this history whether the next 5-star is guaranteed to be featured."
+          ) : (
+            <span>{explanation}</span>
+          )}
+        </DetailRow>
+      )}
+    </>
   );
 }
 
@@ -69,6 +110,7 @@ interface HistoryProps {
   patch: Patch;
   pool: Pool;
   pulls: ConvenePull[];
+  target: HTMLDivElement;
 }
 
 function BannerPages({
@@ -84,7 +126,7 @@ function BannerPages({
     now: { utc: 0, server: 0 },
   });
   if (!result) {
-    return <p role="status">Loading banners…</p>;
+    return createPortal(<p role="status">Loading banners…</p>, history.target);
   }
   const rows = banners.concat(
     result.page.map(({ banner: { patchVersion, sourceUrl, ...row } }) => row)
@@ -100,6 +142,7 @@ function BannerPages({
       history={JSON.stringify({ coverage, pulls, banners: rows })}
       patch={patch}
       pool={pool}
+      target={history.target}
     />
   );
 }
@@ -148,7 +191,7 @@ function Timeline({
           Newer
         </Button>
       </div>
-      <ol className="space-y-2 border-l pl-4">
+      <ol className="text-foreground space-y-3 border-l pl-4">
         {rows.map((pull, i) => (
           <Fragment key={pull.pullHash}>
             {start + i === boundary && gap}
@@ -167,43 +210,75 @@ function Timeline({
   );
 }
 
-function History({ coverage, patch, pool }: Omit<HistoryProps, "pulls">) {
+function History({
+  coverage,
+  patch,
+  pool,
+  target,
+}: Omit<HistoryProps, "pulls">) {
   const { results, status } = useAllPages(api.account.listPulls, {
     cardPoolType: coverage.cardPoolType,
   });
+  const gap = coverage.gapEndsAt !== undefined;
+  const imported = new Date(coverage.lastImportAt).toUTCString();
   return (
     <>
-      <p>
-        Last import · {new Date(coverage.lastImportAt).toUTCString()} ·{" "}
-        {coverage.lastImportOutcome.replace("_", " ")}
-      </p>
-      {coverage.gapEndsAt !== undefined && (
-        <p>
-          History is incomplete. Only pulls since the gap count toward pity.
-        </p>
-      )}
-      {status === "Exhausted" ? (
+      {status !== "Exhausted" &&
+        createPortal(<p role="status">Loading history…</p>, target)}
+      {status === "Exhausted" && (
         <>
           <BannerPages
             coverage={coverage}
             patch={patch}
             pool={pool}
             pulls={results}
+            target={target}
           />
           {results.length ? (
-            <Timeline gapEndsAt={coverage.gapEndsAt} pulls={results} />
+            <DetailRow
+              title="Pull history"
+              value={gap ? "History gap" : results.length}
+            >
+              {gap && (
+                <p className="mb-4">
+                  History is incomplete. Only pulls since the gap count toward
+                  pity.
+                </p>
+              )}
+              <Timeline gapEndsAt={coverage.gapEndsAt} pulls={results} />
+            </DetailRow>
           ) : (
-            <p>No pulls yet. Import and sync this pool from the desktop app.</p>
+            <DetailRow title="Pull history" value="No pulls yet">
+              Import and sync this banner from the desktop app.
+            </DetailRow>
           )}
         </>
-      ) : (
-        <p role="status">Loading history…</p>
       )}
+      <DetailRow
+        title="Last import"
+        value={coverage.lastImportOutcome.replace("_", " ")}
+      >
+        {imported}
+      </DetailRow>
+    </>
+  );
+}
+
+function NoPulls() {
+  return (
+    <>
+      <p className="display-heading text-[1.75rem] min-[701px]:text-[2rem]">
+        No pulls yet
+      </p>
+      <p className="text-muted-foreground mt-3">
+        Import and sync this banner from the desktop app.
+      </p>
     </>
   );
 }
 
 function Pools({ patch }: { patch: Patch }) {
+  const [target, setTarget] = useState<HTMLDivElement | null>(null);
   const coverage = useQuery(api.account.listCoverage);
   const [pools, setPools] = useState<Pool[] | null>();
   const [selected, setSelected] = useState<number | null>(null);
@@ -240,36 +315,43 @@ function Pools({ patch }: { patch: Patch }) {
   }
   const record = coverage.find((row) => row.cardPoolType === pool.cardPoolType);
   return (
-    <div className="mt-5 max-w-xl space-y-4">
-      <label className="block space-y-2">
-        Pool
-        <select
-          className="bg-card block min-h-11 w-full rounded-lg border px-3"
-          onChange={(event) => setSelected(Number(event.target.value))}
-          value={pool.cardPoolType}
-        >
-          {pools.map(({ cardPoolType, name }) => (
-            <option key={cardPoolType} value={cardPoolType}>
-              {name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <p className="text-muted-foreground text-sm">
-        5-star cap · {pool.fiveStarPityPulls ?? "unknown"} / 4-star cap ·{" "}
-        {pool.fourStarPityPulls ?? "unknown"}
-      </p>
-      {record ? (
-        <History
-          coverage={record}
-          key={pool.cardPoolType}
-          patch={patch}
-          pool={pool}
-        />
-      ) : (
-        <p>No pulls yet. Import and sync this pool from the desktop app.</p>
-      )}
-    </div>
+    <PageGrid
+      answer={
+        <AnswerPanel aria-label="Convene history">
+          <div className="mb-[26px] w-fit max-w-full">
+            <Select
+              aria-label="Convene banner"
+              className="bg-card h-12 pl-3.5"
+              onChange={(event) => setSelected(Number(event.target.value))}
+              value={pool.cardPoolType}
+            >
+              {pools.map(({ cardPoolType, name }) => (
+                <option key={cardPoolType} value={cardPoolType}>
+                  {name}
+                </option>
+              ))}
+            </Select>
+          </div>
+          <div ref={setTarget}>{!record && <NoPulls />}</div>
+        </AnswerPanel>
+      }
+    >
+      <h2 className="mb-4 min-[701px]:mb-7">Convene history</h2>
+      <div key={pool.cardPoolType}>
+        {!!record && !!target && (
+          <History
+            coverage={record}
+            patch={patch}
+            pool={pool}
+            target={target}
+          />
+        )}
+        <DetailRow title="Pity limits">
+          <p>5-star cap · {pool.fiveStarPityPulls ?? "unknown"}</p>
+          <p>4-star cap · {pool.fourStarPityPulls ?? "unknown"}</p>
+        </DetailRow>
+      </div>
+    </PageGrid>
   );
 }
 
@@ -277,7 +359,7 @@ export default function Convene() {
   const patch = use(ActivePatch);
   return (
     <>
-      <h1 className="text-2xl font-semibold tracking-tight">Convene</h1>
+      <h1 className="sr-only">Convene</h1>
       <PersonalView>
         {patch && <Pools key={patch.hash} patch={patch} />}
       </PersonalView>
