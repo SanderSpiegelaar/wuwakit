@@ -383,7 +383,7 @@ const safeOne =
 const numericClaim =
   /\p{N}\s*(?:(?:[km]\s*)?dps|damage per second|in\s+\p{N}|chance|probability)\b/iu;
 const claim =
-  /\p{N}|[%‰٪]|\b(?:percent(?:age)?|per\s+cent|zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundreds?|thousands?|millions?|billions?|trillions?|tens?|dozens?|couple|twice|double|triple|quadruple|halve|half|quarter)\b/iu;
+  /\p{N}|[%‰٪]|\b(?:percent(?:age)?|per\s+cent|zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundreds?|thousands?|millions?|billions?|trillions?|tens?|dozens?|couple|twice|(?:doubl|tripl|quadrupl|halv)(?:e[ds]?|ing)|half|quarters?|a\s+(?:third|fourth|fifth|sixth|seventh|eighth|ninth|tenth)|(?:third|fourth|fifth|sixth|seventh|eighth|ninth|tenth)s|\w+fold)\b/iu;
 const unsafePath = /(?:^|\.)(?:__proto__|constructor|prototype)(?:\.|$)/u;
 const markup = /[<>]|\]\s*\(|https?:\/\/|www\./iu;
 const notice = "Section hidden because its claims could not be verified.";

@@ -158,6 +158,12 @@ test("hides invented quantities written in words and multipliers", async () => {
     "It will deal twice as much damage",
     "Sixty pulls remain this week",
     "Increase your damage by ten",
+    "This swap doubles your DPS",
+    "Expect tripled damage",
+    "Halving your damage",
+    "You lose a third of your damage",
+    "Two-thirds of your damage",
+    "Expect a tenfold increase",
   ];
   const { shown, request } = answer(
     mock(unsafe.map((text) => ({ heading: "Plan", parts: [{ text }] })))
@@ -171,6 +177,7 @@ test("keeps ordinary advice without invented quantities", async () => {
     "Level one Echo first",
     "Choose one of your Resonators",
     "Do the first step",
+    "Fill the third slot",
     "Take the 3-piece Echo to +25. Level this Echo to +25 first",
     "Use the one in your 4-cost slot",
   ];
