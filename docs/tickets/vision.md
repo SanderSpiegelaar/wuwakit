@@ -59,7 +59,7 @@ These facts affect several tickets.
 - Every frame shows the account's user ID at the bottom right. For Rover, "Equipped by" shows the player's nickname instead of a Resonator name.
 - Long substat labels wrap to a second line, so rows have two heights.
 - The second stat row is the fixed main stat. It is [derived, not scanned](../core/account.md#echo-limits).
-- Upgrade and Tune show the Echo name, level, stats, lock, and discard. They show no Sonata, cost, or owner. The tuning result shows only the new substats.
+- Upgrade and Tune show the Echo name, stats, lock, and discard. Only Upgrade shows the level; Tune relies on earlier session context. They show no Sonata, cost, or owner. The tuning result shows only the new substats.
 - With EXP material selected, Upgrade shows a preview such as `+5 > +10` with future main stats.
 - Forte and Resonance Chain show no name. Only the highlighted portrait in the right-hand list identifies the Resonator.
 - The header of the Attributes screen reads "Overview".
