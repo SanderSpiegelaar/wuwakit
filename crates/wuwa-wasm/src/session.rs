@@ -14,7 +14,7 @@ use wuwakit_schema::{
 use wuwakit_schema::{MaterialBalance, SquadRequest, WeightedSquad, WosDocument};
 use wuwakit_solver::search::{
     FastSearch, Search,
-    value::{Advice, Steps},
+    value::{Advice, Steps, TuneCache},
 };
 use wuwakit_solver::{
     search::multi::{MultiSearch, Squad},
@@ -27,6 +27,7 @@ use crate::wire::{account, decode, error, output, score, snapshot_error, validat
 pub struct Session {
     bundle: Rc<GameDataBundle>,
     loaded: Option<(Rc<WosDocument>, Rc<SolverSnapshot>)>,
+    tuning: Option<TuneCache>,
     state: State,
     results: diagnostic::Results,
 }
@@ -392,6 +393,7 @@ impl Session {
         Ok(Self {
             bundle: Rc::new(bundle),
             loaded: None,
+            tuning: None,
             state: State::Idle,
             results: diagnostic::Results::default(),
         })
@@ -433,18 +435,25 @@ impl Session {
     pub fn load_account(&mut self, json: &str, requested: &[u32]) -> Result<JsValue, JsValue> {
         self.state = State::Idle;
         let loaded = self.loaded.take();
+        let tuning = self.tuning.take();
         let results = std::mem::take(&mut self.results);
         let doc = account(json)?;
         let snapshot =
             SolverSnapshot::build(&doc, &self.bundle, requested).map_err(snapshot_error)?;
         let gaps = output(&snapshot.unknown_fields)?;
         // The worker reloads the same document before each row of a tuning batch.
-        if loaded.as_ref().is_some_and(|(previous, old)| {
-            **previous == doc && old.resonators == snapshot.resonators
-        }) {
+        if let Some((previous, old)) = loaded
+            && *previous == doc
+            && old.resonators == snapshot.resonators
+        {
             self.results = results;
+            self.tuning = tuning;
+            self.loaded = Some((previous, old));
+        } else {
+            let snapshot = Rc::new(snapshot);
+            self.tuning = Some(TuneCache::new(self.bundle.clone(), snapshot.clone()));
+            self.loaded = Some((Rc::new(doc), snapshot));
         }
-        self.loaded = Some((Rc::new(doc), Rc::new(snapshot)));
         Ok(gaps)
     }
 
@@ -541,7 +550,12 @@ impl Session {
                 Work::Evaluate(..) | Work::Ready(_) => true,
                 Work::Teams(search) => search.step(budget).map_err(score)?,
                 Work::Search(search) => search.step(budget).map_err(score)?,
-                Work::Tune(steps) => steps.step(budget).map_err(score)?,
+                Work::Tune(steps) => self
+                    .tuning
+                    .as_mut()
+                    .expect("loaded account")
+                    .step(steps, budget)
+                    .map_err(score)?,
             };
             if !ready {
                 *cursor = Some(work);

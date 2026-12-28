@@ -612,3 +612,78 @@ test("tuning odds use the patch bundle before loading an account", () => {
     session.free();
   }
 });
+
+test("bag tuning matches a fresh session across exclusions and reloads", () => {
+  const b = fixture();
+  const [base] = b.entities.echoes;
+  const echoes = Array.from({ length: 48 }, (_, i) => {
+    const echoId = base.id + i;
+    if (i > 0) {
+      b.entities.echoes.push({
+        ...base,
+        id: echoId,
+        entity: { ...base.entity, slug: `echo-${echoId}`, effects: [] },
+        hitsByRarity: {},
+        phantoms: [],
+      });
+    }
+    const substats = account.echoes[0].substats.map((roll, bit) => ({
+      ...roll,
+      value: i & (1 << bit) ? 8.6 : 7,
+    }));
+    return {
+      ...account.echoes[0],
+      echoId,
+      substats,
+      instanceId: `00000000-0000-4000-8000-${String(i + 10).padStart(12, "0")}`,
+      ...(i === 0 ? { equippedBy: resonatorId, equippedSlot: 1 } : {}),
+    };
+  });
+  const bundle = JSON.stringify(b);
+  const session = new Session(bundle);
+  let reused = false;
+  function run(current, doc, echo, costLimit) {
+    assert.deepEqual(
+      current.loadAccount(doc, new Uint32Array([resonatorId])),
+      []
+    );
+    current.start(
+      JSON.stringify({
+        ...tune,
+        instanceId: echo.instanceId,
+        costLimit,
+        shortlist: 5,
+      })
+    );
+    let steps = 1;
+    while (!current.step(1024)) {
+      steps += 1;
+    }
+    return { steps, result: current.result() };
+  }
+  try {
+    for (const [index, limit] of [12, 4, 12, 12, 12].entries()) {
+      if (index === 3) {
+        echoes[15].substats = echoes[0].substats;
+      }
+      if (index === 4) {
+        echoes.reverse();
+      }
+      const doc = JSON.stringify({ ...account, echoes });
+      for (const echo of echoes.filter((e, i) => i % 4 === 0 || e.equippedBy)) {
+        const fresh = new Session(bundle);
+        try {
+          const expected = run(fresh, doc, echo, limit);
+          const actual = run(session, doc, echo, limit);
+          assert.deepEqual(actual.result, expected.result);
+          reused ||= actual.steps < expected.steps;
+        } finally {
+          fresh.free();
+        }
+      }
+    }
+    assert.ok(reused);
+  } finally {
+    session.free();
+  }
+});

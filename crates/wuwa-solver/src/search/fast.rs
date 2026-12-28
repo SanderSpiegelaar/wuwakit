@@ -353,6 +353,14 @@ impl<'a> FastSearch<'a> {
 
     /// Returns true once all shortlisted layouts have been visited.
     pub fn step(&mut self, budget: usize) -> Result<bool, ScoreError> {
+        self.step_with(budget, None)
+    }
+
+    fn step_with(
+        &mut self,
+        budget: usize,
+        mut swaps: Option<&mut shortlist::Swaps>,
+    ) -> Result<bool, ScoreError> {
         for _ in 0..budget {
             if let Some(improve) = &mut self.improve {
                 if improve.tick(
@@ -360,6 +368,7 @@ impl<'a> FastSearch<'a> {
                     &mut self.cursor,
                     &mut self.bounds,
                     self.monotone,
+                    swaps.as_deref_mut(),
                 )? {
                     self.truncated = self.run.pool.len() < improve.len();
                     self.improve = None;

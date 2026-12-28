@@ -17,12 +17,16 @@ enum Phase {
     Done,
 }
 
+mod swaps;
+pub(super) use swaps::Swaps;
+
 struct Start<'a> {
     weapon: &'a SolverWeapon,
     slots: Slots<'a>,
     score: f32,
     next: Slots<'a>,
     trial: usize,
+    winners: [Option<usize>; 7],
     replacements: [Option<(f64, &'a SolverEcho)>; 5],
 }
 
@@ -34,6 +38,7 @@ impl<'a> Start<'a> {
             score,
             next: slots,
             trial: 0,
+            winners: [None; 7],
             replacements: [None; 5],
         }
     }
@@ -54,6 +59,7 @@ pub(super) struct Improve<'a> {
     plans: Vec<((u8, u8), Slots<'a>)>,
     starts: Vec<Start<'a>>,
     winners: Vec<Start<'a>>,
+    replay: Option<swaps::Replay>,
     visited: std::collections::BTreeSet<(Uuid, [Uuid; 5])>,
 }
 
@@ -76,6 +82,7 @@ impl<'a> Improve<'a> {
             plans: Vec::new(),
             starts: Vec::new(),
             winners: Vec::new(),
+            replay: None,
             visited: Default::default(),
         }
     }
@@ -479,6 +486,7 @@ impl<'a> Improve<'a> {
             }
             s.slots = s.next;
             s.trial = 0;
+            s.winners = [None; 7];
             s.replacements = [None; 5];
             if self
                 .visited
@@ -537,6 +545,7 @@ impl<'a> Improve<'a> {
         cursor: &mut Cursor,
         bounds: &mut Bounds,
         monotone: bool,
+        swaps: Option<&mut Swaps>,
     ) -> Result<bool, ScoreError> {
         match &mut self.phase {
             Phase::Rate { weapon, best } => {
@@ -648,7 +657,18 @@ impl<'a> Improve<'a> {
             }
             Phase::Swaps { index } => {
                 let s = &mut self.starts[*index];
+                if s.trial == 0
+                    && let Some(cache) = &swaps
+                {
+                    self.replay = Some(cache.prepare(s, &run.scorer, &self.all, &self.pairs));
+                }
+                if let Some(replay) = &mut self.replay {
+                    replay.advance(s, self.all.len(), self.pairs.len());
+                }
                 if s.tick(&self.all, &self.pairs, &mut run.scorer)? {
+                    if let (Some(cache), Some(replay)) = (swaps, self.replay.take()) {
+                        cache.record(replay, s, &self.all, &self.pairs);
+                    }
                     *index += 1;
                     if *index == self.starts.len() {
                         self.round(run);
@@ -764,11 +784,21 @@ impl<'a> Start<'a> {
         let weapon = self.weapon;
         slots[1..].sort_unstable_by_key(|e| e.instance_id);
         if let Some(score) = scorer.visit(weapon, &slots)? {
+            // The global winner uses move and UUID tie breaks. The next
+            // start uses ranked score alone, and each replacement raw score.
+            if scorer.best.first().is_some_and(|b| {
+                b.loadout.weapon_instance_id == weapon.instance_id
+                    && b.loadout.echo_instance_ids == slots.map(|e| Some(e.instance_id))
+            }) {
+                self.winners[5] = Some(i);
+            }
             if rank_score(score) > self.score {
+                self.winners[6] = Some(i);
                 self.score = rank_score(score);
                 self.next = slots;
             }
             if i < singles && self.replacements[i % 5].is_none_or(|(old, _)| score > old) {
+                self.winners[i % 5] = Some(i);
                 self.replacements[i % 5] = Some((score, all[i / 5]));
             }
         }

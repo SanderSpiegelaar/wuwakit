@@ -102,7 +102,7 @@ impl<'a> Advice<'a> {
                     job.search.step(1)?;
                 }
                 loop {
-                    if let Some(fit) = job.step(4096)? {
+                    if let Some(fit) = job.step(4096, None)? {
                         return Ok(fit);
                     }
                 }
@@ -145,6 +145,40 @@ impl<'a> Advice<'a> {
     }
 }
 
+use std::rc::Rc;
+
+/// Session-local swap results for one immutable account and bundle.
+pub struct TuneCache {
+    bundle: Rc<GameDataBundle>,
+    snapshot: Rc<SolverSnapshot>,
+    settings: (u8, Option<usize>),
+    swaps: shortlist::Swaps,
+}
+
+impl TuneCache {
+    pub fn new(bundle: Rc<GameDataBundle>, snapshot: Rc<SolverSnapshot>) -> Self {
+        Self {
+            bundle,
+            snapshot,
+            settings: (0, None),
+            swaps: Default::default(),
+        }
+    }
+
+    pub fn step(&mut self, steps: &mut Steps<'_>, budget: usize) -> Result<bool, ScoreError> {
+        let a = steps.advice;
+        if !std::ptr::eq(a.bundle, &*self.bundle) || !std::ptr::eq(a.snapshot, &*self.snapshot) {
+            return steps.step(budget);
+        }
+        let settings = (a.request.cost_limit, a.shortlist);
+        if self.settings != settings {
+            self.settings = settings;
+            self.swaps = Default::default();
+        }
+        steps.step_with(budget, Some(&mut self.swaps))
+    }
+}
+
 pub struct Steps<'a> {
     advice: &'a Advice<'a>,
     active: Option<Job<'a>>,
@@ -159,6 +193,14 @@ impl Steps<'_> {
     /// Work on at most one Resonator, returning true when all fits are ready.
     /// Drop to cancel. No timer or thread pool is required.
     pub fn step(&mut self, budget: usize) -> Result<bool, ScoreError> {
+        self.step_with(budget, None)
+    }
+
+    fn step_with(
+        &mut self,
+        budget: usize,
+        swaps: Option<&mut shortlist::Swaps>,
+    ) -> Result<bool, ScoreError> {
         let Some(&id) = self.advice.ids.get(self.fits.len()) else {
             return Ok(true);
         };
@@ -168,7 +210,7 @@ impl Steps<'_> {
         if self.active.is_none() {
             self.active = Some(Job::new(self.advice, id)?);
         }
-        if let Some(fit) = self.active.as_mut().unwrap().step(budget)? {
+        if let Some(fit) = self.active.as_mut().unwrap().step(budget, swaps)? {
             self.fits.push(fit);
             self.active = None;
         }
@@ -346,9 +388,13 @@ impl<'a> Job<'a> {
         Ok(())
     }
 
-    fn step(&mut self, budget: usize) -> Result<Option<ResonatorTuning>, ScoreError> {
+    fn step(
+        &mut self,
+        budget: usize,
+        swaps: Option<&mut shortlist::Swaps>,
+    ) -> Result<Option<ResonatorTuning>, ScoreError> {
         let before = self.search.evaluations();
-        if !self.search.step(budget)? {
+        if !self.search.step_with(budget, swaps)? {
             return Ok(None);
         }
         let remaining = budget - (self.search.evaluations() - before) as usize;
