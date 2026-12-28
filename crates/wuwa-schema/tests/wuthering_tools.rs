@@ -316,6 +316,20 @@ fn slot_zero_wins_over_stale_main_echo() {
 }
 
 #[test]
+fn empty_main_slot_round_trips_without_disagreement() {
+    let b = bundle();
+    let (mut doc, _) = read(SAMPLE, &b);
+    doc.echoes.clear();
+    let backup = export(&doc, &b).unwrap();
+    let (reimported, report) = read(&backup.json, &b);
+    assert_eq!(reimported.resonators.len(), 1);
+    assert!(
+        !report.iter().any(|s| s.contains("mainEcho disagrees")),
+        "{report:?}"
+    );
+}
+
+#[test]
 fn unsupported_version_precedes_record_decoding_and_each_json_is_bounded() {
     let b = bundle();
     let bad = r#"{"meta":{"version":"12"},"data":{"inventory":"["}}"#;

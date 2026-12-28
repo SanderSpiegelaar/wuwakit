@@ -386,7 +386,10 @@ impl Links {
             let displayed = name
                 .as_deref()
                 .and_then(|n| names.echoes.id(n, &format!("{p}.echo"), loss));
-            if displayed != first.map(|e| e.echo_id) || rank != first.and_then(|e| e.rarity) {
+            let both_absent = name.is_none() && first.is_none();
+            if displayed != first.map(|e| e.echo_id)
+                || (!both_absent && rank != first.and_then(|e| e.rarity))
+            {
                 loss.push(format!("{p} disagrees with slot 0, using slot 0"));
             }
             report(m, &p, loss);
