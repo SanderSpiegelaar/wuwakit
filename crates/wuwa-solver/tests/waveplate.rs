@@ -241,6 +241,17 @@ fn equal_exp_mixes_use_the_payable_fee() {
 }
 
 #[test]
+fn farmed_exp_only_uses_the_owned_items_it_needs() {
+    let (mut b, step) = exp_fixture(6000, 1050);
+    b.yields = vec![activity(&b, 8, 40, &[(7, 1.), (9, 1.)])];
+    let balances = [item(2, 2100), item(7, 1), item(9, 1)];
+    let result = estimate(&b, &step, &balances).unwrap();
+    // Two large items are enough. Using the small ones too would cost more credits.
+    assert_eq!(result.cost, Cost::Estimated { waveplates: 40 });
+    assert_eq!(result.requirements, [item(2, 2100), item(9, 2)]);
+}
+
+#[test]
 fn an_unused_activity_with_unsupported_precision_is_ignored() {
     let (mut b, mut step) = fixture();
     step.materials = vec![item(7, 1)];

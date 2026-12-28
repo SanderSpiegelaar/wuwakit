@@ -144,6 +144,7 @@ const validIcon = async (path: string, bytes: Buffer, inspect: Inspect) => {
   if (!(path.endsWith(`.${format}`) && width && height)) {
     throw new Error("Invalid icon");
   }
+  return { width, height, format };
 };
 const download = async (source: Source, path: string, inspect: Inspect) => {
   const pin = patch[source];
@@ -204,6 +205,13 @@ export const resolveIcons = Effect.fnUntraced(function* (
   credits: Record<string, unknown> = sources
 ) {
   const files = new Map<string, Promise<Icon | null>>();
+  // Inspecting decodes the image, so reuse the result from the download.
+  const inspected = new WeakMap<Buffer, ReturnType<Inspect>>();
+  const once: Inspect = (bytes) => {
+    const result = inspected.get(bytes) ?? inspect(bytes);
+    inspected.set(bytes, result);
+    return result;
+  };
   function load(source: Source, path: string) {
     const credit = credits[source];
     if (typeof credit !== "string" || !credit.trim()) {
@@ -214,14 +222,11 @@ export const resolveIcons = Effect.fnUntraced(function* (
       return existing;
     }
     const pending = (async () => {
-      const data = await get(source, path, inspect);
+      const data = await get(source, path, once);
       if (!data) {
         return null;
       }
-      const { width, height, format } = await inspect(data);
-      if (!(path.endsWith(`.${format}`) && width && height)) {
-        throw new Error("Invalid icon");
-      }
+      const { width, height, format } = await validIcon(path, data, once);
       const key =
         "icons/" +
         createHash("sha256").update(data).digest("hex") +

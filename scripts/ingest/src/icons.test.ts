@@ -86,6 +86,9 @@ test("does not cache a wrong-format response and refetches an invalid cached pos
     );
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(refetched[0]?.assets[0]?.key).toBe(key);
+    const counted = vi.fn(inspectImage);
+    await Effect.runPromise(resolveIcons(plan, dir, counted));
+    expect(counted).toHaveBeenCalledTimes(1);
   } finally {
     await rm(file, { force: true });
     vi.unstubAllGlobals();
