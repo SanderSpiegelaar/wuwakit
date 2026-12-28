@@ -10,7 +10,7 @@ const tokenPattern = /^[a-f0-9]{64}$/u;
 async function start(page: Page, replace = false) {
   await page
     .getByRole("button", {
-      name: replace ? "Replace desktop" : "Pair a desktop",
+      name: replace ? "Pair another PC" : "Pair a PC",
     })
     .click();
   const name = page.getByLabel("Device name");
@@ -55,7 +55,7 @@ test("pair once, forget the token and revoke across tabs", async ({
     375
   );
   await page.reload();
-  await expect(page.getByText("Last use: Never used")).toBeVisible();
+  await expect(page.getByText("Laptop · Never used")).toBeVisible();
   expect(
     await page.evaluate(
       (value) =>
@@ -70,15 +70,18 @@ test("pair once, forget the token and revoke across tabs", async ({
   ).toBe(false);
   const other = await context.newPage();
   await other.goto("/devices");
-  await expect(other.getByRole("heading", { name: "Laptop" })).toBeVisible();
-  await page.getByRole("button", { name: "Revoke access" }).click();
+  await expect(
+    other.getByRole("heading", { name: "Laptop is paired" })
+  ).toBeVisible();
+  await page.getByText("Remove access", { exact: true }).click();
+  await page.getByRole("button", { name: "Remove access for Laptop" }).click();
   await expect(
     page.getByText("local data stays usable", { exact: false })
   ).toBeVisible();
   await page.getByRole("button", { name: "Cancel" }).click();
-  await page.getByRole("button", { name: "Revoke access" }).click();
-  await page.getByRole("button", { name: "Confirm revocation" }).click();
-  await expect(other.getByText("No desktop paired.")).toBeVisible();
+  await page.getByRole("button", { name: "Remove access for Laptop" }).click();
+  await page.getByRole("button", { name: "Confirm removal" }).click();
+  await expect(other.getByText("No PC paired")).toBeVisible();
 });
 
 for (const same of [true, false]) {
@@ -126,7 +129,7 @@ test("new inventory during pairing still requires consent", async ({
 }) => {
   const { user, answers } = await setup(context, baseURL);
   await page.goto("/devices");
-  await page.getByRole("button", { name: "Pair a desktop" }).click();
+  await page.getByRole("button", { name: "Pair a PC" }).click();
   await page.getByLabel("Device name").fill("Home");
   await user.run(async (ctx) => {
     await ctx.db.insert(
@@ -146,4 +149,25 @@ test("new inventory during pairing still requires consent", async ({
     device: null,
     hasData: true,
   });
+});
+
+test("leaving the token page forgets the only copy", async ({
+  context,
+  page,
+  baseURL,
+}) => {
+  await setup(context, baseURL);
+  await page.goto("/devices");
+  await start(page);
+  await expect(
+    page.getByText("you can’t see this token again.", { exact: false })
+  ).toBeVisible();
+  await expect(page).toHaveURL("/devices");
+  await page.getByRole("link", { name: "Account", exact: true }).click();
+  await expect(page).toHaveURL("/account");
+  await page.goBack();
+  await expect(
+    page.getByRole("heading", { name: "Laptop is paired" })
+  ).toBeVisible();
+  await expect(page.locator("code")).toHaveCount(0);
 });
