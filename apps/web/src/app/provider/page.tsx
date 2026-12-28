@@ -42,15 +42,18 @@ export default function ProviderPage() {
           });
           key.current.value = saved?.apiKey ?? "";
         }
+        return true;
       } catch {
         setMessage(unavailable);
+        return false;
       }
     }
     load();
     setReady(true);
-    return subscribe(() => {
-      load(initial);
-      setMessage("Settings changed in another tab.");
+    return subscribe((source) => {
+      if (load(initial) && source === "storage") {
+        setMessage("Settings changed in another tab.");
+      }
     });
   }, [setDraft]);
 
