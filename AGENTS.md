@@ -41,6 +41,7 @@ WuWaKit (`wuwakit.com`) is a local-first Wuthering Waves Account Optimizer & AI 
 - `just verify-win-compile` — Cross-check Windows targets from macOS via `cargo xwin check`
 - `just verify-vision` — Golden PNG/EXR regression suite + annotated debug PNGs
 - `just verify-web` — WASM build + `bunx ultracite check` (Biome) + typecheck + Vitest (including `convex-test`)
+- `just watch-ci <run-id>...` — Wait for GitHub runs and stop at the first failed job. Use it instead of `gh run watch` or a polling loop
 
 <!-- BEGIN:ultracite-agent-rules -->
 - Run `bunx ultracite fix` on changed files, then `bunx ultracite check`.
