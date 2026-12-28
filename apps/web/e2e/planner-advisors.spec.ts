@@ -111,7 +111,7 @@ test("pull advice keeps gaps, unknown guarantee and lower-bound pity without a s
   await expect(start).toBeDisabled();
   await page.getByRole("checkbox", { name: "Verina" }).check();
   await expect(
-    page.getByText("No confirmed schedule is loaded.")
+    page.getByText("No confirmed active banner is loaded.")
   ).toBeVisible();
   await expect(
     page.getByText("History gap · Older pulls are missing.")

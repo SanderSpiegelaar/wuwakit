@@ -124,7 +124,7 @@ function PullSummary({
   return (
     <>
       {!data.confirmedBanners?.length && (
-        <p className="my-4">No confirmed schedule is loaded.</p>
+        <p className="my-4">No confirmed active banner is loaded.</p>
       )}
       {data.conveneState?.map((pool) => {
         const featured =
