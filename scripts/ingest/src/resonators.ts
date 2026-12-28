@@ -37,7 +37,7 @@ const elements: Record<number, Element> = {
   5: "spectro",
   6: "havoc",
 };
-const weapons: Record<number, WeaponType> = {
+export const weaponTypes: Record<number, WeaponType> = {
   1: "broadblade",
   2: "sword",
   3: "pistols",
@@ -325,7 +325,7 @@ export const normalizeResonators = Effect.fnUntraced(function* (
     const id = role.Id;
     const name = texts.get(role.Name);
     const element = elements[role.ElementId];
-    const weaponType = weapons[role.WeaponType];
+    const weaponType = weaponTypes[role.WeaponType];
     const base = source["property/baseproperty"].find(
       (b) => b.Id === role.PropertyId
     );
