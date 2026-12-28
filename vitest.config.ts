@@ -9,6 +9,8 @@ export default defineConfig({
       {
         test: {
           name: "convex",
+          // Files share modules, so no `vi.mock` here, and tests must undo their stubs and timers.
+          isolate: false,
           testTimeout,
           include: ["convex/**/*.test.ts"],
           environment: "edge-runtime",
