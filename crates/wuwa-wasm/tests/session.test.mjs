@@ -559,3 +559,47 @@ for (const format of [
     }
   });
 }
+
+test("tuning odds use the patch bundle before loading an account", () => {
+  const bundle = JSON.parse(read("../../../tests/golden/bundle/valid.json"));
+  bundle.echoTables.substats = fixture().echoTables.substats;
+  const { rows } = JSON.parse(
+    read("../../../scripts/ingest/samples/echoes/patch-4.0.json")
+  );
+  bundle.echoTables.costs[0].expPerLevel = rows["phantom/phantomlevel"]
+    .filter((row) => row.GroupId === 4 && row.Level > 0)
+    .map((row) => row.Exp);
+  bundle.upgradeCosts.expItems = [
+    { itemId: 7, kind: "echo", expPerItem: 5000, shellCreditsPerItem: 500 },
+  ];
+  const session = new Session(JSON.stringify(bundle));
+  try {
+    const input = {
+      level: 15,
+      current: ["atk_pct", "energy_regen", "basic_dmg"],
+      wanted: ["crit_rate", "crit_dmg"],
+    };
+    assert.deepEqual(session.tuningOdds(JSON.stringify(input)), {
+      nextTune: {
+        atLeastOne: 0.2,
+        all: 0,
+        tuners: 10,
+        estimatedExp: 39_500,
+        estimatedShellCredits: 5950,
+      },
+      allRemaining: {
+        atLeastOne: 17 / 45,
+        all: 1 / 45,
+        tuners: 20,
+        estimatedExp: 103_000,
+        estimatedShellCredits: 14_300,
+      },
+    });
+    assert.throws(
+      () => session.tuningOdds(JSON.stringify({ ...input, wanted: [] })),
+      { path: "wanted", message: "Choose at least one substat you want." }
+    );
+  } finally {
+    session.free();
+  }
+});

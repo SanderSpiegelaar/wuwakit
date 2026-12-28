@@ -1,11 +1,15 @@
 //! Fixed-slot Echo tuning for the solver.
 use wuwakit_schema::{
-    SolverEcho, StatRoll,
+    SolverEcho, StatKey, StatRoll, TuningOdds, TuningOddsPlan, TuningOddsRequest, ValidationCode,
+    ValidationError,
     bundle::{
-        echo_tables::{EchoTables, SubstatTiers},
+        echo_tables::{EchoCosts, EchoTables, SubstatTiers},
         upgrade_costs::{ExpItem, ExpKind},
     },
 };
+
+mod odds;
+pub use odds::tuning_odds;
 
 #[cfg(test)]
 mod tests;
@@ -84,35 +88,17 @@ pub fn tune(
 ) -> Result<Tuning, TuningError> {
     let SolverEcho { rarity, level, .. } = *echo;
     let existing = &echo.substats[..];
-    let costs = tables
-        .costs
-        .iter()
-        .find(|c| c.rarity_stars == rarity)
-        .ok_or(NoTuningData)?;
+    let costs = tuning_costs(tables, rarity)?;
+    let count = existing.len();
     let unlocks = &costs.slot_unlock_levels;
-    if unlocks.is_empty() || unlocks.len() > 5 {
-        return Err(NoTuningData);
-    }
-    if existing.len() > unlocks.partition_point(|&l| l <= level) {
+    if count > unlocks.partition_point(|&l| l <= level) {
         return Err(InvalidEcho);
     }
-    if existing.len() == unlocks.len() {
+    if count == unlocks.len() {
         return Err(FullyTuned);
     }
-    let slots = match plan {
-        Plan::Next => 1,
-        Plan::Full => unlocks.len() - existing.len(),
-    };
-    let target = level.max(unlocks[existing.len() + slots - 1]);
-    let estimated_exp = costs
-        .exp_per_level
-        .get(level as usize..target as usize)
-        .ok_or(InvalidEcho)?
-        .iter()
-        .map(|&x| u64::from(x))
-        .sum::<u64>();
-    let tuning_credits = u64::from(costs.shell_credits_per_tune) * slots as u64;
-    let shell_credits = levelling_credits(exp_items, estimated_exp).map(|c| c + tuning_credits);
+    let price = price(costs, exp_items, level, count, plan)?;
+    let slots = price.slots;
     let pool = available(tables, rarity, existing)?;
     let (method, outcomes) = if slots <= 2 {
         (Method::Exact, enumerate(&pool, slots))
@@ -125,7 +111,59 @@ pub fn tune(
     Ok(Tuning {
         method,
         outcomes,
-        level: target,
+        level: price.target,
+        tuners: price.tuners,
+        estimated_exp: price.estimated_exp,
+        shell_credits: price.shell_credits,
+    })
+}
+
+fn tuning_costs(tables: &EchoTables, rarity: u8) -> Result<&EchoCosts, TuningError> {
+    let costs = tables
+        .costs
+        .iter()
+        .find(|c| c.rarity_stars == rarity)
+        .ok_or(NoTuningData)?;
+    let unlocks = &costs.slot_unlock_levels;
+    if unlocks.is_empty() || unlocks.len() > 5 {
+        return Err(NoTuningData);
+    }
+    Ok(costs)
+}
+
+struct Price {
+    slots: usize,
+    target: u8,
+    tuners: u32,
+    estimated_exp: u64,
+    shell_credits: Option<u64>,
+}
+
+fn price(
+    costs: &EchoCosts,
+    exp_items: &[ExpItem],
+    level: u8,
+    count: usize,
+    plan: Plan,
+) -> Result<Price, TuningError> {
+    let unlocks = &costs.slot_unlock_levels;
+    let slots = match plan {
+        Plan::Next => 1,
+        Plan::Full => unlocks.len() - count,
+    };
+    let target = level.max(unlocks[count + slots - 1]);
+    let estimated_exp = costs
+        .exp_per_level
+        .get(level as usize..target as usize)
+        .ok_or(InvalidEcho)?
+        .iter()
+        .map(|&x| u64::from(x))
+        .sum::<u64>();
+    let tuning_credits = u64::from(costs.shell_credits_per_tune) * slots as u64;
+    let shell_credits = levelling_credits(exp_items, estimated_exp).map(|c| c + tuning_credits);
+    Ok(Price {
+        slots,
+        target,
         tuners: u32::from(costs.tuners_per_tune) * slots as u32,
         estimated_exp,
         shell_credits,
@@ -155,11 +193,11 @@ fn levelling_credits(exp_items: &[ExpItem], needed: u64) -> Option<u64> {
 
 type Distribution = Vec<(StatRoll, f64)>;
 
-fn available(
+fn available_rows(
     tables: &EchoTables,
     rarity: u8,
-    existing: &[StatRoll],
-) -> Result<Vec<Distribution>, TuningError> {
+    existing: impl ExactSizeIterator<Item = StatKey> + Clone,
+) -> Result<Vec<&SubstatTiers>, TuningError> {
     let mut rows: Vec<&SubstatTiers> = tables
         .substats
         .iter()
@@ -169,11 +207,20 @@ fn available(
         return Err(NoTuningData);
     }
     rows.sort_unstable_by_key(|r| r.key as u8);
-    rows.retain(|r| !existing.iter().any(|s| s.key == r.key));
+    rows.retain(|r| !existing.clone().any(|key| key == r.key));
     if rows.len() + existing.len() != TYPES {
         return Err(InvalidEcho);
     }
-    rows.into_iter()
+    Ok(rows)
+}
+
+fn available(
+    tables: &EchoTables,
+    rarity: u8,
+    existing: &[StatRoll],
+) -> Result<Vec<Distribution>, TuningError> {
+    available_rows(tables, rarity, existing.iter().map(|s| s.key))?
+        .into_iter()
         .map(|row| {
             let weights = &row.odds.as_ref().ok_or(NoTuningData)?.weights;
             let sum = weights.iter().sum::<f64>();
@@ -198,10 +245,18 @@ fn available(
         .collect()
 }
 
+/// Number of unordered draws without replacement (at most 5 from 13).
+fn combinations(n: usize, k: usize) -> usize {
+    if k > n {
+        return 0;
+    }
+    (0..k).fold(1, |sets, i| sets * (n - i) / (i + 1))
+}
+
 fn enumerate(pool: &[Distribution], slots: usize) -> Vec<Outcome> {
     let mut outcomes = Vec::new();
     let n = pool.len();
-    let sets = if slots == 1 { n } else { n * (n - 1) / 2 };
+    let sets = combinations(n, slots);
     for (i, row) in pool.iter().enumerate() {
         for &(first, p) in row {
             let mut rolls = [first; 5];
