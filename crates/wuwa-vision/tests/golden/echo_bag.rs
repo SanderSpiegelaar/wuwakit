@@ -44,7 +44,11 @@ impl Reader {
         };
         let provided = |key: &str| raw.get(key).is_some();
         if provided("echo_name") {
-            assert_eq!(actual.echo_id, label.echo_name.as_deref().map(id), "{path:?}");
+            assert_eq!(
+                actual.echo_id,
+                label.echo_name.as_deref().map(id),
+                "{path:?}"
+            );
         }
         if provided("sonata") {
             assert_eq!(
