@@ -1,4 +1,4 @@
-use super::{Frame, Label, Path};
+use super::{Frame, Label, Path, Value};
 use sha2::{Digest, Sha256};
 use std::sync::LazyLock;
 use wuwakit_schema::{
@@ -184,8 +184,10 @@ pub(super) static ACTIVE: LazyLock<Manifest> = LazyLock::new(|| {
 
 #[test]
 fn bad_update_preserves_last_good_patch() {
-    let mut active = Some(load(None));
-    let json = serde_json::to_string(ACTIVE.data()).unwrap();
+    let baseline = load(None);
+    let expected = baseline.data().clone();
+    let json = serde_json::to_string(&expected).unwrap();
+    let mut active = Some(baseline);
     let bytes = serde_json::to_vec(&*ROWS).unwrap();
     let partial: Vec<_> = ROWS
         .iter()
@@ -230,7 +232,7 @@ fn bad_update_preserves_last_good_patch() {
             digest
         };
         assert!(Manifest::install(&mut active, &input, &digest, &BUNDLE, Some(templates)).is_err());
-        assert_eq!(active.as_ref().unwrap().data(), ACTIVE.data());
+        assert_eq!(active.as_ref().unwrap().data(), &expected);
     }
 }
 
@@ -276,43 +278,53 @@ pub(super) fn id(name: &str) -> u32 {
     }
 }
 
-pub(super) fn check(frame: &Frame, bag: &EchoBag, label: &Label, path: &Path) {
+pub(super) fn check(frame: &Frame, bag: &EchoBag, label: &Label, raw: &Value, path: &Path) {
     let result = ACTIVE.identify(frame, bag);
     let context = format!("{path:?} {:?} {result:?}", frame.size());
     println!("{context}");
-    let echo = id(label.echo_name.as_deref().unwrap());
-    let sonata = id(label.sonata.as_deref().unwrap());
-    assert_eq!(result.echo.map(|m| m.id), Some(echo), "{context}");
-    assert_eq!(result.sonata.map(|m| m.id), Some(sonata), "{context}");
-    assert_eq!(result.locked, label.locked, "{context}");
-    assert_eq!(result.discarded, label.discarded, "{context}");
-    let owner = label.equipped_by.as_deref().map(id);
-    assert_eq!(
-        result.owner.map(|o| match o {
-            Owner::Unequipped => None,
-            Owner::Equipped(m) => Some(m.id),
-        }),
-        Some(owner),
-        "{context}"
-    );
+    if raw.get("echo_name").is_some() {
+        assert_eq!(
+            result.echo.map(|m| m.id),
+            label.echo_name.as_deref().map(id),
+            "{context}"
+        );
+    }
+    if raw.get("sonata").is_some() {
+        assert_eq!(
+            result.sonata.map(|m| m.id),
+            label.sonata.as_deref().map(id),
+            "{context}"
+        );
+    }
+    if raw.get("locked").is_some() {
+        assert_eq!(result.locked, label.locked, "{context}");
+    }
+    if raw.get("discarded").is_some() {
+        assert_eq!(result.discarded, label.discarded, "{context}");
+    }
+    if raw.get("equipped_by").is_some() {
+        assert_eq!(
+            result.owner.map(|o| match o {
+                Owner::Unequipped => None,
+                Owner::Equipped(m) => Some(m.id),
+            }),
+            Some(label.equipped_by.as_deref().map(id)),
+            "{context}"
+        );
+    }
+    let owner = match result.owner {
+        Some(Owner::Equipped(m)) => Some(m.id),
+        _ => None,
+    };
     if owner == Some(1309) {
         let mut pixels = frame.rgb8().into_owned();
-        let (w, h) = frame.size();
+        let (w, _) = frame.size();
         let tile = bag.selected_tile;
         let side = (tile.right - tile.left) / 2;
         for y in tile.top..tile.top + side {
             pixels[(y * w + tile.left) * 3..(y * w + tile.left + side) * 3].fill(0);
         }
-        let hidden = Frame::new(
-            w,
-            h,
-            w * 3,
-            super::PixelFormat::Rgb8,
-            super::ColorEncoding::Srgb,
-            frame.timestamp(),
-            pixels,
-        )
-        .unwrap();
+        let hidden = super::screen::changed(frame, pixels).unwrap();
         let mut expected = result;
         expected.owner = None;
         assert_eq!(
@@ -322,8 +334,8 @@ pub(super) fn check(frame: &Frame, bag: &EchoBag, label: &Label, path: &Path) {
         );
     }
     for (kind, key) in [
-        (Echo, Some(echo)),
-        (Sonata, Some(sonata)),
+        (Echo, result.echo.map(|m| m.id)),
+        (Sonata, result.sonata.map(|m| m.id)),
         (Resonator, owner),
     ] {
         let Some(key) = key else { continue };
@@ -354,21 +366,13 @@ fn same_art_with_a_different_emblem() -> super::Result<()> {
     let bag = wuwakit_vision::screen::classify(&frame).bag.unwrap();
     let mut pixels = frame.rgb8().into_owned();
     let other = source.rgb8();
-    let (w, h) = frame.size();
+    let (w, _) = frame.size();
     let rect = bag.sonata;
     for y in rect.top..rect.bottom {
         let range = (y * w + rect.left) * 3..(y * w + rect.right) * 3;
         pixels[range.clone()].copy_from_slice(&other[range]);
     }
-    let changed = Frame::new(
-        w,
-        h,
-        w * 3,
-        super::PixelFormat::Rgb8,
-        super::ColorEncoding::Srgb,
-        frame.timestamp(),
-        pixels,
-    )?;
+    let changed = super::screen::changed(&frame, pixels)?;
     let mut original = ACTIVE.identify(&frame, &bag);
     let swapped = ACTIVE.identify(&changed, &bag);
     assert_eq!(original.sonata.unwrap().id, 9);

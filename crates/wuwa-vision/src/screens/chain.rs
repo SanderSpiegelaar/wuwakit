@@ -13,11 +13,7 @@ pub fn read(frame: &Frame, manifest: &Manifest) -> Option<ResonatorObservation> 
     }
     let (width, height) = frame.size();
     let rgb = frame.rgb8();
-    let image = Image {
-        width,
-        height,
-        pixels: rgb.as_chunks().0,
-    };
+    let image = Image::from_rgb(width, height, &rgb);
     let id = portrait::selected(&image, manifest)?;
     let scale = |n: usize| (height * n + 1080) / 2160;
     // From the bottom node to the top, relative to the Chain screen center.

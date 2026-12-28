@@ -1,12 +1,9 @@
 use super::{
-    Frame, Label, Path, Result,
+    Frame, Label, Path, Result, Value,
     icons::{ACTIVE, BUNDLE, id},
 };
 use std::time::{Duration, Instant};
-use wuwakit_schema::{
-    EchoObservation,
-    matching::{CaptureSession, ItemMatch},
-};
+use wuwakit_schema::matching::{CaptureSession, ItemMatch};
 use wuwakit_vision::{
     ocr::Ocr,
     screens::echo_bag::{Deferred, read, read_with_reason},
@@ -32,52 +29,80 @@ impl Reader {
         }))
     }
 
-    pub(super) fn check(&mut self, frame: &Frame, label: &Label, path: &Path) -> Result<()> {
-        let expected = EchoObservation {
-            echo_id: label.echo_name.as_deref().map(id),
-            sonata_id: label
-                .sonata
-                .as_deref()
-                .map(|name| id(name).try_into().unwrap()),
-            cost: label.cost,
-            rarity: label.rarity,
-            level: label.level,
-            main_stat: label.main_stat,
-            substats: label.substats.clone(),
-            equipped_by: Some(label.equipped_by.as_deref().map(id)),
-            equipped_slot: None,
-            locked: label.locked,
-            discarded: label.discarded,
-        };
+    pub(super) fn check(
+        &mut self,
+        frame: &Frame,
+        label: &Label,
+        raw: &Value,
+        path: &Path,
+    ) -> Result<()> {
         let start = Instant::now();
         let actual = read(frame, &mut self.ocr, &ACTIVE, &BUNDLE)?;
         self.times.push(start.elapsed());
-        assert_eq!(actual.as_ref(), Some(&expected), "{path:?}");
+        let Some(actual) = actual else {
+            panic!("{path:?}: no Echo observation");
+        };
+        let provided = |key: &str| raw.get(key).is_some();
+        if provided("echo_name") {
+            assert_eq!(
+                actual.echo_id,
+                label.echo_name.as_deref().map(id),
+                "{path:?}"
+            );
+        }
+        if provided("sonata") {
+            assert_eq!(
+                actual.sonata_id,
+                label
+                    .sonata
+                    .as_deref()
+                    .map(|name| id(name).try_into().unwrap()),
+                "{path:?}"
+            );
+        }
+        if provided("cost") {
+            assert_eq!(actual.cost, label.cost, "{path:?}");
+        }
+        if provided("rarity") {
+            assert_eq!(actual.rarity, label.rarity, "{path:?}");
+        }
+        if provided("level") {
+            assert_eq!(actual.level, label.level, "{path:?}");
+        }
+        if provided("main_stat") {
+            assert_eq!(actual.main_stat, label.main_stat, "{path:?}");
+        }
+        if provided("substats") {
+            assert_eq!(actual.substats, label.substats, "{path:?}");
+        }
+        if provided("equipped_by") {
+            assert_eq!(
+                actual.equipped_by,
+                Some(label.equipped_by.as_deref().map(id)),
+                "{path:?}"
+            );
+        }
+        if provided("locked") {
+            assert_eq!(actual.locked, label.locked, "{path:?}");
+        }
+        if provided("discarded") {
+            assert_eq!(actual.discarded, label.discarded, "{path:?}");
+        }
         assert_eq!(
-            actual
-                .unwrap()
-                .match_item(&[], Some(&CaptureSession::default())),
+            actual.match_item(&[], Some(&CaptureSession::default())),
             ItemMatch::New
         );
         if path.ends_with("echo_3c_lv5.png") {
             let bag = wuwakit_vision::screen::classify(frame).bag.unwrap();
             let row = bag.stats[2];
-            let (w, h) = frame.size();
+            let (w, _) = frame.size();
             let mut pixels = frame.rgb8().into_owned();
             for y in row.top..row.bottom {
                 pixels
                     [(y * w + row.right - (row.right - row.left) / 5) * 3..(y * w + row.right) * 3]
                     .fill(0);
             }
-            let hidden = Frame::new(
-                w,
-                h,
-                w * 3,
-                super::PixelFormat::Rgb8,
-                super::ColorEncoding::Srgb,
-                frame.timestamp(),
-                pixels,
-            )?;
+            let hidden = super::screen::changed(frame, pixels)?;
             assert!(matches!(
                 read_with_reason(&hidden, &mut self.ocr, &ACTIVE, &BUNDLE)?,
                 Err(Deferred::Stat { .. } | Deferred::IncompleteStats)

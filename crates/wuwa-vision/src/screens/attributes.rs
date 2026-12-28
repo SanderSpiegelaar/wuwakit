@@ -23,11 +23,7 @@ pub fn read(frame: &Frame, ocr: &mut Ocr, patch: &GameDataBundle) -> Result<Opti
     }
     let (width, height) = frame.size();
     let rgb = frame.rgb8();
-    let image = Image {
-        width,
-        height,
-        pixels: rgb.as_chunks().0,
-    };
+    let image = Image::from_rgb(width, height, &rgb);
     let pixels = image::ImageBuffer::from_raw(width as u32, height as u32, rgb.as_ref())
         .ok_or("invalid RGB frame")?;
     // The Overview tab and its left panel scale with the menu height.

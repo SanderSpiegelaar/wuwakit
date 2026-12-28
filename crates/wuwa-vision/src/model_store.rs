@@ -1,6 +1,4 @@
 //! Single-file cache. Patch selection and rollback belong to the desktop.
-use sha2::{Digest, Sha256};
-use std::fmt::Write;
 use std::{
     fs,
     io::{self, Read},
@@ -24,11 +22,7 @@ pub(crate) fn verified_bytes(path: &Path, sha256: &str) -> io::Result<Vec<u8>> {
             "model too large",
         ));
     }
-    let mut actual = String::with_capacity(64);
-    for byte in Sha256::digest(&bytes) {
-        write!(actual, "{byte:02x}").unwrap();
-    }
-    if !actual.eq_ignore_ascii_case(sha256) {
+    if crate::manifest::check(&bytes, sha256).is_err() {
         return Err(io::Error::new(
             io::ErrorKind::InvalidData,
             "model SHA-256 mismatch",
