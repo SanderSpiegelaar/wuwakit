@@ -169,8 +169,7 @@ fn mixed_exp_drops_are_priced_by_their_combined_exp() {
     let base = b.upgrade_costs.exp_items[0].clone();
     let exp = |item_id, exp_per_item, fee| {
         let mut i = base.clone();
-        (i.item_id, i.exp_per_item, i.shell_credits_per_item) =
-            (item_id, exp_per_item, Some(fee));
+        (i.item_id, i.exp_per_item, i.shell_credits_per_item) = (item_id, exp_per_item, Some(fee));
         i
     };
     b.upgrade_costs.exp_items = vec![exp(7, 1000, 350), exp(9, 3000, 1050)];
@@ -184,10 +183,7 @@ fn mixed_exp_drops_are_priced_by_their_combined_exp() {
     // One 40-Waveplate run drops both sizes for 4000 EXP.
     assert_eq!(result.cost, Cost::Estimated { waveplates: 40 });
     assert_eq!(result.runs, [(8, 1)].into());
-    assert_eq!(
-        result.requirements,
-        [item(2, 1400), item(7, 1), item(9, 1)]
-    );
+    assert_eq!(result.requirements, [item(2, 1400), item(7, 1), item(9, 1)]);
 }
 
 #[test]
