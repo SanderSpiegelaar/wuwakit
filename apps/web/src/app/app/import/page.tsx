@@ -25,7 +25,9 @@ import { issues, useConversion } from "./use-conversion";
 
 const Fixture =
   process.env.NEXT_PUBLIC_SOLVER_E2E === "1"
-    ? dynamic(() => import("../../../../e2e/import-review-fixture"))
+    ? dynamic(() => import("../../../../e2e/import-review-fixture"), {
+        loading: () => null,
+      })
     : undefined;
 
 interface DataProps {

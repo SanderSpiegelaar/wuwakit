@@ -225,9 +225,12 @@ function Synced({ children }: { children: ReactNode }) {
   );
 }
 
+// `loading` keeps the page visible while the fixture downloads.
 const ImportFixture =
   process.env.NEXT_PUBLIC_SOLVER_E2E === "1"
-    ? dynamic(() => import("../../e2e/account-fixture"))
+    ? dynamic(() => import("../../e2e/account-fixture"), {
+        loading: () => null,
+      })
     : undefined;
 
 function Local({ children }: { children: ReactNode }) {

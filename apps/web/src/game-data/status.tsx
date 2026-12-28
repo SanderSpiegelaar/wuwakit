@@ -55,8 +55,9 @@ export function useGameData() {
 // A separate file that only the browser tests download.
 const SolverFixture =
   process.env.NEXT_PUBLIC_SOLVER_E2E === "1"
-    ? dynamic(() =>
-        import("../../e2e/solver-fixture").then((m) => m.SolverFixture)
+    ? dynamic(
+        () => import("../../e2e/solver-fixture").then((m) => m.SolverFixture),
+        { loading: () => null }
       )
     : undefined;
 
