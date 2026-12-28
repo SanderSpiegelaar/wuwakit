@@ -12,7 +12,12 @@ const echo = {
 };
 const weapon = { instanceId: crypto.randomUUID(), weaponId: 20, equippedBy: 1 };
 const resonator = { resonatorId: 1, forte: { skill: 5 } };
-const batch = { echoes: [echo], weapons: [weapon], resonators: [resonator] };
+const batch = {
+  reviewed: [],
+  echoes: [echo],
+  weapons: [weapon],
+  resonators: [resonator],
+};
 
 function inventory(t: ReturnType<typeof setup>) {
   return t.run(async (ctx) => ({
@@ -27,10 +32,16 @@ test("replay preserves every timestamp and a partial import writes only changed 
   const user = await asUser(t, "a");
   expect(await user.mutation(applyImport, batch)).toBe(3);
   const before = await inventory(t);
-  expect(await user.mutation(applyImport, batch)).toBe(0);
+  expect(
+    await user.mutation(applyImport, {
+      ...batch,
+      reviewed: [weapon, echo, resonator],
+    })
+  ).toBe(0);
   expect(await inventory(t)).toEqual(before);
   expect(
     await user.mutation(applyImport, {
+      reviewed: [weapon, resonator],
       echoes: [],
       weapons: [weapon],
       resonators: [{ ...resonator, level: 50 }],
@@ -54,6 +65,7 @@ test("rejects malformed or invalid records by index without applying any changes
   await expect(
     user.mutation(applyImport, {
       ...changes,
+      reviewed: [echo, weapon, resonator],
       resonators: [resonator, { resonatorId: 2, resonanceChain: 7 }],
     })
   ).rejects.toMatchObject({ data: { code: "INVALID_RECORD", index: 1 } });
@@ -129,15 +141,23 @@ test("swaps preserve both assignments and omitted occupants lose only their posi
     { ...echo, equippedBy: 2 },
     { ...second, equippedBy: 1 },
   ];
-  expect(await a.mutation(applyImport, { ...batch, echoes: swapped })).toBe(2);
+  expect(
+    await a.mutation(applyImport, {
+      ...batch,
+      echoes: swapped,
+      reviewed: [echo, second, weapon, resonator],
+    })
+  ).toBe(2);
   const page = { paginationOpts: { cursor: null, numItems: 10 } };
   expect((await a.query(api.account.listEchoes, page)).page).toEqual(
     expect.arrayContaining(swapped)
   );
+  assert(swapped[1]);
   const nextEcho = { ...echo, instanceId: crypto.randomUUID() };
   const nextWeapon = { ...weapon, instanceId: crypto.randomUUID() };
   expect(
     await a.mutation(applyImport, {
+      reviewed: [swapped[1], weapon],
       echoes: [nextEcho],
       weapons: [nextWeapon],
       resonators: [],
@@ -160,4 +180,33 @@ test("swaps preserve both assignments and omitted occupants lose only their posi
   expect(after.echoes).toContainEqual(other.echoes[0]);
   expect(after.weapons).toContainEqual(other.weapons[0]);
   expect(after.resonators).toContainEqual(other.resonators[0]);
+});
+
+test("a stale review cannot replace changed, missing or newly occupied rows", async () => {
+  const t = setup();
+  const user = await asUser(t, "a");
+  await user.mutation(applyImport, batch);
+  const before = await inventory(t);
+  const next = {
+    ...batch,
+    echoes: [{ ...echo, instanceId: crypto.randomUUID() }],
+    weapons: [{ ...weapon, instanceId: crypto.randomUUID() }],
+    resonators: [{ ...resonator, level: 50 }],
+  };
+  for (const reviewed of [
+    [echo, { ...weapon, rank: 2 }, resonator],
+    [{ ...echo, locked: true }, weapon, resonator],
+    [echo, weapon],
+    [echo, weapon, { ...resonator, level: 2 }],
+    [echo, weapon, resonator, ...next.weapons],
+  ]) {
+    // biome-ignore lint/performance/noAwaitInLoops: each failed mutation must leave the same snapshot.
+    await expect(
+      user.mutation(applyImport, { ...next, reviewed })
+    ).rejects.toThrow("CONFLICT");
+  }
+  const { reviewed: _reviewed, ...legacy } = next;
+  // @ts-expect-error Old clients did not send the reviewed rows.
+  await expect(user.mutation(applyImport, legacy)).rejects.toThrow();
+  expect(await inventory(t)).toEqual(before);
 });

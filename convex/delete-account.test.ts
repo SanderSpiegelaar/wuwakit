@@ -102,6 +102,7 @@ test("deletion clears every owned table and login only for the session owner", a
   expect(await rows(t, b.userId)).toEqual(before);
   await expect(
     a.user.mutation(api.account.applyImport, {
+      reviewed: [],
       echoes: [],
       weapons: [],
       resonators: [],
@@ -129,6 +130,7 @@ test("a stopped deletion revokes sync immediately and sweeps intervening writes 
     hasData: true,
   });
   await user.mutation(api.account.applyImport, {
+    reviewed: [],
     echoes: [{ instanceId: crypto.randomUUID(), echoId: 10 }],
     weapons: [],
     resonators: [],

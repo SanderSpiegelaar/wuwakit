@@ -9,6 +9,7 @@ test("cancel, delete by keyboard and sign back in to an empty account", async ({
 }) => {
   const { user, signInAgain } = await setup(context, baseURL);
   await user.mutation(api.account.applyImport, {
+    reviewed: [],
     echoes: [{ instanceId: crypto.randomUUID(), echoId: 10 }],
     weapons: [],
     resonators: [],
