@@ -5,6 +5,7 @@ import { Data, Effect } from "effect";
 import type { CombatConstants } from "../../../packages/shared-types/src/generated/CombatConstants";
 import type { CombatTable } from "../../../packages/shared-types/src/generated/CombatTable";
 import type { EnemyClass } from "../../../packages/shared-types/src/generated/EnemyClass";
+import { resistances } from "./cycle-stages";
 import type { tables } from "./tables";
 
 type Inputs = {
@@ -121,14 +122,7 @@ export const combatConstants = Effect.fnUntraced(function* (input: Inputs) {
       id: String(info.Id),
       level,
       enemyBaseDef: base.Def,
-      resistancesPct: {
-        glacio: base.DamageResistanceElement1 / 100,
-        fusion: base.DamageResistanceElement2 / 100,
-        electro: base.DamageResistanceElement3 / 100,
-        aero: base.DamageResistanceElement4 / 100,
-        spectro: base.DamageResistanceElement5 / 100,
-        havoc: base.DamageResistanceElement6 / 100,
-      },
+      resistancesPct: resistances(base, 100),
     });
   }
   // Without one shared, verified constant, no status table can be emitted.

@@ -15,7 +15,7 @@ const resist = {
   DamageResistanceElement6: S.Finite,
 };
 const stats = S.Struct({ ...resist, LifeMax: positive, Def: positive });
-function resistances(p: typeof stats.Type, scale: number) {
+export function resistances(p: typeof stats.Type, scale: number) {
   return {
     glacio: p.DamageResistanceElement1 / scale,
     fusion: p.DamageResistanceElement2 / scale,
