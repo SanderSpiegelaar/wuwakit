@@ -78,6 +78,8 @@ pub struct Plan {
     pub upgrades: Ranking,
     pub ranking: Vec<WaveplateRank>,
     pub budget: WaveplateBudget,
+    // Waveplates left on scheduled days. Other days retain the full budget.
+    pub unassigned: BTreeMap<u32, u32>,
     // Activity IDs and run counts in the same order as budget.schedule.
     pub activities: Vec<Farming>,
     // Earlier steps can exhaust an unsourced balance.

@@ -6,4 +6,4 @@ import type { WaveplateFarming } from "./WaveplateFarming";
 import type { WaveplateRank } from "./WaveplateRank";
 import type { WaveplateRanking } from "./WaveplateRanking";
 
-export type WaveplatePlan = { upgrades: WaveplateRanking, ranking: Array<WaveplateRank>, budget: WaveplateBudget, activities: Array<WaveplateFarming>, unavailable: Array<[number, UpgradeTarget, WaveplateEstimate]>, };
+export type WaveplatePlan = { upgrades: WaveplateRanking, ranking: Array<WaveplateRank>, budget: WaveplateBudget, unassigned: { [key in number]: number }, activities: Array<WaveplateFarming>, unavailable: Array<[number, UpgradeTarget, WaveplateEstimate]>, };

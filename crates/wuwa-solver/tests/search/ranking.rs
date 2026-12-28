@@ -87,6 +87,8 @@ fn seven_days_carry_shared_drops_and_fractional_stock() {
         result.ranking[0].dps_gain_per60_wp,
         result.upgrades.ranked[0].gain_pct.unwrap() * 60. / 760.
     );
+    assert_eq!(result.unassigned[&1], 0);
+    assert_eq!(result.unassigned[&7], 160);
     let mut days = [(0, 0); 7];
     for (row, farm) in result.budget.schedule.iter().zip(&result.activities) {
         let day = &mut days[row.day as usize - 1];

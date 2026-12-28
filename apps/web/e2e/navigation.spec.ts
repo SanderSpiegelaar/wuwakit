@@ -31,6 +31,7 @@ for (const width of [375, 1280]) {
       "Builds",
       "Echoes",
       "Squads",
+      "Farming",
       "Convene",
       "Import my gear",
       "Account",

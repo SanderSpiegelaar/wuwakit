@@ -383,6 +383,7 @@
         "remainingWaveplates": 320
       }
     ],
+    "unassigned": {},
     "unavailable": [],
     "upgrades": {
       "blocked": [],
@@ -560,6 +561,10 @@
         "remainingWaveplates": 320
       }
     ],
+    "unassigned": {
+      "1": 0,
+      "2": 160
+    },
     "unavailable": [],
     "upgrades": {
       "blocked": [],

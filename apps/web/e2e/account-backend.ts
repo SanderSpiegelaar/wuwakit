@@ -167,7 +167,7 @@ export async function setup(context: BrowserContext, baseURL?: string) {
           if (imports.attempts === imports.failAt) {
             throw new ConvexError({ code: "TEST_FAILURE" });
           }
-        } else {
+        } else if (path !== "account:setMaterial") {
           strictEqual(path, "devices:revoke");
         }
         return user.mutation(makeFunctionReference<"mutation">(path), args);

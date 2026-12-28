@@ -311,6 +311,7 @@ pub fn plan(
             days,
             schedule: vec![],
         },
+        unassigned: BTreeMap::new(),
         activities: vec![],
         unavailable: vec![],
         scheduled_assumed_zero: BTreeSet::new(),
@@ -624,6 +625,10 @@ fn schedule(
 }
 
 fn start_row(result: &mut Plan, day: u32, owner: u32, action: UpgradeTarget) {
+    result
+        .unassigned
+        .entry(day)
+        .or_insert(result.budget.waveplates_per_day);
     result.budget.schedule.push(ScheduledUpgrade {
         day,
         action,
@@ -697,6 +702,7 @@ impl Calendar {
             }
             *done += 1;
             self.remaining -= cost;
+            result.unassigned.insert(self.day, self.remaining);
             if last_day != Some(self.day) {
                 start_row(result, self.day, owner, step.target);
                 last_day = Some(self.day);
