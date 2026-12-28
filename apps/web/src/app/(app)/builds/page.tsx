@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@workspace/ui/components/button";
 import { Input } from "@workspace/ui/components/input";
 import { DetailRow } from "@workspace/ui/components/page-grid";
 import { Select } from "@workspace/ui/components/select";
@@ -15,6 +16,7 @@ import { ActivePatch } from "@/game-data/status";
 import { useBundle } from "@/game-data/use-bundle";
 import { api } from "../../../../../../convex/_generated/api";
 import type { GameDataBundle } from "../../../../../../packages/shared-types/src/generated/GameDataBundle";
+import { Details } from "./details";
 import { Results } from "./results";
 import { Picture, resonatorName } from "./swaps";
 
@@ -56,6 +58,63 @@ function SyncedControls(props: Data) {
   );
 }
 
+function CheckDetails({
+  id,
+  incomplete,
+  edit,
+}: {
+  id: number;
+  incomplete: boolean;
+  edit: (id: number) => void;
+}) {
+  const { records, gaps } = useAccount();
+  const echoes = records.echoes.filter((e) => e.equippedBy === id);
+  const weapon = records.weapons.find((w) => w.equippedBy === id);
+  const missingGear =
+    echoes.some((e) => e.equippedSlot === undefined) ||
+    gaps.some(
+      ({ record }) =>
+        record.id === weapon?.instanceId ||
+        echoes.some((e) => e.instanceId === record.id)
+    );
+  return incomplete || missingGear ? (
+    <Button className="mt-5 self-start" onClick={() => edit(id)}>
+      Check details
+    </Button>
+  ) : null;
+}
+
+function searchMessage(
+  owned: boolean,
+  selected: string | null,
+  incomplete: boolean,
+  invalid: boolean
+) {
+  let message: [string, string] | undefined;
+  if (!owned) {
+    message = selected
+      ? [
+          "Resonator not found",
+          "This account doesn’t include that Resonator. Choose another.",
+        ]
+      : [
+          "Compare builds",
+          "Choose a Resonator to see what you can change with gear you own.",
+        ];
+  } else if (incomplete) {
+    message = [
+      "Details missing",
+      "We need the missing Resonator details before we can search.",
+    ];
+  } else if (invalid) {
+    message = [
+      "Check the minimum",
+      "Enter zero or a higher number for each floor.",
+    ];
+  }
+  return message;
+}
+
 function Controls({ bundle, patch, bundleUrl }: Data) {
   const { records, gaps, revision } = useAccount();
   const [query, update] = useQueryStates(filters);
@@ -64,7 +123,8 @@ function Controls({ bundle, patch, bundleUrl }: Data) {
   const [scenarioId, setScenario] = useState("");
   const [loadout, setLoadout] = useState("all");
   const id = Number(query.resonator);
-  const owned = records.resonators.some((r) => r.resonatorId === id);
+  const [editing, edit] = useState<number>();
+  const owned = records.resonators.find((r) => r.resonatorId === id);
   const defaults = bundle.resonatorDefaults.find((r) => r.resonatorId === id);
   const scenarios = bundle.scenarios.filter((s) => s.resonatorIds.includes(id));
   const scenario =
@@ -114,6 +174,18 @@ function Controls({ bundle, patch, bundleUrl }: Data) {
   }, [cost, crit, defaults, echoes, er, id, loadout, scenario, weapon]);
   const selected = bundle.entities.resonators.find((r) => r.id === id);
   const name = resonatorName(bundle, id);
+  if (owned && editing === id) {
+    return (
+      <Details
+        bundle={bundle}
+        bundleUrl={bundleUrl}
+        close={() => edit(undefined)}
+        echoes={echoes}
+        resonator={owned}
+        weapon={weapon}
+      />
+    );
+  }
   const picker = (
     <label className="relative mb-5 flex min-h-12 max-w-full items-center gap-2.5 self-start rounded-full border-[1.5px] border-current py-1 pr-3.5 pl-1 font-semibold focus-within:outline-3 focus-within:outline-offset-3 min-[701px]:mb-7">
       {owned && (
@@ -226,28 +298,6 @@ function Controls({ bundle, patch, bundleUrl }: Data) {
       )}
     </DetailRow>
   );
-  let message: [string, string] | undefined;
-  if (!owned) {
-    message = query.resonator
-      ? [
-          "Resonator not found",
-          "This account doesn’t include that Resonator. Choose another.",
-        ]
-      : [
-          "Compare builds",
-          "Choose a Resonator to see what you can change with gear you own.",
-        ];
-  } else if (incomplete) {
-    message = [
-      "Details missing",
-      "We need the missing Resonator details before we can search.",
-    ];
-  } else if (defaults && !valid) {
-    message = [
-      "Check the minimum",
-      "Enter zero or a higher number for each floor.",
-    ];
-  }
   return (
     <Results
       account={
@@ -260,7 +310,15 @@ function Controls({ bundle, patch, bundleUrl }: Data) {
       }
       bundle={bundle}
       bundleUrl={bundleUrl}
-      message={message}
+      details={
+        owned && <CheckDetails edit={edit} id={id} incomplete={incomplete} />
+      }
+      message={searchMessage(
+        !!owned,
+        query.resonator,
+        incomplete,
+        !!defaults && !valid
+      )}
       name={name}
       patch={patch}
       picker={picker}

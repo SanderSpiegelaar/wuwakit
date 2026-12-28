@@ -319,6 +319,7 @@ interface Props {
   account: string;
   bundle: GameDataBundle;
   bundleUrl?: string;
+  details: ReactNode;
   message?: [string, string];
   name: string;
   patch: Patch;
@@ -383,6 +384,7 @@ function useSearch(
 }
 
 export function Results({
+  details,
   message,
   name,
   picker,
@@ -412,6 +414,7 @@ export function Results({
             >
               {description}
             </p>
+            {details}
           </AnswerPanel>
         }
         className="mt-6"
@@ -526,6 +529,7 @@ export function Results({
           Missing gear or teammate details limit this comparison.
         </p>
       )}
+      {details}
       <div className="mt-8" key="rows">
         <Stats current={current} proposed={proposed} />
         <DetailRow
