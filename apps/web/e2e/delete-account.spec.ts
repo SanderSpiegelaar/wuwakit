@@ -28,7 +28,9 @@ test("cancel, delete by keyboard and sign back in to an empty account", async ({
       page.getByRole("link", { name: "Delete account" })
     ).toBeFocused();
     await page.keyboard.press("Enter");
-    await expect(page.getByLabel("Type DELETE to confirm")).toBeVisible();
+    await expect(
+      page.getByLabel("Type DELETE to enable the delete button")
+    ).toBeVisible();
   }
   await openDeletion();
   await page.getByRole("link", { name: "Cancel" }).press("Enter");
@@ -38,7 +40,7 @@ test("cancel, delete by keyboard and sign back in to an empty account", async ({
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     375
   );
-  const input = page.getByLabel("Type DELETE to confirm");
+  const input = page.getByLabel("Type DELETE to enable the delete button");
   await input.fill("delete");
   await expect(
     page.getByRole("button", { name: "Delete account" })
@@ -53,7 +55,7 @@ test("cancel, delete by keyboard and sign back in to an empty account", async ({
   await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
   const fresh = await signInAgain();
   await page.goto("/devices");
-  await expect(page.getByText("No desktop paired.")).toBeVisible();
+  await expect(page.getByText("No PC paired")).toBeVisible();
   expect(await fresh.query(api.devices.pairingState)).toEqual({
     device: null,
     hasData: false,
