@@ -24,7 +24,7 @@ test("the worker matches native squad DPS and stays interactive during search", 
   const { user } = await setup(context, baseURL);
   await publishBundle(user, page, url, body, "4.0.0-1");
   const wasm = page.waitForResponse(wasmAsset);
-  await page.goto("/");
+  await page.goto("/builds");
   const fixture = page.getByLabel("Solver fixture");
   const solution = page.getByTestId("solution");
   function run(

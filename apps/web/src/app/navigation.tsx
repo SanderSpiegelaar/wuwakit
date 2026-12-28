@@ -1,38 +1,59 @@
 "use client";
 
-import {
-  AudioLines,
-  Cpu,
-  History,
-  KeyRound,
-  MonitorSmartphone,
-} from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useState } from "react";
 
 const pages = [
-  { href: "/", name: "Solver", icon: Cpu },
-  { href: "/echoes", name: "Echo bag", icon: AudioLines },
-  { href: "/devices", name: "Devices", icon: MonitorSmartphone },
-  { href: "/provider", name: "AI provider", icon: KeyRound },
-  { href: "/app/convene", name: "Convene", icon: History },
+  { href: "/builds", name: "Builds" },
+  { href: "/echoes", name: "Echoes" },
+  { href: "/app/convene", name: "Convene" },
+  { href: "/account", name: "Account" },
 ];
 
 export function Navigation() {
   const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+  const section = ["/devices", "/provider", "/delete-account"].includes(
+    pathname
+  )
+    ? "/account"
+    : pathname;
   return (
-    <nav aria-label="Main" className="flex flex-wrap gap-1">
-      {pages.map(({ href, name, icon: Icon }) => (
-        <Link
-          aria-current={pathname === href ? "page" : undefined}
-          className="text-muted-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-foreground aria-[current=page]:bg-secondary aria-[current=page]:text-foreground flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-medium focus-visible:outline-2 sm:min-h-9"
-          href={href}
-          key={href}
-        >
-          <Icon aria-hidden="true" className="size-4" />
-          {name}
-        </Link>
-      ))}
+    <nav
+      aria-label="Main"
+      className="ml-auto grid max-[1101px]:justify-items-end min-[1101px]:block min-[1101px]:flex-1"
+    >
+      <button
+        aria-controls="sections"
+        aria-expanded={open}
+        className="aria-expanded:text-primary flex min-h-11 items-center gap-2 font-medium min-[1101px]:hidden"
+        onClick={() => setOpen(!open)}
+        type="button"
+      >
+        Menu{" "}
+        <ChevronDown
+          aria-hidden
+          className={open ? "size-5 rotate-180" : "size-5"}
+        />
+      </button>
+      <div
+        className={`${open ? "grid" : "hidden"} max-[1101px]:border-input max-[1101px]:bg-card max-[1101px]:rounded-md max-[1101px]:border max-[1101px]:px-5 max-[1101px]:py-2 min-[1101px]:flex min-[1101px]:gap-[clamp(16px,1.65vw,26px)]`}
+        id="sections"
+      >
+        {pages.map(({ href, name }) => (
+          <Link
+            aria-current={section === href ? "page" : undefined}
+            className="text-muted-foreground decoration-primary hover:text-foreground aria-[current=page]:text-foreground flex min-h-11 items-center font-medium decoration-2 underline-offset-[9px] hover:underline aria-[current=page]:underline min-[1101px]:last:ml-auto"
+            href={href}
+            key={href}
+            onClick={() => setOpen(false)}
+          >
+            {name}
+          </Link>
+        ))}
+      </div>
     </nav>
   );
 }

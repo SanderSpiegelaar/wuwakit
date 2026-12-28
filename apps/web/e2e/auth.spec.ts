@@ -32,16 +32,20 @@ test("a Better Auth session survives reload and ends on sign-out", async ({
     sockets += 1;
   });
   await page.goto("/devices");
-  const menu = page.getByText("Test Rover");
-  await expect(menu).toBeVisible();
+  await expect.poll(() => sockets).toBeGreaterThan(0);
+  sockets = 0;
   await page.reload();
   await expect.poll(() => sockets).toBeGreaterThan(0);
-  await menu.click();
+  await page.getByRole("link", { name: "Account", exact: true }).click();
+  const user = page.getByText("Signed in as Test Rover");
+  await expect(user).toBeVisible();
   await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page.getByText("Signed out")).toBeVisible();
+  await expect(user).toHaveCount(0);
+  await page.goto("/devices");
   await expect(page.getByText("Sign in to view your account.")).toBeVisible();
   await page.reload();
   await expect(page.getByText("Sign in to view your account.")).toBeVisible();
-  await expect(menu).toHaveCount(0);
 });
 
 test("provider errors are clear and external return paths are refused", async ({

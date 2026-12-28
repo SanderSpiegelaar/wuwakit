@@ -18,7 +18,11 @@ test("cancel, delete by keyboard and sign back in to an empty account", async ({
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/devices");
   async function openDeletion() {
-    await page.getByText("Test Rover").press("Enter");
+    await page.getByRole("button", { name: "Menu" }).press("Enter");
+    await page
+      .getByRole("link", { name: "Account", exact: true })
+      .press("Enter");
+    await page.getByRole("button", { name: "Sign out" }).focus();
     await page.keyboard.press("Tab");
     await expect(
       page.getByRole("link", { name: "Delete account" })
@@ -44,6 +48,8 @@ test("cancel, delete by keyboard and sign back in to an empty account", async ({
   await expect(
     page.getByRole("heading", { name: "Account deleted" })
   ).toBeVisible();
+  await page.getByRole("button", { name: "Menu" }).press("Enter");
+  await page.getByRole("link", { name: "Account", exact: true }).press("Enter");
   await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
   const fresh = await signInAgain();
   await page.goto("/devices");

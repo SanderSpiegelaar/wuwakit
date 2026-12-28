@@ -1,13 +1,13 @@
 "use client";
 
 import { ConvexBetterAuthProvider } from "@convex-dev/better-auth/react";
-import { Button, buttonVariants } from "@workspace/ui/components/button";
+import { buttonVariants } from "@workspace/ui/components/button";
 import { Authenticated, ConvexReactClient } from "convex/react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
 import { Suspense, useEffect, useState } from "react";
-import { authClient, useAuthAction } from "@/lib/auth-client";
+import { authClient } from "@/lib/auth-client";
 import { signInHref } from "@/lib/sign-in-link";
 
 function SignInLinkButton({ href }: { href: string }) {
@@ -29,41 +29,6 @@ export function SignInLink() {
     <Suspense fallback={<SignInLinkButton href={signInHref(path)} />}>
       <SignInLinkTarget path={path} />
     </Suspense>
-  );
-}
-
-export function UserMenu() {
-  const { data } = authClient.useSession();
-  const { signOut, status } = useAuthAction();
-  return (
-    <div className="sm:ml-auto">
-      {data ? (
-        <details className="relative">
-          <summary className="max-w-44 cursor-pointer truncate py-2 text-sm">
-            {data.user.name || data.user.email}
-          </summary>
-          <div className="bg-card absolute z-10 rounded-lg border p-2 shadow-lg sm:right-0">
-            <Link
-              className={buttonVariants({ variant: "ghost" })}
-              href="/delete-account"
-              onClick={(event) =>
-                event.currentTarget.closest("details")?.removeAttribute("open")
-              }
-            >
-              Delete account
-            </Link>
-            <Button disabled={status === "pending"} onClick={signOut}>
-              Sign out
-            </Button>
-            {status === "failed" && (
-              <p role="alert">Sign-out failed. Try again.</p>
-            )}
-          </div>
-        </details>
-      ) : (
-        <SignInLink />
-      )}
-    </div>
   );
 }
 

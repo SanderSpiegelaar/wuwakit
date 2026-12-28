@@ -67,14 +67,19 @@ export function GameDataStatus({ children }: { children: ReactNode }) {
   return (
     <ActivePatch value={patch}>
       {children}
-      <div role="status">
+      <div
+        className="text-muted-foreground mt-8 flex flex-wrap items-center justify-end gap-3 text-[0.9375rem]"
+        role="status"
+      >
         {!!patch && <span>Game data · Patch {patch.version}</span>}
         {!!(SolverFixture && patch) && <SolverFixture patch={patch} />}
         {patch === null && (
           <>
-            Game data is not loaded yet.{" "}
-            <Button onClick={retry} variant="outline">
-              Retry
+            <span>
+              Game data unavailable. We need game data to check your gear.
+            </span>
+            <Button onClick={retry} size="sm" variant="outline">
+              Reload
             </Button>
           </>
         )}
