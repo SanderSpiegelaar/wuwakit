@@ -3,9 +3,9 @@
 //! An observed value wins, including explicit null. CORE-11 preserves omissions.
 
 use crate::{
-    EchoObservation, GameDataBundle, ResonatorObservation, SnapshotRecord,
+    GameDataBundle, ResonatorObservation, SnapshotRecord,
     ValidationCode::*,
-    ValidationError, WeaponObservation, WosDocument,
+    ValidationError, WosDocument,
     matching::{Answer, ItemMatch},
     validate_wos_json,
 };
@@ -231,7 +231,7 @@ impl ImportPlan {
                         if exact.contains_key(&row) {
                             continue;
                         }
-                        let ItemMatch::Known(id) = ($observe)(item.clone()).match_item(&free, None) else {
+                        let ItemMatch::Known(id) = item.observation().match_item(&free, None) else {
                             continue;
                         };
                         let owner = free.iter().find(|old| old.instance_id == id).and_then(|old| old.equipped_by);
@@ -344,29 +344,11 @@ impl ImportPlan {
         items!(
             echoes,
             Echo,
-            |e: crate::EchoItem| EchoObservation {
-                echo_id: Some(e.echo_id),
-                sonata_id: e.sonata_id,
-                rarity: e.rarity,
-                cost: e.cost,
-                level: e.level,
-                main_stat: e.main_stat,
-                substats: e.substats,
-                locked: e.locked,
-                discarded: e.discarded,
-                equipped_by: e.equipped_by,
-                equipped_slot: e.equipped_slot,
-            },
+            crate::EchoItem::into_observation,
             equipped_slot,
             fingerprint
         );
-        items!(weapons, Weapon, |w: crate::WeaponItem| WeaponObservation {
-            weapon_id: Some(w.weapon_id),
-            rank: w.rank,
-            level: w.level,
-            ascension: w.ascension,
-            equipped_by: w.equipped_by,
-        });
+        items!(weapons, Weapon, |w: crate::WeaponItem| w.observation());
         if !choices.is_empty() {
             return Err(vec![error("answers", "Answer has no unclear match")]);
         }

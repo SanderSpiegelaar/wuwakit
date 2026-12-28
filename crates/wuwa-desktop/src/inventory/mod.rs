@@ -627,26 +627,8 @@ impl PendingItem {
 
     fn read(&self) -> Observation {
         match self {
-            Self::Echo(e) => Observation::Echo(EchoObservation {
-                echo_id: Some(e.echo_id),
-                sonata_id: e.sonata_id,
-                cost: e.cost,
-                rarity: e.rarity,
-                level: e.level,
-                main_stat: e.main_stat,
-                substats: e.substats.clone(),
-                equipped_by: e.equipped_by,
-                equipped_slot: e.equipped_slot,
-                locked: e.locked,
-                discarded: e.discarded,
-            }),
-            Self::Weapon(w) => Observation::Weapon(WeaponObservation {
-                weapon_id: Some(w.weapon_id),
-                level: w.level,
-                ascension: w.ascension,
-                rank: w.rank,
-                equipped_by: w.equipped_by,
-            }),
+            Self::Echo(e) => Observation::Echo(e.observation()),
+            Self::Weapon(w) => Observation::Weapon(w.observation()),
         }
     }
 }
