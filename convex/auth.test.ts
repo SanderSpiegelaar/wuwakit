@@ -53,6 +53,7 @@ function localEnv() {
 test("only complete providers are enabled and test utilities stay out of auth", async () => {
   localEnv();
   vi.stubEnv("DISCORD_CLIENT_ID", "id");
+  vi.stubEnv("DISCORD_CLIENT_SECRET", undefined);
   vi.stubEnv("GOOGLE_CLIENT_ID", "id");
   vi.stubEnv("GOOGLE_CLIENT_SECRET", "secret");
   await setup().run(async (ctx) => {
