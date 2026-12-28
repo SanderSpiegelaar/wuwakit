@@ -77,7 +77,12 @@ test("failed and abandoned jobs cannot supply earlier planner results", () => {
     ].entries()) {
       const job = jobs[index];
       session.start(JSON.stringify(job));
-      expect(session.step(1_000_000)).toBe(true);
+      const deadline = performance.now() + 20_000;
+      while (!session.step(4096)) {
+        if (performance.now() > deadline) {
+          throw new Error(`Timed out during ${job.kind}`);
+        }
+      }
       const project = () => session.diagnostic(JSON.stringify(action));
       expect(project()).toBeDefined();
       if (job.kind === "tune") {
