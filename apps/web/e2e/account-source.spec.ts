@@ -1,11 +1,10 @@
-import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import type { BrowserContext, Page } from "@playwright/test";
 import { api } from "../../../convex/_generated/api";
 import requests from "../../../crates/wuwa-wasm/tests/parity/requests.json" with {
   type: "json",
 };
-import { setup } from "./account-backend";
+import { publishBundle, setup } from "./account-backend";
 import { expect, test } from "./fixtures";
 
 const instanceId = "01111111-2222-4333-8444-555555555555";
@@ -23,22 +22,7 @@ async function signedOut(context: BrowserContext, baseURL?: string) {
     new URL("../../../tests/golden/bundle/valid.json", import.meta.url)
   );
   const url = "https://assets.example/account.json";
-  await user.run((ctx) =>
-    ctx.db.insert("gameVersions", {
-      version: local.patch,
-      isActive: true,
-      releasedAt: 1,
-      gameDataUrl: url,
-      gameDataHash: createHash("sha256").update(body).digest("hex"),
-    })
-  );
-  await context.route(url, (route) =>
-    route.fulfill({
-      body,
-      contentType: "application/json",
-      headers: { "access-control-allow-origin": "*" },
-    })
-  );
+  await publishBundle(user, context, url, body, local.patch);
   const session = "**/api/auth/get-session*";
   await context.route(session, (route) =>
     route.fulfill({ body: "null", contentType: "application/json" })

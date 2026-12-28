@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import {
@@ -16,7 +16,7 @@ import requests from "../../../crates/wuwa-wasm/tests/parity/requests.json" with
   type: "json",
 };
 import type { GameDataBundle } from "../../../packages/shared-types/src/generated/GameDataBundle";
-import { setup } from "./account-backend";
+import { publishBundle, setup } from "./account-backend";
 import { expect, test } from "./fixtures";
 import { distinctEchoes } from "./support/echoes";
 
@@ -51,22 +51,7 @@ async function open(
   const context = page.context();
   const { user } = await setup(context, baseURL);
   const url = "https://assets.example/build.json";
-  await user.run((ctx) =>
-    ctx.db.insert("gameVersions", {
-      version: "4.0.0-1",
-      isActive: true,
-      releasedAt: 1,
-      gameDataUrl: url,
-      gameDataHash: createHash("sha256").update(body).digest("hex"),
-    })
-  );
-  await page.route(url, (route) =>
-    route.fulfill({
-      body,
-      contentType: "application/json",
-      headers: { "access-control-allow-origin": "*" },
-    })
-  );
+  await publishBundle(user, page, url, body, "4.0.0-1");
   await page.route("**/api/auth/get-session*", (route) =>
     route.fulfill({ body: "null", contentType: "application/json" })
   );

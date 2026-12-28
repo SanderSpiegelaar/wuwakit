@@ -1,7 +1,8 @@
 import { strictEqual } from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import * as adapter from "@convex-dev/better-auth/adapter";
-import type { BrowserContext } from "@playwright/test";
+import type { BrowserContext, Page } from "@playwright/test";
 import { makeFunctionReference } from "convex/server";
 import type { Value } from "convex/values";
 import { convexTest } from "convex-test";
@@ -175,4 +176,29 @@ export async function setup(context: BrowserContext, baseURL?: string) {
       return current;
     },
   };
+}
+
+export async function publishBundle(
+  user: Awaited<ReturnType<typeof setup>>["user"],
+  target: BrowserContext | Page,
+  url: string,
+  body: string | Buffer,
+  version: string
+) {
+  await user.run((ctx) =>
+    ctx.db.insert("gameVersions", {
+      version,
+      isActive: true,
+      releasedAt: 1,
+      gameDataUrl: url,
+      gameDataHash: createHash("sha256").update(body).digest("hex"),
+    })
+  );
+  await target.route(url, (route) =>
+    route.fulfill({
+      body,
+      contentType: "application/json",
+      headers: { "access-control-allow-origin": "*" },
+    })
+  );
 }

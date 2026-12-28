@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import {
   initSync,
@@ -13,7 +12,7 @@ import expected from "../../../crates/wuwa-wasm/tests/parity/expected.json" with
 import requests from "../../../crates/wuwa-wasm/tests/parity/requests.json" with {
   type: "json",
 };
-import { setup } from "./account-backend";
+import { publishBundle, setup } from "./account-backend";
 import { expect, test } from "./fixtures";
 import { distinctEchoes } from "./support/echoes";
 
@@ -35,22 +34,7 @@ test("the worker matches native squad DPS and stays interactive during search", 
   const body = parity_bundle();
   const url = "https://assets.example/parity.json";
   const { user } = await setup(context, baseURL);
-  await user.run((ctx) =>
-    ctx.db.insert("gameVersions", {
-      version: "4.0.0-1",
-      isActive: true,
-      releasedAt: 1,
-      gameDataUrl: url,
-      gameDataHash: createHash("sha256").update(body).digest("hex"),
-    })
-  );
-  await page.route(url, (route) =>
-    route.fulfill({
-      body,
-      contentType: "application/json",
-      headers: { "access-control-allow-origin": "*" },
-    })
-  );
+  await publishBundle(user, page, url, body, "4.0.0-1");
   const wasm = page.waitForResponse(wasmAsset);
   await page.goto("/");
   const fixture = page.getByLabel("Solver fixture");
