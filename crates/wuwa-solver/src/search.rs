@@ -12,8 +12,9 @@ use wuwakit_formulas::{
     stats::{BuildStats, Stats},
 };
 use wuwakit_schema::{
-    BuildResult, CurrentBuild, EquipmentOwner, GameDataBundle, Loadout, SnapshotRecord, SolverEcho,
-    SolverResonator, SolverSnapshot, SolverWeapon,
+    BuildResult, CurrentBuild, EquipmentOwner, GameDataBundle, Loadout, ResonatorDamage,
+    ScenarioResult, SkillDamage, SnapshotRecord, SolverEcho, SolverResonator, SolverSnapshot,
+    SolverWeapon,
     StatKey::*,
     UnknownField, ValidationCode, ValidationError,
     bundle::{combat_constants::Enemy, resonator_defaults::ResonatorDefault},
@@ -460,6 +461,8 @@ pub struct BuildSheet {
     pub score: f64,
     pub er_shortfall: bool,
     pub crit_shortfall: bool,
+    pub skills: Vec<SkillDamage>,
+    pub resonators: Vec<ResonatorDamage>,
 }
 
 pub struct Comparison {
@@ -479,13 +482,15 @@ pub fn compare<'a>(
     let id = winner.resonator_id();
     let mut scorer = Run::new(bundle, snapshot, id, request)?.scorer;
     let mut describe = |build| {
-        let (build, score) = scorer.evaluate(build)?;
+        let (build, result) = scorer.detail(build)?;
         let stats = sheet(&build)?;
         Ok::<_, ScoreError>(BuildSheet {
             er_shortfall: !meets_floor(stats[EnergyRegen], scorer.constraints.er),
             crit_shortfall: !meets_floor(stats[CritRate], scorer.constraints.crit),
             stats,
-            score,
+            score: result.score,
+            skills: result.skills,
+            resonators: result.resonators,
         })
     };
     Ok(Comparison {
@@ -529,6 +534,13 @@ impl<'a> Scorer<'a> {
         let score = self.plan.score(&self.team);
         let build = self.team.pop().expect("candidate");
         Ok((build, score?))
+    }
+
+    fn detail(&mut self, build: Build<'a>) -> Result<(Build<'a>, ScenarioResult), ScoreError> {
+        self.team.push(build);
+        let result = self.plan.evaluate(&self.team);
+        let build = self.team.pop().expect("candidate");
+        Ok((build, result?))
     }
 
     fn visit(

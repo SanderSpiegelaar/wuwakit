@@ -20,6 +20,7 @@ import type { GameDataBundle } from "../../../../../../packages/shared-types/src
 import type { Loadout } from "../../../../../../packages/shared-types/src/generated/Loadout";
 import type { SolverRequest } from "../../../../../../packages/shared-types/src/generated/SolverRequest";
 import type { WeaponItem } from "../../../../../../packages/shared-types/src/generated/WeaponItem";
+import { DamageTable, RollQuality } from "./sections";
 import { resonatorName, Swaps } from "./swaps";
 
 type Search = Extract<SolverRequest, { kind: "search" }>;
@@ -474,7 +475,7 @@ export function Results({
       true
     );
   }
-  const { current, proposed, missing, bottlenecks, gaps } = comparison;
+  const { current, proposed, missing, bottlenecks, gaps, rolls } = comparison;
   const scenario = bundle.scenarios.find((s) => s.id === request.scenario);
   const now = support ? current?.score : result.current?.currentDps;
   const next = support ? proposed.score : result.proposedDps;
@@ -565,6 +566,13 @@ export function Results({
               : "We checked every combination allowed by your settings."}
           </p>
         </DetailRow>
+        <RollQuality bundle={bundle} rolls={rolls} />
+        <DamageTable
+          bundle={bundle}
+          current={current}
+          proposed={proposed}
+          support={support}
+        />
       </div>
     </PageGrid>
   );

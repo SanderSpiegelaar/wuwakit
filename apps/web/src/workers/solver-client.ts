@@ -7,10 +7,13 @@ import type { AccountExport } from "../../../../packages/shared-types/src/genera
 import type { Bottleneck } from "../../../../packages/shared-types/src/generated/Bottleneck";
 import type { BuildResult } from "../../../../packages/shared-types/src/generated/BuildResult";
 import type { ConveneState } from "../../../../packages/shared-types/src/generated/ConveneState";
+import type { EchoRolls } from "../../../../packages/shared-types/src/generated/EchoRolls";
 import type { GameDataBundle } from "../../../../packages/shared-types/src/generated/GameDataBundle";
 import type { ImportPlan } from "../../../../packages/shared-types/src/generated/ImportPlan";
 import type { MultiTeamResult } from "../../../../packages/shared-types/src/generated/MultiTeamResult";
+import type { ResonatorDamage } from "../../../../packages/shared-types/src/generated/ResonatorDamage";
 import type { ScenarioResult } from "../../../../packages/shared-types/src/generated/ScenarioResult";
+import type { SkillDamage } from "../../../../packages/shared-types/src/generated/SkillDamage";
 import type { SolverRequest } from "../../../../packages/shared-types/src/generated/SolverRequest";
 import type { TuningOdds } from "../../../../packages/shared-types/src/generated/TuningOdds";
 import type { TuningOddsRequest } from "../../../../packages/shared-types/src/generated/TuningOddsRequest";
@@ -29,7 +32,9 @@ export interface BuildSheet {
   energyRegen: number;
   erShortfall: boolean;
   hp: number;
+  resonators: ResonatorDamage[];
   score: number;
+  skills: SkillDamage[];
 }
 
 export interface Input<R extends SolverRequest | null = SolverRequest | null> {
@@ -65,6 +70,7 @@ export type Solution<R extends SolverRequest | null = SolverRequest | null> =
           proposed: BuildSheet;
           missing: number[];
           gaps: UnknownField[];
+          rolls: EchoRolls[];
         };
         result: Results[R["kind"]];
       }

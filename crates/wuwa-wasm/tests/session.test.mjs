@@ -197,6 +197,15 @@ test("cancel and reuse one snapshot for search, evaluation and advice", () => {
       null,
       null,
     ]);
+    const comparison = session.comparison(search, JSON.stringify(loadout));
+    assert.equal(comparison.current, null);
+    assert.equal(comparison.rolls.length, 1);
+    assert.equal(comparison.rolls[0].instanceId, instanceId);
+    assert.equal(comparison.rolls[0].rolls.length, 4);
+    assert.deepEqual(comparison.rolls[0].rolls[0].tier, {
+      position: 1,
+      total: 2,
+    });
     session.start(
       JSON.stringify({
         kind: "evaluate",

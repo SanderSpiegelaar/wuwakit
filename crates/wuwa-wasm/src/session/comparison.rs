@@ -1,6 +1,11 @@
 use super::*;
-use wuwakit_schema::StatKey::*;
-use wuwakit_solver::search::{BuildSheet, compare};
+use wuwakit_schema::{
+    EchoRollQuality, EchoRolls, ResonatorDamage, RollTier, SkillDamage, StatKey::*,
+};
+use wuwakit_solver::{
+    search::{BuildSheet, compare},
+    tuning::roll_quality,
+};
 
 #[derive(serde::Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -14,6 +19,8 @@ struct Sheet {
     score: f64,
     er_shortfall: bool,
     crit_shortfall: bool,
+    skills: Vec<SkillDamage>,
+    resonators: Vec<ResonatorDamage>,
 }
 
 fn sheet(build: BuildSheet) -> Sheet {
@@ -27,7 +34,41 @@ fn sheet(build: BuildSheet) -> Sheet {
         score: build.score,
         er_shortfall: build.er_shortfall,
         crit_shortfall: build.crit_shortfall,
+        skills: build.skills,
+        resonators: build.resonators,
     }
+}
+
+fn echo_rolls(
+    bundle: &wuwakit_schema::GameDataBundle,
+    snapshot: &wuwakit_schema::SolverSnapshot,
+    loadout: &Loadout,
+) -> Vec<EchoRolls> {
+    loadout
+        .echo_instance_ids
+        .iter()
+        .flatten()
+        .filter_map(|id| {
+            let echo = snapshot
+                .echoes
+                .iter()
+                .find(|echo| echo.instance_id == *id)?;
+            Some(EchoRolls {
+                instance_id: echo.instance_id,
+                echo_id: echo.echo_id,
+                rolls: echo
+                    .substats
+                    .iter()
+                    .map(|roll| EchoRollQuality {
+                        key: roll.key,
+                        value: roll.value,
+                        tier: roll_quality(&bundle.echo_tables, echo.rarity, *roll)
+                            .map(|(position, total)| RollTier { position, total }),
+                    })
+                    .collect(),
+            })
+        })
+        .collect()
 }
 
 #[derive(serde::Serialize)]
@@ -36,6 +77,7 @@ struct Comparison {
     proposed: Sheet,
     missing: Vec<u32>,
     gaps: Vec<wuwakit_schema::UnknownField>,
+    rolls: Vec<EchoRolls>,
 }
 
 #[wasm_bindgen]
@@ -63,11 +105,13 @@ impl Session {
             input.build(&loadout)?,
         )
         .map_err(score)?;
+        let rolls = echo_rolls(&input.bundle, &input.snapshot, &loadout);
         output(&Comparison {
             current: info.current.map(sheet),
             proposed: sheet(info.proposed),
             missing: info.missing_teammates,
             gaps: info.unknown_fields,
+            rolls,
         })
     }
 }
