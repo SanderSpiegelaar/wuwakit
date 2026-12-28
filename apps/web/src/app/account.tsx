@@ -4,24 +4,31 @@ import { ConvexBetterAuthProvider } from "@convex-dev/better-auth/react";
 import { Button, buttonVariants } from "@workspace/ui/components/button";
 import { Authenticated, ConvexReactClient } from "convex/react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { authClient, useAuthAction } from "@/lib/auth-client";
+import { signInHref } from "@/lib/sign-in-link";
+
+function SignInLinkButton({ href }: { href: string }) {
+  return (
+    <Link className={buttonVariants({ variant: "outline" })} href={href}>
+      Sign in
+    </Link>
+  );
+}
+
+function SignInLinkTarget({ path }: { path: string }) {
+  const search = useSearchParams().toString();
+  return <SignInLinkButton href={signInHref(path, search)} />;
+}
 
 export function SignInLink() {
   const path = usePathname();
   return (
-    <Link
-      className={buttonVariants({ variant: "outline" })}
-      href={
-        path === "/sign-in"
-          ? path
-          : `/sign-in?returnTo=${encodeURIComponent(path)}`
-      }
-    >
-      Sign in
-    </Link>
+    <Suspense fallback={<SignInLinkButton href={signInHref(path)} />}>
+      <SignInLinkTarget path={path} />
+    </Suspense>
   );
 }
 

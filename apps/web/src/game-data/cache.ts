@@ -6,7 +6,7 @@ export interface Patch {
 interface Index {
   current?: Patch;
   previous?: Patch;
-  wanted?: string;
+  wanted?: Patch;
 }
 
 // Issue all requests inside the transaction, including reads of the index shared by tabs.
@@ -24,6 +24,11 @@ function transaction<T>(
     };
     open.onsuccess = () => {
       const db = open.result;
+      if (!db.objectStoreNames.contains("bundles")) {
+        db.close();
+        reject(new Error("Cache unavailable"));
+        return;
+      }
       const tx = db.transaction("bundles", mode);
       db.close();
       const store = tx.objectStore("bundles");
@@ -61,7 +66,7 @@ export function want(patch: Patch) {
         // The same bytes can be published again under a new version.
         current: known ? patch : current,
         previous: stored ? current : previous,
-        wanted: patch.hash,
+        wanted: patch,
       },
       "index"
     );
@@ -71,7 +76,10 @@ export function want(patch: Patch) {
 
 export function save(patch: Patch, bytes: ArrayBuffer) {
   return transaction("readwrite", (store, index) => {
-    if (index.wanted !== patch.hash) {
+    if (
+      index.wanted?.hash !== patch.hash ||
+      index.wanted?.version !== patch.version
+    ) {
       return () => false;
     }
     const previous =
@@ -80,7 +88,7 @@ export function save(patch: Patch, bytes: ArrayBuffer) {
       store.delete(index.previous.hash);
     }
     store.put(bytes, patch.hash);
-    store.put({ current: patch, previous, wanted: patch.hash }, "index");
+    store.put({ current: patch, previous, wanted: patch }, "index");
     return () => true;
   });
 }

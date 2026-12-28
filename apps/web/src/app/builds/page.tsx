@@ -1,15 +1,13 @@
 "use client";
 
 import { Input } from "@workspace/ui/components/input";
-import { Effect } from "effect";
 import { parseAsString, useQueryStates } from "nuqs";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
-import { Suspense, use, useEffect, useMemo, useState } from "react";
+import { Suspense, use, useMemo, useState } from "react";
 import { AccountView, useAccount } from "@/account";
 import type { Patch } from "@/game-data/cache";
 import { ActivePatch } from "@/game-data/status";
-import { runtime } from "@/lib/runtime";
-import { Solver } from "@/workers/solver-client";
+import { useBundle } from "@/game-data/use-bundle";
 import type { GameDataBundle } from "../../../../../packages/shared-types/src/generated/GameDataBundle";
 import { Results } from "./results";
 
@@ -221,25 +219,7 @@ function Controls({ bundle, patch }: { bundle: GameDataBundle; patch: Patch }) {
 
 function BuildData({ patch }: { patch: Patch }) {
   const { loading, records } = useAccount();
-  const [bundle, setBundle] = useState<GameDataBundle | null>();
-  useEffect(() => {
-    let closed = false;
-    runtime
-      .runPromise(Effect.flatMap(Solver, (solver) => solver.bundle(patch)))
-      .then((value) => {
-        if (!closed) {
-          setBundle(value);
-        }
-      })
-      .catch(() => {
-        if (!closed) {
-          setBundle(null);
-        }
-      });
-    return () => {
-      closed = true;
-    };
-  }, [patch]);
+  const bundle = useBundle(patch);
   if (bundle === null) {
     return <p role="alert">Game data unavailable. Reload to try again.</p>;
   }

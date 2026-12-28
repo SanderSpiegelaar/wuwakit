@@ -16,7 +16,6 @@ import {
   Suspense,
   use,
   useCallback,
-  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -24,12 +23,11 @@ import {
 } from "react";
 import { AccountView, useAccount } from "@/account";
 import { useAllPages } from "@/account/pages";
-import { readCache } from "@/game-data/cache";
 import { ActivePatch } from "@/game-data/status";
+import { useBundle } from "@/game-data/use-bundle";
 import { api } from "../../../../../convex/_generated/api";
 import type { EchoItem } from "../../../../../packages/shared-types/src/generated/EchoItem";
 import type { Entity } from "../../../../../packages/shared-types/src/generated/Entity";
-import type { GameDataBundle } from "../../../../../packages/shared-types/src/generated/GameDataBundle";
 import { EmptyState } from "../empty-state";
 import { useBag } from "./controls";
 import { catalog, flag, iconUrl, owner, stat, substats } from "./display";
@@ -96,32 +94,10 @@ function byId(rows: { id: number; entity: Entity }[]) {
   return new Map(rows.map(({ id, entity }) => [id, entity]));
 }
 
-// Names come from the stored bundle, so a local import requests no icons and needs no session.
+// Names come from the active bundle, so a local import requests no icons and needs no session.
 function LocalInventory({ data }: { data: EchoItem[] }) {
   const patch = use(ActivePatch);
-  const [entities, setEntities] = useState<GameDataBundle["entities"]>();
-  useEffect(() => {
-    let closed = false;
-    readCache().then(
-      (entries) => {
-        const bytes = entries.find(
-          (entry) => entry.patch.hash === patch?.hash
-        )?.bytes;
-        if (bytes && !closed) {
-          const bundle: GameDataBundle = JSON.parse(
-            new TextDecoder().decode(bytes)
-          );
-          setEntities(bundle.entities);
-        }
-      },
-      () => {
-        // Without a readable cache the catalog IDs stay visible.
-      }
-    );
-    return () => {
-      closed = true;
-    };
-  }, [patch]);
+  const entities = useBundle(patch)?.entities;
   const names = useMemo(
     () =>
       entities && {

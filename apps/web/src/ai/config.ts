@@ -72,15 +72,15 @@ export function saveConfig(value: ProviderConfig) {
 }
 
 // Another tab can clear the key or change its destination.
-export function subscribe(refresh: () => void) {
+export function subscribe(refresh: (source: "storage" | "restore") => void) {
   function changed(event: StorageEvent) {
     if (event.key === storageKey || event.key === null) {
-      refresh();
+      refresh("storage");
     }
   }
   function shown(event: PageTransitionEvent) {
     if (event.persisted) {
-      refresh();
+      refresh("restore");
     }
   }
   window.addEventListener("storage", changed);
