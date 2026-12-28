@@ -33,7 +33,7 @@ WuWaKit (`wuwakit.com`) is a local-first Wuthering Waves Account Optimizer & AI 
 
 ## Top-Level Verification Commands
 
-- Run `just verify-ci` once before a push on macOS. Allow about 2 minutes warm or 4–5 minutes with cold build caches on the 18-core Mac. It checks committed HEAD in disposable clones, so commit edits first. Docker runs Ubuntu 24.04 arm64 by default. `just verify-ci --skip-linux` explicitly omits Linux. Windows is compile-only. Keep individual recipes for targeted work.
+- Before a push, run only the targeted tests for your change. CI on our own runner does the full check once per wave. Run `just verify-ci` on the Mac only when that runner is unavailable or the user asks: it uses every core for 2–5 minutes. It checks committed HEAD in disposable clones, so commit edits first. Windows is compile-only. `just verify-ci --linux` adds Ubuntu 24.04 arm64 in Docker.
 - CI runs on our own Linux runner (`runs-on: zoomies`). It has three slots, so put `[skip ci]` in the head commit of intermediate pushes. Windows and macOS use paid GitHub minutes: run them once at the end of a wave with `gh workflow run ci.yml --ref main -f all-os=true`.
 
 - `just verify-rust` — rustfmt check + workspace Clippy (`-D warnings`) + `cargo nextest run`
