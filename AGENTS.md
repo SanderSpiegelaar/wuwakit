@@ -33,8 +33,8 @@ WuWaKit (`wuwakit.com`) is a local-first Wuthering Waves Account Optimizer & AI 
 
 ## Top-Level Verification Commands
 
-- Before a push, run only the targeted tests for your change. CI on our own runner does the full check once per wave. Run `just verify-ci` on the Mac only when that runner is unavailable or the user asks: it uses every core for 2–5 minutes. It checks committed HEAD in disposable clones, so commit edits first. Windows is compile-only. `just verify-ci --linux` adds Ubuntu 24.04 arm64 in Docker.
-- CI runs on our own Linux runner (`runs-on: zoomies`). It has three slots, so put `[skip ci]` in the head commit of intermediate pushes. Windows and macOS use paid GitHub minutes: run them once at the end of a wave with `gh workflow run ci.yml --ref main -f all-os=true`.
+- Before a push, run only the targeted tests for your change. CI does the full check once per wave. Run `just verify-ci` on the Mac only when CI is unavailable or the user asks: it uses every core for 2–5 minutes. It checks committed HEAD in disposable clones, so commit edits first. Windows is compile-only. `just verify-ci --linux` adds Ubuntu 24.04 arm64 in Docker.
+- CI runs on GitHub's Linux, Windows and macOS runners, which are free for this public repository. Never add a self-hosted runner: a fork's pull request could run code on it. Put `[skip ci]` in the head commit of intermediate pushes. Start a run on a branch with `gh workflow run ci.yml --ref <branch>`.
 
 - `just verify-rust` — rustfmt check + workspace Clippy (`-D warnings`) + `cargo nextest run`
 - `just verify-schema` — Regenerate `ts-rs` bindings and check `packages/shared-types` diff

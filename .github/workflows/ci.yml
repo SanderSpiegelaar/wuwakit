@@ -5,36 +5,23 @@ on:
   push:
     branches: [ main ]
   workflow_dispatch:
-    inputs:
-      all-os:
-        description: Also test Windows and macOS on paid GitHub runners
-        type: boolean
-        default: false
 
 permissions:
   contents: read
 
-# A newer run of the same ref covers the older commits. A manual run without `all-os` checks
-# the same as a push, so the two share a group. A re-run may be of an older commit, so it gets its own.
+# A newer run of the same ref covers the older commits. A re-run may be of an older commit, so it gets its own group.
 concurrency:
-  group: ci-${{ github.ref }}-${{ inputs.all-os && 'all-os' || 'linux' }}${{ github.run_attempt > 1 && format('-{0}', github.run_id) || '' }}
+  group: ci-${{ github.ref }}${{ github.run_attempt > 1 && format('-{0}', github.run_id) || '' }}
   cancel-in-progress: true
 
-# `zoomies` is our own Linux runner. Its image has no Rust, so jobs install the pinned rustup.
-# It downloads from GitHub at about 4 MB/s, so the web job leaves out the 120 MB of agent skills
-# in /.agents, which no check reads.
+# Leave room for GPUI and its test binaries.
 env:
-  # Leave room for GPUI and its test binaries.
   CARGO_PROFILE_DEV_DEBUG: "0"
-  # Tools count all eight cores of the host, but a job gets about two.
-  VITEST_MAX_WORKERS: "2"
-  RUSTUP_VERSION: 1.29.4
-  RUSTUP_SHA256: dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13
 
 jobs:
   changes:
     if: github.event_name == 'pull_request'
-    runs-on: zoomies
+    runs-on: ubuntu-24.04
     outputs:
       skip-rust: ${{ steps.diff.outputs.skip-rust }}
     steps:
@@ -60,32 +47,21 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(inputs.all-os && '["zoomies","windows-2025","macos-15"]' || '["zoomies"]') }}
+        os: [ ubuntu-24.04, windows-2025, macos-15 ]
     runs-on: ${{ matrix.os }}
     env:
       OCR_SHA256: b5f833dfc5d0eb71da397b4efa06ebeee9b431b690a47d6af40d77d8eabc557f
     steps:
-      # Not sparse: Git LFS cannot scan the partial clone a sparse checkout makes.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Install system libraries and rustup
-        if: runner.os == 'Linux'
-        # apt and rustup wait on different servers, so they run together.
+      - if: runner.os == 'Linux'
         run: |
-          (sudo apt-get update && sudo apt-get install -y pkg-config libfontconfig-dev \
-            libwayland-dev libx11-xcb-dev libxkbcommon-x11-dev) > "$RUNNER_TEMP/apt.log" 2>&1 &
-          curl -fsSL --retry 3 -o "$RUNNER_TEMP/rustup-init" \
-            "https://static.rust-lang.org/rustup/archive/$RUSTUP_VERSION/x86_64-unknown-linux-gnu/rustup-init"
-          echo "$RUSTUP_SHA256  $RUNNER_TEMP/rustup-init" | sha256sum -c -
-          chmod +x "$RUNNER_TEMP/rustup-init"
-          "$RUNNER_TEMP/rustup-init" -y --no-modify-path --default-toolchain none --profile minimal
-          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
-          "$HOME/.cargo/bin/rustup" toolchain install
-          wait $! || { cat "$RUNNER_TEMP/apt.log"; exit 1; }
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libfontconfig-dev libwayland-dev libx11-xcb-dev libxkbcommon-x11-dev
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          # A pull request restores main's cache. Uploading its own copy takes minutes here.
+          # A pull request restores main's cache.
           save-if: ${{ github.event_name != 'pull_request' }}
       - uses: taiki-e/install-action@fa9a24974447b01f323a039fb99616ba813a2037 # v2.91.10
         with:
@@ -138,28 +114,14 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   web:
-    runs-on: zoomies
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          sparse-checkout-cone-mode: false
-          sparse-checkout: |
-            /*
-            !/.agents/
-      - name: Install rustup
-        if: runner.os == 'Linux'
-        run: |
-          curl -fsSL --retry 3 -o "$RUNNER_TEMP/rustup-init" \
-            "https://static.rust-lang.org/rustup/archive/$RUSTUP_VERSION/x86_64-unknown-linux-gnu/rustup-init"
-          echo "$RUSTUP_SHA256  $RUNNER_TEMP/rustup-init" | sha256sum -c -
-          chmod +x "$RUNNER_TEMP/rustup-init"
-          "$RUNNER_TEMP/rustup-init" -y --no-modify-path --default-toolchain none --profile minimal
-          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
-          "$HOME/.cargo/bin/rustup" toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          # A pull request restores main's cache. Uploading its own copy takes minutes here.
+          # A pull request restores main's cache.
           save-if: ${{ github.event_name != 'pull_request' }}
       - uses: taiki-e/install-action@fa9a24974447b01f323a039fb99616ba813a2037 # v2.91.10
         with:
@@ -167,9 +129,6 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: package.json
-          # Restoring the 75 MB cached copy from GitHub took 22 seconds on this runner.
-          no-cache: true
-      # No package cache: restoring its 468 MB from GitHub took 162 seconds on this runner.
       - name: Verify schema while packages install
         run: |
           bun install --frozen-lockfile > "$RUNNER_TEMP/bun.log" 2>&1 &
@@ -188,7 +147,7 @@ jobs:
   required:
     needs: [ changes, rust, web ]
     if: always()
-    runs-on: zoomies
+    runs-on: ubuntu-24.04
     steps:
       - run: |
           test "${{ needs.changes.result }}" = "${{ github.event_name == 'pull_request' && 'success' || 'skipped' }}"

@@ -2,7 +2,7 @@
 
 ## CI
 
-Require the `required` check from [CI](../.github/workflows/ci.yml) in branch protection. All jobs run on our own Linux runner, which [Zoomies](https://zoomies.sh) starts for the `zoomies` label. Every pull request runs schema, web and browser checks. Rust inputs also trigger the Rust and vision checks. Pushes to `main` run all of these. Windows and macOS need paid GitHub runners, so only a manual run with `all-os` adds them: `gh workflow run ci.yml --ref main -f all-os=true`. A new run cancels the previous one for the same branch or pull request. Runs with `all-os` only cancel each other. A re-run cancels nothing.
+Require the `required` check from [CI](../.github/workflows/ci.yml) in branch protection. All jobs run on GitHub's runners, which are free for this public repository. Every pull request runs schema, web and browser checks. Rust inputs also trigger the Rust and vision checks on Linux, Windows and macOS. Pushes to `main` run all of these. Start a run on another branch with `gh workflow run ci.yml --ref <branch>`. A new run cancels the previous one for the same branch or pull request. A re-run cancels nothing.
 
 CI uses the committed Convex bindings and test-provided configuration. It needs no deployment, login or local environment file. Vision tests validate labels and report LFS pointers as missing media. Full image decoding requires a local LFS checkout.
 
