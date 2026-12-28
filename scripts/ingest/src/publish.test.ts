@@ -356,6 +356,22 @@ test("rejects missing dist, edited report and changed bytes of the same size", a
   await expect(run()).rejects.toThrow("Dist does not match");
 });
 
+test("rejects bundles above 64 MiB but allows exactly 64 MiB", async () => {
+  const limit = 64 * 1024 * 1024;
+  const run = () => Effect.runPromise(snapshot(patch.version, false));
+  const oversized = Buffer.alloc(limit + 1);
+  read
+    .mockResolvedValueOnce(oversized)
+    .mockResolvedValueOnce(Buffer.alloc(0))
+    .mockResolvedValueOnce(Buffer.alloc(0));
+  await expect(run()).rejects.toThrow("64 MiB");
+  read
+    .mockResolvedValueOnce(oversized.subarray(0, limit))
+    .mockResolvedValueOnce(Buffer.alloc(0))
+    .mockResolvedValueOnce(Buffer.alloc(0));
+  await expect(run()).rejects.toThrow("Changed dry-run report");
+});
+
 test.each([
   ["--prod"],
   ["--prod", "--confirm-production=4.0.1-9"],

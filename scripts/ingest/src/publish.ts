@@ -4,7 +4,12 @@ import { Data, Effect, Schema } from "effect";
 import type { GameDataBundle } from "../../../packages/shared-types/src/generated/GameDataBundle";
 import patch from "../patch.json";
 import sources from "../sources.json";
-import { bundleSources, checkRows, validate } from "./bundle-check";
+import {
+  bundleSources,
+  checkRows,
+  maxBundleBytes,
+  validate,
+} from "./bundle-check";
 
 export class PublishError extends Data.TaggedError("PublishError")<{
   message: string;
@@ -186,6 +191,9 @@ export const snapshot = Effect.fnUntraced(function* (
       ),
     catch: () => fail("Missing dist files. Run ingest:dry-run"),
   });
+  if (bytes && bytes.length > maxBundleBytes) {
+    return yield* fail("Bundle exceeds 64 MiB");
+  }
   if (
     !(bytes && reportBytes && checksum) ||
     sha256(reportBytes) !== checksum.toString()

@@ -76,6 +76,8 @@ const decodeRows = Schema.decodeUnknownEffect(
 const leak =
   /(?:[a-z][a-z\d+.-]*:\/\/|www\.|github(?:usercontent)?\.com|WutheringWaves_Data|WW_Asset_Webp|wuthering-waves-(?:optimizer|assets)|wuwa-character-build-db|wuwa_api|WutheringData)/iu;
 
+export const maxBundleBytes = 64 * 1024 * 1024;
+
 export const bundleSources = (bundle: GameDataBundle) => [
   ...bundle.echoTables.substats.flatMap((t) => (t.odds ? [t.odds.source] : [])),
   ...bundle.yields.flatMap((y) => y.drops.map((d) => d.source)),
