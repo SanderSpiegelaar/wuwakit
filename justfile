@@ -33,8 +33,9 @@ verify-e2e: verify-wasm
     bun run --cwd apps/web e2e
 
 # Replay golden stills with overlays. Set OCR_MODEL to include the model-backed tests.
-verify-vision:
-    cargo nextest run --locked -p wuwakit-vision --features debug-artifacts --success-output immediate {{if env("OCR_MODEL", "") != "" { "--run-ignored all" } else { "" }}}
+# Builds the whole workspace so that it reuses the verify-rust build.
+verify-vision $VISION_DEBUG="1":
+    cargo nextest run --locked --workspace -E 'package(wuwakit-vision)' --success-output immediate {{if env("OCR_MODEL", "") != "" { "--run-ignored all" } else { "" }}}
 
 # Lint, typecheck, and test Next.js + Convex
 verify-web: verify-wasm

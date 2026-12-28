@@ -90,7 +90,9 @@ jobs:
         shell: bash
         run: echo "OCR_MODEL=$RUNNER_TEMP/en-pp-ocrv5.onnx" >> "$GITHUB_ENV"
       - name: Verify or download PP-OCRv5
-        run: cargo run --locked -p wuwakit-vision --example prepare_ocr
+        shell: bash
+        # verify-rust built this example. `cargo run -p` would rebuild it with other features.
+        run: target/debug/examples/prepare_ocr
       - name: Replay golden stills and OCR rows
         run: just verify-vision
       - if: failure()

@@ -5,10 +5,6 @@ edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 
-[features]
-# Writes annotated frames to target/vision-debug for `just verify-vision`.
-debug-artifacts = []
-
 [lints]
 workspace = true
 

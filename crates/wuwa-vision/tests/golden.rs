@@ -158,7 +158,6 @@ fn decode(reader: BufReader<fs::File>) -> Result<Frame> {
     )?)
 }
 
-#[cfg(feature = "debug-artifacts")]
 fn annotate(path: &Path, frame: &Frame, screen: &wuwakit_vision::screen::Screen) -> Result<()> {
     let (width, height) = frame.size();
     let mut rgb = frame.rgb8().into_owned();
@@ -217,6 +216,8 @@ fn replay() -> Result<()> {
         files(&heavy, ".expected.json", &mut paths)?;
     }
     paths.sort();
+    // `just verify-vision` sets this to require the stills and write annotated frames.
+    let debug = std::env::var_os("VISION_DEBUG").is_some();
     let mut passed = 0;
     let mut pending = 0;
     let mut missing = 0;
@@ -254,9 +255,8 @@ fn replay() -> Result<()> {
             png.display()
         );
         let Some(reader) = media(&png)? else {
-            #[cfg(feature = "debug-artifacts")]
             assert!(
-                !png.starts_with(&golden),
+                !debug || !png.starts_with(&golden),
                 "{} is a Git LFS pointer. Run git lfs pull",
                 png.display()
             );
@@ -266,14 +266,15 @@ fn replay() -> Result<()> {
         };
         let frame = decode(reader).map_err(|e| format!("{}: {e}", png.display()))?;
         let recognized = wuwakit_vision::screen::classify(&frame);
-        #[cfg(feature = "debug-artifacts")]
-        annotate(
-            &root
-                .join("target/vision-debug")
-                .join(png.strip_prefix(&fixtures)?),
-            &frame,
-            &recognized,
-        )?;
+        if debug {
+            annotate(
+                &root
+                    .join("target/vision-debug")
+                    .join(png.strip_prefix(&fixtures)?),
+                &frame,
+                &recognized,
+            )?;
+        }
         if !png.starts_with(&golden) {
             pending += 1;
             continue;
