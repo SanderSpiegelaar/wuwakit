@@ -2,19 +2,27 @@
 
 import { Button, buttonVariants } from "@workspace/ui/components/button";
 import { Input } from "@workspace/ui/components/input";
+import {
+  AnswerPanel,
+  DetailRow,
+  PageGrid,
+} from "@workspace/ui/components/page-grid";
+import { cn } from "@workspace/ui/lib/utils";
 import { useAction } from "convex/react";
+import { TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { useAuthAction } from "@/lib/auth-client";
+import { authClient, useAuthAction } from "@/lib/auth-client";
 import { api } from "../../../../../convex/_generated/api";
 import { PersonalView } from "../account";
 import { useDeviceAction } from "../devices/use-device-action";
 
 function BrowserData() {
   return (
-    <p>
-      Your AI provider settings, including the API key, and an imported account
-      stay in this browser. Clear them on the{" "}
+    <DetailRow title="What stays">
+      Your PC keeps its local data. Copies may remain in database backups. Your
+      AI provider settings, including the API key, and an imported account stay
+      in this browser. Clear them on the{" "}
       <Link className="underline" href="/provider">
         AI provider
       </Link>{" "}
@@ -26,7 +34,7 @@ function BrowserData() {
       may still list WuWaKit as a connected app until you remove it there.
       WuWaKit clears their tokens when you sign in, and deleting your account
       removes any left from earlier sign-ins.
-    </p>
+    </DetailRow>
   );
 }
 
@@ -36,7 +44,6 @@ function Confirmation({ onDeleted }: { onDeleted: () => void }) {
   const { pending, error, run } = useDeviceAction();
   return (
     <form
-      className="mt-5 max-w-lg space-y-4"
       onSubmit={(event) => {
         event.preventDefault();
         if (!pending && confirmation === "DELETE") {
@@ -48,26 +55,18 @@ function Confirmation({ onDeleted }: { onDeleted: () => void }) {
         }
       }}
     >
-      <p>
-        This permanently deletes your WuWaKit login, signs you out on all
-        devices and disconnects your desktop. Your synced inventory, materials
-        and Convene history will be erased.
-      </p>
-      <p>
-        Your desktop keeps its local data. Copies in Convex backups expire on
-        their usual schedule.
-      </p>
-      <BrowserData />
-      <label className="block space-y-2">
-        <span>Type DELETE to confirm</span>
+      <h2 className="sr-only">Confirm deletion</h2>
+      <label className="mb-6 grid gap-2 font-semibold">
+        <span>Type DELETE to enable the delete button</span>
         <Input
           autoComplete="off"
           disabled={pending}
           onChange={(event) => setConfirmation(event.target.value)}
+          spellCheck={false}
           value={confirmation}
         />
       </label>
-      <div className="flex flex-wrap gap-2">
+      <div className="mb-8 flex flex-wrap gap-3 min-[701px]:mb-12 max-[701px]:[&>*]:w-full">
         <Button
           disabled={pending || confirmation !== "DELETE"}
           type="submit"
@@ -77,7 +76,7 @@ function Confirmation({ onDeleted }: { onDeleted: () => void }) {
         </Button>
         {!pending && (
           <Link
-            className={buttonVariants({ variant: "outline" })}
+            className={cn(buttonVariants({ variant: "outline" }))}
             href="/devices"
           >
             Cancel
@@ -85,6 +84,9 @@ function Confirmation({ onDeleted }: { onDeleted: () => void }) {
         )}
       </div>
       {!!error && <p role="alert">{error}</p>}
+      <div>
+        <BrowserData />
+      </div>
     </form>
   );
 }
@@ -92,34 +94,46 @@ function Confirmation({ onDeleted }: { onDeleted: () => void }) {
 export default function DeleteAccount() {
   const [deleted, setDeleted] = useState(false);
   const { signOut, status } = useAuthAction();
-  if (deleted) {
-    return (
-      <div className="space-y-3" role="status">
-        <h1 className="text-2xl font-semibold tracking-tight">
-          Account deleted
-        </h1>
-        <p>
-          Your login and synced data are gone. Your desktop still has its local
-          data.
-        </p>
-        <BrowserData />
-        {status === "failed" && (
-          <Button onClick={signOut}>Retry sign-out</Button>
-        )}
-      </div>
-    );
-  }
+  const { data } = authClient.useSession();
   return (
-    <>
-      <h1 className="text-2xl font-semibold tracking-tight">Delete account</h1>
-      <PersonalView>
-        <Confirmation
-          onDeleted={() => {
-            setDeleted(true);
-            signOut();
-          }}
-        />
-      </PersonalView>
-    </>
+    <PageGrid
+      answer={
+        <AnswerPanel className="wrap-anywhere">
+          {!deleted && data && (
+            <div className="mb-5 flex items-center gap-4">
+              <TriangleAlert aria-hidden className="size-7 shrink-0" />
+              Signed in as {data.user.name || data.user.email}
+            </div>
+          )}
+          <h1>{deleted ? "Account deleted" : "Delete your account?"}</h1>
+          <p className="text-muted-foreground" role="status">
+            {deleted
+              ? "Your login and synced data are gone. Your PC still has its local data."
+              : "This erases your login, synced gear, materials and Convene history. It signs you out everywhere and disconnects your PC. You cannot undo this."}
+          </p>
+        </AnswerPanel>
+      }
+    >
+      {deleted ? (
+        <>
+          <BrowserData />
+          {status === "pending" && <p role="status">Signing out…</p>}
+          {status === "failed" && (
+            <Button className="mt-6" onClick={signOut}>
+              Retry sign-out
+            </Button>
+          )}
+        </>
+      ) : (
+        <PersonalView>
+          <Confirmation
+            onDeleted={() => {
+              setDeleted(true);
+              signOut();
+            }}
+          />
+        </PersonalView>
+      )}
+    </PageGrid>
   );
 }
