@@ -179,7 +179,7 @@ test("pool history follows coverage and confirmed banners", async ({
   ).toContainText("Unknown");
   const pool = main.getByRole("combobox", { name: "Convene banner" });
   await pool.press("w");
-  await expect(main).toContainText("desktop app");
+  await expect(main).toContainText("No history has synced for this banner.");
   await expect(main.getByText("Jiyan")).toHaveCount(0);
   await user.run(async (ctx) => {
     const userId = await requireUserId(ctx);

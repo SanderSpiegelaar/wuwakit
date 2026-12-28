@@ -18,13 +18,13 @@ import {
 } from "@workspace/ui/components/page-grid";
 import { Select } from "@workspace/ui/components/select";
 import { ChevronDown, GripVertical } from "lucide-react";
-import Image from "next/image";
 import { parseAsString, useQueryStates } from "nuqs";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 import type { ReactNode } from "react";
-import { Suspense, use, useState } from "react";
+import { Suspense, use, useRef, useState } from "react";
 import { AccountView, useAccount } from "@/account";
 import { iconUrl } from "@/app/echoes/display";
+import { GameIcon } from "@/app/game-icon";
 import type { Patch } from "@/game-data/cache";
 import { ActivePatch } from "@/game-data/status";
 import { useBundle } from "@/game-data/use-bundle";
@@ -71,6 +71,7 @@ function Member({
   index,
   squads,
   move,
+  selectRef,
 }: {
   id: number;
   name: string;
@@ -78,9 +79,9 @@ function Member({
   index: number;
   squads: Squad[];
   move: (id: number, to: number) => void;
+  selectRef: (node: HTMLSelectElement | null) => void;
 }) {
   const { setNodeRef, listeners, transform } = useDraggable({ id });
-  const [failed, setFailed] = useState<string>();
   return (
     <div className="flex min-h-14 items-center gap-2 border-b">
       <span
@@ -98,19 +99,12 @@ function Member({
             : undefined
         }
       >
-        {icon && failed !== icon ? (
-          <Image
-            alt=""
-            className="pointer-events-none rounded-lg"
-            height={44}
-            onError={() => setFailed(icon)}
-            src={icon}
-            unoptimized
-            width={44}
-          />
-        ) : (
-          <GripVertical aria-hidden />
-        )}
+        <GameIcon
+          className="pointer-events-none rounded-lg"
+          fallback={<GripVertical aria-hidden />}
+          size={44}
+          src={icon}
+        />
       </span>
       <span className="min-w-0 font-medium">{name}</span>
       <label className="text-muted-foreground hover:text-primary relative ml-auto flex min-h-11 shrink-0 items-center gap-1 rounded-md px-2 text-sm focus-within:outline-2">
@@ -119,6 +113,7 @@ function Member({
           aria-label={`Move ${name} to`}
           className="absolute inset-0 size-full opacity-0"
           onChange={(event) => move(id, Number(event.target.value))}
+          ref={selectRef}
           value={index}
         >
           <option value={-1}>Unassigned</option>
@@ -157,6 +152,7 @@ function Board({
   save: (next: Squad[]) => void;
 }) {
   const [filter, setFilter] = useState("");
+  const focus = useRef<{ id: number; to: number } | null>(null);
   const { squads, ignored } = readPlan(
     raw,
     owned,
@@ -191,8 +187,20 @@ function Board({
         id={id}
         index={index}
         key={id}
-        move={move}
+        move={(selected, to) => {
+          focus.current = { id: selected, to };
+          if (to < 0) {
+            setFilter("");
+          }
+          move(selected, to);
+        }}
         name={owned.get(id) ?? `#${id}`}
+        selectRef={(node) => {
+          if (node && focus.current?.id === id && focus.current.to === index) {
+            focus.current = null;
+            node.focus();
+          }
+        }}
         squads={squads}
       />
     );
@@ -215,7 +223,10 @@ function Board({
     >
       <PageGrid
         answer={
-          <AnswerPanel aria-label="Squad planner" className="gap-5">
+          <AnswerPanel
+            aria-label="Squad planner"
+            className="gap-5 [@media(min-width:1101px)_and_(min-height:820px)]:static"
+          >
             <div>
               <h2 className="mb-3">Plan your squads</h2>
               <p className="text-muted-foreground">
@@ -322,7 +333,7 @@ function Board({
           )}
           <Group index={-1}>
             {matches.map((id) => member(id, -1))}
-            {!matches.length && (
+            {!!owned.size && !matches.length && (
               <p className="text-muted-foreground py-4">
                 {unassigned.length
                   ? "No matching Resonators."
@@ -347,7 +358,7 @@ function Board({
 }
 
 function Planner({ patch }: { patch: Patch }) {
-  const { loading, records } = useAccount();
+  const { loading, records, source } = useAccount();
   const bundle = useBundle(patch);
   const [params, update] = useQueryStates(query);
   const servers = bundle?.convene.servers ?? [];
@@ -370,7 +381,9 @@ function Planner({ patch }: { patch: Patch }) {
   const owned = new Map<number, string>();
   for (const { id, entity } of bundle.entities.resonators) {
     if (records.resonators.some((r) => r.resonatorId === id)) {
-      icons.set(id, iconUrl(bundleUrl, entity.assetKeys[0]));
+      if (source === "synced") {
+        icons.set(id, iconUrl(bundleUrl, entity.assetKeys[0]));
+      }
       owned.set(id, entity.names.en || `#${id}`);
     }
   }

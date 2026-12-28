@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { api } from "../../../convex/_generated/api";
 import account from "../../../crates/wuwa-wasm/tests/parity/account.json" with {
   type: "json",
 };
@@ -84,17 +85,23 @@ async function open(
       )
     );
   });
-  await page.route("**/api/auth/get-session*", (route) =>
-    route.fulfill({ body: "null", contentType: "application/json" })
-  );
+  if (!large) {
+    await page.route("**/api/auth/get-session*", (route) =>
+      route.fulfill({ body: "null", contentType: "application/json" })
+    );
+  }
   await page.clock.install({ time });
   await page.goto(url);
+  if (large) {
+    await page.getByRole("button", { name: "Imported on this device" }).click();
+  }
   await page.getByLabel("Import fixture").setInputFiles({
     name: "account.json",
     mimeType: "application/json",
     buffer: Buffer.from(JSON.stringify(imported)),
   });
   await expect(page.getByLabel("Move Augusta to")).toBeVisible();
+  return user;
 }
 
 function group(page: Page, index: number) {
@@ -242,7 +249,7 @@ test("find and move a Resonator in a large roster", async ({
       icons.push(request.url());
     }
   });
-  await open(page, baseURL, path, true, true);
+  const user = await open(page, baseURL, path, true, true);
   const search = page.getByRole("searchbox");
   await search.fill("test 2039");
   await expect(page.getByLabel(moveLabel)).toHaveCount(1);
@@ -253,6 +260,17 @@ test("find and move a Resonator in a large roster", async ({
   await page.keyboard.press("s");
   await expect(group(page, 1).getByLabel("Move Test 2039 to")).toBeFocused();
   await expect(page.getByText("No matching Resonators.")).toBeVisible();
+  await user.mutation(api.account.applyImport, {
+    reviewed: [],
+    echoes: [],
+    weapons: [],
+    resonators: [{ resonatorId: 2039 }],
+  });
+  await page.getByRole("button", { name: "My account" }).click();
+  await expect(page.locator('[data-drag="Test 2039"] img')).toHaveAttribute(
+    "src",
+    "https://assets.example/icons/test.svg"
+  );
 });
 
 test("editing a link before stages load preserves the shared stage", async ({

@@ -25,11 +25,13 @@ import type { ConveneState } from "../../../../../../packages/shared-types/src/g
 import type { Pool } from "../../../../../../packages/shared-types/src/generated/Pool";
 
 function Pity({
+  coverage,
   target,
   history,
   patch,
   pool,
 }: {
+  coverage: ConveneCoverage;
   target: HTMLDivElement;
   history: string;
   patch: Patch;
@@ -83,7 +85,10 @@ function Pity({
           </p>
           {!pityExact && (
             <p className="border-input mt-8 rounded-sm border-[1.5px] border-dashed px-3.5 py-2 text-[0.9375rem] font-medium">
-              Older pulls are missing. The exact count is unknown.
+              {coverage.lastImportOutcome === "in_progress" &&
+                "Import in progress. "}
+              {coverage.gapEndsAt !== undefined && "Older pulls are missing. "}
+              The exact count is unknown.
             </p>
           )}
         </div>,
@@ -139,6 +144,7 @@ function BannerPages({
   const { coverage, pulls, patch, pool } = history;
   return (
     <Pity
+      coverage={coverage}
       history={JSON.stringify({ coverage, pulls, banners: rows })}
       patch={patch}
       pool={pool}
@@ -249,7 +255,7 @@ function History({
             </DetailRow>
           ) : (
             <DetailRow title="Pull history" value="No pulls yet">
-              Import and sync this banner from the desktop app.
+              No history has synced for this banner.
             </DetailRow>
           )}
         </>
@@ -271,7 +277,7 @@ function NoPulls() {
         No pulls yet
       </p>
       <p className="text-muted-foreground mt-3">
-        Import and sync this banner from the desktop app.
+        No history has synced for this banner.
       </p>
     </>
   );

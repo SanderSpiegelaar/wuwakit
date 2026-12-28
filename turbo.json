@@ -1,5 +1,6 @@
 {
   "$schema": "https://turbo.build/schema.json",
+  "globalEnv": ["NEXT_PUBLIC_DESKTOP_PAIRING"],
   "globalDependencies": [
     "convex/**",
     "packages/*/src/**",

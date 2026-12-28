@@ -113,6 +113,8 @@ for (const same of [true, false]) {
       .click();
     await expect(page.locator("code")).toBeVisible();
     await page.keyboard.press("Escape");
+    await expect(page.locator("code")).toBeVisible();
+    await page.getByRole("button", { name: "Done" }).click();
     await expect(page.locator("code")).toHaveCount(0);
     expect(answers).toEqual([same]);
     expect(await user.query(api.devices.pairingState)).toMatchObject({

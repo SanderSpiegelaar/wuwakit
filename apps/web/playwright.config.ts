@@ -6,6 +6,10 @@ const baseURL = `http://127.0.0.1:${port}`;
 
 export default defineConfig({
   testDir: "./e2e",
+  testIgnore:
+    process.env.NEXT_PUBLIC_DESKTOP_PAIRING === "1"
+      ? "**/devices-default.spec.ts"
+      : "**/devices.spec.ts",
   use: { baseURL },
   // CI runners have few cores.
   ...(process.env.CI

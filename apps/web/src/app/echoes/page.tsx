@@ -395,7 +395,9 @@ function Viewport({
                     className="col-start-3 row-start-1 row-end-4 min-[701px]:col-start-4 min-[701px]:row-end-3"
                     id={`rolls-${index}`}
                   >
-                    <span className="sr-only">{substats(item.substats)}</span>
+                    <span className={item.substats ? "sr-only" : "text-sm"}>
+                      {substats(item.substats)}
+                    </span>
                     <Bars rolls={item.substats} />
                   </td>
                 </tr>
@@ -446,11 +448,11 @@ function EchoList() {
       <div ref={emptyState} tabIndex={-1}>
         <EmptyState icon={AudioLines} standalone title="No synced Echoes yet">
           <p>No Echoes to show</p>
-          Pair your desktop on the{" "}
+          Manage PC access on the{" "}
           <Link className="underline" href="/devices">
             Devices page
-          </Link>{" "}
-          to sync your Echoes.
+          </Link>
+          .
         </EmptyState>
       </div>
     );

@@ -1,9 +1,9 @@
 import { Button } from "@workspace/ui/components/button";
 import { AnswerPanel, DetailRow } from "@workspace/ui/components/page-grid";
 import { AudioLines } from "lucide-react";
-import Image from "next/image";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef } from "react";
 import type { EchoItem } from "../../../../../packages/shared-types/src/generated/EchoItem";
+import { GameIcon } from "../game-icon";
 import type { catalog } from "./display";
 import { flag, iconUrl, owner, stat, statParts, substats } from "./display";
 
@@ -19,24 +19,14 @@ export function EchoIcon({
   large?: boolean;
 }) {
   const src = iconUrl(bundleUrl, entity?.assetKeys?.[0]);
-  const [failed, setFailed] = useState<string>();
   return (
     <span
       className={`bg-tile grid shrink-0 place-items-center overflow-hidden rounded-[10px] outline -outline-offset-1 outline-white/10 ${large ? "size-20" : "size-12 min-[701px]:size-15"}`}
     >
-      {src && failed !== src ? (
-        <Image
-          alt=""
-          className="size-full object-cover"
-          height={80}
-          onError={() => setFailed(src)}
-          src={src}
-          unoptimized
-          width={80}
-        />
-      ) : (
-        <AudioLines aria-hidden className="text-mark" />
-      )}
+      <GameIcon
+        fallback={<AudioLines aria-hidden className="text-mark" />}
+        src={src}
+      />
     </span>
   );
 }

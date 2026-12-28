@@ -11,7 +11,7 @@ const settings = [
   {
     href: "/devices",
     title: "Devices",
-    description: "Manage access for your paired PC.",
+    description: "View devices and remove access.",
   },
   {
     href: "/provider",

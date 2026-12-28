@@ -6,8 +6,6 @@ import {
   Sword,
   UserRound,
 } from "lucide-react";
-import Image from "next/image";
-import { useState } from "react";
 import { useAccount } from "@/account";
 import type { EchoItem } from "../../../../../packages/shared-types/src/generated/EchoItem";
 import type { Entity } from "../../../../../packages/shared-types/src/generated/Entity";
@@ -15,6 +13,7 @@ import type { GameDataBundle } from "../../../../../packages/shared-types/src/ge
 import type { Loadout } from "../../../../../packages/shared-types/src/generated/Loadout";
 import type { WeaponItem } from "../../../../../packages/shared-types/src/generated/WeaponItem";
 import { iconUrl, stat, substats } from "../echoes/display";
+import { GameIcon } from "../game-icon";
 
 export function resonatorName(bundle: GameDataBundle, id: number) {
   return (
@@ -39,7 +38,6 @@ export function Picture({
   unknown?: boolean;
 }) {
   const src = iconUrl(bundleUrl, entity?.assetKeys[0]);
-  const [failed, setFailed] = useState<string>();
   let Icon = unknown ? CircleHelp : Gem;
   if (weapon) {
     Icon = Sword;
@@ -60,19 +58,7 @@ export function Picture({
       aria-hidden
       className={`grid shrink-0 place-items-center overflow-hidden outline -outline-offset-1 outline-current/10 ${portrait ? "" : "bg-tile rounded-[10px]"} ${size}`}
     >
-      {src && failed !== src ? (
-        <Image
-          alt=""
-          className="size-full object-cover"
-          height={80}
-          onError={() => setFailed(src)}
-          src={src}
-          unoptimized
-          width={80}
-        />
-      ) : (
-        <Icon className="size-1/2" />
-      )}
+      <GameIcon fallback={<Icon className="size-1/2" />} src={src} />
     </span>
   );
 }
@@ -103,7 +89,12 @@ function details(bundle: GameDataBundle, item: Item) {
   if ("weaponId" in item) {
     return `${level} · Rank ${item.rank ?? "?"}`;
   }
-  return `${level} · ${item.mainStat ? stat(item.mainStat) : "Main stat unknown"} · Substats: ${substats(item.substats)}`;
+  const sonata =
+    item.sonataId === undefined
+      ? "Unknown"
+      : bundle.entities.sonatas.find((row) => row.id === item.sonataId)?.entity
+          .names.en || `#${item.sonataId}`;
+  return `${level} · Sonata · ${sonata} · ${item.mainStat ? stat(item.mainStat) : "Main stat unknown"} · Substats: ${substats(item.substats)}`;
 }
 
 function echoChanges(

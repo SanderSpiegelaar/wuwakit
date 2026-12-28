@@ -7,10 +7,6 @@ test("devices only lists and revokes existing access by default", async ({
   context,
   baseURL,
 }) => {
-  test.skip(
-    process.env.NEXT_PUBLIC_DESKTOP_PAIRING === "1",
-    "Pairing is enabled in this build."
-  );
   const { user } = await setup(context, baseURL);
   await user.action(api.devices.pair, { deviceName: "Office" });
   await page.goto("/devices");

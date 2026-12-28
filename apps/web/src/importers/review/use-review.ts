@@ -309,6 +309,7 @@ export function useReview(
     preview,
     status,
     conflicted: !!server && progress?.conflicted,
+    partial: !!server && !!progress?.saved,
     answers,
     setAnswers: (next: ImportAnswer[]) => {
       setBusy(true);

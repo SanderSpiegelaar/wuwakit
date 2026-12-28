@@ -68,7 +68,6 @@ export function useStages(offset: number, hash: string) {
   const [client, setClient] = useState<ConvexClient>();
   const [result, setResult] = useState<{
     offset: number;
-    minute: number;
     cycles: Cycle[];
     failed: boolean;
   } | null>(null);
@@ -112,7 +111,6 @@ export function useStages(offset: number, hash: string) {
           const failed = order.some((key) => pages.get(key) === null);
           if (failed || pages.size === order.length) {
             setResult({
-              minute,
               offset,
               failed,
               cycles: order.flatMap((key) => pages.get(key) ?? []),
@@ -127,8 +125,7 @@ export function useStages(offset: number, hash: string) {
       }
     };
   }, [client, minute, offset]);
-  const current =
-    result?.minute === minute && result.offset === offset ? result : undefined;
+  const current = result?.offset === offset ? result : undefined;
   const cycles = current?.cycles ?? [];
   const next = Math.min(
     minute + 60_000,

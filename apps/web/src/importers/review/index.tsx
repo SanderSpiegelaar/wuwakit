@@ -316,7 +316,7 @@ export function ImportReview(props: ReviewProps) {
   const { data } = authClient.useSession();
   const [account, setAccount] = useState<string>();
   const [conflicts, setConflicts] = useState(0);
-  const [progress, setProgress] = useState<SaveProgress>();
+  const [progress, setProgress] = useState<SaveProgress | undefined>(undefined);
   if (!account) {
     return (
       <Review
@@ -578,7 +578,7 @@ function ReviewMessages({
       {!!review.status && (
         <p role="alert">
           {review.status}
-          {review.conflicted &&
+          {!!review.conflicted &&
             " Your account changed. Check the updated review before saving."}
         </p>
       )}
@@ -607,11 +607,10 @@ function Review({
 }) {
   const review = useReview(source, progress, server);
   const { preview, busy, saving, error, finished } = review;
-  const { retry } = review;
+  const { partial, retry } = review;
   const blocked = !!paired || !!retry?.paired;
   const saved = finished.startsWith("Saved");
   const locked = saving || !!retry || blocked;
-  const partial = !!server && !!progress?.saved;
   if (finished && !saved) {
     return (
       <AnswerPanel>
@@ -619,7 +618,7 @@ function Review({
         <p ref={focus} role="status" tabIndex={-1}>
           {finished}
         </p>
-        {partial && target}
+        {!!partial && target}
         <Button className="mt-6 self-start" onClick={restart}>
           Import my gear
         </Button>

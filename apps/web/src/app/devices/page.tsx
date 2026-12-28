@@ -17,7 +17,7 @@ import {
 } from "@workspace/ui/components/page-grid";
 import { useAction, useMutation, useQuery } from "convex/react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import { api } from "../../../../../convex/_generated/api";
 import { PersonalView } from "../account";
@@ -26,6 +26,8 @@ import { useDeviceAction } from "./use-device-action";
 function focusTitle(title: HTMLElement | null) {
   title?.focus();
 }
+
+const pairingEnabled = process.env.NEXT_PUBLIC_DESKTOP_PAIRING === "1";
 
 const preview = (
   <span className="text-muted-foreground mb-4 text-[0.9375rem] font-[550]">
@@ -41,15 +43,6 @@ interface SyncToken {
 function Token({ name, token, onDone }: SyncToken & { onDone: () => void }) {
   const [copied, setCopied] = useState(false);
   const { pending, error, run } = useDeviceAction();
-  useEffect(() => {
-    function close(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        onDone();
-      }
-    }
-    window.addEventListener("keydown", close);
-    return () => window.removeEventListener("keydown", close);
-  }, [onDone]);
   return (
     <PageGrid
       answer={
@@ -264,8 +257,9 @@ function DevicePanel() {
             {device ? `${device.deviceName} is paired` : "No PC paired"}
           </h1>
           <p className="text-muted-foreground">
-            The Windows app can sync scanned gear from{" "}
-            {device ? "this PC" : "your PC"} to your account.
+            {pairingEnabled
+              ? `The Windows app can sync scanned gear from ${device ? "this PC" : "your PC"} to your account.`
+              : "The Windows app can’t be connected yet."}
           </p>
         </AnswerPanel>
       }
@@ -279,31 +273,35 @@ function DevicePanel() {
             : `Last used ${new Date(device.lastUsedAt).toLocaleString()}`}
         </p>
       )}
-      <div className="mt-6 mb-8 min-[701px]:mb-12">
-        {/* Closing while the token is created would lose the only copy. */}
-        <Dialog onOpenChange={(next) => busy || setOpen(next)} open={open}>
-          <DialogTrigger
-            render={<Button className="max-[701px]:w-full" variant="outline" />}
-          >
-            {device ? "Pair another PC" : "Pair a PC"}
-          </DialogTrigger>
-          {!!open && (
-            <DialogContent className="max-h-[90dvh] overflow-y-auto wrap-anywhere">
-              <Pair
-                hasData={hasData}
-                onBusy={setBusy}
-                onToken={(result) => {
-                  setOpen(false);
-                  setSync(result);
-                }}
-                paired={!!device}
-              />
-            </DialogContent>
-          )}
-        </Dialog>
-      </div>
+      {pairingEnabled && (
+        <div className="mt-6 mb-8 min-[701px]:mb-12">
+          {/* Closing while the token is created would lose the only copy. */}
+          <Dialog onOpenChange={(next) => busy || setOpen(next)} open={open}>
+            <DialogTrigger
+              render={
+                <Button className="max-[701px]:w-full" variant="outline" />
+              }
+            >
+              {device ? "Pair another PC" : "Pair a PC"}
+            </DialogTrigger>
+            {!!open && (
+              <DialogContent className="max-h-[90dvh] overflow-y-auto wrap-anywhere">
+                <Pair
+                  hasData={hasData}
+                  onBusy={setBusy}
+                  onToken={(result) => {
+                    setOpen(false);
+                    setSync(result);
+                  }}
+                  paired={!!device}
+                />
+              </DialogContent>
+            )}
+          </Dialog>
+        </div>
+      )}
       <div>
-        {(!!device || hasData) && (
+        {pairingEnabled && (!!device || hasData) && (
           <DetailRow
             title={
               device
@@ -377,6 +375,11 @@ export default function Devices() {
           <AnswerPanel>
             {preview}
             <h1>Devices</h1>
+            {!pairingEnabled && (
+              <p className="text-muted-foreground">
+                The Windows app can’t be connected yet.
+              </p>
+            )}
           </AnswerPanel>
         }
       >

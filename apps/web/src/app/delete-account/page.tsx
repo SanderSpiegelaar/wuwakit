@@ -28,7 +28,7 @@ function BrowserData() {
       </Link>{" "}
       and{" "}
       <Link className="underline" href="/echoes">
-        Echo bag
+        Echoes
       </Link>{" "}
       pages, or clear this site&apos;s data in your browser. Discord or Google
       may still list WuWaKit as a connected app until you remove it there.
