@@ -48,12 +48,9 @@ test.each([0, 1600])("preserves base DEF %i", (Def) => {
 });
 
 test("shared level constants, percent per stack and sparse Tune Break levels", () => {
-  const {
-    combatConstants: result,
-    unsupportedColumns,
-    droppedMechanics,
-  } = Effect.runSync(combatConstants(rows));
-  expect(unsupportedColumns).toHaveLength(6);
+  const { combatConstants: result, droppedMechanics } = Effect.runSync(
+    combatConstants(rows)
+  );
   expect(droppedMechanics).toEqual([]);
   expect(result.tuneBreakMultipliers).toEqual({
     common: 1,
@@ -85,10 +82,20 @@ test("shared level constants, percent per stack and sparse Tune Break levels", (
   });
 });
 
-test("a divergent column cannot identify any status", () => {
+test.each([
+  "Abnormal1001",
+  "Abnormal1002",
+  "Abnormal1003",
+  "Abnormal1004",
+  "Abnormal1005",
+  "Abnormal1006",
+] as const)("a divergent %s column cannot identify any status", (column) => {
   const input = {
     ...rows,
-    [abnormal]: rows[abnormal].map((row) => ({ ...row, Abnormal1006: 0 })),
+    [abnormal]: rows[abnormal].map((row) => ({
+      ...row,
+      [column]: row[column] + 1,
+    })),
   };
   const result = Effect.runSync(combatConstants(input));
   expect(result.droppedMechanics).toHaveLength(6);

@@ -134,7 +134,6 @@ export const combatConstants = Effect.fnUntraced(function* (input: Inputs) {
   // Without one shared, verified constant, no status table can be emitted.
   const dropped = {
     combatConstants: result,
-    unsupportedColumns: columns,
     droppedMechanics: Object.keys(stacks),
   };
   const damageByLevel: CombatTable["damageByLevel"] = {};
