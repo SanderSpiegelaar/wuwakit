@@ -33,7 +33,7 @@ test("the solver worker accepts the active bundle and keeps it offline", async (
     });
   });
   const patch = page.getByText("Game data · Patch 4.0.0-1");
-  await page.goto("/");
+  await page.goto("/builds");
   await expect(patch).toBeVisible();
   const loaded = downloads;
   await page.reload();

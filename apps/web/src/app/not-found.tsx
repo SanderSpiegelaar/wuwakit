@@ -1,12 +1,21 @@
+import { buttonVariants } from "@workspace/ui/components/button";
+import { FileQuestion } from "lucide-react";
 import Link from "next/link";
+import { EmptyState } from "./empty-state";
 
 export default function NotFound() {
   return (
-    <>
-      <h1 className="mb-4 text-xl font-medium">Page not found</h1>
-      <Link className="underline underline-offset-4" href="/">
-        Return to Solver
-      </Link>
-    </>
+    <EmptyState
+      action={
+        <Link className={buttonVariants()} href="/builds">
+          Go to Builds
+        </Link>
+      }
+      icon={FileQuestion}
+      standalone
+      title="Page not found"
+    >
+      This link may be out of date.
+    </EmptyState>
   );
 }

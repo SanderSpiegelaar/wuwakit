@@ -1,10 +1,12 @@
 import { Spinner } from "@workspace/ui/components/spinner";
+import { EmptyState } from "./empty-state";
 
 export default function Loading() {
   return (
-    <div className="flex items-center gap-2 text-sm">
-      <Spinner />
-      Loading…
+    <div role="status">
+      <EmptyState standalone title="Loading…">
+        <Spinner aria-hidden className="text-primary size-6" />
+      </EmptyState>
     </div>
   );
 }

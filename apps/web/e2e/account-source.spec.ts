@@ -61,7 +61,7 @@ test("a signed-out import survives reload, names missing fields and stays privat
     })
   );
   await page.goto("/echoes");
-  await expect(page.getByText("Test Rover")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
   const known = {
     instanceId: "02222222-2222-4333-8444-555555555555",
     echoId: 6_000_121,
@@ -77,7 +77,9 @@ test("a signed-out import survives reload, names missing fields and stays privat
   await expect(page.getByText(`echo ${instanceId} · level`)).toBeVisible();
   await login();
   await page.reload();
-  await expect(page.getByText("Test Rover")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "My account" })
+  ).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByText("No Echoes to show")).toBeVisible();
   await expect(row).toHaveCount(0);
   const control = "03333333-2222-4333-8444-555555555555";
@@ -154,8 +156,11 @@ test("synced edits refresh the snapshot and sign-out hides private rows", async 
   await refreshAll();
   await expect(page.getByText(`echo ${instanceId} · cost`)).toBeVisible();
   await expect(gap).toHaveCount(0);
-  await page.getByText("Test Rover").click();
+  await page.getByRole("link", { name: "Account", exact: true }).click();
+  await expect(page.getByText("Signed in as Test Rover")).toBeVisible();
   await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page.getByText("Signed out")).toBeVisible();
+  await page.getByRole("link", { name: "Echoes", exact: true }).click();
   await expect(
     page.getByText("No account imported on this device.")
   ).toBeVisible();
