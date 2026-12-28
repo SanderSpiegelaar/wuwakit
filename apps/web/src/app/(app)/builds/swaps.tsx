@@ -84,7 +84,7 @@ function itemName(bundle: GameDataBundle, item: Item) {
     `#${"echoId" in item ? item.echoId : item.weaponId}`
   );
 }
-function details(bundle: GameDataBundle, item: Item) {
+export function details(bundle: GameDataBundle, item: Item) {
   const level = `${itemName(bundle, item)} · Lv. ${item.level ?? "?"}`;
   if ("weaponId" in item) {
     return `${level} · Rank ${item.rank ?? "?"}`;

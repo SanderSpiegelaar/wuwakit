@@ -137,7 +137,7 @@ export default function Optimizer() {
       <div className="site-width">
         <Floors />
         <section>
-          <h2>Gear several squads together</h2>
+          <h2>Find gear for a full squad</h2>
           <div className="pair">
             <div>
               Split your Resonators into two or three squads. Set priorities and
@@ -150,12 +150,11 @@ export default function Optimizer() {
               </p>
             </div>
             <div>
-              <Tag tone="Planned" />
+              <Tag tone="Estimate" />
               <p>
-                When two squads want the same Echo, building them one by one
-                leaves the second squad with what remains. The optimizer will
-                compare squads together, use each weapon and Echo only once and
-                list which items to move.
+                For Augusta, Mortefi and Verina together, the optimizer uses
+                each weapon and Echo only once and lists what to move. Assigning
+                gear across multiple squads is still planned.
               </p>
             </div>
           </div>

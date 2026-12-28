@@ -28,7 +28,7 @@ One Echo dominates another when it has the same base Echo ID, cost, and Sonata, 
 
 ## Simultaneous teams
 
-Assign gear to two or three weighted squads, up to nine Resonators. Maximize the sum of each team's DPS multiplied by its priority weight. Include team interactions when scoring a complete assignment.
+Assign gear to one to three weighted squads, up to nine Resonators. Maximize the sum of each team's DPS multiplied by its priority weight. Include team interactions when scoring a complete assignment.
 
 1. Generate a ranked shortlist of Echo sets per character and candidate weapon. The draft starts at `K = 64` for each weapon, so one strong weapon cannot fill the list.
 2. Build a first assignment by searching one Resonator at a time over the items still free. Damage dealers go first, by weighted damage. Then run branch-and-bound across the lists to improve it. Reject any assignment that reuses a physical Echo or weapon instance. See [identity limits](account.md#identity-and-updates).

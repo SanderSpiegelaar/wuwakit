@@ -1,4 +1,4 @@
-//! Conflict-free gear for two or three weighted scenarios.
+//! Conflict-free gear for one to three weighted scenarios.
 mod bottlenecks;
 mod branch;
 use super::*;
@@ -95,7 +95,7 @@ impl<'a> MultiSearch<'a> {
         snapshot: &'a SolverSnapshot,
         squads: &[Squad<'a>],
     ) -> Result<Self, ScoreError> {
-        if !(2..=3).contains(&squads.len()) {
+        if !(1..=3).contains(&squads.len()) {
             return Err(invalid("squads", ValidationCode::InvalidField));
         }
         Self::prepare(bundle, snapshot, squads)
@@ -482,7 +482,11 @@ impl<'a> MultiSearch<'a> {
             });
         }
         moves(self.snapshot, &loadouts, &mut squads);
-        Ok(MultiTeamResult::Found { squads, loadouts })
+        Ok(MultiTeamResult::Found {
+            squads,
+            loadouts,
+            weighted_dps: best.total,
+        })
     }
 }
 

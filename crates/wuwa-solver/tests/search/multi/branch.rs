@@ -106,7 +106,10 @@ fn shared_echo_is_worth_more_on_a_lower_scoring_support() {
         }
         let result = MultiSearch::new(&b, &s, &teams).unwrap().finish().unwrap();
         replay(&s, &result);
-        let MultiTeamResult::Found { squads, loadouts } = result else {
+        let MultiTeamResult::Found {
+            squads, loadouts, ..
+        } = result
+        else {
             unreachable!()
         };
         assert_eq!(

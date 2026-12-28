@@ -3,4 +3,4 @@ import type { Loadout } from "./Loadout";
 import type { SearchLimits } from "./SearchLimits";
 import type { SquadDiagnostic } from "./SquadDiagnostic";
 
-export type MultiTeamResult = { "outcome": "found", squads: Array<SquadDiagnostic>, loadouts: Array<Loadout>, } | { "outcome": "nothingFoundWithinShortlist", searchLimits: SearchLimits, } | { "outcome": "infeasible", team: Array<number>, };
+export type MultiTeamResult = { "outcome": "found", weightedDps: number, squads: Array<SquadDiagnostic>, loadouts: Array<Loadout>, } | { "outcome": "nothingFoundWithinShortlist", searchLimits: SearchLimits, } | { "outcome": "infeasible", team: Array<number>, };

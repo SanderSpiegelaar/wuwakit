@@ -118,7 +118,10 @@ fn squad(scenario: &str) -> Squad<'_> {
 }
 
 fn replay(snapshot: &SolverSnapshot, result: &MultiTeamResult) {
-    let MultiTeamResult::Found { squads, loadouts } = result else {
+    let MultiTeamResult::Found {
+        squads, loadouts, ..
+    } = result
+    else {
         panic!("{result:?}")
     };
     let mut owners = BTreeMap::new();
@@ -248,7 +251,10 @@ fn measure(count: usize, size: usize) {
     let result = search.cancel().unwrap();
     let elapsed = start.elapsed();
     replay(&s, &result);
-    let MultiTeamResult::Found { squads, loadouts } = result else {
+    let MultiTeamResult::Found {
+        squads, loadouts, ..
+    } = result
+    else {
         unreachable!()
     };
     assert_eq!(loadouts.len(), count * 3);
@@ -316,6 +322,7 @@ fn seeded_weighted_pairs_match_brute_force_and_ignore_input_order() {
         replay(&s, &result);
         let MultiTeamResult::Found {
             squads: ref diagnostics,
+            weighted_dps,
             ..
         } = result
         else {
@@ -323,6 +330,7 @@ fn seeded_weighted_pairs_match_brute_force_and_ignore_input_order() {
         };
         let total = 3. * diagnostics[0].optimal_conflict_free_dps
             + diagnostics[1].optimal_conflict_free_dps;
+        assert_eq!(weighted_dps, total);
         assert!((oracle - total).abs() < 1e-8);
         s.echoes.reverse();
         s.weapons.reverse();
@@ -376,7 +384,10 @@ fn moves_cover_a_swap_cycle_bag_unknown_and_outside_owner() {
         .collect();
     let result = MultiSearch::new(&b, &s, &squads).unwrap().finish().unwrap();
     replay(&s, &result);
-    let MultiTeamResult::Found { squads, loadouts } = result else {
+    let MultiTeamResult::Found {
+        squads, loadouts, ..
+    } = result
+    else {
         unreachable!()
     };
     for (l, pin) in loadouts.iter().zip(pins) {
@@ -697,6 +708,7 @@ fn main_slot_swap_preserves_other_slots_and_resolves_unknown_slots() {
     let MultiTeamResult::Found {
         ref squads,
         ref loadouts,
+        ..
     } = result
     else {
         panic!("{result:?}")

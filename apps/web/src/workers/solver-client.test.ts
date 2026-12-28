@@ -121,7 +121,12 @@ test("stopping a team search returns the best assignment from the running cursor
     squads: [],
   });
   const partial = {
-    result: { outcome: "found" as const, squads: [], loadouts: [] },
+    result: {
+      outcome: "found" as const,
+      squads: [],
+      loadouts: [],
+      weightedDps: 0,
+    },
     gaps: [],
   };
   worker.step.mockResolvedValueOnce(partial);

@@ -32,6 +32,7 @@ import type { Stage } from "./cycles";
 import { StageDetails, useStages } from "./cycles";
 import type { Squad } from "./plan";
 import { emptySquad, readPlan, serialize } from "./plan";
+import { TeamGear } from "./team-gear";
 
 const query = { squads: parseAsString, server: parseAsString };
 const destination = (index: number) =>
@@ -133,6 +134,8 @@ function Member({
 }
 
 function Board({
+  patch,
+  bundle,
   owned,
   icons,
   serverPicker,
@@ -142,6 +145,8 @@ function Board({
   failed,
   save,
 }: {
+  patch: Patch;
+  bundle: NonNullable<ReturnType<typeof useBundle>>;
   owned: Map<number, string>;
   icons: Map<number, string | undefined>;
   serverPicker: ReactNode;
@@ -319,28 +324,42 @@ function Board({
           </AnswerPanel>
         }
       >
-        <div className="mb-5">
-          <h2 className="mb-4 min-[701px]:mb-7">Resonators</h2>
-          {owned.size > 9 && (
-            <Input
-              aria-label="Find a Resonator"
-              className="mb-5"
-              onChange={(event) => setFilter(event.target.value)}
-              placeholder="Find a Resonator"
-              type="search"
-              value={filter}
-            />
-          )}
-          <Group index={-1}>
-            {matches.map((id) => member(id, -1))}
-            {!!owned.size && !matches.length && (
-              <p className="text-muted-foreground py-4">
-                {unassigned.length
-                  ? "No matching Resonators."
-                  : "All Resonators are in squads."}
-              </p>
+        <div className="flex flex-col">
+          <TeamGear
+            bundle={bundle}
+            patch={patch}
+            squads={squads}
+            stages={stages}
+          />
+          <div
+            className={
+              squads.some((s) => s.members.length === 3)
+                ? "mb-5"
+                : "order-first mb-5"
+            }
+          >
+            <h2 className="mb-4 min-[701px]:mb-7">Resonators</h2>
+            {owned.size > 9 && (
+              <Input
+                aria-label="Find a Resonator"
+                className="mb-5"
+                onChange={(event) => setFilter(event.target.value)}
+                placeholder="Find a Resonator"
+                type="search"
+                value={filter}
+              />
             )}
-          </Group>
+            <Group index={-1}>
+              {matches.map((id) => member(id, -1))}
+              {!!owned.size && !matches.length && (
+                <p className="text-muted-foreground py-4">
+                  {unassigned.length
+                    ? "No matching Resonators."
+                    : "All Resonators are in squads."}
+                </p>
+              )}
+            </Group>
+          </div>
         </div>
         {!!pending && <p role="status">Loading stages…</p>}
         {!!failed && (
@@ -374,7 +393,7 @@ function Planner({ patch }: { patch: Patch }) {
   if (bundle === null) {
     return <p role="alert">Game data unavailable. Reload to try again.</p>;
   }
-  if (!bundle || loading) {
+  if (!bundle) {
     return <p role="status">Loading squads…</p>;
   }
   const icons = new Map<number, string | undefined>();
@@ -389,14 +408,17 @@ function Planner({ patch }: { patch: Patch }) {
   }
   return (
     <>
-      {!owned.size && <p>No owned Resonators found.</p>}
+      {!!loading && <p role="status">Loading squads…</p>}
+      {!(loading || owned.size) && <p>No owned Resonators found.</p>}
       {params.server !== null && params.server !== server?.serverId && (
         <p role="alert">Ignored unknown server.</p>
       )}
       <Board
+        bundle={bundle}
         failed={failed}
         icons={icons}
         owned={owned}
+        patch={patch}
         pending={pending}
         raw={params.squads}
         save={(next) =>

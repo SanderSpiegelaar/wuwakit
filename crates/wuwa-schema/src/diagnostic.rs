@@ -174,7 +174,9 @@ pub struct DiagnosticBuild {
 #[serde(tag = "outcome", rename_all = "camelCase", deny_unknown_fields)]
 #[ts(export)]
 pub enum MultiTeamResult {
+    #[serde(rename_all = "camelCase")]
     Found {
+        weighted_dps: f64,
         squads: Vec<SquadDiagnostic>,
         loadouts: Vec<Loadout>,
     },

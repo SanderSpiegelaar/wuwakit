@@ -43,7 +43,7 @@ function Status() {
           ],
           [
             "Several squads from one bag",
-            "You can plan two or three squads, set priorities and share a link. The other player sees only Resonators they’ve also imported. Assigning gear across squads is planned.",
+            "You can plan two or three squads, set priorities and share a link. The other player sees only Resonators they’ve also imported. You can find gear for Augusta, Mortefi and Verina together and see what to move. Assigning gear across multiple squads is still planned.",
           ],
           [
             "Windows app",
