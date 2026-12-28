@@ -24,7 +24,8 @@ function BrowserData() {
       </Link>{" "}
       pages, or clear this site&apos;s data in your browser. Discord or Google
       may still list WuWaKit as a connected app until you remove it there.
-      WuWaKit does not keep their access tokens.
+      WuWaKit clears their tokens when you sign in, and deleting your account
+      removes any left from earlier sign-ins.
     </p>
   );
 }

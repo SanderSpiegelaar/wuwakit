@@ -14,7 +14,7 @@
 
 ## Pairing and isolation
 
-Web sign-in uses Better Auth through `@convex-dev/better-auth`. The providers are Discord and Google. Their access, refresh and ID tokens are discarded at sign-in and never stored. Web queries and mutations must derive account scope from the signed-in session.
+Web sign-in uses Better Auth through `@convex-dev/better-auth`. The providers are Discord and Google. Better Auth clears their access, refresh and ID tokens on account create and update, so sign-in discards them; rows created before that hook keep their tokens until the next update or account deletion. Web queries and mutations must derive account scope from the signed-in session.
 
 A signed-in player creates a named device sync token. Convex stores its SHA-256 hash. The desktop stores the token via `keyring` in Windows Credential Manager, macOS Keychain, or Linux Secret Service. Resolve the bearer token to its user on every sync request. Ignore client-supplied ownership claims.
 
