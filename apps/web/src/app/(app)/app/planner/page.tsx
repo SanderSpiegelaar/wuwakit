@@ -187,7 +187,7 @@ function useEndgame(bundle: GameDataBundle, patch: Patch) {
   } else if (failed) {
     reason = "Could not load endgame cycles.";
   } else if (!stages.size) {
-    reason = "Unavailable. No active endgame cycle is loaded.";
+    reason = `Unavailable. No active endgame cycle is loaded${servers.length > 1 && server ? ` for ${server.region}` : ""}.`;
   } else if (!owned.length) {
     reason = "Add a build for Augusta, Mortefi or Verina.";
   }
@@ -289,22 +289,21 @@ function Actions({
           <p className="text-muted-foreground ml-7 text-sm">{endgame.reason}</p>
         )}
       </fieldset>
-      {endgame.servers.length > 1 &&
-        (action === "endgame" || !!endgame.stages.size) && (
-          <label className="mb-3 block">
-            Endgame server
-            <Select
-              onChange={(event) => endgame.setRegion(event.target.value)}
-              value={endgame.server?.serverId}
-            >
-              {endgame.servers.map((server) => (
-                <option key={server.serverId} value={server.serverId}>
-                  {server.region}
-                </option>
-              ))}
-            </Select>
-          </label>
-        )}
+      {endgame.servers.length > 1 && (
+        <label className="mb-3 block">
+          Endgame server
+          <Select
+            onChange={(event) => endgame.setRegion(event.target.value)}
+            value={endgame.server?.serverId}
+          >
+            {endgame.servers.map((server) => (
+              <option key={server.serverId} value={server.serverId}>
+                {server.region}
+              </option>
+            ))}
+          </Select>
+        </label>
+      )}
       {action === "endgame" && !endgame.reason && (
         <StagePicker endgame={endgame} />
       )}

@@ -335,11 +335,14 @@ export function streamAnswer(
       finishReason: PromiseLike<string>;
       output: PromiseLike<readonly T[]>;
     },
-    render: (item: T) => string
+    render: (item: T) => string | undefined
   ) {
     for await (const item of response.elementStream) {
       signal.throwIfAborted();
-      onSection(render(item));
+      const text = render(item);
+      if (text) {
+        onSection(text);
+      }
     }
     if (
       (await response.finishReason) !== "stop" ||
@@ -351,13 +354,22 @@ export function streamAnswer(
   return providerRequest(model, signal, (options) => {
     const request = { ...options, prompt };
     if (action === "Endgame advice") {
+      let shown = false;
       return deliver(
         streamText({
           ...request,
           system: endgameInstructions,
           output: endgameItems,
         }),
-        (item) => endgameText(item, diagnostic, entities, itemLabel) ?? notice
+        (item) => {
+          const text = endgameText(item, diagnostic, entities, itemLabel);
+          // Every valid reference renders the same complete move list.
+          if (text && shown) {
+            return;
+          }
+          shown ||= !!text;
+          return text ?? notice;
+        }
       );
     }
     if (action === "Pull advice") {

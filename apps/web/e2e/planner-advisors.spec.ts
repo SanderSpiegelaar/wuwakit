@@ -189,7 +189,9 @@ async function review(page: Page, baseURL: string | undefined, solo: boolean) {
     await route.fulfill({
       contentType: "text/event-stream",
       body: completion(
-        JSON.stringify({ elements: [item, { ...item, focus: "Gain 9876%" }] })
+        JSON.stringify({
+          elements: [item, item, { ...item, focus: "Gain 9876%" }],
+        })
       ),
     });
   });
@@ -217,6 +219,7 @@ async function review(page: Page, baseURL: string | undefined, solo: boolean) {
     solo ? "Default scenario DPS" : "Conflict-free squad gear"
   );
   await expect(advice).toContainText("Section hidden");
+  await expect(advice.getByText("Stage matchup")).toHaveCount(1);
   await expect(advice).not.toContainText("9876");
   expect(requests).toEqual([preview]);
   await page.clock.fastForward(60_000);
@@ -273,4 +276,52 @@ test("endgame verifies squad moves and hides advice on stage change and expiry",
   await expect(advice).toContainText("Stage matchup");
   await expire(page);
   await privateCheck();
+});
+
+test("a player can pick the server where a cycle has already started", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  const { user } = await setup(context, baseURL);
+  const bundle = JSON.parse(plannerBundle());
+  bundle.convene.servers = [
+    { serverId: "west", region: "Test West", utcOffsetMinutes: -300 },
+    { serverId: "east", region: "Test East", utcOffsetMinutes: 480 },
+  ];
+  await publishBundle(
+    user,
+    page,
+    "https://assets.example/servers.json",
+    JSON.stringify(bundle),
+    "4.0.0-1"
+  );
+  const time = Date.UTC(2026, 11, 20, 12);
+  const hour = 3_600_000;
+  await user.run((ctx) =>
+    ctx.db.insert("endgameCycles", {
+      ...testCycle(time),
+      startsAt: time + 7 * hour,
+      endsAt: time + 200 * hour,
+      startsBasis: "server",
+      endsBasis: "server",
+    })
+  );
+  await page.route("**/api/auth/get-session*", (route) =>
+    route.fulfill({ body: "null", contentType: "application/json" })
+  );
+  await page.clock.install({ time });
+  await page.goto("/app/planner");
+  await importGear(page, false);
+  await expect(
+    page.getByText("No active endgame cycle is loaded for Test West.", {
+      exact: false,
+    })
+  ).toBeVisible();
+  await expect(page.getByLabel("Endgame advice")).toBeDisabled();
+  await page.getByLabel("Endgame server").selectOption("east");
+  await page.getByLabel("Endgame advice").check();
+  await expect(
+    page.getByRole("combobox", { name: "Stage", exact: true })
+  ).toContainText("Test floor");
 });
