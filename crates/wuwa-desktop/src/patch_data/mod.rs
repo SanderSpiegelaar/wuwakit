@@ -219,8 +219,13 @@ async fn update(root: &Path, base: &Url, current: Option<&Patch>) -> Result<Opti
     }
     let mut patch = load(stage.to_owned(), &info.version)?;
     let dir = root.join(&info.version);
+    let exists = dir.symlink_metadata().is_ok();
+    ensure!(
+        !exists || owned_patch(&dir, &info.version)?,
+        "Refusing to replace a patch directory WuWaKit does not own"
+    );
     let stage = staging.keep();
-    if dir.symlink_metadata().is_ok() {
+    if exists {
         // Move the old copy aside. `restore` brings it back if the next step does not happen.
         let mut aside = stage.clone().into_os_string();
         aside.push("-old");
@@ -229,6 +234,30 @@ async fn update(root: &Path, base: &Url, current: Option<&Patch>) -> Result<Opti
     fs::rename(stage, &dir)?;
     patch.dir = dir;
     Ok(Some(patch))
+}
+
+fn recognized(entry: &fs::DirEntry) -> Result<bool> {
+    let name = entry.file_name();
+    Ok(entry.file_type()?.is_file()
+        && ([DATA, SCANNER, MODEL, INDEX, OWNER].iter().any(|n| name == *n)
+            // A model download that never finished.
+            || name.to_string_lossy().starts_with(".tmp")))
+}
+
+fn owned_patch(dir: &Path, version: &str) -> Result<bool> {
+    if !dir.symlink_metadata()?.is_dir() {
+        return Ok(false);
+    }
+    let mut empty = true;
+    for entry in fs::read_dir(dir)? {
+        empty = false;
+        ensure!(recognized(&entry?)?, "Unrecognized patch contents");
+    }
+    // A cleanup that stopped after the marker left an empty folder.
+    if empty {
+        return Ok(true);
+    }
+    Ok(read(&dir.join(OWNER), 64).is_ok_and(|bytes| bytes == version.as_bytes()))
 }
 
 fn remove_patch(dir: &Path, version: &str) -> Result<()> {
@@ -240,13 +269,7 @@ fn remove_patch(dir: &Path, version: &str) -> Result<()> {
     for entry in fs::read_dir(dir)? {
         let entry = entry?;
         let name = entry.file_name();
-        ensure!(
-            entry.file_type()?.is_file()
-                && ([DATA, SCANNER, MODEL, INDEX, OWNER].iter().any(|n| name == *n)
-                    // A model download that never finished.
-                    || name.to_string_lossy().starts_with(".tmp")),
-            "Unrecognized patch contents"
-        );
+        ensure!(recognized(&entry)?, "Unrecognized patch contents");
         files.push(name);
     }
     // An empty folder is a cleanup that stopped after the marker.
