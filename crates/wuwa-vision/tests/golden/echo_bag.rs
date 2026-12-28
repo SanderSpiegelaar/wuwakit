@@ -88,6 +88,7 @@ impl Reader {
         if provided("discarded") {
             assert_eq!(actual.discarded, label.discarded, "{path:?}");
         }
+        assert_eq!(actual.equipped_slot, None, "{path:?}");
         assert_eq!(
             actual.match_item(&[], Some(&CaptureSession::default())),
             ItemMatch::New
