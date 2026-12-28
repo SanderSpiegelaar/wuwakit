@@ -303,6 +303,7 @@ test("page through possible matches to update an existing copy", async ({
   await page.getByRole("button", { name: "Next", exact: true }).click();
   await expect(matches).toHaveCount(1);
   await page.getByRole("button", { name: "Match copy 51" }).click();
+  await expect(saveButton(page)).toBeEnabled();
   await save(page);
   const saved = JSON.parse(await stored(page)).weapons;
   expect(saved).toHaveLength(51);

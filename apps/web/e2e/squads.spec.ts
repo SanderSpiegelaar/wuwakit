@@ -211,7 +211,11 @@ const touchTest = test.extend({
 });
 touchTest("drag an icon into a squad by touch", async ({ page, baseURL }) => {
   await open(page, baseURL);
-  await page.locator('[data-drag="Augusta"]').scrollIntoViewIfNeeded();
+  // Keep the drop target clear of the viewport's auto-scroll zone.
+  await group(page, 1).evaluate((target) => {
+    window.scrollBy(0, target.getBoundingClientRect().top - 160);
+  });
+  await expect(page.locator('[data-drag="Augusta"]')).toBeInViewport();
   const from = await page.locator('[data-drag="Augusta"]').boundingBox();
   const to = await group(page, 1).boundingBox();
   if (!(from && to)) {
