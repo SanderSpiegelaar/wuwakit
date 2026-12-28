@@ -67,6 +67,22 @@ fn small(n: usize) -> (GameDataBundle, SolverSnapshot) {
     (b, s)
 }
 
+fn add_support(b: &mut GameDataBundle, scenario_id: &str, support: u32, key: StatKey) {
+    b.scenarios
+        .iter_mut()
+        .find(|t| t.id == scenario_id)
+        .unwrap()
+        .resonator_ids
+        .push(support);
+    b.resonator_defaults
+        .iter_mut()
+        .find(|d| d.resonator_id == support)
+        .unwrap()
+        .score = DefaultScore::StatWeights {
+        weights: [(key, 1.)].into(),
+    };
+}
+
 fn team_result(
     b: &GameDataBundle,
     s: &SolverSnapshot,
@@ -505,19 +521,7 @@ fn excluded_worn_gear_returns_to_the_bag_with_a_signed_loss() {
 fn equal_team_damage_goes_to_the_better_support_build() {
     let (mut b, mut s) = small(3);
     let support = AUGUSTA + 20000;
-    b.scenarios
-        .iter_mut()
-        .find(|t| t.id == "team-0")
-        .unwrap()
-        .resonator_ids
-        .push(support);
-    b.resonator_defaults
-        .iter_mut()
-        .find(|d| d.resonator_id == support)
-        .unwrap()
-        .score = DefaultScore::StatWeights {
-        weights: [(HpFlat, 1.)].into(),
-    };
+    add_support(&mut b, "team-0", support, HpFlat);
     s.echoes.drain(..3);
     s.echoes[0].substats = vec![data::roll(HpFlat, 100.)];
     s.echoes[1].substats.clear();
@@ -576,19 +580,7 @@ fn damage_dealers_of_all_teams_choose_before_supports() {
     let (mut b, mut s) = small(4);
     for i in 0..2 {
         let support = AUGUSTA + 10000 * (i + 2);
-        b.scenarios
-            .iter_mut()
-            .find(|t| t.id == format!("team-{i}"))
-            .unwrap()
-            .resonator_ids
-            .push(support);
-        b.resonator_defaults
-            .iter_mut()
-            .find(|d| d.resonator_id == support)
-            .unwrap()
-            .score = DefaultScore::StatWeights {
-            weights: [(AtkFlat, 1.)].into(),
-        };
+        add_support(&mut b, &format!("team-{i}"), support, AtkFlat);
     }
     s.echoes = (1..=20)
         .map(|i| {
