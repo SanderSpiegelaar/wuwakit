@@ -12,7 +12,10 @@ use std::{
 use wuwakit_schema::{
     GameDataBundle, LatestManifest, ScannerManifest, parse_bundle, parse_manifest,
 };
-use wuwakit_vision::{model_store, ocr::Ocr};
+use wuwakit_vision::{
+    model_store,
+    ocr::{OCR_NAME, Ocr},
+};
 
 const INDEX_LIMIT: usize = 64 * 1024;
 const DATA_LIMIT: usize = 64 * 1024 * 1024;
@@ -21,7 +24,6 @@ const INDEX: &str = "latest.json";
 const DATA: &str = "game-data.json";
 const SCANNER: &str = "scanner-manifest.json";
 const MODEL: &str = "ocr.onnx";
-const OCR_NAME: &str = "en_PP-OCRv5_mobile_rec_onnx";
 
 pub struct Patch {
     pub version: String,

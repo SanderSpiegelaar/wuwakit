@@ -7,6 +7,8 @@ use ort::{
 };
 use std::{error::Error, path::Path};
 
+pub const OCR_NAME: &str = "en_PP-OCRv5_mobile_rec_onnx";
+
 const HEIGHT: u32 = 48;
 const CLASSES: usize = 438;
 
