@@ -382,13 +382,9 @@ fn multiple_claims_and_partial_views_do_not_guess_an_owner() {
     let file = edit("inventory", |i| {
         i.as_object_mut().unwrap().remove("equipped");
     });
-    assert!(
-        read(&file, &b)
-            .0
-            .echoes
-            .iter()
-            .all(|e| e.equipped_by.is_none())
-    );
+    let (doc, _) = read(&file, &b);
+    assert_eq!(doc.echoes.len(), 2);
+    assert!(doc.echoes.iter().all(|e| e.equipped_by.is_none()));
 }
 
 #[test]
