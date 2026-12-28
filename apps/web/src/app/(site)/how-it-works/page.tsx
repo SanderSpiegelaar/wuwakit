@@ -39,7 +39,11 @@ function Status() {
           ],
           [
             "Chance that tuning improves a build",
-            "The calculation works. Showing the chance for your own build is planned.",
+            "Works for Augusta, Mortefi and Verina. Each Echo in your bag shows its chance and tuning cost.",
+          ],
+          [
+            "Which upgrade to farm first",
+            "Works for the same three Resonators in their equipped gear. Upgrades without known drop rates aren’t ranked.",
           ],
           [
             "Several squads from one bag",
