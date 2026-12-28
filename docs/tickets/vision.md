@@ -77,7 +77,7 @@ These facts affect several tickets.
 
 **Done when.**
 - `git status --porcelain fixtures` lists no MKV.
-- Every golden PNG has a label with the same stem. Echo Bag labels name the Sonata, which only four do now, and Forte and Chain labels name the Resonator.
+- Every golden PNG has a label with the same stem. Echo Bag labels name the Sonata, and Forte and Chain labels name the Resonator.
 - A fresh clone with Git LFS gets readable PNGs, and `git lfs ls-files` lists every golden PNG.
 
 **Not included.** Uploading the clips anywhere.
