@@ -34,44 +34,102 @@ fn free(bundle: &GameDataBundle, id: u32) -> bool {
         .any(|i| i.id == id && matches!(i.acquisition, Acquisition::Free { .. }))
 }
 
+fn unsupported_precision() -> ValidationError {
+    ValidationError {
+        code: ValidationCode::InvalidField,
+        path: "yields".into(),
+        message: "Unsupported yield precision".into(),
+    }
+}
+
+fn gcd(mut a: u128, mut b: u128) -> u128 {
+    while b != 0 {
+        (a, b) = (b, a % b);
+    }
+    a
+}
+
+// Convert the shortest round-trip decimal of a positive mean to a checked fraction.
+fn decimal(value: f64) -> Result<(u128, u128), ValidationError> {
+    if !(value > 0. && value.is_finite()) {
+        return Ok((0, 1));
+    }
+    let text = value.to_string();
+    let (whole, fraction) = text.split_once('.').unwrap_or((&text, ""));
+    let mut numerator = 0u128;
+    for digit in whole.bytes().chain(fraction.bytes()) {
+        if !digit.is_ascii_digit() {
+            return Err(unsupported_precision());
+        }
+        numerator = numerator
+            .checked_mul(10)
+            .and_then(|n| n.checked_add(u128::from(digit - b'0')))
+            .ok_or_else(unsupported_precision)?;
+    }
+    let mut denominator = 1u128;
+    for _ in fraction.bytes() {
+        denominator = denominator
+            .checked_mul(10)
+            .ok_or_else(unsupported_precision)?;
+        if denominator > 10u128.pow(19) {
+            return Err(unsupported_precision());
+        }
+    }
+    if numerator == 0 {
+        return Err(unsupported_precision());
+    }
+    let divisor = gcd(numerator, denominator);
+    Ok((numerator / divisor, denominator / divisor))
+}
+
 // Recover the observed count from the sample mean. For published decimal rates
 // that aren't sample ratios, use the shortest matching decimal instead.
-fn rate(value: f64, sample: u32) -> (u128, u128) {
+fn rate(value: f64, sample: u32) -> Result<(u128, u128), ValidationError> {
     let observed = (value * f64::from(sample)).round();
     if observed > 0. && (observed / f64::from(sample) - value).abs() <= value * f64::EPSILON {
-        return (observed as u128, u128::from(sample));
+        return Ok((observed as u128, u128::from(sample)));
     }
     for denominator in (0..=19).map(|p| 10u128.pow(p)) {
         let count = (value * denominator as f64).round() as u128;
         if count as f64 / denominator as f64 == value {
-            return (count, denominator);
+            return Ok((count, denominator));
         }
     }
-    // Below one item in 10^19 runs, round trips need a finer scale than our u64 inventory.
-    (0, 1)
+    decimal(value)
 }
 
 // Only whole items are spendable. Carry the remainder across days and steps.
-fn drops(activity: &ActivityYield, count: u64, previous: u64) -> impl Iterator<Item = (u32, u64)> {
-    activity.drops.iter().map(move |drop| {
-        let (n, d) = rate(drop.expected_quantity_per_run, activity.sample_size);
-        let carry = u128::from(previous) * (n % d) % d;
-        let gain = u128::from(count).saturating_mul(n).saturating_add(carry) / d;
-        (drop.item_id, u64::try_from(gain).unwrap_or(u64::MAX))
-    })
+fn drops(
+    activity: &ActivityYield,
+    count: u64,
+    previous: u64,
+) -> Result<Vec<(u32, u64)>, ValidationError> {
+    activity
+        .drops
+        .iter()
+        .map(|drop| {
+            let (n, d) = rate(drop.expected_quantity_per_run, activity.sample_size)?;
+            let carry = u128::from(previous) * (n % d) % d;
+            let gain = u128::from(count).saturating_mul(n).saturating_add(carry) / d;
+            Ok((drop.item_id, u64::try_from(gain).unwrap_or(u64::MAX)))
+        })
+        .collect()
 }
 
 fn sources<'a>(
     bundle: &'a GameDataBundle,
     id: u32,
     quantity: u64,
-    previous: &'a Counts,
-) -> impl Iterator<Item = (&'a ActivityYield, u64)> {
-    bundle.yields.iter().filter_map(move |activity| {
-        let drop = activity.drops.iter().find(|d| d.item_id == id)?;
-        let (n, d) = rate(drop.expected_quantity_per_run, activity.sample_size);
+    previous: &Counts,
+) -> Result<Vec<(&'a ActivityYield, u64)>, ValidationError> {
+    let mut found = Vec::new();
+    for activity in &bundle.yields {
+        let Some(drop) = activity.drops.iter().find(|d| d.item_id == id) else {
+            continue;
+        };
+        let (n, d) = rate(drop.expected_quantity_per_run, activity.sample_size)?;
         if n == 0 {
-            return None;
+            continue;
         }
         let done = previous
             .get(&activity.activity_id)
@@ -79,8 +137,9 @@ fn sources<'a>(
             .unwrap_or_default();
         let carry = u128::from(done) * (n % d) % d;
         let runs = (u128::from(quantity) * d - carry).div_ceil(n);
-        Some((activity, u64::try_from(runs).unwrap_or(u64::MAX)))
-    })
+        found.push((activity, u64::try_from(runs).unwrap_or(u64::MAX)));
+    }
+    Ok(found)
 }
 
 fn price(activity: &ActivityYield, runs: u64) -> u128 {
@@ -170,24 +229,93 @@ fn add_exp(
         use_items(item, count)?;
         remaining -= count as u32 * item.exp_per_item;
     }
-    let choice = items
-        .into_iter()
-        .filter_map(|item| {
+    let need = u64::from(remaining);
+    let mut options = Vec::new();
+    for item in &items {
+        if free(bundle, item.item_id) {
             let count = u64::from(remaining.div_ceil(item.exp_per_item));
-            let cost = if free(bundle, item.item_id) {
-                0
-            } else {
-                sources(bundle, item.item_id, count, previous)
-                    .map(|(activity, runs)| price(activity, runs))
-                    .min()?
+            options.push((
+                0,
+                count * u64::from(item.exp_per_item),
+                vec![item.item_id],
+                vec![(*item, count)],
+            ));
+        }
+    }
+    // One run can drop several EXP sizes, so price an activity by their combined EXP.
+    for activity in &bundle.yields {
+        let done = previous
+            .get(&activity.activity_id)
+            .copied()
+            .unwrap_or_default();
+        let mut entries = Vec::new();
+        for item in &items {
+            let Some(drop) = activity.drops.iter().find(|d| d.item_id == item.item_id) else {
+                continue;
             };
-            Some((cost, count, item))
-        })
-        .min_by_key(|&(cost, count, i)| (cost, count * u64::from(i.exp_per_item), i.item_id));
-    let Some((_, count, item)) = choice else {
+            let (n, d) = rate(drop.expected_quantity_per_run, activity.sample_size)?;
+            if n > 0 {
+                let carry = u128::from(done) * (n % d) % d;
+                entries.push((*item, n, d, carry));
+            }
+        }
+        if entries.is_empty() {
+            continue;
+        }
+        let total = |runs: u64| {
+            entries.iter().fold(0u128, |sum, &(item, n, d, carry)| {
+                let gain = u128::from(runs).saturating_mul(n).saturating_add(carry) / d;
+                sum.saturating_add(gain.saturating_mul(u128::from(item.exp_per_item)))
+            })
+        };
+        let mut high = 1u64;
+        while total(high) < u128::from(need) && high < u64::MAX {
+            high = high.saturating_mul(2);
+        }
+        let (mut low, mut high) = (1, high);
+        while low < high {
+            let middle = low + (high - low) / 2;
+            if total(middle) >= u128::from(need) {
+                high = middle;
+            } else {
+                low = middle + 1;
+            }
+        }
+        let runs = low;
+        let mut stock = Vec::new();
+        let mut gained = Vec::new();
+        for &(item, n, d, carry) in &entries {
+            let gain = u128::from(runs).saturating_mul(n).saturating_add(carry) / d;
+            let gain = u64::try_from(gain).unwrap_or(u64::MAX);
+            if gain > 0 {
+                stock.push((u64::from(item.exp_per_item), gain));
+                gained.push(item);
+            }
+        }
+        let Some((_, counts)) = least_waste(&stock, need) else {
+            continue;
+        };
+        let mut total_exp = 0u64;
+        let mut ids = Vec::new();
+        let mut bill = Vec::new();
+        for (item, count) in gained.into_iter().zip(counts) {
+            if count == 0 {
+                continue;
+            }
+            total_exp += count * u64::from(item.exp_per_item);
+            ids.push(item.item_id);
+            bill.push((item, count));
+        }
+        ids.sort_unstable();
+        options.push((price(activity, runs), total_exp, ids, bill));
+    }
+    options.sort_by(|a, b| (a.0, a.1, &a.2).cmp(&(b.0, b.1, &b.2)));
+    let Some((_, _, _, bill)) = options.into_iter().next() else {
         return Ok(Some((kind, remaining)));
     };
-    use_items(item, count)?;
+    for (item, count) in bill {
+        use_items(item, count)?;
+    }
     Ok(None)
 }
 
@@ -226,8 +354,8 @@ fn use_surplus(
     previous: &Counts,
     needs: &[(usize, MaterialBalance)],
     runs: &mut BTreeMap<u32, u64>,
-) {
-    let covered = |runs: &BTreeMap<u32, u64>| {
+) -> Result<(), ValidationError> {
+    let covered = |runs: &BTreeMap<u32, u64>| -> Result<bool, ValidationError> {
         let mut stock = owned.clone();
         for activity in &bundle.yields {
             let count = runs.get(&activity.activity_id).copied().unwrap_or_default();
@@ -235,21 +363,21 @@ fn use_surplus(
                 .get(&activity.activity_id)
                 .copied()
                 .unwrap_or_default();
-            for (id, gain) in drops(activity, count, done) {
+            for (id, gain) in drops(activity, count, done)? {
                 let have = stock.entry(id).or_default();
                 *have = have.saturating_add(gain);
             }
         }
-        needs
+        Ok(needs
             .iter()
-            .all(|(_, n)| net(n.item_id, bundle, bill, &stock, &mut BTreeSet::new()) >= 0)
+            .all(|(_, n)| net(n.item_id, bundle, bill, &stock, &mut BTreeSet::new()) >= 0))
     };
     for id in runs.keys().copied().collect::<Vec<_>>() {
         let (mut low, mut high) = (0, runs[&id]);
         while low < high {
             let middle = low + (high - low) / 2;
             runs.insert(id, middle);
-            if covered(runs) {
+            if covered(runs)? {
                 high = middle;
             } else {
                 low = middle + 1;
@@ -258,6 +386,7 @@ fn use_surplus(
         runs.insert(id, high);
     }
     runs.retain(|_, count| *count > 0);
+    Ok(())
 }
 
 /// Price a bundle step against the player's entered balances without mutating them.
@@ -324,7 +453,7 @@ fn estimate_owned(
         if free(bundle, item_id) {
             also_needed.push(need);
         } else {
-            match sources(bundle, item_id, need.quantity, previous).count() {
+            match sources(bundle, item_id, need.quantity, previous)?.len() {
                 0 => missing_yields.push(need),
                 n => farmed.push((n, need)),
             }
@@ -335,10 +464,11 @@ fn estimate_owned(
     let single = farmed.partition_point(|(n, _)| *n == 1);
     for (i, (_, need)) in farmed.iter().enumerate() {
         if i == single {
-            use_surplus(bundle, &bill, owned, previous, &farmed[..single], &mut runs);
+            use_surplus(bundle, &bill, owned, previous, &farmed[..single], &mut runs)?;
         }
         let planned = |a: &ActivityYield| runs.get(&a.activity_id).copied().unwrap_or_default();
-        let choice = sources(bundle, need.item_id, need.quantity, previous)
+        let choice = sources(bundle, need.item_id, need.quantity, previous)?
+            .into_iter()
             .map(|(a, count)| (a.activity_id, count.max(planned(a)), planned(a), a))
             .min_by_key(|&(id, count, planned, a)| (price(a, count - planned), id));
         if let Some((id, count, ..)) = choice {
@@ -346,7 +476,7 @@ fn estimate_owned(
         }
     }
     // Shared drops from several activities can cover the same bill together.
-    use_surplus(bundle, &bill, owned, previous, &farmed, &mut runs);
+    use_surplus(bundle, &bill, owned, previous, &farmed, &mut runs)?;
     let cost = if missing_yields.is_empty() && missing_exp.is_none() {
         let waveplates = bundle
             .yields

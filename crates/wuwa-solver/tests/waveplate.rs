@@ -1,5 +1,5 @@
 use wuwakit_schema::{
-    GameDataBundle, MaterialBalance,
+    GameDataBundle, MaterialBalance, ValidationCode,
     bundle::{
         entities::Forte,
         upgrade_costs::{ExpKind, SynthesisRecipe, UpgradeCost, UpgradeTarget},
@@ -158,6 +158,63 @@ fn another_owned_exp_item_never_raises_the_cost() {
         assert_eq!(result.cost, Cost::Estimated { waveplates: 0 });
         assert_eq!(result.requirements, [item(2, 3150), item(9, 3)]);
     }
+}
+
+#[test]
+fn mixed_exp_drops_are_priced_by_their_combined_exp() {
+    let (mut b, mut step) = fixture();
+    step.materials.clear();
+    step.shell_credits = 0;
+    step.exp = 4000;
+    let base = b.upgrade_costs.exp_items[0].clone();
+    let exp = |item_id, exp_per_item, fee| {
+        let mut i = base.clone();
+        (i.item_id, i.exp_per_item, i.shell_credits_per_item) = (item_id, exp_per_item, Some(fee));
+        i
+    };
+    b.upgrade_costs.exp_items = vec![exp(7, 1000, 350), exp(9, 3000, 1050)];
+    let drop = |item_id, expected_quantity_per_run| MaterialYield {
+        item_id,
+        expected_quantity_per_run,
+        source: "fixture".into(),
+    };
+    b.yields[0].drops = vec![drop(7, 1.), drop(9, 1.)];
+    let result = estimate(&b, &step, &[item(2, 10_000)]).unwrap();
+    // One 40-Waveplate run drops both sizes for 4000 EXP.
+    assert_eq!(result.cost, Cost::Estimated { waveplates: 40 });
+    assert_eq!(result.runs, [(8, 1)].into());
+    assert_eq!(result.requirements, [item(2, 1400), item(7, 1), item(9, 1)]);
+}
+
+#[test]
+fn positive_decimal_yield_keeps_its_material_source() {
+    let (mut b, mut step) = fixture();
+    step.materials = vec![item(7, 1)];
+    b.yields[0].sample_size = 400;
+    b.yields[0].drops = vec![MaterialYield {
+        item_id: 7,
+        expected_quantity_per_run: 0.0038910505836575876,
+        source: "fixture".into(),
+    }];
+    let result = estimate(&b, &step, &[]).unwrap();
+    assert_eq!(result.cost, Cost::Estimated { waveplates: 10_280 });
+    assert_eq!(result.runs, [(8, 257)].into());
+}
+
+#[test]
+fn unsupported_yield_precision_is_reported() {
+    let (mut b, mut step) = fixture();
+    step.materials = vec![item(7, 1)];
+    b.yields[0].sample_size = 400;
+    b.yields[0].drops = vec![MaterialYield {
+        item_id: 7,
+        expected_quantity_per_run: 1e-20,
+        source: "fixture".into(),
+    }];
+    let error = estimate(&b, &step, &[]).unwrap_err();
+    assert_eq!(error.code, ValidationCode::InvalidField);
+    assert_eq!(error.path, "yields");
+    assert_eq!(error.message, "Unsupported yield precision");
 }
 
 #[test]
