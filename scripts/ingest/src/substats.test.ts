@@ -1,11 +1,9 @@
-// Effect filesystem APIs are pinned to 4.2.2.
-// @effect-diagnostics unstableApiUsage:off
-import * as NodeFileSystem from "@effect/platform-node-shared/NodeFileSystem";
-import { Effect, FileSystem, Result } from "effect";
+import { Effect, Result } from "effect";
 import { expect, test } from "vitest";
 import notice from "../samples/substats/kuro-ko.json";
 import rows from "../samples/substats/phantomsubproperty.json";
 import credits from "../sources.json";
+import { readStills } from "./golden-stills";
 import { substatTiers } from "./substats";
 
 const tiers = Effect.runSync(substatTiers(rows));
@@ -80,26 +78,8 @@ test.each([
   });
 });
 
-interface Still {
-  rarity?: number;
-  substats?: { key: string; value: number }[];
-}
-
 test("every substat on the owner's labelled stills is a legal tier", async () => {
-  const stills = await Effect.runPromise(
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const root = "fixtures/golden";
-      const files = yield* fs.readDirectory(root, { recursive: true });
-      return yield* Effect.forEach(
-        files.filter((f) => f.endsWith(".expected.json")),
-        (f) =>
-          fs
-            .readFileString(`${root}/${f}`)
-            .pipe(Effect.map((body): Still => JSON.parse(body)))
-      );
-    }).pipe(Effect.provide(NodeFileSystem.layer))
-  );
+  const stills = await readStills();
   // Tune screens hide rarity. All labelled Echoes that show it are 5-star.
   const rolls = stills.flatMap((s) =>
     (s.substats ?? []).map((roll) => ({ ...roll, rarity: s.rarity ?? 5 }))
