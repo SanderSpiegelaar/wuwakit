@@ -26,8 +26,10 @@ RUN cargo --version
 """
 
 parser = argparse.ArgumentParser()
-parser.add_argument("--skip-linux", action="store_true", help="omit Ubuntu Docker checks")
+parser.add_argument("--linux", action="store_true", help="add Ubuntu Docker checks")
 args = parser.parse_args([arg for arg in sys.argv[1:] if arg])
+# Three lanes use every core. Let foreground work go first.
+os.nice(10)
 logs = Path(tempfile.mkdtemp(prefix="wuwakit-ci-"))
 cache = Path.home() / "Library/Caches/wuwakit-ci"
 cache.mkdir(parents=True, exist_ok=True)
@@ -135,9 +137,9 @@ def main():
     if not ports():
         return
     lanes = [web, rust]
-    if not args.skip_linux:
+    if args.linux:
         if not check("docker", ".", ["docker", "info"]):
-            print("Linux NOT checked. Start Docker or use just verify-ci --skip-linux.")
+            print("Linux NOT checked. Start Docker or omit --linux.")
             return
         lanes.append(linux)
     head = sp.check_output(["git", "rev-parse", "HEAD"], text=True).strip()

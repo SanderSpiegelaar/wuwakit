@@ -42,7 +42,7 @@ verify-web: verify-wasm
     bun run typecheck
     bun run test
 
-# Run the local CI suite on committed HEAD (macOS). Use --skip-linux without Docker.
+# Run the local CI suite on committed HEAD (macOS). CI covers Linux. Use --linux to add it in Docker.
 verify-ci flag="":
     @python3 scripts/verify-ci.py {{quote(flag)}}
 
