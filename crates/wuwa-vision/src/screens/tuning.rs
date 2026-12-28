@@ -85,17 +85,15 @@ pub fn read(frame: &Frame, ocr: &mut Ocr, patch: &GameDataBundle) -> Result<Opti
         return Ok(None);
     }
     let name = line(ocr, 406, 330, 970)?;
-    let mut echoes = patch
-        .entities
-        .echoes
-        .iter()
-        .filter(|e| e.entity.names.get("en") == Some(&name));
-    let Some(echo) = echoes.next() else {
+    let Some(echo) = super::panel::unique(
+        patch
+            .entities
+            .echoes
+            .iter()
+            .filter(|e| e.entity.names.get("en") == Some(&name)),
+    ) else {
         return Ok(None);
     };
-    if echoes.next().is_some() {
-        return Ok(None);
-    }
     let area = |r: Rect| {
         let pixels = image.pixels;
         (r.top..r.bottom).flat_map(move |y| pixels[y * width + r.left..y * width + r.right].iter())
