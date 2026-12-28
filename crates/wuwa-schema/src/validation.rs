@@ -128,25 +128,14 @@ struct Account {
 }
 
 fn validate<T: DeserializeOwned>(json: &str, check: impl FnOnce(&mut Object)) -> Validated<T> {
-    let root_error = |err: serde_json::Error| {
-        vec![ValidationError {
-            code: if err.is_data() {
-                InvalidField
-            } else {
-                InvalidJson
-            },
-            path: "$".into(),
-            message: err.to_string(),
-        }]
-    };
     let mut account = Account::default();
-    let value = serde_json::from_str(json).map_err(root_error)?;
+    let value = crate::sync::decode(json).map_err(|e| vec![e])?;
     account.object(String::new(), value, check);
     if !account.errors.is_empty() {
         return Err(account.errors);
     }
     // Decode the original text so duplicate JSON fields cannot disappear in a Value map.
-    serde_json::from_str(json).map_err(root_error)
+    crate::sync::decode(json).map_err(|e| vec![e])
 }
 
 struct Object<'a> {
