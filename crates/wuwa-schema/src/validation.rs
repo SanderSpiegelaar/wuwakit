@@ -63,10 +63,7 @@ pub struct ValidationError {
     pub message: String,
 }
 
-pub(crate) fn invalid(
-    path: impl Into<String>,
-    message: impl Into<String>,
-) -> ValidationError {
+pub(crate) fn invalid(path: impl Into<String>, message: impl Into<String>) -> ValidationError {
     ValidationError {
         code: InvalidField,
         path: path.into(),
