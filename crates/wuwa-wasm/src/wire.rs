@@ -75,9 +75,7 @@ pub fn snapshot_error(issues: Vec<SnapshotGap>) -> JsValue {
         message: "Incomplete account snapshot",
         unknown_fields: &issues,
     };
-    match output(&issue) {
-        Ok(value) | Err(value) => value,
-    }
+    output(&issue).unwrap_or_else(|error| error)
 }
 
 pub fn account(json: &str) -> Result<WosDocument, JsValue> {
