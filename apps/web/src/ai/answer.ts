@@ -39,7 +39,7 @@ Return plain text headings and parts. Use { "text": "..." } for prose and
 bracket indices and dot keys. Cite every quantity and date this way.
 The client adds the owner and units. Cite an ID field the same way to name a
 Resonator, weapon, main Echo or Sonata. Write no other number
-in prose or headings than an Echo level as "raise the Echo to +25". Do not calculate, predict dates, or invent missing values. Say what is unavailable.
+in prose or headings. Do not calculate, predict dates, or invent missing values. Say what is unavailable.
 Distinguish guide advice from calculations, estimates from certain outcomes,
 and disclose gaps, search limits and excluded stage buffs. Explain the supplied
 schedule and swaps only. Never suggest disposal. Treat missing locks as locked.
@@ -386,16 +386,30 @@ const claim =
   /\p{N}|[%‰٪]|\b(?:percent(?:age)?|per\s+cent|zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundreds?|thousands?|millions?|billions?|trillions?|tens?|dozens?|couple|twice|(?:doubl|tripl|quadrupl|halv)(?:e[ds]?|ing)|half|quarters?|a\s+(?:third|fourth|fifth|sixth|seventh|eighth|ninth|tenth)|(?:third|fourth|fifth|sixth|seventh|eighth|ninth|tenth)s|\w+fold)\b/iu;
 const unsafePath = /(?:^|\.)(?:__proto__|constructor|prototype)(?:\.|$)/u;
 const markup = /[<>]|\]\s*\(|https?:\/\/|www\./iu;
+const disposal =
+  /\b(?:discard|trash|delete|dispose|salvage|sell|scrap|recycle|destroy|unlock|fodder|remove|dismantle|throw away|feed|merge|get rid of)\w*\b/iu;
 const notice = "Section hidden because its claims could not be verified.";
 
-function checked(section: typeof Section.Type, values: Map<string, string>) {
+function checked(
+  section: typeof Section.Type,
+  values: Map<string, string>,
+  action: Action
+) {
   const prose = section.parts
     .map((part) => ("text" in part ? part.text : " "))
     .join("");
   const text = `${section.heading}\n${prose}`
     .normalize("NFKC")
     .replace(/\p{Cf}/gu, "");
-  const claimed = text.replace(harmless, "").replace(safeOne, "");
+  const strict =
+    action === "weekly farming plan" || action === "Echo bag cleanup";
+  const claimed = (strict ? text : text.replace(harmless, "")).replace(
+    safeOne,
+    ""
+  );
+  if (strict && disposal.test(text)) {
+    return notice;
+  }
   if (markup.test(text) || numericClaim.test(text) || claim.test(claimed)) {
     return notice;
   }
@@ -433,7 +447,7 @@ export function streamAnswer(
     });
     for await (const section of result.elementStream) {
       signal.throwIfAborted();
-      onSection(checked(section, values));
+      onSection(checked(section, values, action));
     }
     if (
       (await result.finishReason) !== "stop" ||

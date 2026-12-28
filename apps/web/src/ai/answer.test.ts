@@ -374,3 +374,28 @@ test("uses sent fields only, including typed build and squad values", async () =
     "Review\nSpark (110% ER target)",
   ]);
 });
+
+test("cleanup hides disposal advice and uncited level labels", async () => {
+  const shown: string[] = [];
+  const request = streamAnswer(
+    mock([
+      {
+        heading: "Review",
+        parts: [{ text: "Dis" }, { text: "card this Echo." }],
+      },
+      { heading: "Tune", parts: [{ text: "Take the Echo to +25." }] },
+      reference("topUnrolledEchoCandidates[0].level"),
+    ]),
+    "Echo bag cleanup",
+    complete as AccountDiagnostic,
+    bundle.entities as unknown as GameDataBundle["entities"],
+    (section) => shown.push(section),
+    new AbortController().signal
+  );
+  await Effect.runPromise(request);
+  expect(shown).toEqual([
+    expect.stringMatching(hidden),
+    expect.stringMatching(hidden),
+    expect.stringContaining("Echo candidate"),
+  ]);
+});

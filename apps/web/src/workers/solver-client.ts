@@ -2,6 +2,7 @@
 import { Context, Data, Effect } from "effect";
 import type { AtomRegistry } from "effect/reactivity";
 import { Atom } from "effect/reactivity";
+import type { AccountDiagnostic } from "../../../../packages/shared-types/src/generated/AccountDiagnostic";
 import type { AccountExport } from "../../../../packages/shared-types/src/generated/AccountExport";
 import type { Bottleneck } from "../../../../packages/shared-types/src/generated/Bottleneck";
 import type { BuildResult } from "../../../../packages/shared-types/src/generated/BuildResult";
@@ -34,6 +35,7 @@ export interface BuildSheet {
 export interface Input<R extends SolverRequest | null = SolverRequest | null> {
   account: string;
   compare?: boolean;
+  planner?: { action: "farming" } | { action: "cleanup"; remaining: string[] };
   request: R;
   requested: number[];
 }
@@ -56,6 +58,7 @@ export type Solution<R extends SolverRequest | null = SolverRequest | null> =
   R extends SolverRequest
     ? {
         gaps: UnknownField[];
+        diagnostic?: AccountDiagnostic;
         comparison?: {
           bottlenecks?: Bottleneck[];
           current: BuildSheet | null;

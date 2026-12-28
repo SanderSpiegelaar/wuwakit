@@ -9,6 +9,21 @@ import type { MaterialBalance } from "../../../../../../../packages/shared-types
 import type { Scenario } from "../../../../../../../packages/shared-types/src/generated/Scenario";
 import type { WaveplatePlan } from "../../../../../../../packages/shared-types/src/generated/WaveplatePlan";
 
+export function scheduleRequest(
+  scenario: Scenario,
+  balances: MaterialBalance[],
+  waveplatesPerDay: number,
+  days: number
+) {
+  return {
+    kind: "schedule" as const,
+    squads: [{ scenario: scenario.id, stage: null, weight: 1 }],
+    balances,
+    waveplatesPerDay,
+    days,
+  };
+}
+
 export function usePlan(
   patch: Patch,
   scenario: Scenario,
@@ -45,13 +60,12 @@ export function usePlan(
             {
               account,
               requested: scenario.resonatorIds,
-              request: {
-                kind: "schedule",
-                squads: [{ scenario: scenario.id, stage: null, weight: 1 }],
+              request: scheduleRequest(
+                scenario,
                 balances,
                 waveplatesPerDay,
-                days,
-              },
+                days
+              ),
             },
             registry
           )

@@ -13,6 +13,7 @@ const pages = [
   { href: appRoutes.squads, name: "Squads" },
   { href: appRoutes.farming, name: "Farming" },
   { href: appRoutes.convene, name: "Convene" },
+  { href: appRoutes.planner, name: "Planner" },
   { href: appRoutes.importGear, name: "Import my gear" },
   { href: appRoutes.account, name: "Account" },
 ];
