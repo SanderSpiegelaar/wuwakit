@@ -4,12 +4,12 @@ import { requireUserId } from "../../../convex/auth";
 import account from "../../../crates/wuwa-wasm/tests/parity/account.json" with {
   type: "json",
 };
-import type { GameDataBundle } from "../../../packages/shared-types/src/generated/GameDataBundle";
 import type { WosDocument } from "../../../packages/shared-types/src/generated/WosDocument";
 import { publishBundle, setup } from "./account-backend";
 import { expect, test } from "./fixtures";
 import { watchKey } from "./support/key-leak";
-import { parity_bundle } from "./wasm";
+import { plannerBundle } from "./support/planner-account";
+import { completion } from "./support/planner-stream";
 
 const baseUrl = "https://planner.example/v1";
 const key = "synthetic+pulls/only=";
@@ -22,21 +22,11 @@ test("pull advice keeps gaps, unknown guarantee and lower-bound pity without a s
 }) => {
   const privateCheck = await watchKey(page, key, [new URL(baseUrl)]);
   const { user } = await setup(context, baseURL);
-  const bundle: GameDataBundle = JSON.parse(parity_bundle());
-  bundle.convene.pools = [
-    {
-      cardPoolType: 1,
-      name: "Featured Resonator",
-      itemKind: "resonator",
-      guarantee: "fifty_fifty_then_featured",
-      fiveStarPityPulls: 80,
-    },
-  ];
   await publishBundle(
     user,
     page,
     "https://assets.example/pulls.json",
-    JSON.stringify(bundle),
+    plannerBundle(),
     "4.0.0-1"
   );
   const [owned] = (account as WosDocument).resonators;
@@ -86,22 +76,9 @@ test("pull advice keeps gaps, unknown guarantee and lower-bound pity without a s
         { ...item, action: "pullNow" },
       ],
     });
-    const chunk = {
-      id: "m",
-      object: "chat.completion.chunk",
-      created: 1,
-      model: "mock",
-      choices: [
-        {
-          index: 0,
-          delta: { role: "assistant", content },
-          finish_reason: "stop",
-        },
-      ],
-    };
     await route.fulfill({
       contentType: "text/event-stream",
-      body: `data: ${JSON.stringify(chunk)}\n\ndata: [DONE]\n\n`,
+      body: completion(content),
     });
   });
   await page.goto("/app/planner");

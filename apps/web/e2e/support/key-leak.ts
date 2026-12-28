@@ -56,13 +56,14 @@ export async function watchKey(page: Page, key: string, allowed: URL[]) {
   });
 
   // Playwright's routed Convex sockets bypass the browser's network events.
-  await page.exposeFunction("inspectSocketFrame", (payload: string) =>
+  const binding = `inspectSocketFrame${crypto.randomUUID()}`;
+  await page.exposeFunction(binding, (payload: string) =>
     check("WebSocket frame", payload)
   );
-  await page.addInitScript(() => {
+  await page.addInitScript((name) => {
     const { send } = WebSocket.prototype;
     WebSocket.prototype.send = function (data) {
-      const inspect = Reflect.get(window, "inspectSocketFrame");
+      const inspect = Reflect.get(window, name);
       if (typeof data === "string") {
         inspect(data);
       } else {
@@ -70,9 +71,12 @@ export async function watchKey(page: Page, key: string, allowed: URL[]) {
       }
       send.call(this, data);
     };
-  });
+  }, binding);
 
-  return async () => {
+  return async (extra: Record<string, string> = {}) => {
+    for (const [channel, value] of Object.entries(extra)) {
+      check(channel, value);
+    }
     check("page URL", page.url());
     check(
       "sessionStorage",

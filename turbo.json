@@ -19,6 +19,9 @@
       "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/crates/wuwa-wasm/pkg/**"]
     },
     "dev": { "cache": false, "persistent": true },
-    "e2e": { "cache": false, "passThroughEnv": ["WORKERS_PREVIEW"] }
+    "e2e": {
+      "cache": false,
+      "passThroughEnv": ["WORKERS_PREVIEW", "PLANNER_LOG_DIR", "PLANNER_INGEST"]
+    }
   }
 }

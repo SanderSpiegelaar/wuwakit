@@ -8,43 +8,13 @@ import type { WosDocument } from "../../../packages/shared-types/src/generated/W
 import { publishBundle, setup } from "./account-backend";
 import { expect, test } from "./fixtures";
 import { watchKey } from "./support/key-leak";
+import { completeEchoes } from "./support/planner-account";
+import { stream } from "./support/planner-stream";
 import { parity_bundle } from "./wasm";
 
 const lockedLabel = /^Locked ·/u;
 const key = "synthetic+planner/only=";
 const baseUrl = "https://planner.example/v1";
-function stream(ref: string) {
-  const farming = ref.startsWith("budget");
-  const content = JSON.stringify({
-    elements: farming
-      ? [
-          { upgrade: "budget.schedule[1]", reasons: [ref] },
-          { upgrade: "budget.schedule[7]", reasons: ["Gain 87%"] },
-        ]
-      : [
-          {
-            candidate: "topUnrolledEchoCandidates[1]",
-            action: "keep",
-            reasons: [ref],
-          },
-        ],
-  });
-  const chunk = {
-    id: "m",
-    object: "chat.completion.chunk",
-    created: 1,
-    model: "mock",
-    choices: [
-      {
-        index: 0,
-        delta: { role: "assistant", content },
-        finish_reason: "stop",
-      },
-    ],
-  };
-  return `data: ${JSON.stringify(chunk)}\n\ndata: [DONE]\n\n`;
-}
-
 test("preview, request, stop and invalidate checked farming and cleanup advice", async ({
   page,
   context,
@@ -73,15 +43,8 @@ test("preview, request, stop and invalidate checked farming and cleanup advice",
       gear.weapons.map((w) => ctx.db.insert("weapons", accountRow(owner, w)))
     );
     await Promise.all(
-      Array.from({ length: 4 }, (_, i) =>
-        ctx.db.insert(
-          "echoes",
-          accountRow(owner, {
-            ...first,
-            instanceId: `00000000-0000-4000-8000-00000000001${i}`,
-            substats: [...(first.substats ?? []), { key: "hp_flat", value: 7 }],
-          })
-        )
+      completeEchoes(first).map((echo) =>
+        ctx.db.insert("echoes", accountRow(owner, echo))
       )
     );
     await ctx.db.insert("echoes", accountRow(owner, second));

@@ -1,4 +1,3 @@
-import { readFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 import { api } from "../../../convex/_generated/api";
 import bundle from "../../../tests/golden/bundle/valid.json" with {
@@ -6,6 +5,7 @@ import bundle from "../../../tests/golden/bundle/valid.json" with {
 };
 import { publishBundle, setup } from "./account-backend";
 import { expect, test } from "./fixtures";
+import { download } from "./support/export-json";
 
 const fileLabel = /^Choose (?:a|another) file$/u;
 
@@ -72,13 +72,6 @@ test.beforeEach(async ({ page, context, baseURL }) => {
   await page.goto("/app/import");
   await expect(page.getByLabel(fileLabel)).toBeVisible();
 });
-
-async function download(page: Page) {
-  await page.getByRole("button", { name: "Prepare export" }).click();
-  const ready = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Download JSON" }).click();
-  return readFile(await (await ready).path(), "utf8");
-}
 
 async function save(page: Page) {
   await page.getByRole("button", { name: "Review gear" }).press("Enter");
