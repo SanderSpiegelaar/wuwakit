@@ -54,13 +54,118 @@ test("planner actions match native jobs and forget the previous account", () => 
     expect(() => run(actions.endgame)).toThrow();
     expect(() => run(actions.farming)).toThrow();
     expect(mismatch("card")).toBeUndefined();
-    for (const key of ["player_id", "token", "rawLog"]) {
-      expect(() => run({ ...actions.card, [key]: "private-marker" })).toThrow();
+    expect(() => session.loadAccount("{", new Uint32Array())).toThrow();
+    expect(() => run(actions.card)).toThrow();
+  } finally {
+    session.free();
+  }
+}, 20_000);
+
+test("failed and abandoned jobs cannot supply earlier planner results", () => {
+  initSync({ module: read("../../pkg/wuwakit_wasm_bg.wasm") });
+  const session = new Session(parity_bundle());
+  const { account, actions, jobs } = fixture;
+  try {
+    session.loadAccount(
+      JSON.stringify(account),
+      Uint32Array.of(1503, 1204, 1306)
+    );
+    for (const [index, action] of [
+      actions.endgame,
+      actions.farming,
+      actions.cleanup,
+    ].entries()) {
+      const job = jobs[index];
+      session.start(JSON.stringify(job));
+      expect(session.step(1_000_000)).toBe(true);
+      const project = () => session.diagnostic(JSON.stringify(action));
+      expect(project()).toBeDefined();
+      if (job.kind === "tune") {
+        session.start(JSON.stringify(job));
+        session.cancel();
+      } else {
+        expect(() =>
+          session.start(
+            JSON.stringify({
+              ...job,
+              squads: [{ ...job.squads?.[0], scenario: "missing" }],
+            })
+          )
+        ).toThrow();
+      }
+      expect(project).toThrow();
+      expect(() => session.result()).toThrow();
     }
   } finally {
     session.free();
   }
 }, 20_000);
+
+test("a card reports only its own gaps and keeps known Sonata pieces without stats", () => {
+  initSync({ module: read("../../pkg/wuwakit_wasm_bg.wasm") });
+  const session = new Session(parity_bundle());
+  const { card, actions, account } = fixture;
+  try {
+    const partial = {
+      ...card,
+      resonators: [...card.resonators, { resonatorId: 1204 }],
+    };
+    const project = (echoes: unknown[]) => {
+      session.loadAccount(
+        JSON.stringify({ ...partial, echoes }),
+        new Uint32Array()
+      );
+      return session.diagnostic(JSON.stringify(actions.card));
+    };
+    const echo = { ...account.echoes[1], equippedBy: 1306 };
+    const known = project([echo]);
+    expect(known.coverage.unknownFields.join()).not.toContain("1204");
+    expect(known.builds[0].sonatas).toEqual({ 20: 1 });
+    const unknown = project([
+      { instanceId: echo.instanceId, echoId: echo.echoId, equippedBy: 1306 },
+    ]);
+    expect(unknown.builds[0].unknownFields).toEqual(
+      expect.arrayContaining(["mainEchoId", "sonatas"])
+    );
+  } finally {
+    session.free();
+  }
+});
+
+test("endgame builds use the selected team scenario and stage", () => {
+  initSync({ module: read("../../pkg/wuwakit_wasm_bg.wasm") });
+  const bundle = JSON.parse(parity_bundle());
+  const solo = bundle.scenarios.find((s: { id: string }) => s.id === "augusta");
+  bundle.scenarios.push({ ...solo, id: "alternate", durationSeconds: 5 });
+  const session = new Session(JSON.stringify(bundle));
+  try {
+    const stage = { ...bundle.combatConstants.enemies[0], enemyBaseDef: 500 };
+    session.loadAccount(
+      JSON.stringify(fixture.account),
+      Uint32Array.of(1503, 1204, 1306)
+    );
+    session.start(
+      JSON.stringify({
+        kind: "teamSearch",
+        squads: [
+          { scenario: "mortefi", weight: 1, overrides: [] },
+          { scenario: "alternate", weight: 2, stage, overrides: [] },
+        ],
+      })
+    );
+    expect(session.step(1_000_000)).toBe(true);
+    const { builds, squadDiagnostics } = session.diagnostic(
+      JSON.stringify(fixture.actions.endgame)
+    );
+    const build = builds.find(
+      (b: { resonatorId: number }) => b.resonatorId === 1306
+    );
+    expect(build.scenarioId).toBe("alternate");
+    expect(build.dps).toBeCloseTo(squadDiagnostics[0].currentDps);
+  } finally {
+    session.free();
+  }
+});
 
 test("action goldens cover every Rust field in the planner contract", () => {
   function paths(value: unknown, found: Set<string>, parent = "$") {

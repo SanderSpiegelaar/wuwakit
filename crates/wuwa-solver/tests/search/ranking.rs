@@ -563,3 +563,26 @@ fn weapon_exp_covers_the_next_level_but_stops_at_ascension() {
         [level(79), level(80), ascend]
     );
 }
+
+#[test]
+fn diagnostic_includes_materials_first_needed_after_a_prerequisite() {
+    use wuwakit_solver::search::diagnostic::{Action, diagnostic};
+    let (mut b, s) = fixture();
+    b.upgrade_costs.synthesis.clear();
+    b.upgrade_costs.steps = vec![
+        step(forte(Forte::Normal, 2), vec![item(7, 1)]),
+        step(forte(Forte::Normal, 3), vec![item(99, 1)]),
+    ];
+    let mut activity = b.yields[0].clone();
+    activity.activity_id = 99;
+    activity.drops[0].item_id = 99;
+    b.yields.push(activity);
+    let p = run(&b, &s, &[], 240);
+    assert_eq!(p.budget.schedule.len(), 2);
+    let account = wuwakit_schema::validate_wos_json(include_str!(
+        "../../../../tests/golden/patch/valid.json"
+    ))
+    .unwrap();
+    let result = diagnostic(&b, &account, &s, Action::Farming(&p)).unwrap();
+    assert_eq!(result.coverage.unknown_materials, [7, 99]);
+}
