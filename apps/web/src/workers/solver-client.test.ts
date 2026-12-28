@@ -4,6 +4,7 @@ import { AtomRegistry } from "effect/reactivity";
 import { expect, test, vi } from "vitest";
 import type { Input, Step } from "./solver-client";
 import { progress, solverClient } from "./solver-client";
+import { sample } from "./tuning-example";
 
 const patch = { version: "4.0.0-1", hash: "abc" };
 const input: Input = {
@@ -23,6 +24,7 @@ async function fixture(request: Input["request"] = input.request) {
   const worker = {
     loadBundle: vi.fn(async (bytes: ArrayBuffer) => bytes),
     pity: vi.fn(),
+    tuningOdds: vi.fn(),
     start: vi
       .fn(async (): Promise<Step> => done)
       .mockResolvedValueOnce({ progress: 42 }),
@@ -153,4 +155,18 @@ test("a worker crash fails an unanswered pity call", async () => {
   connect.mock.calls[0]?.[0]();
   expect((await answer).message).toBe("Pity unavailable");
   await first;
+});
+
+test("tuning odds leave a running search on the same step", async () => {
+  const { client, worker, resolveStep, first } = await fixture();
+  const request = { level: 5, current: [], wanted: ["crit_rate" as const] };
+  worker.tuningOdds.mockResolvedValue(sample);
+  expect(await Effect.runPromise(client.tuningOdds(patch, request))).toEqual(
+    sample
+  );
+  expect(worker.tuningOdds).toHaveBeenCalledWith(request);
+  expect(worker.cancel).not.toHaveBeenCalled();
+  resolveStep(done);
+  expect(await first).toEqual(done);
+  expect(worker.start).toHaveBeenCalledOnce();
 });

@@ -16,6 +16,7 @@ const client = solverClient((crash) => {
   return {
     loadBundle: (bytes) => solver.loadBundle(transfer(bytes, [bytes])),
     pity: (history) => solver.pity(history),
+    tuningOdds: (request) => solver.tuningOdds(request),
     start: (input) => solver.start(input),
     step: (keepBest) => solver.step(keepBest),
     cancel: () => solver.cancel(),

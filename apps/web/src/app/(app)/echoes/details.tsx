@@ -6,6 +6,7 @@ import type { EchoItem } from "../../../../../../packages/shared-types/src/gener
 import { GameIcon } from "../game-icon";
 import type { catalog } from "./display";
 import { flag, iconUrl, owner, stat, statParts, substats } from "./display";
+import { EchoTuning } from "./tuning";
 
 type Names = ReturnType<typeof catalog>;
 
@@ -128,6 +129,7 @@ export function EchoDetail({
         )}
       </div>
       <div className="mt-7">
+        <EchoTuning item={item} />
         <DetailRow title="Echo details">
           <p>Catalog number · #{item.echoId}</p>
           <p>Rarity · {item.rarity ?? "Unknown"}</p>

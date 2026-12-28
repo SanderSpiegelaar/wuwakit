@@ -11,6 +11,8 @@ import type { ImportPlan } from "../../../../packages/shared-types/src/generated
 import type { MultiTeamResult } from "../../../../packages/shared-types/src/generated/MultiTeamResult";
 import type { ScenarioResult } from "../../../../packages/shared-types/src/generated/ScenarioResult";
 import type { SolverRequest } from "../../../../packages/shared-types/src/generated/SolverRequest";
+import type { TuningOdds } from "../../../../packages/shared-types/src/generated/TuningOdds";
+import type { TuningOddsRequest } from "../../../../packages/shared-types/src/generated/TuningOddsRequest";
 import type { TuningResult } from "../../../../packages/shared-types/src/generated/TuningResult";
 import type { UnknownField } from "../../../../packages/shared-types/src/generated/UnknownField";
 import type { WaveplatePlan } from "../../../../packages/shared-types/src/generated/WaveplatePlan";
@@ -79,7 +81,12 @@ export interface Connection {
   start: (input: Input) => Promise<Step>;
   step: (keepBest: boolean) => Promise<Step>;
   terminate: () => void;
+  tuningOdds: (request: TuningOddsRequest) => Promise<TuningOdds>;
 }
+
+type SessionRead<T> = (
+  session: Pick<Connection, "pity" | "tuningOdds">
+) => Promise<T>;
 
 export const progress = Atom.family((_: string) =>
   Atom.make<number | null>(null)
@@ -164,9 +171,9 @@ export function solverClient(connect: (crash: () => void) => Connection) {
         ) as GameDataBundle;
         return parsed;
       },
-      async pity(history: string) {
+      async read<T>(query: SessionRead<T>) {
         const current = await worker.session();
-        return Promise.race([current.pity(history), lost]);
+        return Promise.race([query(current), lost]);
       },
       activate(patch: Patch) {
         if (queue.size) {
@@ -299,6 +306,24 @@ export function solverClient(connect: (crash: () => void) => Connection) {
     });
   }
 
+  // These session reads leave the search cursor untouched.
+  function read<T>(patch: Patch, message: string, query: SessionRead<T>) {
+    const current = active;
+    if (
+      current?.patch.hash !== patch.hash ||
+      current.patch.version !== patch.version
+    ) {
+      return Effect.fail(new SolverError({ message: "Bundle unavailable" }));
+    }
+    return Effect.tryPromise({
+      try: () => current.worker.read(query),
+      catch: (cause) => {
+        current.worker.failed(cause);
+        return new SolverError({ message, cause });
+      },
+    });
+  }
+
   return {
     async prepare(bytes: ArrayBuffer) {
       const worker = stage(bytes);
@@ -317,21 +342,14 @@ export function solverClient(connect: (crash: () => void) => Connection) {
         : Effect.fail(new SolverError({ message: "Bundle unavailable" }));
     },
     pity(patch: Patch, history: string) {
-      const current = active;
-      if (
-        current?.patch.hash !== patch.hash ||
-        current.patch.version !== patch.version
-      ) {
-        return Effect.fail(new SolverError({ message: "Bundle unavailable" }));
-      }
-      // This read-only call leaves the search cursor untouched.
-      return Effect.tryPromise({
-        try: () => current.worker.pity(history),
-        catch: (cause) => {
-          current.worker.failed(cause);
-          return new SolverError({ message: "Pity unavailable", cause });
-        },
-      });
+      return read(patch, "Pity unavailable", (session) =>
+        session.pity(history)
+      );
+    },
+    tuningOdds(patch: Patch, request: TuningOddsRequest) {
+      return read(patch, "Tuning unavailable", (session) =>
+        session.tuningOdds(request)
+      );
     },
     solve,
     stopTeamSearch(key: string) {
@@ -347,6 +365,6 @@ export const Solver =
   Context.Service<
     Pick<
       ReturnType<typeof solverClient>,
-      "bundle" | "pity" | "solve" | "stopTeamSearch"
+      "bundle" | "pity" | "tuningOdds" | "solve" | "stopTeamSearch"
     >
   >("web/Solver");
