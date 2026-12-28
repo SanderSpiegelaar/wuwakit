@@ -366,7 +366,7 @@ export const publish = Effect.fnUntraced(function* (
       release.icons,
       (icon) =>
         upload(`game-data/${version}/${icon.key}`, icon.bytes, icon.hash),
-      { concurrency: 6, discard: true }
+      { concurrency: 64, discard: true }
     );
     yield* upload(key, bytes, hash);
     yield* send(() => target.object(marker, Buffer.from(hash)));

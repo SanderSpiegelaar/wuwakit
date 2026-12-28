@@ -49,3 +49,9 @@ verify-ci flag="":
 # Refresh the shared native and WASM solver expectations
 regenerate-parity:
     cargo run -p wuwakit-wasm --features parity --example regenerate-parity
+
+# Wait for GitHub runs and stop at the first failed job
+[positional-arguments]
+[script('bash')]
+watch-ci +runs:
+    bash scripts/watch-ci.sh "$@"

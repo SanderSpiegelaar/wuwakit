@@ -8,6 +8,13 @@ edition = "2024"
 rust-version = "1.100"
 publish = false
 
+# The search tests spend seconds in unoptimised loops. Level 1 rebuilds faster than 2 or 3.
+[profile.dev.package.wuwakit-solver]
+opt-level = 1
+
+[profile.dev.package.wuwakit-formulas]
+opt-level = 1
+
 [workspace.lints.clippy]
 undocumented_unsafe_blocks = "deny"
 

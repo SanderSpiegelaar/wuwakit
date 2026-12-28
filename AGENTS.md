@@ -31,6 +31,15 @@ WuWaKit (`wuwakit.com`) is a local-first Wuthering Waves Account Optimizer & AI 
 - SpannerCG for this project runs on the local Spanner Omni container `spannercg-omni`. In Antigravity, use the MCP server `spannercg-omni`: its `spannercg` server reads another database. In a shell, set `SPANNERCG_SPANNER_BACKEND=omni`. After a merge into `main`, run `spannercg sync` there.
 - Use `bun` (never `npm`/`yarn`) for JS/TS scripts and `just` for verification targets.
 
+## Files Outside Git
+
+Never run `find` on `/`, `~`, `/tmp` or `/private/tmp`. These scans took up to nine minutes. Look here first. If a file is missing, follow the document named below or ask.
+
+- `dist/`, `scripts/ingest/.cache/` and `.env` files are normally only in the main checkout, not in worktrees. Its path is the first line of `git worktree list`.
+- Game data and icons: `dist/<version>/`. The current version is `version` in `scripts/ingest/patch.json`.
+- Pinned game tables: `scripts/ingest/.cache/<commit>/BinData/`. The commit is `arikatsu` in `scripts/ingest/patch.json`.
+- OCR model on macOS: `~/Library/Caches/wuwakit-ci/en-pp-ocrv5.onnx`, written by `just verify-ci`. Otherwise download it as described in `scripts/ingest/PUBLISH.md`.
+
 ## Top-Level Verification Commands
 
 - Before a push, run only the targeted tests for your change. CI does the full check once per wave. Run `just verify-ci` on the Mac only when CI is unavailable or the user asks: it uses every core for 2–5 minutes. It checks committed HEAD in disposable clones, so commit edits first. Windows is compile-only. `just verify-ci --linux` adds Ubuntu 24.04 arm64 in Docker.
@@ -41,6 +50,7 @@ WuWaKit (`wuwakit.com`) is a local-first Wuthering Waves Account Optimizer & AI 
 - `just verify-win-compile` — Cross-check Windows targets from macOS via `cargo xwin check`
 - `just verify-vision` — Golden PNG/EXR regression suite + annotated debug PNGs
 - `just verify-web` — WASM build + `bunx ultracite check` (Biome) + typecheck + Vitest (including `convex-test`)
+- `just watch-ci <run-id>...` — Wait for GitHub runs and stop at the first failed job. Use it instead of `gh run watch` or a polling loop
 
 <!-- BEGIN:ultracite-agent-rules -->
 - Run `bunx ultracite fix` on changed files, then `bunx ultracite check`.
