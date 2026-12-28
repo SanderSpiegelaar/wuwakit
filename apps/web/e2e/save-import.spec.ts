@@ -6,6 +6,8 @@ import bundle from "../../../tests/golden/bundle/valid.json" with {
 };
 import { publishBundle, setup } from "./account-backend";
 
+const fileLabel = /^Choose (?:a|another) file$/u;
+
 const empty = {
   schemaVersion: 1,
   patch: bundle.patch,
@@ -247,6 +249,9 @@ test("a retry after another tab saves reopens the current review and keeps progr
   ).toBeDisabled();
   await page.getByRole("button", { name: "Cancel" }).click();
   await expect(page.getByText("Stopped. Saved 1 of 2 parts.")).toBeVisible();
+  await page.getByRole("button", { name: "Review for this browser" }).click();
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByText("Stopped. Saved 1 of 2 parts.")).toBeVisible();
   await expect(page.getByText("Nothing was written")).toHaveCount(0);
 });
 
@@ -269,7 +274,7 @@ test("saving locks the review and warns when another tab signs out", async ({
     page.getByRole("button", { name: "Review for this browser" })
   ).toBeDisabled();
   await expect(page.getByRole("button", { name: "Cancel" })).toBeDisabled();
-  await expect(page.getByLabel("JSON file")).toHaveCount(0);
+  await expect(page.getByLabel(fileLabel)).toHaveCount(0);
   await tab.getByRole("button", { name: "Sign out" }).click();
   await expect(tab.getByText("Signed out")).toBeVisible();
   await page.bringToFront();

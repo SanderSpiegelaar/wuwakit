@@ -7,6 +7,8 @@ import bundle from "../../../tests/golden/bundle/valid.json" with {
 import { publishBundle, setup } from "./account-backend";
 import { expect, test } from "./fixtures";
 
+const fileLabel = /^Choose (?:a|another) file$/u;
+
 const weapon = {
   instanceId: crypto.randomUUID(),
   weaponId: 21_030_015,
@@ -68,7 +70,7 @@ test.beforeEach(async ({ page, context, baseURL }) => {
     sessionStorage.setItem("token", values.token);
   }, markers);
   await page.goto("/app/import");
-  await expect(page.getByLabel("JSON file")).toBeVisible();
+  await expect(page.getByLabel(fileLabel)).toBeVisible();
 });
 
 async function download(page: Page) {
@@ -102,7 +104,7 @@ test("a build keeps both copies, slots and owners in an empty browser", async ({
   await expect(
     page.getByText("No account imported on this device.")
   ).toBeVisible();
-  await page.getByLabel("JSON file").setInputFiles(file(Buffer.from(json)));
+  await page.getByLabel(fileLabel).setInputFiles(file(Buffer.from(json)));
   await save(page);
   await expect(page.getByRole("link", { name: "Open Builds" })).toHaveAttribute(
     "href",
@@ -139,7 +141,7 @@ test("invalid files and oversized UTF-8 text leave the pasted account intact", a
   await save(page);
   await page.getByText("Import another file").click();
   await page.getByText("Paste JSON text instead").click();
-  const input = page.getByLabel("JSON file");
+  const input = page.getByLabel(fileLabel);
   const review = page.getByRole("button", { name: "Review gear" });
   const alert = page.getByRole("alert").filter({ hasText: nonempty });
   await input.setInputFiles(file(Buffer.from("{")));
@@ -192,9 +194,7 @@ for (const [format, warning] of [
     const ready = page.waitForEvent("download");
     await page.getByRole("button", { name: "Download JSON" }).click();
     await page.getByLabel("Import format").selectOption(format);
-    await page
-      .getByLabel("JSON file")
-      .setInputFiles(await (await ready).path());
+    await page.getByLabel(fileLabel).setInputFiles(await (await ready).path());
     await page.getByRole("button", { name: "Review gear" }).click();
     await page.locator("summary").filter({ hasText: "New" }).click();
     await expect(
@@ -223,7 +223,7 @@ test("external conversion errors retain the Rust field path", async ({
 test("record limits apply before matching and review shows one page at a time", async ({
   page,
 }) => {
-  const input = page.getByLabel("JSON file");
+  const input = page.getByLabel(fileLabel);
   const review = page.getByRole("button", { name: "Review gear" });
   const data = (count: number) =>
     file(

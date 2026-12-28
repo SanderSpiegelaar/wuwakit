@@ -6,7 +6,11 @@ import {
   DetailRow,
   PageGrid,
 } from "@workspace/ui/components/page-grid";
-import { useMutation, useQuery } from "convex/react";
+import {
+  useMutation,
+  useQuery,
+  useQuery_experimental as useQueryResult,
+} from "convex/react";
 import { ArrowRight, Check } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -22,7 +26,7 @@ import type { ImportPlan } from "../../../../../packages/shared-types/src/genera
 import type { ImportSource } from "../../../../../packages/shared-types/src/generated/ImportSource";
 import { describe, display, itemName, label, visible } from "./display";
 import { changes, records } from "./plan";
-import type { ServerAccount } from "./use-review";
+import type { SaveProgress, ServerAccount } from "./use-review";
 import { useReview } from "./use-review";
 
 function sourceRecords({ source }: ImportPlan) {
@@ -102,26 +106,32 @@ function questionContent({
     choices: (
       <fieldset className="min-w-0" disabled={disabled}>
         <legend className="sr-only">Choose a match</legend>
-        {match.candidates.map((target, index) => (
-          <button
-            className={choiceStyle}
-            key={target}
-            onClick={() => choose({ kind: "same", row, target })}
-            type="button"
-          >
-            <span>
-              <strong className="display-heading block text-2xl">
-                {single ? "Yes, the same one" : `Match copy ${index + 1}`}
-              </strong>
-              <span className="text-muted-foreground">
-                {single
-                  ? `Update your saved ${match.row.kind}.`
-                  : describe(stored.get(target), bundle)}
-              </span>
-            </span>
-            <ArrowRight aria-hidden size={20} />
-          </button>
-        ))}
+        <Paged key={row} rows={match.candidates}>
+          {(page, start) =>
+            page.map((target, index) => (
+              <button
+                className={choiceStyle}
+                key={target}
+                onClick={() => choose({ kind: "same", row, target })}
+                type="button"
+              >
+                <span>
+                  <strong className="display-heading block text-2xl">
+                    {single
+                      ? "Yes, the same one"
+                      : `Match copy ${start + index + 1}`}
+                  </strong>
+                  <span className="text-muted-foreground">
+                    {single
+                      ? `Update your saved ${match.row.kind}.`
+                      : describe(stored.get(target), bundle)}
+                  </span>
+                </span>
+                <ArrowRight aria-hidden size={20} />
+              </button>
+            ))
+          }
+        </Paged>
         <button
           className={choiceStyle}
           onClick={() => choose({ kind: "new", row })}
@@ -157,24 +167,19 @@ function questionContent({
   };
 }
 
-function ChangeList({
+function Paged<T>({
   rows,
-  bundle,
-  title,
+  children,
 }: {
-  rows: ReturnType<typeof changes>;
-  bundle: GameDataBundle;
-  title: string;
+  rows: T[];
+  children: (page: T[], start: number) => ReactNode;
 }) {
   const [offset, setOffset] = useState(0);
   const size = 50;
-  if (!rows.length) {
-    return null;
-  }
   const start = offset < rows.length ? offset : 0;
   const page = rows.slice(start, start + size);
   return (
-    <DetailRow title={title} value={rows.length}>
+    <>
       {rows.length > size && (
         <div className="flex flex-wrap items-center gap-2">
           <Button
@@ -196,26 +201,49 @@ function ChangeList({
           </Button>
         </div>
       )}
-      {title === "Owner unknown"
-        ? page.map(({ item }) => itemName(item, bundle)).join(", ")
-        : page.map(({ kind, id, item, fields, added }) => (
-            <section className="py-2" key={id}>
-              <h3 className="text-foreground font-medium">
-                {title} {kind} · {itemName(item, bundle)}
-              </h3>
-              <ul>
-                {fields
-                  .filter(({ field }) => visible(field))
-                  .map(({ field, before, after }) => (
-                    <li key={field}>
-                      {label(field)} ·{" "}
-                      {!added && <>{display(field, before, bundle)} to </>}
-                      {display(field, after, bundle)}
-                    </li>
-                  ))}
-              </ul>
-            </section>
-          ))}
+      {children(page, start)}
+    </>
+  );
+}
+
+function ChangeList({
+  rows,
+  bundle,
+  title,
+}: {
+  rows: ReturnType<typeof changes>;
+  bundle: GameDataBundle;
+  title: string;
+}) {
+  if (!rows.length) {
+    return null;
+  }
+  return (
+    <DetailRow title={title} value={rows.length}>
+      <Paged rows={rows}>
+        {(page) =>
+          title === "Owner unknown"
+            ? page.map(({ item }) => itemName(item, bundle)).join(", ")
+            : page.map(({ kind, id, item, fields, added }) => (
+                <section className="py-2" key={id}>
+                  <h3 className="text-foreground font-medium">
+                    {title} {kind} · {itemName(item, bundle)}
+                  </h3>
+                  <ul>
+                    {fields
+                      .filter(({ field }) => visible(field))
+                      .map(({ field, before, after }) => (
+                        <li key={field}>
+                          {label(field)} ·{" "}
+                          {!added && <>{display(field, before, bundle)} to </>}
+                          {display(field, after, bundle)}
+                        </li>
+                      ))}
+                  </ul>
+                </section>
+              ))
+        }
+      </Paged>
     </DetailRow>
   );
 }
@@ -262,6 +290,7 @@ function focus(node: HTMLElement | null) {
 
 interface ReviewProps {
   ambiguities?: string[];
+  progress?: SaveProgress;
   restart: () => void;
   source: ImportSource;
 }
@@ -270,11 +299,11 @@ const pairedMessage =
   "Only your paired desktop can update your account. You can save a separate import in this browser.";
 
 function AccountOption({ select }: { select: () => void }) {
-  const state = useQuery(api.devices.pairingState);
-  if (!state) {
+  const state = useQueryResult({ query: api.devices.pairingState, args: {} });
+  if (state.status !== "success") {
     return null;
   }
-  return state.device ? (
+  return state.data.device ? (
     <p role="status">{pairedMessage}</p>
   ) : (
     <Button onClick={select} variant="outline">
@@ -286,11 +315,13 @@ function AccountOption({ select }: { select: () => void }) {
 export function ImportReview(props: ReviewProps) {
   const { data } = authClient.useSession();
   const [account, setAccount] = useState<string>();
-  const [conflict, setConflict] = useState({ count: 0, progress: "" });
+  const [conflicts, setConflicts] = useState(0);
+  const [progress, setProgress] = useState<SaveProgress>();
   if (!account) {
     return (
       <Review
         {...props}
+        progress={progress}
         target={
           data && process.env.NEXT_PUBLIC_CONVEX_URL ? (
             <PersonalView>
@@ -305,6 +336,11 @@ export function ImportReview(props: ReviewProps) {
     return (
       <AnswerPanel>
         <h1>Signed out</h1>
+        {!!progress && (
+          <p>
+            Saved {progress.saved} of {progress.total} parts.
+          </p>
+        )}
         <p role="alert">
           If you started saving, only part of the import may have been saved.
           Sign in and check your gear before trying again.
@@ -314,29 +350,33 @@ export function ImportReview(props: ReviewProps) {
     );
   }
   return (
-    <PersonalView key={conflict.count}>
+    <PersonalView key={conflicts}>
       <AccountReview
         {...props}
-        conflict={(progress) =>
-          setConflict({ count: conflict.count + 1, progress })
-        }
+        conflict={() => {
+          setProgress((current) => current && { ...current, conflicted: true });
+          setConflicts((count) => count + 1);
+        }}
         local={() => {
           setAccount(undefined);
-          setConflict({ count: 0, progress: "" });
+          if (!progress?.saved) {
+            setProgress(undefined);
+          }
         }}
-        progress={conflict.progress}
+        progress={progress}
+        report={setProgress}
       />
     </PersonalView>
   );
 }
 
 function AccountReview({
-  progress,
+  report,
   conflict,
   local,
   ...props
 }: ReviewProps &
-  Pick<ServerAccount, "conflict" | "progress"> & { local: () => void }) {
+  Pick<ServerAccount, "conflict" | "report"> & { local: () => void }) {
   const state = useQuery(api.devices.pairingState) ?? null;
   const { records: inventory, loading } = useSyncedRecords();
   const apply = useMutation(api.account.applyImport);
@@ -348,7 +388,7 @@ function AccountReview({
       server={{
         json: loading || !state ? null : JSON.stringify(inventory),
         apply,
-        progress,
+        report,
         conflict,
       }}
       target={
@@ -451,11 +491,7 @@ function Summary({
               ? "Changes will be saved to your account."
               : "Gear stays in this browser, separate from your synced gear."}
           </p>
-          {!!retry && (
-            <p role="alert">
-              Saved {retry.saved} of {retry.parts.length} parts.
-            </p>
-          )}
+
           <Button
             className="mt-6 self-start"
             disabled={blocked || !ready || busy || saving || !!error}
@@ -539,6 +575,13 @@ function ReviewMessages({
   }
   return (
     <>
+      {!!review.status && (
+        <p role="alert">
+          {review.status}
+          {review.conflicted &&
+            " Your account changed. Check the updated review before saving."}
+        </p>
+      )}
       {!!review.notice && <p role="status">{review.notice}</p>}
       {ambiguities.length > 0 && (
         <p role="alert">Resolve before saving · {ambiguities.join(", ")}</p>
@@ -552,6 +595,7 @@ function ReviewMessages({
 function Review({
   source,
   restart,
+  progress,
   ambiguities = [],
   server,
   paired,
@@ -561,12 +605,13 @@ function Review({
   paired?: boolean;
   target?: ReactNode;
 }) {
-  const review = useReview(source, server);
+  const review = useReview(source, progress, server);
   const { preview, busy, saving, error, finished } = review;
   const { retry } = review;
   const blocked = !!paired || !!retry?.paired;
   const saved = finished.startsWith("Saved");
   const locked = saving || !!retry || blocked;
+  const partial = !!server && !!progress?.saved;
   if (finished && !saved) {
     return (
       <AnswerPanel>
@@ -574,6 +619,7 @@ function Review({
         <p ref={focus} role="status" tabIndex={-1}>
           {finished}
         </p>
+        {partial && target}
         <Button className="mt-6 self-start" onClick={restart}>
           Import my gear
         </Button>
@@ -592,12 +638,6 @@ function Review({
   const showChanges = !asking && !!preview && (saved || !(busy || error));
   return (
     <PageGrid answer={asking?.panel ?? summary} className="wrap-anywhere">
-      {!!server?.progress && !finished && !retry && (
-        <p role="alert">
-          {server.progress} Your account changed. Check the updated review
-          before saving.
-        </p>
-      )}
       {asking?.choices}
       <ReviewMessages
         ambiguities={ambiguities}
@@ -624,7 +664,7 @@ function Review({
               </Button>
             )}
             {!!target && (
-              <fieldset className="contents" disabled={saving}>
+              <fieldset className="contents" disabled={saving || partial}>
                 {target}
               </fieldset>
             )}

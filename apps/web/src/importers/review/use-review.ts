@@ -25,14 +25,23 @@ interface Preview {
 }
 
 type Parts = NonNullable<ReturnType<typeof importParts>>;
+export interface SaveProgress {
+  conflicted?: boolean;
+  saved: number;
+  total: number;
+}
 export interface ServerAccount {
   apply: (part: Parts[number]) => Promise<number>;
-  conflict: (progress: string) => void;
+  conflict: () => void;
   json: string | null;
-  progress: string;
+  report: (progress: SaveProgress) => void;
 }
 
-export function useReview(source: ImportSource, server?: ServerAccount) {
+export function useReview(
+  source: ImportSource,
+  progress?: SaveProgress,
+  server?: ServerAccount
+) {
   const json = server?.json;
   const [retry, setRetry] = useState<{
     parts: Parts;
@@ -128,7 +137,9 @@ export function useReview(source: ImportSource, server?: ServerAccount) {
         check.pipe(
           Effect.match({
             onSuccess: (next) => ({ next }),
-            onFailure: (cause) => ({ error: failure(cause) }),
+            onFailure: (cause) => ({
+              error: failure(cause, "review this import"),
+            }),
           })
         ),
         { signal: controller.signal }
@@ -187,6 +198,9 @@ export function useReview(source: ImportSource, server?: ServerAccount) {
     setSaving(true);
     const controller = new AbortController();
     sending.current = controller;
+    const previousParts = (progress?.saved ?? 0) - start;
+    const total = previousParts + parts.length;
+    target.report({ saved: previousParts + start, total });
     runtime.runFork(
       Effect.gen(function* () {
         let saved = start;
@@ -210,7 +224,7 @@ export function useReview(source: ImportSource, server?: ServerAccount) {
             })
           );
           if (outcome?.conflict) {
-            target.conflict(`Saved ${saved} of ${parts.length} parts.`);
+            target.conflict();
             return;
           }
           if (outcome) {
@@ -223,6 +237,7 @@ export function useReview(source: ImportSource, server?: ServerAccount) {
             return;
           }
           saved += 1;
+          target.report({ saved: previousParts + saved, total });
         }
         finish("Saved to account.");
       })
@@ -275,25 +290,25 @@ export function useReview(source: ImportSource, server?: ServerAccount) {
             send(server, parts, 0);
           } else {
             setNotice(
-              "More than 500 gear changes are connected. Nothing was saved. Split these moves into smaller groups and review again."
+              "More than 500 gear changes are connected. Split these moves into smaller groups and review again."
             );
             setSaving(false);
           }
         },
         () => {
-          setNotice(
-            "Could not save. Nothing was written. Review the account and try again."
-          );
+          setNotice("Could not save. Review the account and try again.");
           setSaving(false);
         }
       );
   }
 
-  const progress = retry
-    ? `Saved ${retry.saved} of ${retry.parts.length} parts.`
-    : server?.progress;
+  const status = progress
+    ? `Saved ${progress.saved} of ${progress.total} parts.`
+    : "";
   return {
     preview,
+    status,
+    conflicted: !!server && progress?.conflicted,
     answers,
     setAnswers: (next: ImportAnswer[]) => {
       setBusy(true);
@@ -311,9 +326,7 @@ export function useReview(source: ImportSource, server?: ServerAccount) {
     save,
     cancel: () =>
       finish(
-        progress
-          ? `Stopped. ${progress}`
-          : "Import cancelled. Nothing was written."
+        status ? `Stopped. ${status}` : "Import cancelled. Nothing was written."
       ),
   };
 }

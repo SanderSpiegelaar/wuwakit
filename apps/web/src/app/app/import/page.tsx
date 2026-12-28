@@ -111,28 +111,15 @@ const readImport = Effect.fnUntraced(function* (
   return json;
 });
 
-function ImportJson({ bundle, patch }: DataProps) {
-  const { run, solve, reset, result, error, busy } =
-    useConversion<ImportSource>(patch);
-  const [fixture, setFixture] = useState<ImportSource | null>(null);
+function ImportJson({
+  bundle,
+  patch,
+  onSource,
+}: DataProps & { onSource: (source: ImportSource) => void }) {
+  const { run, solve, reset, error, busy } = useConversion<void>(patch);
   const [filename, setFilename] = useState("");
   const [pasted, setPasted] = useState(false);
   const [expanded, setExpanded] = useState(false);
-  const source = fixture ?? result;
-  if (source) {
-    return (
-      <ImportReview
-        restart={() => {
-          setFixture(null);
-          setFilename("");
-          setPasted(false);
-          setExpanded(false);
-          reset();
-        }}
-        source={source}
-      />
-    );
-  }
   function review(data: FormData) {
     const file = data.get("file");
     const selected = file instanceof File && file.name ? file : undefined;
@@ -157,7 +144,7 @@ function ImportJson({ bundle, patch }: DataProps) {
           return yield* Effect.fail(issues(plan.errors));
         }
         // External converters return observations. Native WOS keeps exact instance-ID matching.
-        return plan.source;
+        onSource(plan.source);
       })
     );
   }
@@ -173,7 +160,7 @@ function ImportJson({ bundle, patch }: DataProps) {
         </AnswerPanel>
       }
     >
-      {Fixture ? <Fixture onSource={setFixture} /> : null}
+      {Fixture ? <Fixture onSource={onSource} /> : null}
       <form
         onChange={reset}
         onReset={() => {
@@ -200,7 +187,6 @@ function ImportJson({ bundle, patch }: DataProps) {
               {filename ? "Choose another file" : "Choose a file"}
               <input
                 accept=".json,application/json"
-                aria-label="JSON file"
                 className="absolute inset-0 size-full cursor-pointer opacity-0"
                 name="file"
                 onChange={(event) =>
@@ -377,8 +363,21 @@ function ExportJson({ bundle, patch }: DataProps) {
 export default function ImportPage() {
   const patch = use(ActivePatch);
   const bundle = useBundle(patch);
+  const [source, setSource] = useState<ImportSource>();
+  if (source) {
+    return (
+      <ImportReview restart={() => setSource(undefined)} source={source} />
+    );
+  }
   if (patch && bundle) {
-    return <ImportJson bundle={bundle} key={patch.hash} patch={patch} />;
+    return (
+      <ImportJson
+        bundle={bundle}
+        key={patch.hash}
+        onSource={setSource}
+        patch={patch}
+      />
+    );
   }
   return (
     <AnswerPanel>

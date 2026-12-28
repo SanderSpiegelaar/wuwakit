@@ -13,7 +13,10 @@ export function issues(errors: ValidationError[]) {
   return errors.map(({ path, message }) => `${path} · ${message}`).join("\n");
 }
 
-export function failure(error: { cause?: unknown } | string) {
+export function failure(
+  error: { cause?: unknown } | string,
+  action = "convert JSON"
+) {
   if (typeof error === "string") {
     return error;
   }
@@ -29,7 +32,7 @@ export function failure(error: { cause?: unknown } | string) {
   ) {
     return `${cause.path} · ${cause.message}`;
   }
-  return "Could not convert JSON. Check the game data and try again.";
+  return `Could not ${action}. Check the game data and try again.`;
 }
 
 export function useConversion<T>(patch: Patch) {
