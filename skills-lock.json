@@ -259,13 +259,6 @@
       "source": "actionbook/rust-skills",
       "sourceType": "github"
     },
-    "core-dynamic-skills": {
-      "commit": "5c40d3ad785193231b7d0dbfb8e1eb447e5edd94",
-      "computedHash": "5e41f86f7bd8dffc76cb41e846aeb87a097961759cf35ea3deeb59c115e1031b",
-      "skillPath": "skills/core-dynamic-skills/SKILL.md",
-      "source": "actionbook/rust-skills",
-      "sourceType": "github"
-    },
     "core-fix-skill-docs": {
       "commit": "5c40d3ad785193231b7d0dbfb8e1eb447e5edd94",
       "computedHash": "61b261dd3adf594e73cf364b03dcda07775253771a67a046c915975e308a67dc",
