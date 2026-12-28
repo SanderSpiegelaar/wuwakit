@@ -37,27 +37,105 @@ function changedRows(plan: ImportPlan) {
   return [...added, ...plan.changed];
 }
 
-type Part = Pick<WosDocument, "echoes" | "weapons" | "resonators">;
+type Inventory = Pick<WosDocument, "echoes" | "weapons" | "resonators">;
+type Item = Inventory[keyof Inventory][number];
+type Part = Inventory & { reviewed: Item[] };
 
-export function importParts(plan: ImportPlan, result: WosDocument) {
+function itemId(item: Item) {
+  return "instanceId" in item ? item.instanceId : item.resonatorId;
+}
+
+function position(item: Item) {
+  if ("equippedBy" in item && typeof item.equippedBy === "number") {
+    if ("weaponId" in item) {
+      return item.equippedBy;
+    }
+    if (item.equippedSlot !== undefined) {
+      return `${item.equippedBy}:${item.equippedSlot}`;
+    }
+  }
+}
+
+function positions(items: Item[]) {
+  const occupied = new Map<string | number | undefined, Item>();
+  for (const item of items) {
+    const place = position(item);
+    if (place !== undefined) {
+      occupied.set(place, item);
+    }
+  }
+  return occupied;
+}
+
+function* connectedMoves(plan: ImportPlan, result: WosDocument) {
   const ids = new Set(changedRows(plan).map((row) => row.id));
-  const parts: Part[] = [];
+  const saved = [
+    ...plan.before.echoes,
+    ...plan.before.weapons,
+    ...plan.before.resonators,
+  ];
+  const before = new Map(saved.map((item) => [itemId(item), item]));
+  const occupied = positions(saved);
   const items = [
     ...result.echoes,
     ...result.weapons,
     ...result.resonators,
-  ].filter((item) =>
-    ids.has("instanceId" in item ? item.instanceId : item.resonatorId)
-  );
-  // Same total limit across all three tables as convex/account.ts.
+  ].filter((item) => ids.has(itemId(item)));
+  const byId = new Map(items.map((item) => [itemId(item), item]));
+  // Traverse moves in both directions so the order of the file cannot split a chain.
+  const claimed = positions(items);
+  const pending = new Set(items);
+  for (const first of pending) {
+    const group = new Set([first]);
+    const reviewed = new Set<Item>();
+    for (const item of group) {
+      pending.delete(item);
+      const old = before.get(itemId(item));
+      const occupant = occupied.get(position(item));
+      if (old) {
+        reviewed.add(old);
+        const replacement = claimed.get(position(old));
+        if (replacement) {
+          group.add(replacement);
+        }
+      }
+      if (occupant) {
+        reviewed.add(occupant);
+        const move = byId.get(itemId(occupant));
+        if (move) {
+          group.add(move);
+        }
+      }
+    }
+    yield { group, reviewed };
+  }
+}
+
+export function importParts(plan: ImportPlan, result: WosDocument) {
+  const parts: Part[] = [];
   const limit = 500;
-  for (let start = 0; start < items.length; start += limit) {
-    const part = items.slice(start, start + limit);
-    parts.push({
-      echoes: part.filter((item) => "echoId" in item),
-      weapons: part.filter((item) => "weaponId" in item),
-      resonators: part.filter((item) => "resonatorId" in item),
-    });
+  let size = 0;
+  let part: Part | undefined;
+  for (const { group, reviewed } of connectedMoves(plan, result)) {
+    if (group.size > limit) {
+      return null;
+    }
+    if (!part || size + group.size > limit) {
+      part = { echoes: [], weapons: [], resonators: [], reviewed: [] };
+      parts.push(part);
+      size = 0;
+    }
+    size += group.size;
+    part.reviewed.push(...reviewed);
+    for (const item of group) {
+      if ("echoId" in item) {
+        part.echoes.push(item);
+      } else if ("weaponId" in item) {
+        part.weapons.push(item);
+      } else {
+        part.resonators.push(item);
+      }
+    }
   }
   return parts;
 }
