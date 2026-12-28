@@ -248,3 +248,12 @@ fn missing_ordinal_may_hide_a_five() {
     let conflict = [pull(1, 1000, 1306), pull(1, 1000, 0), pull(1, 2000, 0)];
     assert_eq!(run(&conflict), state(1, false, None));
 }
+
+#[test]
+fn two_regions_never_share_one_count() {
+    let mut other = pull(1, 2000, 9);
+    other.server_region = "elsewhere".into();
+    let history = [pull(1, 1000, 9), other];
+    let result = pity(&rules(1), &coverage(1), &history, &[]);
+    assert_eq!(result, state(0, false, None));
+}

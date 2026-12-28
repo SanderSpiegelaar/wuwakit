@@ -35,9 +35,11 @@ export function upperHalf(tier: NonNullable<EchoRollQuality["tier"]>) {
 
 export function rollGroups(
   bundle: GameDataBundle | undefined,
-  echoes: EchoRolls[] | undefined
+  echoes: EchoRolls[] | undefined,
+  slots: (string | null)[]
 ): RollGroup[] {
-  return (echoes ?? []).map((echo, index) => {
+  return (echoes ?? []).map((echo) => {
+    const index = slots.indexOf(echo.instanceId);
     const name =
       bundle?.entities.echoes.find((row) => row.id === echo.echoId)?.entity
         .names.en || `#${echo.echoId}`;

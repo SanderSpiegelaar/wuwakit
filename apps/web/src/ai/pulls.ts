@@ -43,6 +43,35 @@ export function schedule(history: string, convene: Convene) {
     );
 }
 
+const collabPools = new Set([10, 11]);
+// A later collab may start again at 0, so older pulls prove nothing about the current one.
+export function provenStates(
+  states: ConveneState[],
+  history: string,
+  active: ConfirmedBanner[]
+) {
+  const { pulls }: { pulls: ConvenePull[] } = JSON.parse(history);
+  return states.map((state) => {
+    const { cardPoolType } = state;
+    const latest = Math.max(
+      ...pulls
+        .filter((p) => p.cardPoolType === cardPoolType)
+        .map((p) => p.pulledAt)
+    );
+    const proven =
+      !collabPools.has(cardPoolType) ||
+      active.some(
+        (row) =>
+          row.cardPoolType === cardPoolType &&
+          row.startsAt <= latest &&
+          latest < row.endsAt
+      );
+    return proven
+      ? state
+      : { cardPoolType, pity: 0, pityExact: false, guaranteed: null };
+  });
+}
+
 export function pityText(state: ConveneState) {
   const guarantee = state.guaranteed ? "Yes" : "No";
   return `${state.pityExact ? "" : "At least "}${state.pity} pulls toward pity · Featured guarantee: ${state.guaranteed === null ? "Unknown" : guarantee}`;

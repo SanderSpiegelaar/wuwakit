@@ -54,11 +54,13 @@ function RollBar({ row }: { row: RollRow }) {
 export function RollQuality({
   bundle,
   rolls,
+  slots,
 }: {
   bundle: GameDataBundle;
+  slots: (string | null)[];
   rolls?: EchoRolls[];
 }) {
-  const groups = rollGroups(bundle, rolls);
+  const groups = rollGroups(bundle, rolls, slots);
   const summary = rollSummary(groups);
   return (
     <DetailRow title="Roll quality" value="Open table">

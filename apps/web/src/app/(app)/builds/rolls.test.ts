@@ -11,9 +11,10 @@ import {
 } from "./rolls";
 
 const bundle: GameDataBundle = JSON.parse(parity_bundle());
+const echoId = "00000000-0000-4000-8000-000000000004";
 const echoes: EchoRolls[] = [
   {
-    instanceId: "00000000-0000-4000-8000-000000000004",
+    instanceId: echoId,
     echoId: 6_000_164,
     rolls: [
       { key: "crit_rate", value: 8.6, tier: { position: 8, total: 8 } },
@@ -24,7 +25,10 @@ const echoes: EchoRolls[] = [
 ];
 
 test("known rolls show their place and unknown rolls stay unknown", () => {
-  const groups = rollGroups(bundle, echoes);
+  const groups = rollGroups(bundle, echoes, [echoId]);
+  expect(
+    rollGroups(bundle, echoes, [null, null, null, echoId, null])[0]?.slot
+  ).toBe("Echo 4");
   expect(groups).toHaveLength(1);
   expect(groups[0]?.name).toBe("Nightmare: Aero Predator");
   expect(groups[0]?.slot).toBe("Main Echo");

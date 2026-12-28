@@ -77,6 +77,13 @@ pub fn pity(
                 && coverage.gap_ends_at.is_none_or(|gap| p.pulled_at >= gap)
         })
         .collect();
+    // Two regions are two game accounts, each with its own pity.
+    if history
+        .windows(2)
+        .any(|p| p[0].server_region != p[1].server_region)
+    {
+        return unknown;
+    }
     let position = |p: &&ConvenePull| (p.pulled_at, p.time_ordinal);
     history.sort_unstable_by_key(position);
     history.dedup();

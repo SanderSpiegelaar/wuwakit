@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { Convene } from "../../../../packages/shared-types/src/generated/Convene";
-import { currentBanner, schedule } from "./pulls";
+import { currentBanner, provenStates, schedule } from "./pulls";
 
 test("server banners require a known region and close exactly at their end", () => {
   const convene: Convene = {
@@ -49,4 +49,34 @@ test("server banners require a known region and close exactly at their end", () 
   expect(currentBanner(row, opens - 1)).toBe(false);
   expect(currentBanner(row, opens)).toBe(true);
   expect(currentBanner(row, opens + 1000)).toBe(false);
+});
+
+test("collab pity counts only when the latest pull is on the active banner", () => {
+  const banner = {
+    cardPoolType: 10,
+    featuredIds: [1],
+    startsAt: 100,
+    startsBasis: "utc" as const,
+    endsAt: 200,
+    endsBasis: "utc" as const,
+  };
+  const state = {
+    cardPoolType: 10,
+    pity: 7,
+    pityExact: true,
+    guaranteed: true,
+  };
+  const event = { ...state, cardPoolType: 1 };
+  function states(pulledAt: number) {
+    const pulls = [
+      { cardPoolType: 10, pulledAt },
+      { cardPoolType: 1, pulledAt: 150 },
+    ];
+    return provenStates([state, event], JSON.stringify({ pulls }), [banner]);
+  }
+  expect(states(150)).toEqual([state, event]);
+  expect(states(50)).toEqual([
+    { cardPoolType: 10, pity: 0, pityExact: false, guaranteed: null },
+    event,
+  ]);
 });

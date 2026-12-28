@@ -566,7 +566,11 @@ export function Results({
               : "We checked every combination allowed by your settings."}
           </p>
         </DetailRow>
-        <RollQuality bundle={bundle} rolls={rolls} />
+        <RollQuality
+          bundle={bundle}
+          rolls={rolls}
+          slots={result.loadout.echoInstanceIds}
+        />
         <DamageTable
           bundle={bundle}
           current={current}

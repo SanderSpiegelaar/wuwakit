@@ -4,7 +4,7 @@ import { Effect } from "effect";
 import { use, useEffect, useId, useMemo, useState } from "react";
 import { useAccount } from "@/account";
 import { diagnostic } from "@/ai/diagnostic";
-import { currentBanner, schedule } from "@/ai/pulls";
+import { currentBanner, provenStates, schedule } from "@/ai/pulls";
 import type { Patch } from "@/game-data/cache";
 import { runtime } from "@/lib/runtime";
 import { Solver } from "@/workers/solver-client";
@@ -100,10 +100,12 @@ export function usePulls(
     if (!data?.roster) {
       return { message: "Couldn’t calculate pity from this history." };
     }
+    const active = rows.filter((row) => currentBanner(row, now));
     const { data: preview, missing } = diagnostic("pulls", {
       ...data,
       roster: { ownedIds: data.roster.ownedIds, targetIds: targets },
-      confirmedBanners: rows.filter((row) => currentBanner(row, now)),
+      conveneState: provenStates(data.conveneState ?? [], history, active),
+      confirmedBanners: active,
     });
     if (!targets.length) {
       return { message: "Choose a target Resonator." };
