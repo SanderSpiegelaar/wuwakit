@@ -31,6 +31,15 @@ WuWaKit (`wuwakit.com`) is a local-first Wuthering Waves Account Optimizer & AI 
 - SpannerCG for this project runs on the local Spanner Omni container `spannercg-omni`. In Antigravity, use the MCP server `spannercg-omni`: its `spannercg` server reads another database. In a shell, set `SPANNERCG_SPANNER_BACKEND=omni`. After a merge into `main`, run `spannercg sync` there.
 - Use `bun` (never `npm`/`yarn`) for JS/TS scripts and `just` for verification targets.
 
+## Files Outside Git
+
+Never run `find` on `/`, `~`, `/tmp` or `/private/tmp`. These scans took up to nine minutes. Look here first. If a file is missing, follow the document named below or ask.
+
+- `dist/`, `scripts/ingest/.cache/` and `.env` files are normally only in the main checkout, not in worktrees. Its path is the first line of `git worktree list`.
+- Game data and icons: `dist/<version>/`. The current version is `version` in `scripts/ingest/patch.json`.
+- Pinned game tables: `scripts/ingest/.cache/<commit>/BinData/`. The commit is `arikatsu` in `scripts/ingest/patch.json`.
+- OCR model on macOS: `~/Library/Caches/wuwakit-ci/en-pp-ocrv5.onnx`, written by `just verify-ci`. Otherwise download it as described in `scripts/ingest/PUBLISH.md`.
+
 ## Top-Level Verification Commands
 
 - Run `just verify-ci` once before a push on macOS. Allow about 2 minutes warm or 4–5 minutes with cold build caches on the 18-core Mac. It checks committed HEAD in disposable clones, so commit edits first. Docker runs Ubuntu 24.04 arm64 by default. `just verify-ci --skip-linux` explicitly omits Linux. Windows is compile-only. Keep individual recipes for targeted work.
