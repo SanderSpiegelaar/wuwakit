@@ -89,7 +89,6 @@ if (!(scenario && timeline)) {
   throw new Error("Missing scenario");
 }
 
-/** Chain node of an effect, or 0. The totals below are for S0. */
 const all = [...kits.flatMap((r) => r.entity.effects), ...refs.equipment];
 const effect = (id: string) => all.find((e) => e.id === id);
 const s0 = (id: string) => effect(id)?.source.kind !== "resonance_chain";
