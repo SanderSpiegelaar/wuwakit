@@ -2,6 +2,7 @@
 use crate::{
     EchoItem, ResonatorState, ValidationCode, ValidationError, WOS_SCHEMA_VERSION, WeaponItem,
     account::observed, validate_echo_json, validate_resonator_json, validate_weapon_json,
+    validation::invalid,
 };
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::{Value, value::RawValue};
@@ -202,14 +203,6 @@ pub struct PullsError {
         skip_serializing_if = "Option::is_none"
     )]
     pub index: Option<usize>,
-}
-
-fn invalid(path: &str, message: impl Into<String>) -> ValidationError {
-    ValidationError {
-        code: ValidationCode::InvalidField,
-        path: path.into(),
-        message: message.into(),
-    }
 }
 
 pub(crate) fn decode<'a, T: Deserialize<'a>>(json: &'a str) -> Result<T, ValidationError> {

@@ -63,6 +63,17 @@ pub struct ValidationError {
     pub message: String,
 }
 
+pub(crate) fn invalid(
+    path: impl Into<String>,
+    message: impl Into<String>,
+) -> ValidationError {
+    ValidationError {
+        code: InvalidField,
+        path: path.into(),
+        message: message.into(),
+    }
+}
+
 /// Maximum level and substat slots of an Echo by rarity.
 pub(crate) fn echo_limits(rarity: u8) -> Option<(u8, u8)> {
     match rarity {

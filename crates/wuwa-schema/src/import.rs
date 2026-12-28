@@ -8,6 +8,7 @@ use crate::{
     ValidationError, WosDocument,
     matching::{Answer, ItemMatch},
     validate_wos_json,
+    validation::invalid as error,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
@@ -67,14 +68,6 @@ pub struct ImportPlan {
     pub errors: Vec<ValidationError>,
 }
 
-fn error(path: &str, message: &str) -> ValidationError {
-    ValidationError {
-        path: path.into(),
-        code: InvalidField,
-        message: message.into(),
-    }
-}
-
 /// Resonators that wear more than five Echoes.
 fn overfilled(echoes: &[crate::EchoItem]) -> Vec<u32> {
     let mut worn = HashMap::new();
@@ -86,7 +79,7 @@ fn overfilled(echoes: &[crate::EchoItem]) -> Vec<u32> {
 }
 
 pub fn export_wos(records: &WosDocument) -> Result<String, Vec<ValidationError>> {
-    let json = serde_json::to_string(records).map_err(|e| vec![error("$", &e.to_string())])?;
+    let json = serde_json::to_string(records).map_err(|e| vec![error("$", e.to_string())])?;
     validate_wos_json(&json)?;
     Ok(json)
 }

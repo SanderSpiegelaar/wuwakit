@@ -3,6 +3,7 @@ use crate::{
     GameDataBundle, ValidationCode, ValidationError,
     account::observed,
     bundle::echo_tables::{MainStats, SubstatTiers},
+    validation::invalid,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
@@ -79,14 +80,6 @@ pub struct IconHash {
     pub kind: EntityKind,
     pub base_id: u32,
     pub hash: String,
-}
-
-fn invalid(path: impl Into<String>, message: &str) -> ValidationError {
-    ValidationError {
-        code: ValidationCode::InvalidField,
-        path: path.into(),
-        message: message.into(),
-    }
 }
 
 fn check_sha256(value: &str, path: &str) -> Result<(), ValidationError> {
