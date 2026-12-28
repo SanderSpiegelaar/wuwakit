@@ -483,13 +483,6 @@
       "source": "actionbook/rust-skills",
       "sourceType": "github"
     },
-    "rust-daily": {
-      "commit": "5c40d3ad785193231b7d0dbfb8e1eb447e5edd94",
-      "computedHash": "15ffb07abceea4c7b3edcae661ee1750acc921c39b6a66acd18d89d2ce94895c",
-      "skillPath": "skills/rust-daily/SKILL.md",
-      "source": "actionbook/rust-skills",
-      "sourceType": "github"
-    },
     "rust-deps-visualizer": {
       "commit": "5c40d3ad785193231b7d0dbfb8e1eb447e5edd94",
       "computedHash": "779778c9133c1ea0d4c2ee582512baf045073ced8a5631b78d4f413e48691e49",
