@@ -450,7 +450,7 @@ function Viewport({
                   </td>
                   <td
                     className="col-start-3 row-start-1 row-end-4 min-[701px]:col-start-4 min-[701px]:row-end-3"
-                    id={`rolls-${index} chance-${index}`}
+                    id={`rolls-${index}`}
                   >
                     <span className={item.substats ? "sr-only" : "text-sm"}>
                       {substats(item.substats)}
