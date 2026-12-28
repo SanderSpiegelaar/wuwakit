@@ -175,7 +175,6 @@ fn double_crit() {
     assert_eq!(result.outcomes.len(), 10000);
     check(&result.outcomes, &[]);
     let p: f64 = 5. / 13. * 4. / 12.;
-    assert_eq!((p * 10000.).round(), 1282.);
     let hits = result
         .outcomes
         .iter()
