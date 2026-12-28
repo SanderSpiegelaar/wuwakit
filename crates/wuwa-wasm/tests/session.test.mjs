@@ -49,6 +49,19 @@ const account = {
   ],
 };
 
+const baseSearch = {
+  kind: "search",
+  resonatorId,
+  scenario: null,
+  stage: null,
+  costLimit: 12,
+  energyRegenFloorPct: null,
+  critRateFloorPct: null,
+  include: [],
+  exclude: [],
+  shortlist: null,
+};
+
 function fixture() {
   const b = JSON.parse(read("../../../tests/golden/bundle/valid.json"));
   const [entities, mainStats] = JSON.parse(
@@ -136,16 +149,8 @@ test("cancel and reuse one snapshot for search, evaluation and advice", () => {
       []
     );
     const search = JSON.stringify({
-      kind: "search",
-      resonatorId,
-      costLimit: 12,
+      ...baseSearch,
       include: [instanceId],
-      exclude: [],
-      scenario: null,
-      stage: null,
-      energyRegenFloorPct: null,
-      critRateFloorPct: null,
-      shortlist: null,
     });
     session.start(search);
     assert.equal(session.step(1), false);
@@ -261,16 +266,8 @@ test("failed requests report typed errors and leave the session usable", () => {
       () =>
         session.start(
           JSON.stringify({
-            kind: "search",
-            resonatorId,
-            scenario: null,
-            stage: null,
-            costLimit: 12,
-            energyRegenFloorPct: null,
-            critRateFloorPct: null,
+            ...baseSearch,
             include: ["00000000-0000-4000-8000-0000000000ff"],
-            exclude: [],
-            shortlist: null,
           })
         ),
       { code: "MISSING_FIELD" }
@@ -414,18 +411,7 @@ test("evaluation accepts a team and rejects impossible builds", () => {
         }),
       { code: "INVALID_FIELD", path: "echoInstanceIds" }
     );
-    const search = {
-      kind: "search",
-      resonatorId: mate,
-      scenario: null,
-      stage: null,
-      costLimit: 12,
-      energyRegenFloorPct: null,
-      critRateFloorPct: null,
-      include: [],
-      exclude: [],
-      shortlist: null,
-    };
+    const search = { ...baseSearch, resonatorId: mate };
     session.start(JSON.stringify(search));
     assert.equal(session.step(1), true);
     assert.deepEqual(session.result(), { outcome: "unsupportedResonator" });
