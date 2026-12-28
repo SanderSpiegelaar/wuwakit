@@ -71,10 +71,7 @@ function Status() {
           ],
           [
             "AI advice",
-            <>
-              <Tag tone="Planned" />
-              <p>You can save a provider key, but nothing uses it yet.</p>
-            </>,
+            "Ask your provider to explain a weekly farming plan or review Echo upgrade chances. No real provider has been tested yet.",
           ],
         ]}
       />
@@ -379,17 +376,22 @@ export default function HowItWorks() {
                 "The game’s history server when you import pulls",
               ],
               [
+                "Planner data and advice",
+                "In this tab while the planner is open",
+                "Your provider receives the previewed schedule and rankings or Echo candidates, plus patch and missing details, when you start.",
+              ],
+              [
                 "Your AI key",
                 "This browser",
-                "Only your chosen AI provider when you ask for advice (planned)",
+                "Only your chosen provider when you start a request",
               ],
             ]}
           />
           <p>
-            AI requests will go straight from your browser to your provider with
-            the details it needs. The code refuses to send them to WuWaKit’s own
-            addresses. Any script that runs on our page could read a saved key,
-            so clear it when you stop using it.
+            Preview the account data before you start. Requests go straight from
+            your browser to your provider. The code refuses to send them to
+            WuWaKit’s own addresses. Any script that runs on our page could read
+            a saved key, so clear it when you stop using it.
           </p>
         </section>
         <section className="split">

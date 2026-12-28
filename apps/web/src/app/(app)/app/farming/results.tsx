@@ -25,7 +25,7 @@ const domains: Record<string, string> = {
   "145000505": "Gauntlets",
 };
 
-function step(action: UpgradeTarget, bundle: GameDataBundle) {
+export function step(action: UpgradeTarget, bundle: GameDataBundle) {
   switch (action.kind) {
     case "forte":
       return `${columns[action.forte]} to level ${action.toLevel}`;

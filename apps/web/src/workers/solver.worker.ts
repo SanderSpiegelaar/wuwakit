@@ -19,6 +19,9 @@ const ready = init({
 let session: Session | undefined;
 
 type Search = Extract<SolverRequest, { kind: "search" }>;
+let planner: Input["planner"];
+let tuning: Extract<SolverRequest, { kind: "tune" }> | undefined;
+let nextEcho = 0;
 let comparisonRequest: Search | null = null;
 let gaps: Solution["gaps"] = [];
 
@@ -63,6 +66,23 @@ function step(keepBest = false): Step {
     return { progress: session.progress() };
   }
   const result = session.result();
+  if (planner) {
+    if (planner.action === "cleanup" && tuning) {
+      const instanceId = planner.remaining[nextEcho];
+      if (instanceId) {
+        nextEcho += 1;
+        session.start(JSON.stringify({ ...tuning, instanceId }));
+        return { progress: nextEcho / (planner.remaining.length + 1) };
+      }
+    }
+    return {
+      result,
+      gaps,
+      diagnostic: session.diagnostic(
+        JSON.stringify({ action: planner.action })
+      ),
+    };
+  }
   if (comparisonRequest !== null && result.outcome === "found") {
     const comparison = session.comparison(
       JSON.stringify(comparisonRequest),
@@ -97,7 +117,7 @@ const api = {
     }
     return session.pity(history);
   },
-  start({ account, requested, request, compare }: Input) {
+  start({ account, requested, request, compare, planner: batch }: Input) {
     if (!session) {
       throw new Error("Bundle unavailable");
     }
@@ -107,6 +127,9 @@ const api = {
       gaps = found;
       return { result: null, document, gaps };
     }
+    planner = batch;
+    tuning = request.kind === "tune" ? request : undefined;
+    nextEcho = 0;
     gaps = session.loadAccount(account, Uint32Array.from(requested));
     const json = JSON.stringify(request);
     comparisonRequest = compare && request.kind === "search" ? request : null;

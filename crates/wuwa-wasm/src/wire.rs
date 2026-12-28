@@ -100,3 +100,11 @@ pub fn account(json: &str) -> Result<WosDocument, JsValue> {
 pub fn validate_wos(json: &str) -> Result<JsValue, JsValue> {
     output(&account(json)?)
 }
+
+#[cfg(feature = "parity")]
+#[wasm_bindgen]
+pub fn validate_diagnostic(json: &str) -> Result<(), JsValue> {
+    wuwakit_schema::validate_diagnostic_json(json)
+        .map(drop)
+        .map_err(validation)
+}

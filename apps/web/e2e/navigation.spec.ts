@@ -33,6 +33,7 @@ for (const width of [375, 1280]) {
       "Squads",
       "Farming",
       "Convene",
+      "Planner",
       "Import my gear",
       "Account",
     ];

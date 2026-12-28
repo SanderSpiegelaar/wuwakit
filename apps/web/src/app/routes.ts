@@ -2,6 +2,7 @@ export const appRoutes = {
   builds: "/builds",
   echoes: "/echoes",
   squads: "/app/squads",
+  planner: "/app/planner",
   farming: "/app/farming",
   convene: "/app/convene",
   importGear: "/app/import",

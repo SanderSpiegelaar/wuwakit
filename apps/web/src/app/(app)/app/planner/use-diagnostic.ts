@@ -1,0 +1,169 @@
+// @effect-diagnostics unstableApiUsage:off
+import { RegistryContext } from "@effect/atom-react";
+import { Effect } from "effect";
+import { use, useEffect, useId, useMemo, useState } from "react";
+import { useAccount } from "@/account";
+import { diagnostic } from "@/ai/diagnostic";
+import type { Patch } from "@/game-data/cache";
+import { runtime } from "@/lib/runtime";
+import { Solver } from "@/workers/solver-client";
+import type { GameDataBundle } from "../../../../../../../packages/shared-types/src/generated/GameDataBundle";
+import type { MaterialBalance } from "../../../../../../../packages/shared-types/src/generated/MaterialBalance";
+import { savedCost } from "../../echo-cost";
+import { missingChance } from "../../echoes/build-chance";
+import { scheduleRequest } from "../farming/use-plan";
+
+export type Action = "farming" | "cleanup";
+const noGaps: ReturnType<typeof useAccount>["gaps"] = [];
+const members = [1306, 1204, 1503];
+const messages = {
+  farming:
+    "The upgrade ranking or seven-day schedule is unavailable. Check equipped weapons, levels and Forte details. Some upgrades have no known drop rates.",
+  cleanup:
+    "No upgrade chances available. Check Echo stats and equipped weapons.",
+};
+
+function prepare(
+  bundle: GameDataBundle,
+  account: string,
+  records: ReturnType<typeof useAccount>["records"],
+  action: Action,
+  balances: MaterialBalance[],
+  daily: number | undefined,
+  costLimit: number,
+  issues: ReturnType<typeof useAccount>["gaps"]
+) {
+  const scenario = bundle.scenarios.find(
+    (s) =>
+      s.resonatorIds.length === 3 &&
+      members.every((id) => s.resonatorIds.includes(id))
+  );
+  if (!scenario) {
+    return "This patch has no supported squad scenario.";
+  }
+  const requested = scenario.resonatorIds.filter(
+    (id) =>
+      records.resonators.some((r) => r.resonatorId === id) &&
+      !issues.some(
+        ({ record }) => record.kind === "resonator" && record.id === id
+      )
+  );
+  if (action === "farming") {
+    const missing = scenario.resonatorIds.filter(
+      (id) =>
+        !(
+          requested.includes(id) &&
+          records.weapons.some((w) => w.equippedBy === id)
+        )
+    );
+    if (missing.length) {
+      return `Add levels, Forte details and an equipped weapon for ${missing.map((id) => bundle.entities.resonators.find((r) => r.id === id)?.entity.names.en ?? id).join(", ")}.`;
+    }
+    if (!daily) {
+      return "Enter your daily Waveplate budget.";
+    }
+    return {
+      account,
+      requested,
+      request: scheduleRequest(scenario, balances, daily, 7),
+      planner: { action },
+    };
+  }
+  if (!requested.length) {
+    return "Add a supported Resonator with levels and Forte details.";
+  }
+  const ids = new Set(bundle.entities.echoes.map((e) => e.id));
+  const [instanceId, ...remaining] = records.echoes
+    .filter((e) => !missingChance(e, ids))
+    .map((e) => e.instanceId);
+  if (!instanceId) {
+    return "Add a five-star Echo with open slots, level, Sonata, cost, main stat and revealed substats.";
+  }
+  return {
+    account,
+    requested,
+    request: { kind: "tune" as const, instanceId, costLimit, shortlist: 5 },
+    planner: { action, remaining },
+  };
+}
+
+export function useDiagnostic(
+  patch: Patch,
+  bundle: GameDataBundle,
+  action: Action,
+  balances: MaterialBalance[],
+  daily?: number
+) {
+  const { revision, records, gaps, loading } = useAccount();
+  const key = useId();
+  const registry = use(RegistryContext);
+  const [cost] = useState(savedCost);
+  const account =
+    revision ??
+    JSON.stringify({
+      schemaVersion: bundle.requiredWosSchemaVersion,
+      patch: bundle.patch,
+      ...records,
+    });
+  const issues = gaps.length ? gaps : noGaps;
+  const input = useMemo(
+    () =>
+      loading
+        ? undefined
+        : prepare(
+            bundle,
+            account,
+            records,
+            action,
+            balances,
+            daily,
+            Number(cost),
+            issues
+          ),
+    [bundle, account, records, action, balances, daily, cost, issues, loading]
+  );
+  const [answer, setAnswer] = useState<
+    | {
+        input: typeof input;
+        value: ReturnType<typeof diagnostic> | null;
+      }
+    | undefined
+  >(undefined);
+  useEffect(() => {
+    if (!input || typeof input === "string") {
+      return;
+    }
+    const controller = new AbortController();
+    function finish(value: ReturnType<typeof diagnostic> | null) {
+      if (!controller.signal.aborted) {
+        setAnswer({ input, value });
+      }
+    }
+    runtime
+      .runPromise(
+        Effect.flatMap(Solver, (solver) =>
+          solver.solve<typeof input.request>(key, patch, input, registry)
+        ),
+        { signal: controller.signal }
+      )
+      .then(
+        (solution) =>
+          finish(
+            solution.diagnostic ? diagnostic(action, solution.diagnostic) : null
+          ),
+        () => finish(null)
+      );
+    return () => controller.abort();
+  }, [input, key, patch, registry, action]);
+  const result = answer && answer.input === input ? answer.value : undefined;
+  if (typeof input === "string") {
+    return { message: input };
+  }
+  if (result === undefined) {
+    return { message: "Checking your gear…" };
+  }
+  if (!result || result.missing.length) {
+    return { message: messages[action] };
+  }
+  return { data: result.data, cost };
+}
