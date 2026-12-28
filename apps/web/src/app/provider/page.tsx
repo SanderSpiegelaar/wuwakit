@@ -4,7 +4,14 @@
 import { useAtom } from "@effect/atom-react";
 import { Button } from "@workspace/ui/components/button";
 import { Input } from "@workspace/ui/components/input";
+import {
+  AnswerPanel,
+  DetailRow,
+  PageGrid,
+} from "@workspace/ui/components/page-grid";
+import { Select } from "@workspace/ui/components/select";
 import { Atom } from "effect/reactivity";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { Provider } from "@/ai/config";
 import {
@@ -91,108 +98,142 @@ export default function ProviderPage() {
   }
 
   return (
-    <fieldset className="grid max-w-lg min-w-0 gap-5" disabled={!ready}>
-      <h1 className="text-2xl font-semibold">AI provider</h1>
-      <label className="grid gap-2 text-sm">
-        Provider
-        <select
-          className="border-input bg-background rounded-lg border p-2"
-          onChange={(event) => {
-            const choice = providers.find(
-              (name) => name === event.target.value
-            );
-            if (choice) {
-              reset(
-                { ...initial, provider: choice },
-                "Previous settings cleared. Enter a new key if required."
-              );
-            }
-          }}
-          value={provider}
-        >
-          {providers.map((name) => (
-            <option key={name}>{name}</option>
-          ))}
-        </select>
-      </label>
-      {provider === "Custom" && (
-        <label className="grid gap-2 text-sm">
-          Base URL
-          <Input
-            onChange={(event) =>
-              reset(
-                { ...draft, baseUrl: event.target.value },
-                "Previous key cleared. Enter a new key if required."
-              )
-            }
-            type="url"
-            value={baseUrl}
-          />
-        </label>
-      )}
-      <label className="grid gap-2 text-sm">
-        Model
-        <Input
-          onChange={(event) => {
-            setDraft({ ...draft, model: event.target.value });
-            setMessage("");
-          }}
-          value={model}
-        />
-      </label>
-      <label className="grid gap-2 text-sm">
-        API key{provider === "Custom" && " (optional)"}
-        <Input
-          autoComplete="off"
-          onChange={() => setMessage("")}
-          ref={key}
-          type="password"
-        />
-      </label>
-      <div className="bg-muted grid gap-2 rounded-lg p-4 text-sm">
-        <p>
-          Scripts on this page can read your key in this browser’s local
-          storage. Saving sends nothing.
+    <PageGrid
+      answer={
+        <AnswerPanel>
+          <Link
+            className="hover:text-primary -mt-2 mb-4 inline-flex min-h-11 items-center self-start underline underline-offset-4"
+            href="/account"
+          >
+            Back to Account
+          </Link>
+          <h1>AI provider</h1>
+          <p className="text-muted-foreground">
+            AI advice is planned. You can save your own key now. Builds and
+            imports work without AI.
+          </p>
+        </AnswerPanel>
+      }
+    >
+      <fieldset className="min-w-0" disabled={!ready}>
+        <legend className="sr-only">Provider settings</legend>
+        <div className="mb-6 grid gap-[18px]">
+          <label className="grid min-w-0 gap-2 font-semibold">
+            Provider
+            <Select
+              onChange={(event) => {
+                const choice = providers.find(
+                  (name) => name === event.target.value
+                );
+                if (choice) {
+                  reset(
+                    { ...initial, provider: choice },
+                    "Previous settings cleared. Enter a new key if required."
+                  );
+                }
+              }}
+              value={provider}
+            >
+              {providers.map((name) => (
+                <option key={name}>{name}</option>
+              ))}
+            </Select>
+          </label>
+          {provider === "Custom" && (
+            <label className="grid min-w-0 gap-2 font-semibold">
+              Base URL
+              <Input
+                onChange={(event) =>
+                  reset(
+                    { ...draft, baseUrl: event.target.value },
+                    "Previous key cleared. Enter a new key if required."
+                  )
+                }
+                type="url"
+                value={baseUrl}
+              />
+            </label>
+          )}
+          <label className="grid min-w-0 gap-2 font-semibold">
+            Model
+            <Input
+              autoComplete="off"
+              onChange={(event) => {
+                setDraft({ ...draft, model: event.target.value });
+                setMessage("");
+              }}
+              value={model}
+            />
+          </label>
+          <label className="grid min-w-0 gap-2 font-semibold">
+            API key{provider === "Custom" && " (optional)"}
+            <Input
+              autoComplete="off"
+              onChange={() => setMessage("")}
+              ref={key}
+              type="password"
+            />
+          </label>
+          <p className="text-muted-foreground wrap-anywhere">
+            Your key stays in this browser’s local storage.
+            {url && (
+              <>
+                {" "}
+                When you ask for advice, your browser will send it directly to{" "}
+                <strong>{url.host}</strong>.
+              </>
+            )}{" "}
+            Saving sends nothing.
+          </p>
+          {!url && (
+            <p role="alert">
+              Use HTTPS or HTTP on loopback only. Remove credentials, query and
+              fragment.
+            </p>
+          )}
+        </div>
+        <p className="mb-4 empty:mb-0" role="status">
+          {ready ? message : "Loading settings…"}
         </p>
-        {url ? (
-          <p>
-            When you request advice,{" "}
-            <strong className="break-all">{url.host}</strong> receives your
-            prompt and relevant roster, builds, squad damage, Echo upgrades,
-            pull history summaries, Waveplate budget and recommendations, along
-            with guides and event data.
-          </p>
-        ) : (
-          <p role="alert">
-            Use HTTPS or HTTP on loopback only. Remove credentials, query and
-            fragment.
-          </p>
-        )}
-      </div>
-      <div className="flex gap-3">
-        <Button disabled={!url} onClick={save}>
-          Save settings
-        </Button>
-        <Button
-          onClick={() => reset(initial, "Settings cleared.")}
-          variant="outline"
-        >
-          Clear settings
-        </Button>
+        <div className="mb-8 flex flex-wrap gap-3 min-[701px]:mb-12 max-[701px]:[&>*]:w-full">
+          <Button disabled={!url} onClick={save}>
+            Save settings
+          </Button>
+          <Button
+            onClick={() => reset(initial, "Settings cleared.")}
+            variant="outline"
+          >
+            Clear settings
+          </Button>
+        </div>
+      </fieldset>
+      <div>
+        <DetailRow title="Who can read my key?">
+          Scripts on this page can read your saved key. WuWaKit servers never
+          receive it. Use Clear settings to remove it.
+        </DetailRow>
+        <DetailRow title="What will my provider receive?">
+          Your provider will receive your IP address, your question and relevant
+          game data. This can include your roster, builds, squad damage, Echo
+          upgrades, Convene summaries, Waveplate budget and recommendations,
+          along with guides and event data.
+        </DetailRow>
       </div>
       {process.env.NEXT_PUBLIC_SOLVER_E2E === "1" && (
         <Button
+          className="mt-8"
+          disabled={!ready}
           onClick={async () => {
             const { runFixture } = await import(
               "../../../e2e/provider-fixture"
             );
             await runFixture(setMessage);
           }}
+          variant="outline"
         >
           Open mock planner
         </Button>
       )}
-      <p role="status">{message}</p>
-    </fieldset>
+    </PageGrid>
   );
 }
