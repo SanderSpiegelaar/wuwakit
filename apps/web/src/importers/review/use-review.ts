@@ -60,6 +60,7 @@ export function useReview(
   const [answers, setAnswers] = useState<ImportAnswer[]>([]);
   const [refresh, setRefresh] = useState(0);
   const [error, setError] = useState("");
+  const [issues, setIssues] = useState<ImportPlan["errors"]>([]);
   const [notice, setNotice] = useState("");
   const [checking, setChecking] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -89,6 +90,7 @@ export function useReview(
     const controller = new AbortController();
     setChecking(true);
     setError("");
+    setIssues([]);
     const check = Effect.gen(function* () {
       const solver = yield* Solver;
       const revision = json ?? (yield* readLocal);
@@ -166,6 +168,10 @@ export function useReview(
             onSuccess: (next) => ({ next }),
             onFailure: (cause) => ({
               error: failure(cause, "review this import"),
+              issues:
+                typeof cause !== "string" && Array.isArray(cause.cause)
+                  ? cause.cause
+                  : [],
             }),
           })
         ),
@@ -178,6 +184,7 @@ export function useReview(
           }
           if ("error" in outcome) {
             setError(outcome.error);
+            setIssues(outcome.issues);
             setChecking(false);
             return;
           }
@@ -336,6 +343,7 @@ export function useReview(
   return {
     preview,
     status,
+    issues,
     conflicted: !!server && progress?.conflicted,
     partial: !!server && !!progress?.saved,
     answers,

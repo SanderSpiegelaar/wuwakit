@@ -285,6 +285,12 @@ function focus(node: HTMLElement | null) {
 
 interface ReviewProps {
   ambiguities?: string[];
+  details?: {
+    destination: "local" | "synced";
+    revision: string;
+    close: () => void;
+    invalid: (errors: ImportPlan["errors"]) => ReactNode;
+  };
   progress?: SaveProgress;
   restart: () => void;
   source: ImportSource;
@@ -332,7 +338,9 @@ export function PreviousImport() {
 
 export function ImportReview(props: ReviewProps) {
   const { data } = authClient.useSession();
-  const [account, setAccount] = useState<string>();
+  const [account, setAccount] = useState(
+    props.details?.destination === "synced" ? data?.session.id : undefined
+  );
   const [conflicts, setConflicts] = useState(0);
   const [reported, setProgress] = useState<
     (SaveProgress & { userId: string }) | undefined
@@ -344,7 +352,7 @@ export function ImportReview(props: ReviewProps) {
         {...props}
         progress={progress}
         target={
-          data && process.env.NEXT_PUBLIC_CONVEX_URL ? (
+          !props.details && data && process.env.NEXT_PUBLIC_CONVEX_URL ? (
             <PersonalView>
               <AccountOption select={() => setAccount(data.session.id)} />
             </PersonalView>
@@ -433,9 +441,11 @@ function AccountReview({
         conflict,
       }}
       target={
-        <Button onClick={local} variant="outline">
-          Review for this browser
-        </Button>
+        !props.details && (
+          <Button onClick={local} variant="outline">
+            Review for this browser
+          </Button>
+        )
       }
     />
   );
@@ -633,23 +643,62 @@ function ReviewMessages({
   );
 }
 
-function Review({
-  source,
-  restart,
-  progress,
-  ambiguities = [],
-  server,
-  paired,
-  target,
-}: ReviewProps & {
-  server?: ServerAccount;
-  paired?: boolean;
-  target?: ReactNode;
-}) {
-  const review = useReview(source, progress, server);
-  const { preview, busy, saving, error, finished } = review;
-  const { partial, retry } = review;
-  const userId = server?.userId;
+function reviewResult(
+  details: ReviewProps["details"],
+  review: ReviewState,
+  restart: () => void,
+  target: ReactNode
+) {
+  const { saving, busy, preview, finished } = review;
+  const saved = finished.startsWith("Saved");
+  if (
+    details &&
+    !saving &&
+    !busy &&
+    preview &&
+    !saved &&
+    preview.revision !== details.revision
+  ) {
+    return (
+      <AnswerPanel>
+        <h1>Gear changed</h1>
+        <p role="alert">Open the latest details before editing.</p>
+        <Button onClick={details.close}>Back to Builds</Button>
+      </AnswerPanel>
+    );
+  }
+  if (details && review.issues.length) {
+    return details.invalid(review.issues);
+  }
+  if (finished && !saved) {
+    return (
+      <AnswerPanel>
+        <h1>Import stopped</h1>
+        <p ref={focus} role="status" tabIndex={-1}>
+          {finished}
+        </p>
+        {!!review.partial && target}
+        <Button className="mt-6 self-start" onClick={restart}>
+          Import my gear
+        </Button>
+      </AnswerPanel>
+    );
+  }
+  if (details && saved) {
+    return (
+      <AnswerPanel>
+        <h1 ref={focus} tabIndex={-1}>
+          Details saved
+        </h1>
+        <p>{finished}</p>
+        <Button onClick={details.close}>Back to Builds</Button>
+      </AnswerPanel>
+    );
+  }
+}
+
+function useClearProgress(userId: string | undefined, review: ReviewState) {
+  const { busy, saving, retry, error, preview } = review;
   const plan = preview?.plan;
   useEffect(() => {
     if (
@@ -671,22 +720,33 @@ function Review({
       }
     }
   }, [userId, plan, busy, saving, retry, error]);
+}
+
+function Review({
+  details,
+  source,
+  restart,
+  progress,
+  ambiguities = [],
+  server,
+  paired,
+  target,
+}: ReviewProps & {
+  server?: ServerAccount;
+  paired?: boolean;
+  target?: ReactNode;
+}) {
+  const review = useReview(source, progress, server);
+  const { preview, busy, saving, error, finished } = review;
+  const { partial, retry } = review;
+  const userId = server?.userId;
+  useClearProgress(userId, review);
   const blocked = !!paired || !!retry?.paired;
   const saved = finished.startsWith("Saved");
   const locked = saving || !!retry || blocked;
-  if (finished && !saved) {
-    return (
-      <AnswerPanel>
-        <h1>Import stopped</h1>
-        <p ref={focus} role="status" tabIndex={-1}>
-          {finished}
-        </p>
-        {!!partial && target}
-        <Button className="mt-6 self-start" onClick={restart}>
-          Import my gear
-        </Button>
-      </AnswerPanel>
-    );
+  const result = reviewResult(details, review, restart, target);
+  if (result) {
+    return result;
   }
   const asking = error ? undefined : currentQuestion(review, locked || busy);
   const summary = (
@@ -696,6 +756,15 @@ function Review({
       saved={saved}
       server={!!server}
     />
+  );
+  const cancel = details ? (
+    <Button disabled={saving} onClick={restart} variant="link">
+      Back to details
+    </Button>
+  ) : (
+    <Button disabled={saving} onClick={review.cancel} variant="link">
+      Cancel
+    </Button>
   );
   const showChanges = !asking && !!preview && (saved || !(busy || error));
   return (
@@ -730,9 +799,7 @@ function Review({
                 {target}
               </fieldset>
             )}
-            <Button disabled={saving} onClick={review.cancel} variant="link">
-              Cancel
-            </Button>
+            {cancel}
           </>
         )}
       </div>
