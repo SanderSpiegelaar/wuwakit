@@ -1,0 +1,31 @@
+{
+  "builds": [
+    {
+      "finalStats": [],
+      "level": 90,
+      "resonanceChain": 0,
+      "resonatorId": 1306,
+      "sonatas": {},
+      "unknownFields": [
+        "dps",
+        "finalStats",
+        "forte.skill"
+      ],
+      "weaponId": 21010046,
+      "weaponRank": 1
+    }
+  ],
+  "coverage": {
+    "poolsWithGaps": [],
+    "truncatedFields": [],
+    "unknownFields": [
+      "echoes",
+      "resonators[1306].dps",
+      "resonators[1306].finalStats",
+      "resonators[1306].forte.skill"
+    ],
+    "unknownMaterials": []
+  },
+  "patch": "test",
+  "schemaVersion": 1
+}

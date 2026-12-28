@@ -171,7 +171,7 @@ pub fn native_results() -> serde_json::Value {
             Plan::Bottlenecks(team) => {
                 json!(MultiSearch::bottlenecks(&bundle, &snapshot, &team.squad()).unwrap())
             }
-            Plan::Farming(plan) => plan,
+            Plan::Farming(plan) => json!(plan.as_ref()),
             Plan::Converted(_) => unreachable!("converters run in Node"),
             Plan::Evaluate(builds, plan) => json!(plan.evaluate(&builds).unwrap()),
             Plan::Search(id, search, cap) => json!(
@@ -223,5 +223,89 @@ fn native_parity() {
     let actual = native_results();
     if let Some(diff) = parity_mismatch(include_str!("expected.json"), &actual.to_string()) {
         panic!("{diff}");
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+pub fn native_diagnostics() -> serde_json::Value {
+    use serde_json::{Value, json};
+    let fixture: Value = serde_json::from_str(include_str!("diagnostic.json")).unwrap();
+    let bundle = Rc::new(bundle());
+    let account = Rc::new(validate_wos_json(&fixture["account"].to_string()).unwrap());
+    let snapshot = Rc::new(snapshot(&bundle, &fixture["account"].to_string()));
+    let mut results = diagnostic::Results::default();
+    for job in fixture["jobs"].as_array().unwrap() {
+        let input = Inputs {
+            bundle: bundle.clone(),
+            account: account.clone(),
+            snapshot: snapshot.clone(),
+            request: serde_json::from_value(job.clone()).unwrap(),
+        };
+        match input.prepare().unwrap() {
+            Plan::Teams(teams) => {
+                let squads: Vec<_> = teams.iter().map(TeamInput::squad).collect();
+                results.teams = Some(
+                    MultiSearch::new(&bundle, &snapshot, &squads)
+                        .unwrap()
+                        .finish()
+                        .unwrap(),
+                );
+            }
+            Plan::Farming(plan) => results.schedule = Some(plan),
+            Plan::Tune(advice) => {
+                let id = serde_json::from_value(job["instanceId"].clone()).unwrap();
+                results.tuning.insert(id, advice.start().finish().unwrap());
+            }
+            _ => unreachable!(),
+        }
+    }
+    let card = validate_wos_json(&fixture["card"].to_string()).unwrap();
+    let partial = SolverSnapshot::build(&card, &bundle, &[]).unwrap();
+    let mut output = json!({});
+    for (name, action) in fixture["actions"].as_object().unwrap() {
+        let (doc, snap) = if name == "card" {
+            (&card, &partial)
+        } else {
+            (account.as_ref(), snapshot.as_ref())
+        };
+        let request = serde_json::from_value(action.clone()).unwrap();
+        let value = results.project(&bundle, doc, snap, request).unwrap();
+        output[name] = json!(value);
+    }
+    output
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[test]
+fn diagnostic_goldens() {
+    let actual = native_diagnostics();
+    for (name, value) in actual.as_object().unwrap() {
+        let expected = std::fs::read_to_string(format!(
+            "{}/tests/parity/diagnostic/{name}.json",
+            env!("CARGO_MANIFEST_DIR")
+        ))
+        .unwrap();
+        wuwakit_schema::validate_diagnostic_json(&expected).unwrap();
+        let json = value.to_string();
+        if let Some(diff) = parity_mismatch(&expected, &json) {
+            panic!("{name} {diff}");
+        }
+        assert!(json.len() < 4500 * 4);
+        for private in [
+            "player_id",
+            "token",
+            "private-",
+            "12345678",
+            "pullHash",
+            "rawServerTime",
+            "pulledAt",
+            "timeOrdinal",
+            "serverRegion",
+            "qualityLevel",
+            "resourceId",
+            "pulls",
+        ] {
+            assert!(!json.contains(private), "{name} included {private}");
+        }
     }
 }
