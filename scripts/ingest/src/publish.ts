@@ -4,7 +4,7 @@ import { Data, Effect, Schema } from "effect";
 import type { GameDataBundle } from "../../../packages/shared-types/src/generated/GameDataBundle";
 import patch from "../patch.json";
 import sources from "../sources.json";
-import { checkRows, validate } from "./bundle-check";
+import { bundleSources, checkRows, validate } from "./bundle-check";
 
 export class PublishError extends Data.TaggedError("PublishError")<{
   message: string;
@@ -90,10 +90,7 @@ export function approved(bundle: GameDataBundle, prod: boolean) {
     "wuthering_tools",
     "wuwalab",
     "kuro",
-    ...bundle.echoTables.substats.flatMap((t) =>
-      t.odds ? [t.odds.source] : []
-    ),
-    ...bundle.yields.flatMap((y) => y.drops.map((d) => d.source)),
+    ...bundleSources(bundle),
   ];
   return used.every((id) => {
     const credit = sources[id as keyof typeof sources];
