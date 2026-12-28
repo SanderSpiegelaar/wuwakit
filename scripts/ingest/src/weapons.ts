@@ -167,7 +167,6 @@ export const normalizeWeapons = Effect.fnUntraced(function* (
 ) {
   const weapons: Weapon[] = [];
   const skipped: number[] = [];
-  const missingIcons: number[] = [];
   const incomplete: PassiveGap[] = [];
   for (const row of raw["weapon/weaponconf"]) {
     const id = row.ItemId;
@@ -185,9 +184,6 @@ export const normalizeWeapons = Effect.fnUntraced(function* (
       });
     }
     const entity = catalogEntity("weapon", id, name, row.Icon);
-    if (!entity.assetKeys.length) {
-      missingIcons.push(id);
-    }
     const levels = yield* levelsFor(row, raw);
     const { values, missing } = yield* ranksFor(
       row,
@@ -204,5 +200,5 @@ export const normalizeWeapons = Effect.fnUntraced(function* (
       passiveValuesByRank: values,
     });
   }
-  return { weapons, skipped, missingIcons, incomplete };
+  return { weapons, skipped, incomplete };
 });
